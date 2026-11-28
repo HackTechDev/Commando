@@ -115,6 +115,11 @@ const DARK := Color(0.1, 0.1, 0.1)
 const INTERIOR := Color(0.36, 0.37, 0.35)
 const YELLOW := Color(0.92, 0.72, 0.12)
 const LAMP := Color(1.0, 0.86, 0.62)
+## Camouflage de la coque : taille d'un carreau du motif (m), nombre de
+## bandes par carreau, teinte des bandes (multiplie le sable).
+const CAMO_TILE := 24.0
+const CAMO_STRIPES := 3
+const CAMO_TINT := Color(0.8, 0.68, 0.98)
 
 ## Rampe arrière abaissée (vrai) ou relevée, soute fermée (faux).
 @export var ramp_open: bool = true:
@@ -178,6 +183,8 @@ var _noise_left: float = 0.0
 
 var _rebuild_queued: bool = false
 var _materials: Dictionary = {}
+## Motif de camouflage de la coque, partagé par tous les Mantis.
+static var _camo: Texture2D
 ## Corps et maillages effacés en coupe (toit, échine, haut des flancs).
 var _cut_bodies: Array[StaticBody3D] = []
 var _cut_meshes: Array[MeshInstance3D] = []
@@ -854,14 +861,49 @@ func _shell(body: StaticBody3D, mesh: Mesh) -> void:
 	body.add_child(shell)
 
 
-## Peinture de la coque : sable, visible des deux côtés (soute évidée).
+## Peinture de la coque : sable à bandes de camouflage mauves en biais,
+## comme la maquette, projetées sur les trois plans (la maquette n'a pas de
+## coordonnées de texture) ; visible des deux côtés (soute évidée).
 func _hull_material() -> StandardMaterial3D:
 	if _materials.has(&"hull"):
 		return _materials[&"hull"]
 	var material := _mat(SAND).duplicate() as StandardMaterial3D
 	material.cull_mode = BaseMaterial3D.CULL_DISABLED
+	material.albedo_texture = _camo_texture()
+	material.uv1_triplanar = true
+	material.uv1_triplanar_sharpness = 4.0
+	material.uv1_scale = Vector3.ONE / CAMO_TILE
 	_materials[&"hull"] = material
 	return material
+
+
+## Motif de camouflage, raccordable : `CAMO_STRIPES` bandes en biais par
+## carreau, ondulées par un bruit, sur un léger marbrage. Blanc là où la
+## coque garde sa couleur, teinte `CAMO_TINT` sur les bandes.
+static func _camo_texture() -> Texture2D:
+	if _camo != null:
+		return _camo
+	var size := 256
+	var warp := FastNoiseLite.new()
+	warp.seed = 11
+	warp.frequency = 0.006
+	warp.fractal_octaves = 3
+	var mottle := FastNoiseLite.new()
+	mottle.seed = 5
+	mottle.frequency = 0.05
+	var bend := warp.get_seamless_image(size, size)
+	var stain := mottle.get_seamless_image(size, size)
+	var image := Image.create(size, size, false, Image.FORMAT_RGB8)
+	for y in size:
+		for x in size:
+			var phase := TAU * (float(x + y) / float(size) * CAMO_STRIPES + bend.get_pixel(x, y).r * 0.6)
+			var band := smoothstep(0.3, 0.6, sin(phase))
+			var shade := 0.93 + 0.08 * stain.get_pixel(x, y).r
+			var color := Color.WHITE.lerp(CAMO_TINT, band) * shade
+			image.set_pixel(x, y, Color(minf(color.r, 1.0), minf(color.g, 1.0), minf(color.b, 1.0)))
+	image.generate_mipmaps()
+	_camo = ImageTexture.create_from_image(image)
+	return _camo
 
 
 ## Train avant sous le poste de pilotage (le reste repose sur les nacelles).

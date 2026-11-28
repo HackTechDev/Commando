@@ -1874,3 +1874,7 @@
 - La soute jouable, la rampe et l'aménagement restent construits en code ; la porte latérale passe à x = 7, derrière la nacelle tribord. Collisions en boîtes (poste de pilotage, tête, nacelles, bras, panneaux à plus de 2,6 m, dessus de la soute, queue) ; train avant sous le poste de pilotage.
 - L'ancienne coque procédurale est retirée.
 - Carte `mantis_lz` : le M-7 se pose en (30, 0, -45), tourné nez au nord, rampe vers le M-3 ; la ronde du pick-up et l'hexapode sont déplacés.
+
+## Camouflage du Mantis
+
+- Coque peinte comme la maquette : larges bandes mauves en biais, aux bords adoucis et légèrement ondulés, sur le sable, avec un léger marbrage. Motif raccordable généré une fois pour tous les Mantis (`Mantis._camo_texture`), projeté sur les trois plans (la maquette STL n'a pas de coordonnées de texture).
