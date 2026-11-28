@@ -1883,3 +1883,7 @@
 
 - Les panneaux-moteurs sont des maillages à part (`panel_left.res`, `panel_right.res`), montés sur une articulation au bout des bras (`PANEL_HINGE`).
 - Au décollage, ils basculent de 80° pour souffler vers le bas pendant la montée à la verticale, puis reviennent face à l'avant pendant le départ ; le Mantis qui arrive avec des renforts les bascule pendant sa descente et les relève une fois posé (`panel_tilt`). Leurs jets les suivent.
+
+## Carte d'essai du Mantis
+
+- Nouvelle carte « Essai du Mantis » (`scenes/levels/test_mantis`), sans ennemis : le Mantis posé, rampe abaissée, un Sabre et un hexapode derrière lui, trois opérateurs. Objectif : garer les deux véhicules dans la soute et décoller avec toute l'équipe.

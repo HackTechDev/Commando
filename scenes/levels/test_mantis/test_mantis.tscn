@@ -1,0 +1,102 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/levels/level_root.gd" id="root"]
+[ext_resource type="PackedScene" path="res://scenes/camera/camera_rig.tscn" id="cam"]
+[ext_resource type="PackedScene" path="res://scenes/units/commando.tscn" id="unit"]
+[ext_resource type="PackedScene" path="res://scenes/ui/hud.tscn" id="hud"]
+[ext_resource type="Script" path="res://scripts/props/mantis.gd" id="mantis"]
+[ext_resource type="Script" path="res://scripts/props/sabre.gd" id="sabre"]
+[ext_resource type="Script" path="res://scripts/props/hexapod.gd" id="hexapod"]
+
+[sub_resource type="Environment" id="env"]
+background_mode = 1
+background_color = Color(0.62, 0.66, 0.72, 1)
+ambient_light_source = 2
+ambient_light_color = Color(0.75, 0.72, 0.66, 1)
+ambient_light_energy = 0.6
+tonemap_mode = 2
+ssao_enabled = true
+
+[sub_resource type="NavigationMesh" id="nav"]
+resource_local_to_scene = true
+geometry_parsed_geometry_type = 1
+geometry_collision_mask = 3
+agent_height = 1.75
+agent_radius = 0.5
+
+[sub_resource type="BoxShape3D" id="ground_shape"]
+size = Vector3(130, 1, 130)
+
+[sub_resource type="StandardMaterial3D" id="ground_mat"]
+albedo_color = Color(0.62, 0.55, 0.42, 1)
+roughness = 1.0
+uv1_scale = Vector3(0.3, 0.3, 0.3)
+uv1_triplanar = true
+uv1_world_triplanar = true
+texture_filter = 5
+metadata/albedo_source = "tex_nature/dirt002.png"
+
+[sub_resource type="BoxMesh" id="ground_mesh"]
+material = SubResource("ground_mat")
+size = Vector3(130, 1, 130)
+
+[node name="TestMantis" type="Node3D"]
+script = ExtResource("root")
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="."]
+environment = SubResource("env")
+
+[node name="Sun" type="DirectionalLight3D" parent="."]
+transform = Transform3D(0.866, 0.383, -0.3214, 0, 0.6428, 0.766, 0.5, -0.6634, 0.5567, 0, 10, 0)
+light_energy = 1.1
+shadow_enabled = true
+directional_shadow_max_distance = 150.0
+
+[node name="NavigationRegion3D" type="NavigationRegion3D" parent="."]
+navigation_mesh = SubResource("nav")
+
+[node name="Ground" type="StaticBody3D" parent="NavigationRegion3D"]
+collision_mask = 0
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="NavigationRegion3D/Ground"]
+position = Vector3(0, -0.5, 0)
+shape = SubResource("ground_shape")
+
+[node name="MeshInstance3D" type="MeshInstance3D" parent="NavigationRegion3D/Ground"]
+position = Vector3(0, -0.5, 0)
+mesh = SubResource("ground_mesh")
+
+[node name="Mantis" type="Node3D" parent="NavigationRegion3D"]
+script = ExtResource("mantis")
+extraction = true
+required_cargo = Array[NodePath]([NodePath("../Sabre"), NodePath("../Hexapod")])
+
+[node name="Sabre" type="StaticBody3D" parent="NavigationRegion3D"]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 36, 0, 14)
+script = ExtResource("sabre")
+
+[node name="Hexapod" type="StaticBody3D" parent="NavigationRegion3D"]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 36, 0, -14)
+script = ExtResource("hexapod")
+
+[node name="Units" type="Node3D" parent="."]
+
+[node name="Alpha" parent="Units" instance=ExtResource("unit")]
+position = Vector3(40, 0, -2)
+display_name = "Alpha"
+
+[node name="Bravo" parent="Units" instance=ExtResource("unit")]
+position = Vector3(40, 0, 2)
+unit_index = 2
+display_name = "Bravo"
+
+[node name="Charlie" parent="Units" instance=ExtResource("unit")]
+position = Vector3(42, 0, 0)
+unit_index = 3
+display_name = "Charlie"
+
+[node name="CameraRig" parent="." instance=ExtResource("cam")]
+position = Vector3(30, 0, 0)
+bounds = AABB(-60, 0, -60, 120, 0, 120)
+
+[node name="HUD" parent="." instance=ExtResource("hud")]

@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="MissionInfo" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/mission_objective.gd" id="1_obj"]
+[ext_resource type="Script" path="res://scripts/resources/mission_info.gd" id="2_info"]
+
+[sub_resource type="Resource" id="mantis_stolen"]
+script = ExtResource("1_obj")
+id = "mantis_stolen"
+text = "Garer le Sabre et l'hexapode dans la soute du Mantis, puis décoller avec toute l'équipe"
+
+[resource]
+script = ExtResource("2_info")
+title = "Essai du Mantis"
+description = "Carte d'essai du Mantis, sans ennemis : le transporteur posé, rampe abaissée, un Sabre et un hexapode derrière lui. Conduisez les deux véhicules dans la soute par la rampe arrière (ou entrez à pied par la porte latérale tribord), essayez la rampe au tableau près de la porte, puis décollez : dans la soute, menu de bord (clic du milieu sur un opérateur) : « Décoller », quand toute l'équipe et les deux véhicules sont à bord. Au décollage, les panneaux-moteurs basculent pour la montée à la verticale."
+camo = "desert"
+time = "14:00"
+order = 25
+objectives = Array[ExtResource("1_obj")]([SubResource("mantis_stolen")])
