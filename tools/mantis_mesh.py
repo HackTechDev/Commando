@@ -12,8 +12,10 @@ construite en code par `scripts/props/mantis.gd` et doit tenir dedans :
    sol (le caisson arrière, haut perché sur la maquette, abrite la soute) ;
 3. mise à l'échelle et au repère du jeu (`SCALE`, soute de x = -10 à 18) ;
 4. soute, porte et couloir de la rampe évidés ;
-5. découpe : le dessus de la soute (effacé en coupe, `Upper`) et le reste
-   (`Hull`) ; normales lissées sous `SMOOTH_ANGLE`.
+5. découpe : le dessus de la soute (effacé en coupe, `upper`), les deux
+   panneaux-moteurs (`panel_left`, `panel_right`, autour de leur
+   articulation, ils pivotent au décollage) et le reste (`hull`) ;
+   normales lissées sous `SMOOTH_ANGLE`.
 
 Sortie : `build/mantis_mesh/<partie>.bin` (nombre de sommets, positions,
 normales en float32), que `tools/godot/mantis_mesh.gd` range en ressources
@@ -56,6 +58,11 @@ BELLY = ([17.0, 24.0, 26.5, 47.0], [8.9, 10.0, 13.0, 13.0])
 KEEL_WIDEN = 1.5
 REAR_WIDEN = 1.2
 SMOOTH_ANGLE = 35.0
+# Panneaux-moteurs (repère du jeu) : coupés au bout des bras, à |Z| =
+# PANEL_SPLIT ; maillages relatifs à leur articulation (côté +Z), qui
+# pivote autour de Z dans mantis.gd (`PANEL_HINGE`).
+PANEL_SPLIT = 20.4
+PANEL_HINGE = (-11.3, 13.8, 20.4)
 
 
 def load_stl(path: Path) -> np.ndarray:
@@ -186,6 +193,23 @@ def split_upper(tri: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
     return tri[~upper], tri[upper]
 
 
+def split_panels(tri: np.ndarray) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+    """Coque, panneau bâbord (-Z) et tribord (+Z), ces deux-là autour de leur
+    articulation."""
+    for side in (-1.0, 1.0):
+        z0, z1 = sorted((side * (PANEL_SPLIT - 0.01), side * (PANEL_SPLIT + 0.01)))
+        tri = subdivide(tri, (-20.0, -6.0, 4.1, 30.0, z0, z1), 1.0)
+    c = tri.mean(axis=1)
+    # Pas les bouts d'aile, plus bas et plus en arrière.
+    panels = (np.abs(c[:, 2]) > PANEL_SPLIT) & (c[:, 0] < -6.0) & ((c[:, 1] > 4.1) | (np.abs(c[:, 2]) > 27.0))
+    parts = [tri[~panels]]
+    for side in (-1.0, 1.0):
+        panel = tri[panels & (c[:, 2] * side > 0.0)]
+        hinge = np.array([PANEL_HINGE[0], PANEL_HINGE[1], side * PANEL_HINGE[2]])
+        parts.append(panel - hinge)
+    return parts[0], parts[1], parts[2]
+
+
 def smooth_normals(tri: np.ndarray) -> np.ndarray:
     face = np.cross(tri[:, 1] - tri[:, 0], tri[:, 2] - tri[:, 0])
     area = np.linalg.norm(face, axis=1, keepdims=True)
@@ -235,8 +259,11 @@ def main() -> None:
     tri = to_game(tri)
     tri = carve(tri)
     hull, upper = split_upper(tri)
+    hull, left, right = split_panels(hull)
     write("hull", hull)
     write("upper", upper)
+    write("panel_left", left)
+    write("panel_right", right)
 
 
 if __name__ == "__main__":

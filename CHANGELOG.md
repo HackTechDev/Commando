@@ -1878,3 +1878,8 @@
 ## Camouflage du Mantis
 
 - Coque peinte comme la maquette : larges bandes mauves en biais, aux bords adoucis et légèrement ondulés, sur le sable, avec un léger marbrage. Motif raccordable généré une fois pour tous les Mantis (`Mantis._camo_texture`), projeté sur les trois plans (la maquette STL n'a pas de coordonnées de texture).
+
+## Panneaux-moteurs du Mantis orientables
+
+- Les panneaux-moteurs sont des maillages à part (`panel_left.res`, `panel_right.res`), montés sur une articulation au bout des bras (`PANEL_HINGE`).
+- Au décollage, ils basculent de 80° pour souffler vers le bas pendant la montée à la verticale, puis reviennent face à l'avant pendant le départ ; le Mantis qui arrive avec des renforts les bascule pendant sa descente et les relève une fois posé (`panel_tilt`). Leurs jets les suivent.

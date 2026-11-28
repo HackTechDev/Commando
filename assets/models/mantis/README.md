@@ -1,6 +1,6 @@
 # Coque du Mantis
 
-`hull.res` et `upper.res` viennent de la maquette STL « The Betty »
+`hull.res`, `upper.res`, `panel_left.res` et `panel_right.res` viennent de la maquette STL « The Betty »
 (`../CommandoAsset/vehicles/mantis/The_Betty.stl`, modèle d'un kit Eaglemoss),
 convertie pour un usage personnel : ne pas diffuser sans en vérifier la
 licence.
@@ -16,4 +16,6 @@ $G --headless --path . --script tools/godot/mantis_mesh.gd
 Le script remet l'appareil en position posée (ailes relevées, ventre du
 caisson arrière étiré jusqu'au sol, bas du caisson élargi), le met à
 l'échelle (1 unité = 1,1 m), évide la soute, le couloir de la rampe et la
-porte, et sépare le dessus de la soute (`upper`, effacé en coupe) du reste.
+porte, et sépare le dessus de la soute (`upper`, effacé en coupe) et les
+deux panneaux-moteurs (autour de leur articulation, `PANEL_HINGE` dans les
+deux scripts : ils pivotent au décollage) du reste.

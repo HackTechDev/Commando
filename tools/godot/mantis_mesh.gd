@@ -6,7 +6,7 @@ extends SceneTree
 
 const SOURCE := "res://build/mantis_mesh"
 const TARGET := "res://assets/models/mantis"
-const PARTS := ["hull", "upper"]
+const PARTS := ["hull", "upper", "panel_left", "panel_right"]
 
 
 func _initialize() -> void:

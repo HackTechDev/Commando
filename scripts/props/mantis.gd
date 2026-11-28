@@ -76,6 +76,15 @@ const DOOR_HEIGHT := 2.4
 ## le dessus de la soute (effacé en coupe).
 const HULL_MESH := preload("res://assets/models/mantis/hull.res")
 const UPPER_MESH := preload("res://assets/models/mantis/upper.res")
+## Panneaux-moteurs, maillages autour de leur articulation au bout des bras
+## (côté +Z ; `PANEL_HINGE`, comme dans `tools/mantis_mesh.py`). Ils
+## pivotent autour de Z de `PANEL_TILT` degrés au décollage et à
+## l'atterrissage : leur face, tournée vers l'avant pour le vol, souffle
+## alors vers le bas.
+const PANEL_MESHES := [preload("res://assets/models/mantis/panel_left.res"), preload("res://assets/models/mantis/panel_right.res")]
+const PANEL_HINGE := Vector3(-11.3, 13.8, 20.4)
+const PANEL_TILT := 80.0
+const PANEL_TIME := 2.5
 ## Emprise au sol où il ne se pose pas sur quelqu'un : du nez au pied de la
 ## rampe, demi-largeur jusqu'au-delà des nacelles.
 const NOSE_TIP := -30.5
@@ -176,6 +185,15 @@ var _warned: bool = false
 var _solid: bool = true
 var _landing := Transform3D.IDENTITY
 var _exhausts: Array[MeshInstance3D] = []
+## Pivot des panneaux-moteurs : 0 pour le vol et au sol, 1 pour monter ou
+## descendre à la verticale.
+var panel_tilt: float = 0.0:
+	set(value):
+		panel_tilt = value
+		for pivot in _panel_pivots:
+			if is_instance_valid(pivot):
+				pivot.rotation.z = deg_to_rad(PANEL_TILT) * value
+var _panel_pivots: Array[Node3D] = []
 ## Emportés en vol : nœud -> place dans le repère de l'appareil.
 var _carried: Dictionary = {}
 var _spawned: Array[Enemy] = []
@@ -436,11 +454,15 @@ func take_off(pilot: Commando = null) -> bool:
 	_set_jets(true)
 	_noise_left = 0.0
 	var flight := create_tween()
-	flight.tween_interval(maxf(SPIN_UP, RAMP_TIME + 0.2))
+	# Panneaux-moteurs basculés pour souffler vers le bas, montée à la
+	# verticale, puis retour à l'horizontale pendant le départ nez en avant.
+	flight.tween_property(self, "panel_tilt", 1.0, PANEL_TIME).set_trans(Tween.TRANS_SINE)
+	flight.tween_interval(maxf(SPIN_UP, RAMP_TIME + 0.2) - PANEL_TIME)
 	flight.tween_callback(func() -> void: _set_solid(false))
 	flight.tween_property(self, "global_position", global_position + Vector3.UP * LIFT_HEIGHT, LIFT_TIME).set_trans(Tween.TRANS_SINE)
 	var goal := global_position + Vector3.UP * (LIFT_HEIGHT + CLIMB_HEIGHT) - global_basis.x * CLIMB_DISTANCE
 	flight.tween_property(self, "global_position", goal, CLIMB_TIME).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	flight.parallel().tween_property(self, "panel_tilt", 0.0, CLIMB_TIME * 0.6).set_trans(Tween.TRANS_SINE)
 	flight.tween_callback(_flown_away)
 	return true
 
@@ -536,6 +558,7 @@ func _over_landing() -> void:
 		return
 	var flight := create_tween()
 	flight.tween_property(self, "global_position", _landing.origin, DESCENT_TIME).set_trans(Tween.TRANS_SINE)
+	flight.parallel().tween_property(self, "panel_tilt", 1.0, PANEL_TIME).set_trans(Tween.TRANS_SINE)
 	flight.tween_callback(_touched_down)
 
 
@@ -568,6 +591,7 @@ func _touched_down() -> void:
 			local.z = (HOLD.size.y * 0.5 + WALL + 2.5) * (1.0 if local.z >= 0.0 else -1.0)
 			enemy.global_position = to_global(local)
 	_set_solid(true)
+	create_tween().tween_property(self, "panel_tilt", 0.0, PANEL_TIME).set_trans(Tween.TRANS_SINE)
 	EventBus.radio_message.emit("(ennemie) le Mantis %s s'est posé : %d hommes débarquent." % [hull_number, reinforcements])
 	_spawn_reinforcements()
 	_set_ramp(true, true)
@@ -652,6 +676,7 @@ func load_state(data: Dictionary) -> void:
 		visible = true
 		global_transform = _landing
 		_set_jets(false)
+		panel_tilt = 0.0
 		_set_solid(true)
 		_spawn_reinforcements()
 		var posts := reinforcement_posts()
@@ -666,6 +691,7 @@ func load_state(data: Dictionary) -> void:
 
 func _build() -> void:
 	_exhausts.clear()
+	_panel_pivots.clear()
 	_build_floor()
 	_build_ramp()
 	_build_walls()
@@ -834,19 +860,17 @@ func _build_model() -> void:
 		_collide(hull, Vector3(10.0, 6.0, 14.0), Vector3(-10.5, 17.0, side * 14.0))
 		_collide(hull, Vector3(8.0, 12.0, 20.0), Vector3(-11.0, 8.6, side * 31.0))
 		_label(hull, hull_number, Vector3(13.0, 2.0, side * 6.02), side, 0.03)
-		# Jets de décollage sous les nacelles et les panneaux.
-		for at: Vector3 in [Vector3(-7.0, -0.2, side * 9.4), Vector3(-11.0, 2.0, side * 36.0)]:
-			var jet := MeshInstance3D.new()
-			var cone := CylinderMesh.new()
-			cone.top_radius = 1.6
-			cone.bottom_radius = 0.3
-			cone.height = 4.2
-			jet.mesh = cone
-			jet.material_override = _glow(Color(1.0, 0.6, 0.3), 3.0)
-			jet.position = at + Vector3(0, -2.1, 0)
-			jet.visible = is_flying or is_inbound
-			hull.add_child(jet)
-			_exhausts.append(jet)
+		# Panneau-moteur sur son articulation, son jet sur la face avant.
+		var pivot := Node3D.new()
+		pivot.name = "PanelPivot%s" % ("Left" if side < 0.0 else "Right")
+		pivot.position = PANEL_HINGE * Vector3(1, 1, side)
+		pivot.rotation.z = deg_to_rad(PANEL_TILT) * panel_tilt
+		hull.add_child(pivot)
+		_panel_pivots.append(pivot)
+		_shell(pivot, PANEL_MESHES[0 if side < 0.0 else 1])
+		_jet(pivot, Vector3(-5.6, 1.5, side * 9.6), Basis(Vector3.BACK, -PI * 0.5), 2.4)
+		# Jet sous la nacelle.
+		_jet(hull, Vector3(-7.0, -2.3, side * 9.4), Basis.IDENTITY, 1.6)
 	var upper := _body("UpperHull", LAYER_OBSTACLE)
 	_mark_cut(upper)
 	_shell(upper, UPPER_MESH)
@@ -854,7 +878,22 @@ func _build_model() -> void:
 	_mesh(upper, Vector3(0.3, 0.25, 0.3), Vector3(4.0, 22.6, 0), _glow(Color(1.0, 0.2, 0.15), 2.5))
 
 
-func _shell(body: StaticBody3D, mesh: Mesh) -> void:
+## Flamme de réacteur (cône, large bout vers le +Y de `basis`), visible en vol.
+func _jet(parent: Node3D, at: Vector3, basis: Basis, radius: float) -> void:
+	var jet := MeshInstance3D.new()
+	var cone := CylinderMesh.new()
+	cone.top_radius = radius
+	cone.bottom_radius = radius * 0.2
+	cone.height = 4.2
+	jet.mesh = cone
+	jet.material_override = _glow(Color(1.0, 0.6, 0.3), 3.0)
+	jet.transform = Transform3D(basis, at)
+	jet.visible = is_flying or is_inbound
+	parent.add_child(jet)
+	_exhausts.append(jet)
+
+
+func _shell(body: Node3D, mesh: Mesh) -> void:
 	var shell := MeshInstance3D.new()
 	shell.mesh = mesh
 	shell.material_override = _hull_material()
