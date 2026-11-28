@@ -15,8 +15,8 @@ static func run(tree: SceneTree, out: String) -> void:
 	for id: String in ["mantis", "mantis_closed"]:
 		var entry := Palette.find(id)
 		print("TEST entrée %s : « %s », %s, sous %s" % [id, entry.get("label"), entry.get("category"), entry.get("parent")])
-	var open: Node3D = plugin.place("mantis", Vector3(-20, 0, -30), 0.0)[0]
-	var closed: Node3D = plugin.place("mantis_closed", Vector3(20, 0, 30), 90.0)[0]
+	var open: Node3D = plugin.place("mantis", Vector3(-5, 0, -18), 0.0)[0]
+	var closed: Node3D = plugin.place("mantis_closed", Vector3(-15, 0, 20), -90.0)[0]
 	for k in 10:
 		await tree.process_frame
 	for ship: Node3D in [open, closed]:
