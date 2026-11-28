@@ -1858,3 +1858,11 @@
 - Panneaux-moteurs en gros caissons épais (8,6 × 21 × 2,6 m), pointus au pied, à plaques en relief et chevrons en V sur les deux faces ; bras-poutres sur une épaule en tambour, double vérin jusqu'au poignet.
 - Grandes ailes basses en flèche (13 m d'envergure au-delà des flancs, épaisses), chevrons le long du bord d'attaque, volets, feux de position ; gros réacteur à l'emplanture.
 - Tête en tronc de cône qui se resserre vers une entrée d'air plus large ; poste de pilotage plus long, hublots sur les côtés ; radiateur dorsal plus haut.
+
+## Mantis : reproduction fidèle de la maquette
+
+- Coque refaite en volumes lissés d'après les vues de dessus, de face et de profil des photos : bloc avant haut, épaulements larges, partie arrière plus étroite et plus basse, trois caissons de flanc, tuyères jumelles au-dessus de la rampe.
+- Long poste de pilotage en coin sous la tête, verrière à montants, hublots latéraux ; tête en tronc de cône à grande entrée d'air, radiateur à lamelles sur le dessus.
+- Sponsons trapézoïdaux à disques de réacteurs ; panneaux-moteurs posés loin du flanc, penchés en A vers l'intérieur et orientés vers l'avant, vérin et grille sur la face intérieure, bras épais depuis le sponson et jambe de force articulée jusqu'au dos.
+- Ailes en flèche plus longues (pointe à 19 m de l'axe) sur des nacelles de réacteur sous les sponsons ; queue à 30° avec grand cadre-grille.
+- Carte `mantis_lz` : objets écartés de la nouvelle emprise (Sabre et sa garde, pilote et mécanicien, caisses, sacs de sable, lampadaire, buissons, rocher, ronde du périmètre) ; le M-7 se pose en (20, 0, -50), l'hexapode est déplacé hors de son panneau.

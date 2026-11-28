@@ -152,7 +152,7 @@ func test_second_mantis_lands_with_reinforcements() -> void:
 	assert_eq(m7._spawned.size(), 4, "quatre renforts")
 	assert_true(radio.any(func(text: String) -> bool: return text.contains("M-7")), "annoncé par radio")
 	await frames_until(func() -> bool: return m7.ramp_down and not m7.ramp_moving, 300)
-	await frames(60 * 6)
+	await frames(60 * 16)  # sortie par la porte latérale, à travers la soute
 	var goal := m7.reinforcement_goal()
 	for enemy in m7._spawned:
 		assert_false(m7.contains(enemy.global_position + Vector3.UP * 0.3), "%s a quitté la soute" % enemy.name)
