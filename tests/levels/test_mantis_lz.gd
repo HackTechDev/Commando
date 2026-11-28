@@ -127,7 +127,9 @@ func test_take_off_needs_team_cargo_and_objectives() -> void:
 	assert_eq(ship.take_off_problem(), "")
 	var ended := []
 	EventBus.mission_ended.connect(func(ok: bool, _message: String) -> void: ended.append(ok))
+	assert_false(ship.engines_running(), "moteurs coupés au sol")
 	assert_true(ship.take_off(units[0] as Commando))
+	assert_true(ship.engines_running(), "moteurs lancés")
 	await frames(400)
 	assert_gt(ship.global_position.y, 3.0, "il décolle")
 	assert_gt(sabre.global_position.y, 3.0, "le Sabre part avec lui")

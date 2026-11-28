@@ -1887,3 +1887,8 @@
 ## Carte d'essai du Mantis
 
 - Nouvelle carte « Essai du Mantis » (`scenes/levels/test_mantis`), sans ennemis : le Mantis posé, rampe abaissée, un Sabre et un hexapode derrière lui, trois opérateurs. Objectif : garer les deux véhicules dans la soute et décoller avec toute l'équipe.
+
+## Son des moteurs du Mantis
+
+- Nouveau son en boucle « engine » (`Sfx`, synthétisé comme les autres : grondement sourd, battement grave, sifflement de turbine ; raccord fondu, `Sfx.stream`).
+- Le Mantis le porte (`EngineSound`, portée 160 m) : au décollage, les moteurs montent en régime (volume et hauteur) pendant la mise en route, puis le son part avec l'appareil ; le Mantis des renforts arrive moteurs lancés et les coupe une fois posé (`engines_running`).

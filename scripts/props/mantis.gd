@@ -85,6 +85,12 @@ const PANEL_MESHES := [preload("res://assets/models/mantis/panel_left.res"), pre
 const PANEL_HINGE := Vector3(-11.3, 13.8, 20.4)
 const PANEL_TILT := 80.0
 const PANEL_TIME := 2.5
+## Son des moteurs (`Sfx`, boucle « engine ») : portée, volume en régime,
+## volume et hauteur au ralenti (mise en route et arrêt).
+const ENGINE_RANGE := 160.0
+const ENGINE_VOLUME := 6.0
+const ENGINE_IDLE_VOLUME := -30.0
+const ENGINE_IDLE_PITCH := 0.55
 ## Emprise au sol où il ne se pose pas sur quelqu'un : du nez au pied de la
 ## rampe, demi-largeur jusqu'au-delà des nacelles.
 const NOSE_TIP := -30.5
@@ -194,6 +200,9 @@ var panel_tilt: float = 0.0:
 			if is_instance_valid(pivot):
 				pivot.rotation.z = deg_to_rad(PANEL_TILT) * value
 var _panel_pivots: Array[Node3D] = []
+## Lecteur du son des moteurs, porté par l'appareil.
+var _engine: AudioStreamPlayer3D
+var _engine_tween: Tween
 ## Emportés en vol : nœud -> place dans le repère de l'appareil.
 var _carried: Dictionary = {}
 var _spawned: Array[Enemy] = []
@@ -452,6 +461,7 @@ func take_off(pilot: Commando = null) -> bool:
 	if ramp_down:
 		_set_ramp(false, true)
 	_set_jets(true)
+	_engine_spool(true, SPIN_UP)
 	_noise_left = 0.0
 	var flight := create_tween()
 	# Panneaux-moteurs basculés pour souffler vers le bas, montée à la
@@ -542,6 +552,7 @@ func _fly_in() -> void:
 	is_inbound = true
 	visible = true
 	_set_jets(true)
+	_engine_spool(true, 1.0)
 	var forward := -_landing.basis.x.normalized()
 	var hover := _landing.origin + Vector3.UP * LIFT_HEIGHT
 	global_position = hover - forward * APPROACH_DISTANCE + Vector3.UP * (APPROACH_HEIGHT - LIFT_HEIGHT)
@@ -583,6 +594,7 @@ func _touched_down() -> void:
 	arrived = true
 	global_transform = _landing
 	_set_jets(false)
+	_engine_spool(false, SPIN_UP)
 	# Ennemis restés dessous : écartés sur le côté.
 	for node in get_tree().get_nodes_in_group(Enemy.ALL_GROUP):
 		var enemy := node as Node3D
@@ -871,11 +883,55 @@ func _build_model() -> void:
 		_jet(pivot, Vector3(-5.6, 1.5, side * 9.6), Basis(Vector3.BACK, -PI * 0.5), 2.4)
 		# Jet sous la nacelle.
 		_jet(hull, Vector3(-7.0, -2.3, side * 9.4), Basis.IDENTITY, 1.6)
+	_build_engine_sound()
 	var upper := _body("UpperHull", LAYER_OBSTACLE)
 	_mark_cut(upper)
 	_shell(upper, UPPER_MESH)
 	_collide(upper, Vector3(29.0, 17.0, 13.0), Vector3(4.0, ROOF_TOP + 8.5, 0))
 	_mesh(upper, Vector3(0.3, 0.25, 0.3), Vector3(4.0, 22.6, 0), _glow(Color(1.0, 0.2, 0.15), 2.5))
+
+
+## Lecteur du son des moteurs (pas dans l'éditeur : `Sfx` n'y tourne pas).
+func _build_engine_sound() -> void:
+	var sfx := get_node_or_null(^"/root/Sfx")
+	if Engine.is_editor_hint() or sfx == null:
+		_engine = null
+		return
+	_engine = AudioStreamPlayer3D.new()
+	_engine.name = "EngineSound"
+	_engine.stream = sfx.stream(&"engine")
+	_engine.bus = &"SFX"
+	_engine.position = Vector3(-8.0, 10.0, 0)
+	_engine.unit_size = 25.0
+	_engine.max_distance = ENGINE_RANGE
+	_engine.attenuation_model = AudioStreamPlayer3D.ATTENUATION_INVERSE_DISTANCE
+	_engine.volume_db = ENGINE_IDLE_VOLUME
+	_engine.pitch_scale = ENGINE_IDLE_PITCH
+	add_child(_engine)
+	if is_flying or is_inbound:
+		_engine_spool(true, 0.01)
+
+
+## Moteurs mis en route (montée en régime en `time` s) ou arrêtés.
+func _engine_spool(up: bool, time: float) -> void:
+	if _engine == null or not is_instance_valid(_engine):
+		return
+	if _engine_tween:
+		_engine_tween.kill()
+	if up and not _engine.playing:
+		_engine.volume_db = ENGINE_IDLE_VOLUME
+		_engine.pitch_scale = ENGINE_IDLE_PITCH
+		_engine.play()
+	_engine_tween = create_tween().set_parallel()
+	_engine_tween.tween_property(_engine, "volume_db", ENGINE_VOLUME if up else ENGINE_IDLE_VOLUME, time).set_trans(Tween.TRANS_SINE)
+	_engine_tween.tween_property(_engine, "pitch_scale", 1.0 if up else ENGINE_IDLE_PITCH, time).set_trans(Tween.TRANS_SINE)
+	if not up:
+		_engine_tween.chain().tween_callback(_engine.stop)
+
+
+## Vrai si les moteurs tournent (son en cours).
+func engines_running() -> bool:
+	return _engine != null and is_instance_valid(_engine) and _engine.playing
 
 
 ## Flamme de réacteur (cône, large bout vers le +Y de `basis`), visible en vol.

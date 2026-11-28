@@ -15,6 +15,9 @@ const UNIT_SIZE := 10.0
 const MAX_DISTANCE := 60.0
 ## Nombre maximal de sons 3D simultanés (les plus anciens sont coupés).
 const MAX_VOICES := 32
+## Boucle des moteurs : durée et fondu enchaîné du raccord (s).
+const ENGINE_LOOP := 2.0
+const ENGINE_CROSSFADE := 0.25
 
 var _streams: Dictionary = {}
 var _voices: Array[AudioStreamPlayer3D] = []
@@ -81,6 +84,12 @@ func play_ui(sound: StringName, volume_db: float = 0.0) -> void:
 	player.finished.connect(player.queue_free)
 	player.play()
 	played.emit(sound, Vector3.INF)
+
+
+## Flux du son `sound` (null s'il n'existe pas), pour un lecteur qui le
+## tient lui-même : sons en boucle (moteurs) qui suivent leur source.
+func stream(sound: StringName) -> AudioStream:
+	return _streams.get(sound)
 
 
 ## Vrai si le son `sound` existe.
@@ -231,6 +240,18 @@ func _build_library() -> void:
 		_tone([620.0, 540.0], 0.12, 0.08, 0.002, 0.05),
 		_concat([_silence(0.08), _sweep_noise(0.16, 0.7, 0.4, 0.12)]),
 	]))
+	# Moteurs du Mantis, en boucle : grondement sourd, battement grave des
+	# panneaux-moteurs et sifflement de turbine (fréquences rondes sur la
+	# durée de la boucle, pour un raccord sans claquement).
+	var loop := ENGINE_LOOP + ENGINE_CROSSFADE
+	_streams[&"engine"] = _wav_loop(_mix([
+		_noise(loop, 0.001, 1.0e6, 0.06, 0.9),
+		_noise(loop, 0.001, 1.0e6, 0.4, 0.12),
+		_throb(loop, 55.0, 4.0, 0.45),
+		_throb(loop, 110.0, 4.0, 0.2),
+		_tone([640.0, 640.0], loop, 0.07, 0.001, 1.0e6),
+		_tone([1290.0, 1290.0], loop, 0.04, 0.001, 1.0e6),
+	]), int(ENGINE_CROSSFADE * MIX_RATE))
 	# Interface : sélection, ordre, action armée.
 	_streams[&"select"] = _wav(_tone([1000.0, 1000.0], 0.05, 0.3, 0.003, 0.02))
 	_streams[&"order"] = _wav(_concat([
@@ -281,6 +302,17 @@ func _tone(freqs: Array, duration: float, gain: float, attack: float, decay: flo
 		var freq := lerpf(freqs[0], freqs[1], float(i) / count)
 		phase += TAU * freq / MIX_RATE
 		samples[i] = sin(phase) * _envelope(t, attack, decay) * gain
+	return samples
+
+
+## Sinus de `freq` Hz dont le volume bat à `rate` Hz (moteur qui tourne).
+func _throb(duration: float, freq: float, rate: float, gain: float) -> PackedFloat32Array:
+	var count := int(duration * MIX_RATE)
+	var samples := PackedFloat32Array()
+	samples.resize(count)
+	for i in count:
+		var t := float(i) / MIX_RATE
+		samples[i] = sin(TAU * freq * t) * (0.65 + 0.35 * sin(TAU * rate * t)) * gain
 	return samples
 
 
@@ -337,3 +369,32 @@ func _wav(samples: PackedFloat32Array) -> AudioStreamWAV:
 	stream.stereo = false
 	stream.data = data
 	return stream
+
+
+## Flux en boucle : les `crossfade` derniers échantillons sont fondus dans
+## les premiers, la boucle reprend sans raccord audible.
+func _wav_loop(samples: PackedFloat32Array, crossfade: int) -> AudioStreamWAV:
+	var length := samples.size() - crossfade
+	var body := samples.slice(0, length)
+	for i in crossfade:
+		var w := float(i) / crossfade
+		body[i] = samples[i] * w + samples[length + i] * (1.0 - w)
+	var peak := 0.0
+	for value in body:
+		peak = maxf(peak, absf(value))
+	if peak > 0.9:
+		for i in body.size():
+			body[i] *= 0.9 / peak
+	var data := PackedByteArray()
+	data.resize(body.size() * 2)
+	for i in body.size():
+		data.encode_s16(i * 2, int(clampf(body[i], -1.0, 1.0) * 32767.0))
+	var wav := AudioStreamWAV.new()
+	wav.format = AudioStreamWAV.FORMAT_16_BITS
+	wav.mix_rate = MIX_RATE
+	wav.stereo = false
+	wav.data = data
+	wav.loop_mode = AudioStreamWAV.LOOP_FORWARD
+	wav.loop_begin = 0
+	wav.loop_end = body.size()
+	return wav
