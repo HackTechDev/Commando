@@ -1852,3 +1852,9 @@
 
 - Le modèle du `Mantis` reprend le vaisseau des images de `CommandoAsset/vehicles/mantis` : tête en tambour au nez bombé et grande entrée d'air ronde à aubes, joues portant deux moteurs ronds, poste de pilotage en menton vitré d'une grille de hublots ; deux grands panneaux-moteurs plats dressés en V, tournés vers l'avant, sur des bras articulés à vérins (jet au pied en vol) ; ailes basses en flèche avec leurs réacteurs, ailerons arrière en dièdre négatif ; réacteurs de ventre, caissons à coiffes rondes et radiateur sur les flancs, radiateur à lamelles sur le dos ; poutre de queue terminée par un grand cadre-grille ; patins grillagés. Livrée moutarde à chevrons brun-rouge.
 - Soute, rampe, porte, tableau et coupe inchangés.
+
+## Mantis : ailes et tête plus fidèles à la maquette
+
+- Panneaux-moteurs en gros caissons épais (8,6 × 21 × 2,6 m), pointus au pied, à plaques en relief et chevrons en V sur les deux faces ; bras-poutres sur une épaule en tambour, double vérin jusqu'au poignet.
+- Grandes ailes basses en flèche (13 m d'envergure au-delà des flancs, épaisses), chevrons le long du bord d'attaque, volets, feux de position ; gros réacteur à l'emplanture.
+- Tête en tronc de cône qui se resserre vers une entrée d'air plus large ; poste de pilotage plus long, hublots sur les côtés ; radiateur dorsal plus haut.

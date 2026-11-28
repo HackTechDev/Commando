@@ -76,11 +76,14 @@ const DOOR_WIDTH := 1.6
 const DOOR_HEIGHT := 2.4
 ## Panneaux-moteurs (les grandes ailes plates) : centre (x, y, |z|), taille
 ## (largeur, longueur, épaisseur), inclinaison vers l'extérieur.
-const ENGINE_AT := Vector3(-6.5, 13.2, 14.2)
-const ENGINE_SIZE := Vector3(7.6, 20.0, 1.3)
-const ENGINE_ROLL := 22.0
+const ENGINE_AT := Vector3(-7.5, 14.2, 15.5)
+const ENGINE_SIZE := Vector3(8.6, 21.0, 2.6)
+const ENGINE_ROLL := 20.0
 ## Panneaux tournés autour de leur longueur : la face vers l'avant.
-const ENGINE_YAW := 45.0
+const ENGINE_YAW := 40.0
+## Ailes basses : hauteur et envergure au-delà des flancs.
+const WING_Y := 3.0
+const WING_SPAN := 13.0
 ## Tête : tambour (rayon, hauteur de l'axe) devant la soute.
 const HEAD_RADIUS := 4.7
 const HEAD_Y := 5.6
@@ -540,7 +543,7 @@ func _over_landing() -> void:
 
 func _footprint_has(point: Vector3) -> bool:
 	var local := _landing.affine_inverse() * point
-	return local.x > HOLD.position.x - 10.5 and local.x < HOLD.end.x + RAMP_LENGTH \
+	return local.x > HOLD.position.x - 11.5 and local.x < HOLD.end.x + RAMP_LENGTH \
 			and absf(local.z) < HOLD.size.y * 0.5 + WALL + 2.0
 
 
@@ -773,14 +776,14 @@ func _build_walls() -> void:
 	# et radiateur en haut, rail de jonction entre les deux.
 	for side: float in [-1.0, 1.0]:
 		var along := Basis(Vector3.BACK, PI * 0.5)
-		var pod := Vector3(5.0, 1.4, side * (zw + 1.1))
-		_cylinder(low, 1.0, 11.0, pod, _mat(SAND_DARK), along)
-		_cylinder(low, 1.1, 1.2, pod + Vector3(-5.0, 0, 0), _mat(SAND), along)
-		_cylinder(low, 0.75, 1.0, pod + Vector3(6.0, 0, 0), _mat(STEEL, 0.5), along)
-		_cylinder(low, 0.55, 0.1, pod + Vector3(6.52, 0, 0), _mat(DARK), along)
+		var pod := Vector3(11.5, 1.4, side * (zw + 1.1))
+		_cylinder(low, 1.0, 7.0, pod, _mat(SAND_DARK), along)
+		_cylinder(low, 1.1, 1.2, pod + Vector3(-3.0, 0, 0), _mat(SAND), along)
+		_cylinder(low, 0.75, 1.0, pod + Vector3(4.0, 0, 0), _mat(STEEL, 0.5), along)
+		_cylinder(low, 0.55, 0.1, pod + Vector3(4.52, 0, 0), _mat(DARK), along)
 		for k in 3:
-			_cylinder(low, 1.04, 0.2, pod + Vector3(-2.5 + k * 3.0, 0, 0), _mat(RUST if k == 1 else STEEL, 0.6), along)
-		_collide(low, Vector3(12.2, 2.0, 2.0), pod + Vector3(0.6, 0, 0))
+			_cylinder(low, 1.04, 0.2, pod + Vector3(-1.8 + k * 1.8, 0, 0), _mat(RUST if k == 1 else STEEL, 0.6), along)
+		_collide(low, Vector3(8.2, 2.0, 2.0), pod + Vector3(0.6, 0, 0))
 		var face := side * (zw + WALL * 0.5)
 		for k in 3:
 			var x := 2.0 + k * 2.6
@@ -821,10 +824,10 @@ func _build_roof() -> void:
 	_collide(roof, Vector3(x1 - x0 - 7.2, 0.9, 6.0), Vector3((x0 + x1) * 0.5 - 0.4, ROOF_TOP + 0.45, 0))
 	_mesh(roof, Vector3(3.2, 0.4, 4.4), Vector3(x0 + 1.4, ROOF_TOP + 0.2, 0), _mat(SAND_DARK))
 	for k in 5:
-		_mesh(roof, Vector3(0.25, 2.0, 4.0), Vector3(x0 + 0.2 + k * 0.6, ROOF_TOP + 1.2, 0), _mat(DARK))
+		_mesh(roof, Vector3(0.25, 3.2, 4.0), Vector3(x0 + 0.2 + k * 0.6, ROOF_TOP + 1.8, 0), _mat(DARK))
 	for z: float in [-2.25, 2.25]:
-		_mesh(roof, Vector3(3.4, 2.4, 0.25), Vector3(x0 + 1.4, ROOF_TOP + 1.2, z), _mat(SAND))
-	_collide(roof, Vector3(3.4, 2.4, 4.6), Vector3(x0 + 1.4, ROOF_TOP + 1.2, 0))
+		_mesh(roof, Vector3(3.4, 3.6, 0.25), Vector3(x0 + 1.4, ROOF_TOP + 1.8, z), _mat(SAND))
+	_collide(roof, Vector3(3.4, 3.6, 4.6), Vector3(x0 + 1.4, ROOF_TOP + 1.8, 0))
 	for i in 4:
 		var x := x0 + 6.0 + i * 4.6
 		_mesh(roof, Vector3(2.2, 0.06, 1.6), Vector3(x, ROOF_TOP + 0.92, -1.0 if i % 2 == 0 else 1.0), _mat(SAND_DARK))
@@ -841,26 +844,30 @@ func _build_roof() -> void:
 	_mesh(roof, Vector3(0.25, 0.2, 0.25), Vector3(x0 + 8.0, ROOF_TOP + 0.98, 0), _glow(Color(1.0, 0.2, 0.15), 2.5))
 
 
-## Tête : tambour à grande entrée d'air ronde, joues porteuses des moteurs
-## ronds, et poste de pilotage en menton vitré d'une grille de hublots.
+## Tête : tambour qui se resserre vers une grande entrée d'air ronde, joues
+## portant les moteurs ronds, et long poste de pilotage en coin sous le nez,
+## vitré d'une grille de hublots.
 func _build_cockpit() -> void:
 	var body := _body("Cockpit", LAYER_OBSTACLE)
 	var x0 := HOLD.position.x - WALL
 	var along := Basis(Vector3.BACK, PI * 0.5)
-	# Tambour et nez bombé.
-	var head := Vector3(x0 - 2.6, HEAD_Y, 0)
-	_cylinder(body, HEAD_RADIUS, 5.2, head, _mat(SAND), along)
-	_sphere(body, HEAD_RADIUS, head - Vector3(2.6, 0, 0), _mat(SAND), Vector3(0.55, 1.0, 1.0))
-	for k in 3:
-		_cylinder(body, HEAD_RADIUS * 1.015, 0.18, head + Vector3(-2.2 + k * 1.9, 0, 0), _mat(RUST if k == 1 else SAND_DARK), along)
+	# Tambour : cylindre contre la soute, puis tronc de cône vers l'avant
+	# (l'axe local +Y du cône pointe vers l'avant).
+	var front := HEAD_RADIUS * 0.7
+	_cylinder(body, HEAD_RADIUS, 2.4, Vector3(x0 - 1.2, HEAD_Y, 0), _mat(SAND), along)
+	_cone(body, front, HEAD_RADIUS, 4.4, Vector3(x0 - 4.6, HEAD_Y, 0), _mat(SAND), along)
+	for k in 4:
+		var t := k / 3.0
+		var x := x0 - 2.4 - t * 4.4
+		_cone(body, lerpf(HEAD_RADIUS, front, t) + 0.06, lerpf(HEAD_RADIUS, front, t) + 0.06, 0.22, Vector3(x, HEAD_Y, 0), _mat(RUST if k == 1 else SAND_DARK), along)
 	# Entrée d'air : bague, fond sombre, moyeu et aubes.
-	var intake := Vector3(head.x - 2.6 - HEAD_RADIUS * 0.5, HEAD_Y, 0)
-	_cylinder(body, 2.1, 0.7, intake, _mat(SAND_DARK), along)
-	_cylinder(body, 1.8, 0.05, intake - Vector3(0.36, 0, 0), _mat(DARK), along)
-	_cylinder(body, 0.6, 0.3, intake - Vector3(0.4, 0, 0), _mat(STEEL, 0.4), along)
+	var intake := Vector3(x0 - 7.0, HEAD_Y, 0)
+	_cylinder(body, front - 0.1, 0.9, intake, _mat(SAND_DARK), along)
+	_cylinder(body, front - 0.5, 0.05, intake - Vector3(0.46, 0, 0), _mat(DARK), along)
+	_cylinder(body, 0.7, 0.3, intake - Vector3(0.5, 0, 0), _mat(STEEL, 0.4), along)
 	for k in 6:
-		_mesh(body, Vector3(0.04, 3.4, 0.26), intake - Vector3(0.38, 0, 0), _mat(STEEL, 0.5), Basis(Vector3.RIGHT, k * PI / 6.0))
-	_collide(body, Vector3(8.0, HEAD_RADIUS * 2.0, HEAD_RADIUS * 2.0), Vector3(x0 - 4.0, HEAD_Y, 0))
+		_mesh(body, Vector3(0.04, (front - 0.5) * 2.0, 0.3), intake - Vector3(0.48, 0, 0), _mat(STEEL, 0.5), Basis(Vector3.RIGHT, k * PI / 6.0))
+	_collide(body, Vector3(7.4, HEAD_RADIUS * 2.0, HEAD_RADIUS * 2.0), Vector3(x0 - 3.7, HEAD_Y, 0))
 	# Joues de part et d'autre du tambour, chacune avec son moteur rond.
 	var cheek := PackedVector2Array([Vector2(3.6, 2.0), Vector2(7.4, 3.2), Vector2(7.4, 7.0), Vector2(3.6, 8.4)])
 	for side: float in [-1.0, 1.0]:
@@ -874,18 +881,19 @@ func _build_cockpit() -> void:
 		_cylinder(body, 0.7, 0.06, disc - Vector3(0.26, 0, 0), _mat(DARK), along)
 		_cylinder(body, 0.3, 0.2, disc - Vector3(0.3, 0, 0), _mat(STEEL, 0.4), along)
 		_label(body, hull_number, Vector3(x0 - 1.9, 4.6, side * 7.42), side, 0.02)
-	# Poste de pilotage en menton, sous l'entrée d'air.
-	var chin := PackedVector2Array([Vector2(x0 - 0.5, 0.5), Vector2(x0 - 0.5, 3.0), Vector2(x0 - 5.5, 3.5), Vector2(x0 - 8.1, 3.2), Vector2(x0 - 9.3, 2.0), Vector2(x0 - 8.7, 0.9), Vector2(x0 - 6.0, 0.5)])
+	# Poste de pilotage en coin, sous l'entrée d'air et loin devant.
+	var chin := PackedVector2Array([Vector2(x0 - 0.5, 0.5), Vector2(x0 - 0.5, 3.0), Vector2(x0 - 6.0, 3.5), Vector2(x0 - 9.0, 3.0), Vector2(x0 - 10.6, 1.8), Vector2(x0 - 10.0, 0.9), Vector2(x0 - 6.5, 0.5)])
 	_prism(body, chin, -3.0, 3.0, [Vector3.RIGHT, Vector3.UP, Vector3.BACK], _mat(SAND))
-	_collide(body, Vector3(8.8, 3.0, 6.0), Vector3(x0 - 4.9, 2.0, 0))
+	_collide(body, Vector3(10.1, 3.0, 6.0), Vector3(x0 - 5.55, 2.0, 0))
 	_panes(body, chin[3], chin[4], 2, 5, 2.6)
 	_panes(body, chin[4], chin[5], 1, 5, 2.4)
 	for side: float in [-1.0, 1.0]:
-		for k in 3:
-			_mesh(body, Vector3(0.6, 0.5, 0.05), Vector3(x0 - 7.6 + k * 0.8, 2.5, side * 3.02), _mat(GLASS, 0.15))
-		_mesh(body, Vector3(0.1, 0.3, 0.5), Vector3(x0 - 9.0, 1.3, side * 2.2), _glow(LAMP, 2.2))
+		for k in 4:
+			_mesh(body, Vector3(0.75, 0.65, 0.05), Vector3(x0 - 9.0 + k * 0.95, 2.45, side * 3.02), _mat(GLASS, 0.15))
+		_mesh(body, Vector3(4.2, 0.12, 0.06), Vector3(x0 - 7.6, 1.95, side * 3.03), _mat(SAND_DARK))
+		_mesh(body, Vector3(0.1, 0.3, 0.5), Vector3(x0 - 10.3, 1.3, side * 2.2), _glow(LAMP, 2.2))
 	# Sonde de nez et antenne.
-	_strut(body, Vector3(x0 - 9.2, 2.1, 0), Vector3(x0 - 10.8, 2.0, 0), 0.05, _mat(STEEL, 0.4))
+	_strut(body, Vector3(x0 - 10.5, 1.9, 0), Vector3(x0 - 12.0, 1.8, 0), 0.05, _mat(STEEL, 0.4))
 	_strut(body, Vector3(x0 - 1.0, HEAD_Y + HEAD_RADIUS - 0.1, 0), Vector3(x0 - 1.0, HEAD_Y + HEAD_RADIUS + 1.4, 0), 0.04, _mat(STEEL, 0.4))
 
 
@@ -947,8 +955,9 @@ func _build_interior() -> void:
 
 # --- Nacelles, ailerons, queue, train --------------------------------------------
 
-## Panneau-moteur du côté `side` (-1 bâbord, 1 tribord) : grande aile plate
-## dressée en V sur un bras articulé (épaule, coude, poignet), tuyère au pied.
+## Panneau-moteur du côté `side` (-1 bâbord, 1 tribord) : gros caisson plat,
+## pointu au pied, dressé en V et tourné vers l'avant, sur un bras articulé
+## (épaule en tambour, bras-poutre, double vérin jusqu'au poignet).
 func _build_nacelle(side: float) -> void:
 	var body := _body("Nacelle%s" % ("L" if side < 0.0 else "R"), LAYER_OBSTACLE)
 	var center := Vector3(ENGINE_AT.x, ENGINE_AT.y, side * ENGINE_AT.z)
@@ -962,85 +971,109 @@ func _build_nacelle(side: float) -> void:
 	var hw := ENGINE_SIZE.x * 0.5
 	var hl := ENGINE_SIZE.y * 0.5
 	var ht := ENGINE_SIZE.z * 0.5
-	var outline := PackedVector2Array([Vector2(-hw, -hl + 1.5), Vector2(-hw + 1.5, -hl), Vector2(hw - 1.5, -hl), Vector2(hw, -hl + 1.5), Vector2(hw, hl - 0.9), Vector2(hw - 0.9, hl), Vector2(-hw + 0.9, hl), Vector2(-hw, hl - 0.9)])
+	var outline := PackedVector2Array([Vector2(-hw, -hl + 4.0), Vector2(-hw + 2.6, -hl), Vector2(hw - 2.6, -hl), Vector2(hw, -hl + 4.0), Vector2(hw, hl - 1.2), Vector2(hw - 1.2, hl), Vector2(-hw + 1.2, hl), Vector2(-hw, hl - 1.2)])
 	_prism(panel, outline, -ht, ht, [Vector3.RIGHT, Vector3.UP, Vector3.BACK], _mat(SAND))
-	# Chevrons de camouflage sur les deux faces, liseré et trappes.
+	# Plaques en relief sur les deux faces, chevrons de camouflage.
+	var plate := PackedVector2Array()
+	for point in outline:
+		plate.append(point * Vector2(0.8, 0.9))
 	for face: float in [-1.0, 1.0]:
-		var z := face * (ht + 0.015)
+		_prism(panel, plate, face * ht, face * (ht + 0.18), [Vector3.RIGHT, Vector3.UP, Vector3.BACK], _mat(SAND_DARK))
+		var z := face * (ht + 0.2)
 		for k in 6:
-			var y := -hl + 2.2 + k * 2.3
-			var angle := deg_to_rad(28.0 if k % 2 == 0 else -28.0)
-			_mesh(panel, Vector3(5.2, 0.55, 0.03), Vector3(0, y, z), _mat(RUST), Basis(Vector3.BACK, angle))
-		_mesh(panel, Vector3(0.15, ENGINE_SIZE.y - 2.4, 0.03), Vector3(hw - 0.4, 0, z), _mat(SAND_DARK))
-		_mesh(panel, Vector3(0.15, ENGINE_SIZE.y - 2.4, 0.03), Vector3(-hw + 0.4, 0, z), _mat(SAND_DARK))
-	# Vérin et grille sur la face extérieure.
-	var out := side * (ht + 0.25)
-	_strut(panel, Vector3(1.2, -hl + 2.5, out), Vector3(1.2, 1.0, out), 0.2, _mat(STEEL, 0.4))
-	_strut(panel, Vector3(1.2, -hl + 3.2, out), Vector3(1.2, -hl + 5.6, out), 0.3, _mat(STEEL, 0.5))
-	_mesh(panel, Vector3(1.6, 0.9, 0.08), Vector3(-1.4, -hl + 3.0, side * (ht + 0.03)), _mat(DARK))
+			var y := -hl + 4.5 + k * 2.7
+			for half: float in [-1.0, 1.0]:
+				var angle := half * deg_to_rad(28.0)
+				_mesh(panel, Vector3(3.6, 0.6, 0.03), Vector3(half * 1.55, y + 0.82, z), _mat(RUST), Basis(Vector3.BACK, angle))
+	# Chants : bande sombre, vérin et grille sur la face extérieure.
+	for x: float in [-hw - 0.02, hw + 0.02]:
+		_mesh(panel, Vector3(0.04, ENGINE_SIZE.y - 6.0, ENGINE_SIZE.z * 0.5), Vector3(x, 1.0, 0), _mat(SAND_DARK))
+	var out := side * (ht + 0.45)
+	_strut(panel, Vector3(1.6, -hl + 3.5, out), Vector3(1.6, 2.5, out), 0.25, _mat(STEEL, 0.4))
+	_strut(panel, Vector3(1.6, -hl + 4.5, out), Vector3(1.6, -hl + 7.5, out), 0.38, _mat(STEEL, 0.5))
+	_mesh(panel, Vector3(2.0, 1.1, 0.1), Vector3(-1.8, -hl + 5.0, side * (ht + 0.22)), _mat(DARK))
 	# Tuyère au pied et jet de poussée, allumé en vol.
-	_mesh(panel, Vector3(3.2, 0.35, ENGINE_SIZE.z * 0.6), Vector3(0, -hl - 0.1, 0), _mat(DARK))
+	_mesh(panel, Vector3(3.2, 0.4, ENGINE_SIZE.z * 0.7), Vector3(0, -hl - 0.1, 0), _mat(DARK))
 	var jet := MeshInstance3D.new()
 	var cone := CylinderMesh.new()
-	cone.top_radius = 1.3
-	cone.bottom_radius = 0.25
-	cone.height = 3.2
+	cone.top_radius = 1.6
+	cone.bottom_radius = 0.3
+	cone.height = 4.0
 	jet.mesh = cone
 	jet.material_override = _glow(Color(1.0, 0.6, 0.3), 3.0)
-	jet.transform = Transform3D(Basis.from_scale(Vector3(1.0, 1.0, 0.4)), Vector3(0, -hl - 1.8, 0))
+	jet.transform = Transform3D(Basis.from_scale(Vector3(1.0, 1.0, 0.6)), Vector3(0, -hl - 2.2, 0))
 	jet.visible = is_flying or is_inbound
 	panel.add_child(jet)
 	_exhausts.append(jet)
 	_collide(body, ENGINE_SIZE, center, tilt)
-	# Bras : épaule sur le haut des flancs, coude relevé, poignet sur la
-	# face intérieure du panneau ; vérin depuis le haut de la tête.
-	var shoulder := Vector3(-9.0, 7.4, side * 7.0)
-	var elbow := Vector3(-7.8, 16.4, side * 9.0)
-	var wrist := center + tilt * Vector3(0, 1.8, -side * (ht + 0.6))
-	_cylinder(body, 1.2, 2.2, shoulder, _mat(SAND_DARK), Basis(Vector3.BACK, PI * 0.5))
-	_cylinder(body, 0.5, 1.9, shoulder, _mat(STEEL, 0.5), Basis(Vector3.BACK, PI * 0.5))
-	for offset: float in [-0.45, 0.45]:
+	# Bras : épaule en tambour sur le haut des flancs, poutre jusqu'au coude
+	# relevé, double vérin jusqu'au poignet sur la face intérieure ; vérin
+	# depuis le haut de la tête.
+	var shoulder := Vector3(-9.5, 7.8, side * 7.2)
+	var elbow := Vector3(-8.8, 19.0, side * 10.0)
+	var wrist := center + tilt * Vector3(0, 3.0, -side * (ht + 0.9))
+	var across := Basis(Vector3.BACK, PI * 0.5)
+	_cylinder(body, 1.6, 2.6, shoulder, _mat(SAND_DARK), across)
+	_cylinder(body, 1.0, 2.8, shoulder, _mat(STEEL, 0.5), across)
+	_cylinder(body, 0.45, 3.0, shoulder, _mat(SAND), across)
+	_beam(body, shoulder, elbow, Vector2(1.5, 1.2), _mat(SAND))
+	_cylinder(body, 1.1, 2.2, elbow, _mat(STEEL, 0.5), across)
+	for offset: float in [-0.55, 0.55]:
 		var shift := Vector3(offset, 0, 0)
-		_strut(body, shoulder + shift, elbow + shift, 0.45, _mat(SAND))
-		_strut(body, elbow + shift, wrist + shift, 0.4, _mat(SAND))
-	_cylinder(body, 0.9, 2.0, elbow, _mat(STEEL, 0.5), Basis(Vector3.BACK, PI * 0.5))
-	_mesh(body, Vector3(2.4, 1.8, 1.4), wrist, _mat(SAND_DARK), tilt)
-	var ram := Vector3(-11.2, HEAD_Y + HEAD_RADIUS - 0.3, side * 1.8)
-	_strut(body, ram, ram.lerp(elbow, 0.55), 0.24, _mat(STEEL, 0.5))
-	_strut(body, ram, elbow, 0.13, _mat(STEEL, 0.35))
-	_collide(body, Vector3(2.0, 7.8, 2.0), (shoulder + elbow) * 0.5)
+		_strut(body, elbow + shift, wrist + shift, 0.32, _mat(STEEL, 0.45))
+		_strut(body, elbow + shift, elbow.lerp(wrist, 0.5) + shift, 0.45, _mat(SAND_DARK))
+	_mesh(body, Vector3(2.6, 2.0, 1.6), wrist, _mat(SAND_DARK), tilt)
+	var ram := Vector3(-11.6, HEAD_Y + HEAD_RADIUS - 0.4, side * 2.0)
+	_strut(body, ram, ram.lerp(elbow, 0.55), 0.28, _mat(STEEL, 0.5))
+	_strut(body, ram, elbow, 0.15, _mat(STEEL, 0.35))
+	var arm := elbow - shoulder
+	_collide(body, Vector3(1.5, arm.length(), 1.5), (shoulder + elbow) * 0.5, _along(arm))
 
 
-## Aile basse en flèche du côté `side`, réacteur à l'emplanture, et aileron
-## arrière en dièdre négatif. Sans collision : on passe dessous.
+## Grande aile basse en flèche du côté `side`, gros réacteur à l'emplanture,
+## et petit aileron arrière en dièdre négatif. L'aile n'a pas de collision
+## (on passe dessous) ; le réacteur en a une.
 func _build_wing(side: float) -> void:
-	var body := _body("Wing%s" % ("L" if side < 0.0 else "R"), 0)
+	var body := _body("Wing%s" % ("L" if side < 0.0 else "R"), LAYER_OBSTACLE)
 	var root := HOLD.size.y * 0.5 + WALL
-	var y := 3.4
-	var plan := PackedVector2Array([Vector2(-2.0, root), Vector2(5.0, root), Vector2(6.6, root + 10.5), Vector2(4.6, root + 10.5)])
+	var y := WING_Y
+	var tip := root + WING_SPAN
+	var plan := PackedVector2Array([Vector2(-4.0, root), Vector2(7.5, root), Vector2(7.8, tip), Vector2(3.6, tip)])
 	var shape := PackedVector2Array()
 	for point in plan:
 		shape.append(Vector2(point.x, point.y * side))
-	_prism(body, shape, y, y + 0.25, [Vector3.RIGHT, Vector3.BACK, Vector3.UP], _mat(SAND))
-	var sweep := Basis(Vector3.UP, side * atan2(4.1, 10.5))
-	_mesh(body, Vector3(0.7, 0.03, 10.0), Vector3(3.4, y + 0.27, side * (root + 5.0)), _mat(RUST), sweep)
-	_mesh(body, Vector3(0.35, 0.03, 8.0), Vector3(1.6, y + 0.27, side * (root + 4.0)), _mat(RUST), sweep)
+	_prism(body, shape, y, y + 0.65, [Vector3.RIGHT, Vector3.BACK, Vector3.UP], _mat(SAND))
+	# Chevrons parallèles au bord d'attaque, dessus et dessous ; volets.
+	for k in 3:
+		var a := Vector3(-1.4 + k * 2.9, 0, side * root)
+		var b := Vector3(4.6 + k * 1.05, 0, side * (tip - 0.3))
+		var span := b - a
+		for face: float in [y + 0.67, y - 0.02]:
+			_mesh(body, Vector3(0.9, 0.03, span.length()), (a + b) * 0.5 + Vector3(0, face, 0), _mat(RUST), Basis(Vector3.UP, atan2(span.x, span.z)))
+	for k in 3:
+		var z := root + 2.5 + k * 3.6
+		_mesh(body, Vector3(0.5, 0.08, 3.2), Vector3(7.55, y + 0.32, side * z), _mat(SAND_DARK))
+	_mesh(body, Vector3(0.15, 0.3, 0.05), Vector3(7.6, y + 0.25, side * (tip + 0.03)), _glow(Color(0.2, 1.0, 0.3) if side > 0.0 else Color(1.0, 0.2, 0.15), 2.0))
+	# Réacteur d'emplanture, sous le bord d'attaque.
 	var along := Basis(Vector3.BACK, PI * 0.5)
-	var pod := Vector3(0.0, 3.0, side * 8.4)
-	_cylinder(body, 0.8, 6.0, pod, _mat(SAND_DARK), along)
-	_cylinder(body, 0.88, 0.8, pod + Vector3(-2.7, 0, 0), _mat(SAND), along)
-	_cylinder(body, 0.6, 0.05, pod + Vector3(-3.12, 0, 0), _mat(DARK), along)
-	_cylinder(body, 0.55, 0.6, pod + Vector3(3.2, 0, 0), _mat(STEEL, 0.5), along)
-	_cylinder(body, 0.4, 0.05, pod + Vector3(3.52, 0, 0), _mat(DARK), along)
-	_mesh(body, Vector3(0.12, 0.25, 0.04), Vector3(6.4, y + 0.1, side * (root + 10.52)), _glow(Color(0.2, 1.0, 0.3) if side > 0.0 else Color(1.0, 0.2, 0.15), 2.0))
+	var pod := Vector3(2.0, y - 0.2, side * (root + 1.6))
+	_cylinder(body, 1.3, 8.0, pod, _mat(SAND_DARK), along)
+	_cylinder(body, 1.42, 1.0, pod + Vector3(-3.6, 0, 0), _mat(SAND), along)
+	_cylinder(body, 1.0, 0.05, pod + Vector3(-4.12, 0, 0), _mat(DARK), along)
+	_cylinder(body, 0.35, 0.3, pod + Vector3(-4.0, 0, 0), _mat(STEEL, 0.4), along)
+	for k in 2:
+		_cylinder(body, 1.34, 0.25, pod + Vector3(-1.0 + k * 2.6, 0, 0), _mat(RUST if k == 0 else STEEL, 0.6), along)
+	_cylinder(body, 1.0, 1.0, pod + Vector3(4.4, 0, 0), _mat(STEEL, 0.5), along)
+	_cylinder(body, 0.75, 0.05, pod + Vector3(4.92, 0, 0), _mat(DARK), along)
+	_collide(body, Vector3(9.0, 2.6, 2.6), pod)
 	# Aileron arrière.
 	var fin := Node3D.new()
 	fin.name = "Fin"
 	fin.transform = Transform3D(Basis(Vector3.RIGHT, side * deg_to_rad(15.0)), Vector3(0, 3.6, side * root))
 	body.add_child(fin)
-	var fin_plan := PackedVector2Array([Vector2(10.0, 0.0), Vector2(15.0, 0.0), Vector2(15.4, side * 5.5), Vector2(13.6, side * 5.5)])
+	var fin_plan := PackedVector2Array([Vector2(10.5, 0.0), Vector2(15.0, 0.0), Vector2(15.4, side * 4.5), Vector2(13.8, side * 4.5)])
 	_prism(fin, fin_plan, 0.0, 0.2, [Vector3.RIGHT, Vector3.BACK, Vector3.UP], _mat(SAND))
-	_mesh(fin, Vector3(0.5, 0.03, 5.0), Vector3(13.8, 0.22, side * 2.75), _mat(RUST), Basis(Vector3.UP, side * atan2(1.0, 5.5)))
+	_mesh(fin, Vector3(0.5, 0.03, 4.0), Vector3(13.9, 0.22, side * 2.25), _mat(RUST), Basis(Vector3.UP, side * atan2(1.0, 4.5)))
 
 
 ## Poutre de queue relevée au-dessus de la rampe, terminée par un grand
@@ -1093,17 +1126,31 @@ func _build_gear() -> void:
 			_mesh(gear, Vector3(1.1, 0.5, 0.25), hip, _mat(SAND_DARK))
 
 
-## Sphère étirée par `stretch`.
-func _sphere(parent: Node3D, radius: float, at: Vector3, material: Material, stretch: Vector3 = Vector3.ONE) -> void:
+## Base dont l'axe Y suit `axis`.
+func _along(axis: Vector3) -> Basis:
+	var up := axis.normalized()
+	var side := up.cross(Vector3.FORWARD if absf(up.z) < 0.9 else Vector3.RIGHT).normalized()
+	return Basis(side, up, side.cross(up))
+
+
+## Poutre de section `section` (largeur, épaisseur) de `from` à `to`.
+func _beam(parent: Node3D, from: Vector3, to: Vector3, section: Vector2, material: Material) -> void:
+	var axis := to - from
+	_mesh(parent, Vector3(section.x, axis.length(), section.y), (from + to) * 0.5, material, _along(axis))
+
+
+## Tronc de cône : rayon `top` en haut (+Y local), `bottom` en bas.
+func _cone(parent: Node3D, top: float, bottom: float, height: float, at: Vector3, material: Material, basis: Basis = Basis.IDENTITY) -> void:
 	var mesh := MeshInstance3D.new()
-	var ball := SphereMesh.new()
-	ball.radius = radius
-	ball.height = radius * 2.0
-	ball.radial_segments = 24
-	ball.rings = 12
-	mesh.mesh = ball
+	var tube := CylinderMesh.new()
+	tube.top_radius = top
+	tube.bottom_radius = bottom
+	tube.height = height
+	tube.radial_segments = 24
+	tube.rings = 1
+	mesh.mesh = tube
 	mesh.material_override = material
-	mesh.transform = Transform3D(Basis.from_scale(stretch), at)
+	mesh.transform = Transform3D(basis, at)
 	parent.add_child(mesh)
 
 
