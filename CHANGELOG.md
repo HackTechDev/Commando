@@ -1866,3 +1866,11 @@
 - Sponsons trapézoïdaux à disques de réacteurs ; panneaux-moteurs posés loin du flanc, penchés en A vers l'intérieur et orientés vers l'avant, vérin et grille sur la face intérieure, bras épais depuis le sponson et jambe de force articulée jusqu'au dos.
 - Ailes en flèche plus longues (pointe à 19 m de l'axe) sur des nacelles de réacteur sous les sponsons ; queue à 30° avec grand cadre-grille.
 - Carte `mantis_lz` : objets écartés de la nouvelle emprise (Sabre et sa garde, pilote et mécanicien, caisses, sacs de sable, lampadaire, buissons, rocher, ronde du périmètre) ; le M-7 se pose en (20, 0, -50), l'hexapode est déplacé hors de son panneau.
+
+## Mantis d'après la maquette STL
+
+- La coque du Mantis vient de la maquette STL « The Betty » (`CommandoAsset/vehicles/mantis`), convertie par `tools/mantis_mesh.py` et `tools/godot/mantis_mesh.gd` en `assets/models/mantis/*.res` : tête-tambour, poste de pilotage, panneaux-moteurs à plat au bout de leurs bras, ailes sur nacelles, caisson de soute à ouïes, poutre de queue.
+- Remise en position posée : ailes relevées presque à plat, ventre du caisson arrière étiré jusqu'au sol et bas élargi pour envelopper la soute ; 1 unité = 1,1 m (72 m de long, 82 m d'envergure). Soute, porte et couloir de la rampe évidés ; le dessus de la soute est un maillage à part, effacé en coupe.
+- La soute jouable, la rampe et l'aménagement restent construits en code ; la porte latérale passe à x = 7, derrière la nacelle tribord. Collisions en boîtes (poste de pilotage, tête, nacelles, bras, panneaux à plus de 2,6 m, dessus de la soute, queue) ; train avant sous le poste de pilotage.
+- L'ancienne coque procédurale est retirée.
+- Carte `mantis_lz` : le M-7 se pose en (30, 0, -45), tourné nez au nord, rampe vers le M-3 ; la ronde du pick-up et l'hexapode sont déplacés.

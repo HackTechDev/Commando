@@ -31,7 +31,7 @@ func test_hold_ramp_and_side_door_are_reachable() -> void:
 	var spots := {
 		"avant de la soute": Vector3(-7, Mantis.FLOOR_TOP, 0),
 		"arrière de la soute": Vector3(16, Mantis.FLOOR_TOP, 0),
-		"seuil de la porte": Vector3(-4.2, Mantis.FLOOR_TOP, 4.8),
+		"seuil de la porte": Vector3(7.8, Mantis.FLOOR_TOP, 4.8),
 	}
 	for name: String in spots:
 		var spot: Vector3 = spots[name]

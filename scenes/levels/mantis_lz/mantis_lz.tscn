@@ -158,7 +158,7 @@ point_count = 4
 
 [sub_resource type="Curve3D" id="curve_TechLoop"]
 _data = {
-"points": PackedVector3Array(0, 0, 0, 0, 0, 0, -44, 0, -36, 0, 0, 0, 0, 0, 0, 46, 0, -36, 0, 0, 0, 0, 0, 0, 52, 0, 36, 0, 0, 0, 0, 0, 0, -36, 0, 40),
+"points": PackedVector3Array(0, 0, 0, 0, 0, 0, -44, 0, -36, 0, 0, 0, 0, 0, 0, 14, 0, -36, 0, 0, 0, 0, 0, 0, 52, 0, 36, 0, 0, 0, 0, 0, 0, -36, 0, 40),
 "tilts": PackedFloat32Array(0, 0, 0, 0)
 }
 point_count = 4
@@ -477,7 +477,8 @@ extraction = true
 required_cargo = Array[NodePath]([NodePath("../Sabre"), NodePath("../Hexapod")])
 
 [node name="Mantis7" type="Node3D" parent="NavigationRegion3D"]
-position = Vector3(20, 0, -50)
+position = Vector3(30, 0, -45)
+rotation = Vector3(0, -1.5708, 0)
 script = ExtResource("mantis")
 hull_number = "M-7"
 arrives = true
@@ -489,7 +490,7 @@ transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, -34, 0, 22)
 script = ExtResource("sabre")
 
 [node name="Hexapod" type="StaticBody3D" parent="NavigationRegion3D"]
-transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, -6, 0, -28)
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, -2, 0, -28)
 script = ExtResource("hexapod")
 
 [node name="FuelBowser" type="StaticBody3D" parent="NavigationRegion3D"]

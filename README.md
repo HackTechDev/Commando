@@ -165,6 +165,8 @@ Un greffon de l'éditeur Godot (`addons/mission_editor`, activé dans le projet)
 
 Vérification sans toucher au projet : `tools/editor_check/check_all.sh` ouvre les missions dans l'éditeur (dans une copie), les enregistre et les compare aux originales.
 
+Coque du Mantis : régénérée depuis la maquette STL par `tools/mantis_mesh.py` puis `tools/godot/mantis_mesh.gd` (voir `assets/models/mantis/README.md`).
+
 ## Tests
 
 Les tests utilisent [GUT](https://github.com/bitwes/Gut) 9.7.1 (licence MIT), installé dans `addons/gut`.
