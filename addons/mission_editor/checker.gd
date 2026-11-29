@@ -263,7 +263,8 @@ static func _check_paths(root: Node, start: Node3D, report: Array[Dictionary]) -
 	var blocked := 0
 	var roped := 0
 	for node: Node3D in goals:
-		var target := node.global_position
+		# Cible perchée (soute du Mantis) : son point d'accès.
+		var target: Vector3 = node.call(&"objective_point") if node.has_method(&"objective_point") else node.global_position
 		if node is Passerby or node is TrafficCar:
 			continue
 		var near := NavigationServer3D.map_get_closest_point(map, target)
@@ -340,8 +341,8 @@ static func _check_placement(root: Node, operators: Array, report: Array[Diction
 	_check_bounds(root, placed_later, report)
 
 
-## Véhicules garés dans la soute d'un Mantis : rampe relevée, ils ne peuvent
-## pas en sortir.
+## Véhicules posés au-dessus du puits d'un Mantis dont l'ascenseur est
+## descendu : ils flottent dans le vide.
 static func _check_holds(root: Node, report: Array[Dictionary]) -> void:
 	var ships := root.find_children("*", "Mantis", true, true)
 	if ships.is_empty():
@@ -350,8 +351,9 @@ static func _check_holds(root: Node, report: Array[Dictionary]) -> void:
 		if not vehicle is Sabre:
 			continue
 		for ship: Mantis in ships:
-			if ship.contains((vehicle as Node3D).global_position + Vector3.UP * 0.3) and not ship.ramp_open:
-				report.append(_item("warning", "%s est enfermé dans la soute de %s : rampe relevée, il ne pourra pas sortir." % [vehicle.name, ship.name], [vehicle, ship]))
+			var local := ship.to_local((vehicle as Node3D).global_position)
+			if ship.lift_lowered and Mantis.LIFT.has_point(Vector2(local.x, local.z)) and local.y > Mantis.FLOOR_TOP - 1.0:
+				report.append(_item("warning", "%s est au-dessus du puits de %s : ascenseur descendu, il flotte dans le vide." % [vehicle.name, ship.name], [vehicle, ship]))
 
 
 ## Opérateurs vus par un garde dès le départ (sauf insertion en vol :

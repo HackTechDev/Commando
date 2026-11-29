@@ -8,12 +8,13 @@ extends Node3D
 ## - de part et d'autre, deux grands panneaux-moteurs au bout de bras
 ##   (bas à plus de 2 m : on passe dessous) et des ailes sur des nacelles ;
 ## - derrière, le caisson de la soute de 28 × 11 m (5,2 m sous plafond) où
-##   tiennent plusieurs gros véhicules (Sabre, hexapode, pick-up) ; on y entre
-##   par la rampe arrière, large de toute la soute (`ramp_open`), ou à pied
-##   par la porte latérale tribord et son marchepied ; la poutre de queue
-##   passe au-dessus de la rampe.
-## La soute (plancher, flancs, toit, rampe, aménagement) est construite en
-## code dans la coque évidée.
+##   tiennent plusieurs gros véhicules (Sabre, hexapode, pick-up), perché à
+##   4,8 m au-dessus des deux turbines ventrales et des petits ailerons
+##   arrière ; on y monte par l'ascenseur arrière, une plateforme de 7,6 × 9 m
+##   qui descend jusqu'au sol (`lift_lowered`), ou à pied par la porte
+##   latérale tribord et sa passerelle.
+## La soute (plancher, flancs, toit, ascenseur, aménagement) est construite
+## en code dans la coque évidée.
 ##
 ## Quand un opérateur est dans la soute, elle s'affiche en coupe : le toit,
 ## l'échine et le haut des flancs s'effacent en fondu (les clics les
@@ -21,16 +22,19 @@ extends Node3D
 ## corps déposé dans la soute est à l'abri des regards
 ## (`Enemy.is_hidden_body`).
 ##
-## Rampe en jeu : un opérateur au tableau de commande, près de la porte
-## latérale (`PANEL_REACH`), l'abaisse ou la relève (`set_ramp_down`, menu
-## de bord) ; relevée, elle ferme la soute. Personne ne doit se tenir dessus
-## ni à son pied (`is_ramp_blocked`).
+## Ascenseur en jeu : un opérateur sur la plateforme (en haut ou en bas, à
+## pied ou à bord d'un véhicule garé dessus) ou au tableau de commande, entre
+## la porte et le puits (`PANEL_REACH`), la fait descendre ou monter
+## (`set_lift_down`, menu de bord). Tout ce qui est dessus (opérateurs,
+## véhicules, ennemis, corps) voyage avec elle. Rien ne doit se trouver
+## dessous quand elle descend, ni un véhicule à cheval sur son bord
+## (`lift_blocker`).
 ##
 ## Extraction (`extraction`) : un opérateur dans la soute fait décoller
 ## l'appareil (`take_off`) quand tous les opérateurs vivants sont à bord
 ## (dans la soute, à pied ou dans un véhicule garé), que les véhicules
 ## demandés (`required_cargo`) y sont garés et que les autres objectifs
-## sont remplis. Rampe relevée, moteurs lancés (bruit qui alerte), il monte
+## sont remplis. Ascenseur remonté, moteurs lancés (bruit qui alerte), il monte
 ## à la verticale puis s'éloigne, emportant tout ce qui est dans la soute :
 ## l'objectif `objective_id` est rempli, la mission réussie.
 ##
@@ -38,36 +42,48 @@ extends Node3D
 ## de `arrival_time` s (ou `ALARM_DELAY` s après une alerte générale, si
 ## `arrive_on_alarm`) ; la radio ennemie, interceptée, l'annonce
 ## `ARRIVAL_WARNING` s avant. Il approche nez en avant, se pose (pas sur un
-## opérateur), abaisse la rampe, et `reinforcements` soldats en descendent
+## opérateur), et `reinforcements` soldats descendent par l'ascenseur
 ## pour prendre position autour de `reinforcement_target` (ou foncer vers
 ## l'alerte en cours). Posé, c'est un Mantis comme un autre.
 ##
-## Repère : centré sur le milieu de la soute, au sol ; nez vers -X, rampe
-## vers +X. Plancher, rampe et marchepied sont des sols (couche 1 : la
-## navigation les suit) ; le reste arrête le passage, la vue et les balles
+## Repère : centré sur le milieu de la soute, au sol ; nez vers -X,
+## ascenseur vers +X. Plancher, plateforme et passerelle sont des sols
+## (couche 1 : la navigation les suit) ; le reste arrête le passage, la vue et les balles
 ## (couche 2). Chaque pièce est un corps à part, pour que l'occlusion
 ## (`OcclusionFader`) n'estompe que celle qui cache un opérateur.
 
 const GROUP := &"mantis"
 ## Sols (marche, clics, navigation) et obstacles (vue, balles). Plancher,
-## rampe abaissée et marchepied sont sur la seule couche du sol : les
-## véhicules (`VehicleClearance`, couche des obstacles) y montent même en
-## abordant la rampe de biais.
+## plateforme et passerelle sont sur la seule couche du sol : les véhicules
+## (`VehicleClearance`, couche des obstacles) y roulent.
 const LAYER_FLOOR := 0b01
 const LAYER_OBSTACLE := 0b10
-## Dessus du plancher de la soute.
-const FLOOR_TOP := 0.6
+## Dessus du plancher de la soute, au-dessus des turbines ; épaisseur du
+## plancher et de la plateforme.
+const FLOOR_TOP := 4.8
+const FLOOR_THICKNESS := 0.5
 ## Soute : x de -10 à 18, z de -5,5 à 5,5 (intérieur).
 const HOLD := Rect2(-10.0, -5.5, 28.0, 11.0)
 ## Plafond de la soute et dessus du toit.
-const CEILING := 5.8
-const ROOF_TOP := 6.3
+const CEILING := FLOOR_TOP + 5.2
+const ROOF_TOP := CEILING + 0.5
 const WALL := 0.5
 ## Hauteur (au-dessus du sol) jusqu'à laquelle les flancs restent affichés
 ## en coupe.
-const CUT_HEIGHT := 3.2
-## Longueur de la rampe arrière (de la soute au sol).
-const RAMP_LENGTH := 5.0
+const CUT_HEIGHT := FLOOR_TOP + 2.6
+## Ascenseur : puits au fond de la soute (x de 10,4 à 18, z de -4,5 à 4,5),
+## dessus de la plateforme en bas, durée d'une course. Comme
+## `tools/mantis_mesh.py`.
+const LIFT := Rect2(10.4, -4.5, 7.6, 9.0)
+const LIFT_BOTTOM := 0.05
+const LIFT_TIME := 5.0
+## Bout arrière de la coque (sous la queue, le terrain est libre).
+const HULL_END := 19.6
+## Passerelle de la porte latérale : longueur au sol (pente d'environ 31°)
+## et largeur (plus large que la porte : la navigation la rétrécit du rayon
+## des unités).
+const GANGWAY_RUN := 8.0
+const GANGWAY_WIDTH := 2.6
 ## Porte latérale (flanc +Z) : x de début et largeur, hauteur de passage.
 const DOOR_X := 7.0
 const DOOR_WIDTH := 1.6
@@ -91,20 +107,20 @@ const ENGINE_RANGE := 160.0
 const ENGINE_VOLUME := 6.0
 const ENGINE_IDLE_VOLUME := -30.0
 const ENGINE_IDLE_PITCH := 0.55
-## Emprise au sol où il ne se pose pas sur quelqu'un : du nez au pied de la
-## rampe, demi-largeur jusqu'au-delà des nacelles.
+## Emprise au sol où il ne se pose pas sur quelqu'un : du nez au bout de la
+## coque, demi-largeur jusqu'au-delà des nacelles.
 const NOSE_TIP := -30.5
 const FOOTPRINT_HALF := 12.5
 const FADE_TIME := 0.3
 const CHECK_INTERVAL := 0.1
-## Tableau de commande de la rampe (près de la porte latérale) et portée.
-const PANEL := Vector3(6.1, 0.6, 5.3)
+## Tableau de commande de l'ascenseur (entre la porte latérale et le puits)
+## et portée.
+const PANEL := Vector3(9.6, FLOOR_TOP, 5.3)
 const PANEL_REACH := 2.2
-const RAMP_TIME := 2.0
 ## Décollage : mise en route, montée verticale, puis départ nez en avant.
 const SPIN_UP := 3.0
-const LIFT_HEIGHT := 12.0
-const LIFT_TIME := 4.0
+const HOVER_HEIGHT := 12.0
+const HOVER_TIME := 4.0
 const CLIMB_HEIGHT := 50.0
 const CLIMB_DISTANCE := 90.0
 const CLIMB_TIME := 7.0
@@ -136,10 +152,11 @@ const CAMO_TILE := 24.0
 const CAMO_STRIPES := 3
 const CAMO_TINT := Color(0.8, 0.68, 0.98)
 
-## Rampe arrière abaissée (vrai) ou relevée, soute fermée (faux).
-@export var ramp_open: bool = true:
+## Plateforme de l'ascenseur descendue au sol (vrai) ou en haut, au niveau
+## du plancher de la soute (faux).
+@export var lift_lowered: bool = true:
 	set(value):
-		ramp_open = value
+		lift_lowered = value
 		_queue_rebuild()
 ## Immatriculation peinte sur le nez.
 @export var hull_number: String = "M-3":
@@ -167,18 +184,27 @@ const CAMO_TINT := Color(0.8, 0.68, 0.98)
 @export_range(0.0, 3600.0, 5.0) var arrival_time: float = 300.0
 ## Une alerte générale avance l'arrivée (`ALARM_DELAY` s après).
 @export var arrive_on_alarm: bool = true
-## Soldats qui descendent la rampe.
+## Soldats qui descendent par l'ascenseur.
 @export_range(0, 8) var reinforcements: int = 4
-## Point autour duquel ils prennent position (vide : devant la rampe).
+## Point autour duquel ils prennent position (vide : derrière l'appareil).
 @export var reinforcement_target: NodePath
 
 ## Vrai quand la soute est affichée en coupe (un opérateur dedans).
 var is_cut: bool = false
-## Rampe abaissée (état en jeu ; `ramp_open` est l'état de départ).
-var ramp_down: bool = true
-## Rampe en mouvement.
-var ramp_moving: bool = false
-var ramp_body: StaticBody3D
+## Plateforme en bas (état en jeu ; `lift_lowered` est l'état de départ).
+var lift_down: bool = true
+## Plateforme en mouvement.
+var lift_moving: bool = false
+var lift_body: StaticBody3D
+## Position de la plateforme : 0 en bas, 1 en haut.
+var _lift_up: float = 1.0
+## Vérins de l'ascenseur (maillages étirés avec la course).
+var _jacks: Array[MeshInstance3D] = []
+## Transportés par la plateforme : nœud -> [place sur la plateforme au
+## départ, mode de traitement d'origine, place à l'arrivée].
+var _lift_riders: Dictionary = {}
+## Position de la plateforme au départ de la course en cours.
+var _lift_from: float = 1.0
 ## Pas encore arrivé (`arrives`), en approche, en train de décoller.
 var is_away: bool = false
 var is_inbound: bool = false
@@ -228,6 +254,16 @@ static func at(tree: SceneTree, point: Vector3) -> Mantis:
 	return null
 
 
+## Mantis dont la plateforme d'ascenseur porte `point` (en haut ou en bas),
+## ou null.
+static func lift_at(tree: SceneTree, point: Vector3) -> Mantis:
+	for node in tree.get_nodes_in_group(GROUP):
+		var ship := node as Mantis
+		if ship and ship.on_lift(point):
+			return ship
+	return null
+
+
 ## Vrai si `collider` est une partie effacée d'un Mantis vu en coupe.
 static func is_revealed_body(collider: Object) -> bool:
 	var body := collider as Node
@@ -257,6 +293,13 @@ func contains(point: Vector3) -> bool:
 	return HOLD.has_point(Vector2(local.x, local.z)) and local.y > FLOOR_TOP - 0.5 and local.y < CEILING
 
 
+## Point à atteindre pour l'objectif (vérification des chemins de
+## l'éditeur) : le milieu du plancher de la soute, pas l'origine au sol, entre
+## les turbines.
+func objective_point() -> Vector3:
+	return to_global(Vector3(0, FLOOR_TOP, 0))
+
+
 ## Hauteur du plancher de la soute sous (x, z) du monde, ou -INF.
 func floor_at(point: Vector3) -> float:
 	var local := to_local(point)
@@ -280,8 +323,8 @@ func _ready() -> void:
 		arrival_left = arrival_time
 		visible = false
 		_set_solid(false)
-		ramp_down = false
-		_pose_ramp(0.0)
+		lift_down = false
+		_pose_lift(1.0)
 		GameState.alert_level_changed.connect(_on_alert_changed)
 
 
@@ -334,75 +377,228 @@ func _physics_process(delta: float) -> void:
 			mesh.visible = _fade < 0.999
 
 
-# --- Rampe ------------------------------------------------------------------------
+# --- Ascenseur ------------------------------------------------------------------
 
-## Point du tableau de commande de la rampe (monde).
+## Point du tableau de commande de l'ascenseur (monde).
 func panel_point() -> Vector3:
 	return to_global(PANEL)
 
 
-## Vrai si `unit` est assez près du tableau pour manœuvrer la rampe.
-func at_panel(unit: Node3D) -> bool:
-	return unit.global_position.distance_to(panel_point()) <= PANEL_REACH and contains(unit.global_position + Vector3.UP * 0.3)
+## Vrai si `point` est sur la plateforme de l'ascenseur, où qu'elle soit,
+## appareil posé.
+func on_lift(point: Vector3) -> bool:
+	if is_away or is_inbound or is_flying or lift_body == null:
+		return false
+	var local := to_local(point)
+	var top := lift_body.position.y
+	return LIFT.has_point(Vector2(local.x, local.z)) and local.y > top - 0.5 and local.y < top + 3.0
 
 
-## Raison pour laquelle `unit` ne peut pas manœuvrer la rampe (vide : c'est
-## possible).
-func ramp_problem(unit: Node3D = null) -> String:
+## Vrai si `unit` peut manœuvrer l'ascenseur : sur la plateforme, ou dans la
+## soute assez près du tableau.
+func at_lift_controls(unit: Node3D) -> bool:
+	var feet := unit.global_position + Vector3.UP * 0.3
+	if on_lift(feet):
+		return true
+	return unit.global_position.distance_to(panel_point()) <= PANEL_REACH and contains(feet)
+
+
+## Raison pour laquelle `unit` ne peut pas manœuvrer l'ascenseur (vide :
+## c'est possible).
+func lift_problem(unit: Node3D = null) -> String:
 	if is_away or is_inbound or is_flying:
 		return "en vol"
-	if ramp_moving:
-		return "rampe en mouvement"
-	if unit and not at_panel(unit):
-		return "au tableau près de la porte"
-	if is_ramp_blocked():
-		return "quelqu'un sur la rampe"
-	return ""
+	if lift_moving:
+		return "ascenseur en mouvement"
+	if unit and not at_lift_controls(unit):
+		return "sur la plateforme ou au tableau"
+	return lift_blocker()
 
 
-## Abaisse (`down`) ou relève la rampe, depuis le tableau (`unit`, null :
-## sans condition de place). Renvoie faux si rien ne change.
-func set_ramp_down(down: bool, unit: Node3D = null) -> bool:
-	if down == ramp_down or ramp_problem(unit) != "":
+## Fait descendre (`down`) ou monter la plateforme, depuis la plateforme ou
+## le tableau (`unit`, null : sans condition de place). Renvoie faux si rien
+## ne change.
+func set_lift_down(down: bool, unit: Node3D = null) -> bool:
+	if down == lift_down or lift_problem(unit) != "":
 		return false
-	_set_ramp(down, true)
+	_set_lift(down, true)
 	return true
 
 
-func _set_ramp(down: bool, animate: bool) -> void:
-	ramp_down = down
-	Sfx.play_at(&"clink", to_global(Vector3(HOLD.end.x, FLOOR_TOP + 1.0, 0)), -2.0)
+func _set_lift(down: bool, animate: bool) -> void:
+	lift_down = down
+	var goal := 0.0 if down else 1.0
+	Sfx.play_at(&"clink", to_global(Vector3(LIFT.get_center().x, FLOOR_TOP, 0)), -2.0)
 	if not animate:
-		_pose_ramp(1.0 if down else 0.0)
-		_ramp_changed()
+		_pose_lift(goal)
+		_lift_changed()
 		return
-	ramp_moving = true
-	# Relevée : obstacle dès le départ ; abaissée : sol à l'arrivée.
+	# Pendant la course, la plateforme n'est plus un sol : la navigation
+	# évite le puits et ce qui est dessus voyage avec elle.
+	lift_moving = true
+	_lift_from = _lift_up
+	_board_lift()
+	_pose_lift(_lift_up)
+	_lift_changed()
 	var tween := create_tween()
-	tween.tween_method(_pose_ramp, 0.0 if down else 1.0, 1.0 if down else 0.0, RAMP_TIME).set_trans(Tween.TRANS_SINE)
+	tween.tween_method(_move_lift, _lift_up, goal, LIFT_TIME * absf(goal - _lift_up)).set_trans(Tween.TRANS_SINE)
 	tween.tween_callback(func() -> void:
-		ramp_moving = false
-		_ramp_changed())
+		lift_moving = false
+		_pose_lift(goal)
+		_leave_lift()
+		Sfx.play_at(&"clink", to_global(Vector3(LIFT.get_center().x, lift_body.position.y, 0)), -4.0)
+		_lift_changed())
 
 
-func _ramp_changed() -> void:
+func _lift_changed() -> void:
 	EventBus.navigation_obstacle_moved.emit()
 	EventBus.sight_blockers_changed.emit()
 
 
-## Vrai si une unité ou un véhicule se tient sur la rampe ou à son pied.
-func is_ramp_blocked() -> bool:
-	var reach := HOLD.end.x + RAMP_LENGTH + 0.5
-	for group: StringName in [&"commandos", Enemy.ALL_GROUP, &"vips", Sabre.GROUP]:
+## Plateforme à la hauteur `up` (0 en bas, 1 en haut) ; vérins étirés
+## jusqu'au plancher.
+func _pose_lift(up: float) -> void:
+	_lift_up = up
+	var top := lerpf(LIFT_BOTTOM, FLOOR_TOP, up)
+	lift_body.position = Vector3(0, top, 0)
+	lift_body.collision_layer = 0 if not _solid else (LAYER_OBSTACLE if lift_moving else LAYER_FLOOR)
+	var length := FLOOR_TOP - FLOOR_THICKNESS - top
+	for jack in _jacks:
+		if not is_instance_valid(jack):
+			continue
+		jack.visible = length > 0.05
+		jack.scale = Vector3(1, maxf(length, 0.01), 1)
+		jack.position.y = top + length * 0.5
+
+
+## Plateforme à `up` ; ce qu'elle porte suit, les véhicules glissant à leur
+## place (recentrés, redressés) pendant le premier tiers de la course.
+func _move_lift(up: float) -> void:
+	_pose_lift(up)
+	var travel := absf(up - _lift_from) / maxf(absf((0.0 if lift_down else 1.0) - _lift_from), 0.001)
+	var blend := smoothstep(0.0, 0.3, travel)
+	for thing: Node3D in _lift_riders:
+		if is_instance_valid(thing):
+			var entry: Array = _lift_riders[thing]
+			var place := (entry[0] as Transform3D).interpolate_with(entry[2] as Transform3D, blend)
+			thing.global_transform = lift_body.global_transform * place
+
+
+## Ce qui est sur la plateforme au départ : figé, emporté avec elle. Un
+## véhicule y est recentré et redressé dans l'axe de l'appareil, son
+## équipage avec lui.
+func _board_lift() -> void:
+	_lift_riders.clear()
+	var to_lift := lift_body.global_transform.affine_inverse()
+	var goals := {}
+	for thing in _lift_things():
+		if not thing is Sabre or not on_lift(thing.global_position + Vector3.UP * 0.3):
+			continue
+		goals[thing] = _squared_on_lift(thing)
+	for thing in _lift_things():
+		var start := to_lift * thing.global_transform
+		var goal := start
+		if goals.has(thing):
+			goal = goals[thing]
+		elif thing is Commando and goals.has((thing as Commando).riding):
+			var vehicle := (thing as Commando).riding
+			goal = (goals[vehicle] as Transform3D) * (vehicle.global_transform.affine_inverse() * thing.global_transform)
+		elif not on_lift(thing.global_position + Vector3.UP * 0.3):
+			continue
+		if thing is Commando:
+			(thing as Commando).stop()
+		_lift_riders[thing] = [start, thing.process_mode, goal]
+		thing.process_mode = Node.PROCESS_MODE_DISABLED
+
+
+## Place de `vehicle` sur la plateforme (repère de la plateforme), cap
+## arrondi au quart de tour le plus proche et caisse entièrement dessus.
+func _squared_on_lift(vehicle: Node3D) -> Transform3D:
+	var local := global_transform.affine_inverse() * vehicle.global_transform
+	var forward := local.basis.z
+	var yaw := snappedf(atan2(forward.x, forward.z), PI * 0.5)
+	var half := _half_size(vehicle)
+	var along_x := is_zero_approx(fposmod(yaw, PI))
+	var extent := Vector2(half.x, half.y) if along_x else Vector2(half.y, half.x)
+	var center := Vector2(
+		clampf(local.origin.x, LIFT.position.x + extent.x + 0.1, LIFT.end.x - extent.x - 0.1),
+		clampf(local.origin.z, LIFT.position.y + extent.y + 0.1, LIFT.end.y - extent.y - 0.1))
+	var top := lift_body.position.y
+	return Transform3D(Basis(Vector3.UP, yaw), Vector3(center.x, local.origin.y - top, center.y))
+
+
+func _leave_lift() -> void:
+	for thing: Node3D in _lift_riders:
+		if is_instance_valid(thing):
+			thing.process_mode = _lift_riders[thing][1]
+	_lift_riders.clear()
+
+
+## Unités, corps et véhicules qui peuvent se trouver sur la plateforme ou
+## dessous.
+func _lift_things() -> Array[Node3D]:
+	var things: Array[Node3D] = []
+	for group: StringName in [&"commandos", &"vips", Enemy.ALL_GROUP, Sabre.GROUP]:
 		for node in get_tree().get_nodes_in_group(group):
-			var unit := node as Node3D
-			if unit == null or (unit is Commando and (unit as Commando).riding != null):
-				continue
-			var local := to_local(unit.global_position)
-			var margin := 2.6 if unit is Sabre else 0.4
-			if local.x > HOLD.end.x - 0.4 - margin * 0.5 and local.x < reach + margin \
-					and absf(local.z) < HOLD.size.y * 0.5 + 0.4 and local.y < FLOOR_TOP + 1.5:
-				return true
+			var thing := node as Node3D
+			if thing and not things.has(thing):
+				things.append(thing)
+	return things
+
+
+## Ce qui empêche la plateforme de bouger (vide : rien) : quelqu'un dessous
+## quand elle est en haut, ou un véhicule à cheval sur son bord.
+func lift_blocker() -> String:
+	var top := lift_body.position.y if lift_body else FLOOR_TOP
+	var area := LIFT.grow(0.3)
+	for thing in _lift_things():
+		if thing is Commando and (thing as Commando).riding != null:
+			continue
+		var local := to_local(thing.global_position)
+		var corners := _footprint(thing)
+		var overlaps := false
+		var inside := true
+		for corner in corners:
+			overlaps = overlaps or area.has_point(corner)
+			inside = inside and LIFT.has_point(corner)
+		overlaps = overlaps or area.has_point(Vector2(local.x, local.z))
+		if not overlaps:
+			continue
+		if not lift_down and local.y < top - 1.0:
+			return "quelqu'un sous l'ascenseur"
+		# Centre sur la plateforme : elle recentre le véhicule au départ.
+		if thing is Sabre and absf(local.y - top) < 1.0 and not inside and not LIFT.has_point(Vector2(local.x, local.z)):
+			return "%s à cheval sur le bord" % thing.name
+	return ""
+
+
+## Demi-emprise au sol (largeur, longueur) : caisse d'un véhicule, ou un
+## carré de 0,7 m pour une unité.
+func _half_size(thing: Node3D) -> Vector2:
+	if thing is Hexapod:
+		return Vector2(2.5, 2.2)
+	if thing is Sabre:
+		return Vector2(1.2, 2.65)
+	return Vector2(0.35, 0.35)
+
+
+## Coins de l'emprise au sol de `thing` (x, z dans le repère de l'appareil).
+func _footprint(thing: Node3D) -> Array[Vector2]:
+	var half := _half_size(thing)
+	var corners: Array[Vector2] = []
+	for sx: float in [-1.0, 1.0]:
+		for sz: float in [-1.0, 1.0]:
+			var world := thing.global_transform * Vector3(sx * half.x, 0, sz * half.y)
+			var local := to_local(world)
+			corners.append(Vector2(local.x, local.z))
+	return corners
+
+
+## Vrai si quelque chose (unité, corps, véhicule) est sur la plateforme.
+func lift_occupied() -> bool:
+	for thing in _lift_things():
+		if on_lift(thing.global_position + Vector3.UP * 0.3):
+			return true
 	return false
 
 
@@ -426,8 +622,8 @@ func take_off_problem() -> String:
 		return "pas encore posé"
 	if is_flying:
 		return "déjà en vol"
-	if ramp_moving:
-		return "rampe en mouvement"
+	if lift_moving:
+		return "ascenseur en mouvement"
 	var aboard := passengers()
 	if aboard.is_empty():
 		return "personne à bord"
@@ -439,8 +635,10 @@ func take_off_problem() -> String:
 		var vehicle := get_node_or_null(path) as Node3D
 		if vehicle == null or not contains(vehicle.global_position + Vector3.UP * 0.3):
 			return "%s dans la soute" % (String(path.get_name(path.get_name_count() - 1)) if vehicle == null else vehicle.name)
-	if ramp_down and is_ramp_blocked():
-		return "quelqu'un sur la rampe"
+	if lift_down and lift_occupied():
+		return "quelqu'un sur l'ascenseur"
+	if lift_down and lift_blocker() != "":
+		return lift_blocker()
 	var objectives := get_tree().get_first_node_in_group(Objectives.GROUP) as Objectives
 	if objectives and not objectives.done_except(String(objective_id)):
 		return "objectifs en cours"
@@ -448,7 +646,7 @@ func take_off_problem() -> String:
 
 
 ## Décolle avec tout ce qui est dans la soute (`pilot` aux commandes) :
-## rampe relevée, moteurs lancés, montée verticale, départ. Renvoie faux si
+## ascenseur remonté, moteurs lancés, montée verticale, départ. Renvoie faux si
 ## c'est impossible (`take_off_problem`).
 func take_off(pilot: Commando = null) -> bool:
 	if take_off_problem() != "":
@@ -458,8 +656,8 @@ func take_off(pilot: Commando = null) -> bool:
 	# Avant `is_flying` : la soute ne contient plus rien en vol.
 	_grab_cargo()
 	is_flying = true
-	if ramp_down:
-		_set_ramp(false, true)
+	if lift_down:
+		_set_lift(false, true)
 	_set_jets(true)
 	_engine_spool(true, SPIN_UP)
 	_noise_left = 0.0
@@ -467,10 +665,10 @@ func take_off(pilot: Commando = null) -> bool:
 	# Panneaux-moteurs basculés pour souffler vers le bas, montée à la
 	# verticale, puis retour à l'horizontale pendant le départ nez en avant.
 	flight.tween_property(self, "panel_tilt", 1.0, PANEL_TIME).set_trans(Tween.TRANS_SINE)
-	flight.tween_interval(maxf(SPIN_UP, RAMP_TIME + 0.2) - PANEL_TIME)
+	flight.tween_interval(maxf(SPIN_UP, (LIFT_TIME + 0.2) if lift_moving else 0.0) - PANEL_TIME)
 	flight.tween_callback(func() -> void: _set_solid(false))
-	flight.tween_property(self, "global_position", global_position + Vector3.UP * LIFT_HEIGHT, LIFT_TIME).set_trans(Tween.TRANS_SINE)
-	var goal := global_position + Vector3.UP * (LIFT_HEIGHT + CLIMB_HEIGHT) - global_basis.x * CLIMB_DISTANCE
+	flight.tween_property(self, "global_position", global_position + Vector3.UP * HOVER_HEIGHT, HOVER_TIME).set_trans(Tween.TRANS_SINE)
+	var goal := global_position + Vector3.UP * (HOVER_HEIGHT + CLIMB_HEIGHT) - global_basis.x * CLIMB_DISTANCE
 	flight.tween_property(self, "global_position", goal, CLIMB_TIME).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
 	flight.parallel().tween_property(self, "panel_tilt", 0.0, CLIMB_TIME * 0.6).set_trans(Tween.TRANS_SINE)
 	flight.tween_callback(_flown_away)
@@ -522,8 +720,8 @@ func _set_solid(solid: bool) -> void:
 		if not body.has_meta(&"layer"):
 			body.set_meta(&"layer", body.collision_layer)
 		body.collision_layer = int(body.get_meta(&"layer")) if solid else 0
-	if ramp_body:
-		_pose_ramp(1.0 if ramp_down else 0.0)
+	if lift_body:
+		_pose_lift(_lift_up)
 	EventBus.navigation_obstacle_moved.emit()
 	EventBus.sight_blockers_changed.emit()
 
@@ -554,8 +752,8 @@ func _fly_in() -> void:
 	_set_jets(true)
 	_engine_spool(true, 1.0)
 	var forward := -_landing.basis.x.normalized()
-	var hover := _landing.origin + Vector3.UP * LIFT_HEIGHT
-	global_position = hover - forward * APPROACH_DISTANCE + Vector3.UP * (APPROACH_HEIGHT - LIFT_HEIGHT)
+	var hover := _landing.origin + Vector3.UP * HOVER_HEIGHT
+	global_position = hover - forward * APPROACH_DISTANCE + Vector3.UP * (APPROACH_HEIGHT - HOVER_HEIGHT)
 	var flight := create_tween()
 	flight.tween_property(self, "global_position", hover, APPROACH_TIME).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
 	flight.tween_callback(_over_landing)
@@ -575,7 +773,7 @@ func _over_landing() -> void:
 
 func _footprint_has(point: Vector3) -> bool:
 	var local := _landing.affine_inverse() * point
-	return local.x > NOSE_TIP - 1.0 and local.x < HOLD.end.x + RAMP_LENGTH \
+	return local.x > NOSE_TIP - 1.0 and local.x < HULL_END + 1.0 \
 			and absf(local.z) < FOOTPRINT_HALF
 
 
@@ -587,8 +785,8 @@ func _commando_below() -> bool:
 	return false
 
 
-## Posé : solide, renforts dans la soute, rampe abaissée, puis ils
-## descendent.
+## Posé : solide, renforts sur la plateforme, qui descend, puis ils
+## s'en vont.
 func _touched_down() -> void:
 	is_inbound = false
 	arrived = true
@@ -606,8 +804,8 @@ func _touched_down() -> void:
 	create_tween().tween_property(self, "panel_tilt", 0.0, PANEL_TIME).set_trans(Tween.TRANS_SINE)
 	EventBus.radio_message.emit("(ennemie) le Mantis %s s'est posé : %d hommes débarquent." % [hull_number, reinforcements])
 	_spawn_reinforcements()
-	_set_ramp(true, true)
-	get_tree().create_timer(RAMP_TIME + 0.6, false).timeout.connect(_unload)
+	_set_lift(true, true)
+	get_tree().create_timer(LIFT_TIME + 0.6, false).timeout.connect(_unload)
 
 
 ## Point autour duquel les renforts prennent position.
@@ -615,7 +813,7 @@ func reinforcement_goal() -> Vector3:
 	var target := get_node_or_null(reinforcement_target) as Node3D if not reinforcement_target.is_empty() else null
 	if target:
 		return target.global_position
-	return to_global(Vector3(HOLD.end.x + RAMP_LENGTH + 8.0, 0, 0))
+	return to_global(Vector3(HULL_END + 8.0, 0, 0))
 
 
 ## Postes des renforts : en cercle autour du point visé, tournés vers
@@ -630,7 +828,7 @@ func reinforcement_posts() -> Array:
 	return posts
 
 
-## Soldats en rangs dans la soute, près de la rampe.
+## Soldats en rangs sur la plateforme de l'ascenseur, en haut.
 func _spawn_reinforcements() -> void:
 	var scene := load(ENEMY_SCENE) as PackedScene
 	var parent := get_tree().current_scene.get_node_or_null(^"Enemies") if get_tree().current_scene else null
@@ -641,13 +839,13 @@ func _spawn_reinforcements() -> void:
 		enemy.stationary = true
 		enemy.name = "%sTrooper%d" % [name, i + 1]
 		parent.add_child(enemy)
-		enemy.global_position = to_global(Vector3(HOLD.end.x - 2.0 - float(i / 2) * 1.6, FLOOR_TOP, -1.2 if i % 2 == 0 else 1.2))
+		enemy.global_position = to_global(Vector3(LIFT.end.x - 1.5 - float(i / 2) * 1.6, FLOOR_TOP, -1.2 if i % 2 == 0 else 1.2))
 		enemy.global_rotation.y = global_rotation.y - PI * 0.5
 		_spawned.append(enemy)
 
 
-## Les renforts descendent la rampe, l'un après l'autre : vers leur poste,
-## ou vers l'alerte en cours.
+## Les renforts quittent la plateforme, l'un après l'autre : vers leur
+## poste, ou vers l'alerte en cours.
 func _unload() -> void:
 	var posts := reinforcement_posts()
 	for i in _spawned.size():
@@ -672,7 +870,7 @@ static func _send_trooper(enemy: Enemy, at: Vector3, yaw: float) -> void:
 # --- Sauvegarde rapide ------------------------------------------------------------
 
 func save_state() -> Dictionary:
-	return {"ramp": ramp_down, "away": is_away, "left": arrival_left, "warned": _warned,
+	return {"lift": lift_down, "away": is_away, "left": arrival_left, "warned": _warned,
 		"arrived": arrived or is_inbound}
 
 
@@ -696,16 +894,17 @@ func load_state(data: Dictionary) -> void:
 			_spawned[i].global_position = posts[i][0]
 			_spawned[i].global_rotation.y = posts[i][1]
 			_spawned[i].set_post(posts[i][0], posts[i][1])
-	var down: bool = data.get("ramp", ramp_down)
-	if down != ramp_down and not is_away:
-		_set_ramp(down, false)
+	var down: bool = data.get("lift", lift_down)
+	if down != lift_down and not is_away:
+		_set_lift(down, false)
 
 
 func _build() -> void:
 	_exhausts.clear()
 	_panel_pivots.clear()
+	_jacks.clear()
 	_build_floor()
-	_build_ramp()
+	_build_lift()
 	_build_walls()
 	_build_roof()
 	_build_interior()
@@ -715,59 +914,100 @@ func _build() -> void:
 
 # --- Soute -----------------------------------------------------------------------
 
-## Plancher (du sol au dessus de la soute), rampe et marchepied.
+## Plancher de la soute, percé du puits de l'ascenseur au fond, et passerelle
+## de la porte latérale.
 func _build_floor() -> void:
 	var body := _body("HoldFloor", LAYER_FLOOR)
 	var x0 := HOLD.position.x
-	var x1 := HOLD.end.x
 	var half := HOLD.size.y * 0.5 + WALL
-	_collide(body, Vector3(x1 - x0, FLOOR_TOP, half * 2.0), Vector3((x0 + x1) * 0.5, FLOOR_TOP * 0.5, 0))
-	_mesh(body, Vector3(x1 - x0, FLOOR_TOP, half * 2.0), Vector3((x0 + x1) * 0.5, FLOOR_TOP * 0.5, 0), _mat(SAND_DARK))
-	# Dessus du plancher : tôle striée, rails d'arrimage, bandes jaunes au
-	# bord de la rampe.
-	_mesh(body, Vector3(x1 - x0, 0.02, HOLD.size.y), Vector3((x0 + x1) * 0.5, FLOOR_TOP + 0.01, 0), _mat(INTERIOR))
+	_floor_slab(body, Rect2(x0, -half, LIFT.position.x - x0, half * 2.0))
+	for side: float in [-1.0, 1.0]:
+		var z0 := LIFT.end.y if side > 0.0 else -half
+		_floor_slab(body, Rect2(LIFT.position.x, z0, LIFT.size.x, half - LIFT.end.y))
+	# Rails d'arrimage, bandes jaunes au bord du puits.
 	for z: float in [-3.6, -1.2, 1.2, 3.6]:
-		_mesh(body, Vector3(x1 - x0 - 0.6, 0.03, 0.12), Vector3((x0 + x1) * 0.5, FLOOR_TOP + 0.02, z), _mat(DARK))
-	for i in 8:
-		var z := HOLD.position.y + 0.7 + i * 1.375
-		_mesh(body, Vector3(0.5, 0.03, 0.6), Vector3(x1 - 0.3, FLOOR_TOP + 0.025, z), _mat(YELLOW if i % 2 == 0 else DARK))
-	# Marchepied de la porte latérale.
-	var steps := _body("DoorSteps", LAYER_FLOOR)
+		_mesh(body, Vector3(LIFT.position.x - x0 - 0.9, 0.03, 0.12), Vector3((x0 + LIFT.position.x) * 0.5, FLOOR_TOP + 0.02, z), _mat(DARK))
+	for i in 7:
+		var z := LIFT.position.y + 0.64 + i * 1.29
+		_mesh(body, Vector3(0.5, 0.03, 0.6), Vector3(LIFT.position.x - 0.3, FLOOR_TOP + 0.025, z), _mat(YELLOW if i % 2 == 0 else DARK))
+	# Passerelle de la porte latérale, en pente jusqu'au sol, et ses
+	# mains courantes.
+	var steps := _body("Gangway", LAYER_FLOOR)
 	var door_mid := DOOR_X + DOOR_WIDTH * 0.5
-	_slab(steps, Vector3(door_mid, FLOOR_TOP, half), Vector3(door_mid, 0.0, half + 2.2), DOOR_WIDTH, 0.2, _mat(STEEL, 0.5))
+	var high := Vector3(door_mid, FLOOR_TOP, half)
+	var low := Vector3(door_mid, 0.0, half + GANGWAY_RUN)
+	_slab(steps, high, low, GANGWAY_WIDTH, 0.2, _mat(STEEL, 0.5))
+	# Dessous fermé en gradins : on ne passe pas sous la passerelle (le
+	# chemin du dessous croiserait celui du dessus).
+	var under := _body("GangwayBase", LAYER_OBSTACLE)
+	var blocks := 5
+	for i in blocks:
+		var z0 := half + GANGWAY_RUN * float(i) / blocks
+		var z1 := half + GANGWAY_RUN * float(i + 1) / blocks
+		var top := FLOOR_TOP * (1.0 - float(i + 1) / blocks) - 0.25
+		if top > 0.1:
+			_box(under, Vector3(GANGWAY_WIDTH - 0.1, top, z1 - z0), Vector3(door_mid, top * 0.5, (z0 + z1) * 0.5), _mat(STEEL.darkened(0.3), 0.6))
+	for i in 10:
+		var at := high.lerp(low, (float(i) + 0.5) / 10.0)
+		_mesh(steps, Vector3(GANGWAY_WIDTH - 0.2, 0.04, 0.08), at + Vector3(0, 0.02, 0), _mat(DARK))
+	for x: float in [door_mid - GANGWAY_WIDTH * 0.5 + 0.05, door_mid + GANGWAY_WIDTH * 0.5 - 0.05]:
+		var rail_high := Vector3(x, FLOOR_TOP + 1.0, half)
+		var rail_low := Vector3(x, 1.0, half + GANGWAY_RUN)
+		_strut(steps, rail_high, rail_low, 0.04, _mat(YELLOW))
+		for i in 4:
+			var foot := Vector3(x, FLOOR_TOP, half).lerp(Vector3(x, 0.0, half + GANGWAY_RUN), float(i) / 3.0)
+			_strut(steps, foot, foot + Vector3.UP, 0.035, _mat(STEEL, 0.5))
 
 
-## Rampe arrière, articulée au bord du plancher : abaissée, c'est un sol en
-## pente douce jusqu'au terrain ; relevée, elle ferme la soute (obstacle).
-## Repère du corps : la charnière, rampe couchée le long de +X, dessus à
-## y = 0 ; on la fait pivoter autour de Z.
-func _build_ramp() -> void:
-	ramp_body = _body("Ramp", LAYER_FLOOR)
-	ramp_body.position = Vector3(HOLD.end.x, FLOOR_TOP, 0)
-	var length := Vector2(RAMP_LENGTH, FLOOR_TOP).length()
-	var width := HOLD.size.y
-	_box(ramp_body, Vector3(length, 0.25, width), Vector3(length * 0.5, -0.125, 0), _mat(SAND_DARK))
-	_mesh(ramp_body, Vector3(length - 0.2, 0.02, width - 0.6), Vector3(length * 0.5, 0.01, 0), _mat(INTERIOR))
-	# Chevrons antidérapants, bandes jaunes au bout, charnières.
-	for i in 5:
-		_mesh(ramp_body, Vector3(0.12, 0.03, width - 1.2), Vector3(0.8 + i * 0.9, 0.025, 0), _mat(DARK))
+## Dalle du plancher sur `area` (x, z), dessus à `FLOOR_TOP`, tôle striée.
+func _floor_slab(body: StaticBody3D, area: Rect2) -> void:
+	var center := area.get_center()
+	_box(body, Vector3(area.size.x, FLOOR_THICKNESS, area.size.y), Vector3(center.x, FLOOR_TOP - FLOOR_THICKNESS * 0.5, center.y), _mat(SAND_DARK))
+	_mesh(body, Vector3(area.size.x, 0.02, minf(area.size.y, HOLD.size.y)), Vector3(center.x, FLOOR_TOP + 0.01, clampf(center.y, -HOLD.size.y * 0.5, HOLD.size.y * 0.5)), _mat(INTERIOR))
+
+
+## Ascenseur : plateforme (le dessous du carénage entre les petits
+## ailerons), qui descend du plancher au sol, et ses quatre vérins.
+## Repère du corps : dessus de la plateforme à y = 0.
+func _build_lift() -> void:
+	lift_body = _body("Lift", LAYER_FLOOR)
+	var center := LIFT.get_center()
+	var size := Vector3(LIFT.size.x, FLOOR_THICKNESS, LIFT.size.y)
+	_collide(lift_body, size, Vector3(center.x, -FLOOR_THICKNESS * 0.5, center.y))
+	var slab := _mesh(lift_body, size, Vector3(center.x, -FLOOR_THICKNESS * 0.5, center.y), _hull_material())
+	slab.name = "Platform"
+	_mesh(lift_body, Vector3(LIFT.size.x - 0.3, 0.02, LIFT.size.y - 0.3), Vector3(center.x, 0.01, center.y), _mat(INTERIOR))
+	# Chevrons antidérapants, bandes jaunes et noires sur le pourtour.
 	for i in 6:
-		_mesh(ramp_body, Vector3(0.35, 0.03, 0.9), Vector3(length - 0.25, 0.025, -width * 0.5 + 0.9 + i * 1.84), _mat(YELLOW if i % 2 == 0 else DARK))
-	for z: float in [-4.5, -1.5, 1.5, 4.5]:
-		_cylinder(ramp_body, 0.18, 0.9, Vector3(0, -0.12, z), _mat(STEEL, 0.4), Basis(Vector3.RIGHT, PI * 0.5))
-	ramp_down = ramp_open
-	_pose_ramp(1.0 if ramp_down else 0.0)
+		_mesh(lift_body, Vector3(0.12, 0.03, LIFT.size.y - 1.6), Vector3(LIFT.position.x + 1.3 + i * 1.0, 0.025, center.y), _mat(DARK))
+	for i in 7:
+		var z := LIFT.position.y + 0.64 + i * 1.29
+		for x: float in [LIFT.position.x + 0.25, LIFT.end.x - 0.25]:
+			_mesh(lift_body, Vector3(0.4, 0.03, 0.6), Vector3(x, 0.025, z), _mat(YELLOW if i % 2 == 0 else DARK))
+	var jacks := Node3D.new()
+	jacks.name = "LiftJacks"
+	add_child(jacks)
+	for x: float in [LIFT.position.x + 0.6, LIFT.end.x - 0.6]:
+		for z: float in [LIFT.position.y + 0.6, LIFT.end.y - 0.6]:
+			var jack := MeshInstance3D.new()
+			var tube := CylinderMesh.new()
+			tube.top_radius = 0.16
+			tube.bottom_radius = 0.16
+			tube.height = 1.0
+			tube.radial_segments = 12
+			tube.rings = 1
+			jack.mesh = tube
+			jack.material_override = _mat(Color(0.75, 0.76, 0.78), 0.3)
+			jack.position = Vector3(x, 0, z)
+			jacks.add_child(jack)
+			_jacks.append(jack)
+	lift_down = lift_lowered
+	_pose_lift(0.0 if lift_down else 1.0)
 
 
-## Angle de la rampe : 0 relevée (verticale), 1 abaissée (bout au sol).
-func _pose_ramp(open: float) -> void:
-	var down := -atan2(FLOOR_TOP, RAMP_LENGTH)
-	ramp_body.rotation = Vector3(0, 0, lerpf(PI * 0.5, down, open))
-	ramp_body.collision_layer = 0 if not _solid else (LAYER_FLOOR if open > 0.99 else LAYER_OBSTACLE)
-
-
-## Flancs et cloison avant de la soute, en deux étages : le bas reste
-## affiché en coupe, le haut s'efface.
+## Flancs et cloisons avant et arrière de la soute, en deux étages, du
+## dessous du plancher au toit : le bas reste affiché en coupe, le haut
+## s'efface.
 func _build_walls() -> void:
 	var low := _body("WallsLow", LAYER_OBSTACLE)
 	var high := _body("WallsHigh", LAYER_OBSTACLE)
@@ -775,27 +1015,29 @@ func _build_walls() -> void:
 	var x0 := HOLD.position.x
 	var x1 := HOLD.end.x
 	var zw := HOLD.size.y * 0.5 + WALL * 0.5
-	var low_h := CUT_HEIGHT
+	var bottom := FLOOR_TOP - FLOOR_THICKNESS
+	var low_h := CUT_HEIGHT - bottom
+	var low_y := (bottom + CUT_HEIGHT) * 0.5
 	var high_h := ROOF_TOP - CUT_HEIGHT
 	# Flanc bâbord (-Z), plein.
-	_box(low, Vector3(x1 - x0, low_h, WALL), Vector3((x0 + x1) * 0.5, low_h * 0.5, -zw), _mat(SAND))
+	_box(low, Vector3(x1 - x0, low_h, WALL), Vector3((x0 + x1) * 0.5, low_y, -zw), _mat(SAND))
 	# Flanc tribord (+Z), percé de la porte.
 	var door_end := DOOR_X + DOOR_WIDTH
-	_box(low, Vector3(DOOR_X - x0, low_h, WALL), Vector3((x0 + DOOR_X) * 0.5, low_h * 0.5, zw), _mat(SAND))
-	_box(low, Vector3(x1 - door_end, low_h, WALL), Vector3((door_end + x1) * 0.5, low_h * 0.5, zw), _mat(SAND))
-	_box(low, Vector3(DOOR_WIDTH, FLOOR_TOP, WALL), Vector3(DOOR_X + DOOR_WIDTH * 0.5, FLOOR_TOP * 0.5, zw), _mat(SAND))
+	_box(low, Vector3(DOOR_X - x0, low_h, WALL), Vector3((x0 + DOOR_X) * 0.5, low_y, zw), _mat(SAND))
+	_box(low, Vector3(x1 - door_end, low_h, WALL), Vector3((door_end + x1) * 0.5, low_y, zw), _mat(SAND))
 	var lintel := FLOOR_TOP + DOOR_HEIGHT
-	_box(low, Vector3(DOOR_WIDTH, low_h - lintel, WALL), Vector3(DOOR_X + DOOR_WIDTH * 0.5, (lintel + low_h) * 0.5, zw), _mat(SAND))
+	_box(low, Vector3(DOOR_WIDTH, CUT_HEIGHT - lintel, WALL), Vector3(DOOR_X + DOOR_WIDTH * 0.5, (lintel + CUT_HEIGHT) * 0.5, zw), _mat(SAND))
 	# Encadrement jaune de la porte et feu au-dessus.
 	for x: float in [DOOR_X - 0.06, door_end + 0.06]:
 		_mesh(low, Vector3(0.12, DOOR_HEIGHT, 0.1), Vector3(x, FLOOR_TOP + DOOR_HEIGHT * 0.5, zw + WALL * 0.5), _mat(YELLOW))
 	_mesh(low, Vector3(0.3, 0.15, 0.12), Vector3(DOOR_X + DOOR_WIDTH * 0.5, lintel + 0.25, zw + WALL * 0.5), _glow(LAMP, 2.0))
-	# Cloison avant.
-	_box(low, Vector3(WALL, low_h, HOLD.size.y + WALL * 2.0), Vector3(x0 - WALL * 0.5, low_h * 0.5, 0), _mat(SAND))
-	# Haut des flancs et de la cloison.
+	# Cloisons avant et arrière.
+	for x: float in [x0 - WALL * 0.5, x1 + WALL * 0.5]:
+		_box(low, Vector3(WALL, low_h, HOLD.size.y + WALL * 2.0), Vector3(x, low_y, 0), _mat(SAND))
+		_box(high, Vector3(WALL, high_h, HOLD.size.y + WALL * 2.0), Vector3(x, CUT_HEIGHT + high_h * 0.5, 0), _mat(SAND))
+	# Haut des flancs.
 	for z: float in [-zw, zw]:
 		_box(high, Vector3(x1 - x0, high_h, WALL), Vector3((x0 + x1) * 0.5, CUT_HEIGHT + high_h * 0.5, z), _mat(SAND))
-	_box(high, Vector3(WALL, high_h, HOLD.size.y + WALL * 2.0), Vector3(x0 - WALL * 0.5, CUT_HEIGHT + high_h * 0.5, 0), _mat(SAND))
 	# Couples (membrures) intérieurs.
 	var x := x0 + 3.5
 	while x < x1 - 1.0:
@@ -805,16 +1047,14 @@ func _build_walls() -> void:
 		x += 3.5
 
 
-## Plafond de la soute et cadre de la rampe (effacés en coupe).
+## Plafond de la soute (effacé en coupe).
 func _build_roof() -> void:
 	var roof := _body("Roof", LAYER_OBSTACLE)
 	_mark_cut(roof)
 	var x0 := HOLD.position.x
-	var x1 := HOLD.end.x + 0.6
+	var x1 := HOLD.end.x + WALL
 	var half := HOLD.size.y * 0.5 + WALL
 	_box(roof, Vector3(x1 - x0, ROOF_TOP - CEILING, half * 2.0), Vector3((x0 + x1) * 0.5, (CEILING + ROOF_TOP) * 0.5, 0), _mat(SAND))
-	for z: float in [-half + 0.3, half - 0.3]:
-		_mesh(roof, Vector3(0.6, CEILING - CUT_HEIGHT, 0.6), Vector3(x1 - 0.3, (CEILING + CUT_HEIGHT) * 0.5, z), _mat(SAND_DARK))
 
 
 ## Aménagement de la soute : pont roulant, caisses arrimées, plafonniers,
@@ -827,9 +1067,9 @@ func _build_interior() -> void:
 	_box(body, Vector3(1.6, 1.0, 1.4), Vector3(x0 + 0.85, FLOOR_TOP + 1.9, -4.5), _mat(Color(0.3, 0.34, 0.24)))
 	for z: float in [-4.6, -2.9]:
 		_mesh(body, Vector3(1.7, 1.5, 0.08), Vector3(x0 + 0.85, FLOOR_TOP + 0.75, z), _mat(YELLOW))
-	# Tableau de commande de la rampe, près de la porte.
-	_mesh(body, Vector3(0.8, 0.6, 0.12), Vector3(DOOR_X - 0.9, FLOOR_TOP + 1.4, HOLD.size.y * 0.5 - 0.08), _mat(DARK))
-	_mesh(body, Vector3(0.6, 0.12, 0.04), Vector3(DOOR_X - 0.9, FLOOR_TOP + 1.5, HOLD.size.y * 0.5 - 0.15), _glow(Color(0.3, 0.9, 0.4), 1.5))
+	# Tableau de commande de l'ascenseur, entre la porte et le puits.
+	_mesh(body, Vector3(0.8, 0.6, 0.12), Vector3(PANEL.x, FLOOR_TOP + 1.4, HOLD.size.y * 0.5 - 0.08), _mat(DARK))
+	_mesh(body, Vector3(0.6, 0.12, 0.04), Vector3(PANEL.x, FLOOR_TOP + 1.5, HOLD.size.y * 0.5 - 0.15), _glow(Color(0.3, 0.9, 0.4), 1.5))
 	# Pont roulant : deux rails sous le plafond (effacés en coupe) et un
 	# chariot.
 	var crane := _body("Crane", 0)
@@ -837,8 +1077,8 @@ func _build_interior() -> void:
 	for z: float in [-4.6, 4.6]:
 		_mesh(crane, Vector3(HOLD.size.x - 0.6, 0.35, 0.3), Vector3(HOLD.get_center().x, CEILING - 0.2, z), _mat(STEEL, 0.5))
 	_mesh(crane, Vector3(0.5, 0.4, 9.2), Vector3(-2.0, CEILING - 0.6, 0), _mat(YELLOW))
-	_strut(crane, Vector3(-2.0, CEILING - 0.8, 0.5), Vector3(-2.0, 3.6, 0.5), 0.03, _mat(DARK))
-	_mesh(crane, Vector3(0.3, 0.3, 0.3), Vector3(-2.0, 3.5, 0.5), _mat(DARK))
+	_strut(crane, Vector3(-2.0, CEILING - 0.8, 0.5), Vector3(-2.0, FLOOR_TOP + 3.0, 0.5), 0.03, _mat(DARK))
+	_mesh(crane, Vector3(0.3, 0.3, 0.3), Vector3(-2.0, FLOOR_TOP + 2.9, 0.5), _mat(DARK))
 	# Plafonniers.
 	for i in 4:
 		var x := x0 + 3.5 + i * 7.0
@@ -860,18 +1100,27 @@ func _build_interior() -> void:
 ## de l'appareil, la soute évidée ; le dessus de la soute est un maillage à
 ## part, effacé en coupe. Collisions en boîtes : poste de pilotage et tête,
 ## nacelles, bras et panneaux-moteurs (bas à plus de 2 m : on passe
-## dessous), dessus de la soute, queue.
+## dessous), turbines ventrales et carénage derrière elles, dessus de la
+## soute, queue. Sous le reste du ventre et sous les petits ailerons (à
+## près de 3 m), on passe.
 func _build_model() -> void:
 	var hull := _body("Hull", LAYER_OBSTACLE)
 	_shell(hull, HULL_MESH)
 	_collide(hull, Vector3(12.0, 8.0, 10.0), Vector3(-23.0, 4.0, 0))
 	_collide(hull, Vector3(11.0, 20.0, 15.0), Vector3(-16.0, 10.0, 0))
 	_collide(hull, Vector3(17.0, 17.0, 7.0), Vector3(30.0, 15.5, 0))
+	# Turbines ventrales, puis le carénage jusqu'au puits de l'ascenseur.
+	var belly := FLOOR_TOP - FLOOR_THICKNESS
+	_collide(hull, Vector3(11.0, belly, 10.0), Vector3(1.0, belly * 0.5, 0))
+	# Dessous des épaules, entre la tête, les nacelles et les turbines : une
+	# poche trop basse et fermée, bouchée.
+	_collide(hull, Vector3(6.2, belly - 1.2, 13.8), Vector3(-7.5, (belly + 1.2) * 0.5, 0))
+	_collide(hull, Vector3(LIFT.position.x - 6.6, belly - 1.3, LIFT.size.y), Vector3((6.5 + LIFT.position.x - 0.1) * 0.5, (belly + 1.3) * 0.5, 0))
 	for side: float in [-1.0, 1.0]:
 		_collide(hull, Vector3(25.0, 4.4, 5.0), Vector3(-7.0, 2.2, side * 9.4))
 		_collide(hull, Vector3(10.0, 6.0, 14.0), Vector3(-10.5, 17.0, side * 14.0))
 		_collide(hull, Vector3(8.0, 12.0, 20.0), Vector3(-11.0, 8.6, side * 31.0))
-		_label(hull, hull_number, Vector3(13.0, 2.0, side * 6.02), side, 0.03)
+		_label(hull, hull_number, Vector3(13.0, FLOOR_TOP + 1.6, side * 6.02), side, 0.03)
 		# Panneau-moteur sur son articulation, son jet sur la face avant.
 		var pivot := Node3D.new()
 		pivot.name = "PanelPivot%s" % ("Left" if side < 0.0 else "Right")
@@ -887,7 +1136,7 @@ func _build_model() -> void:
 	var upper := _body("UpperHull", LAYER_OBSTACLE)
 	_mark_cut(upper)
 	_shell(upper, UPPER_MESH)
-	_collide(upper, Vector3(29.0, 17.0, 13.0), Vector3(4.0, ROOF_TOP + 8.5, 0))
+	_collide(upper, Vector3(29.0, 22.6 - ROOF_TOP, 13.0), Vector3(4.0, (ROOF_TOP + 22.6) * 0.5, 0))
 	_mesh(upper, Vector3(0.3, 0.25, 0.3), Vector3(4.0, 22.6, 0), _glow(Color(1.0, 0.2, 0.15), 2.5))
 
 
@@ -1063,7 +1312,7 @@ func _box(body: StaticBody3D, size_: Vector3, at: Vector3, material: Material) -
 
 
 ## Dalle inclinée dont le dessus va de `high` à `low` (milieux des bords),
-## large de `width` et épaisse de `thickness` (rampe, marchepied).
+## large de `width` et épaisse de `thickness` (passerelle).
 func _slab(body: StaticBody3D, high: Vector3, low: Vector3, width: float, thickness: float, material: Material, solid: bool = true) -> void:
 	var forward := (low - high).normalized()
 	var flat := Vector3(forward.x, 0.0, forward.z).normalized()

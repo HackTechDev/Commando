@@ -11,7 +11,7 @@ text = "Garer le Sabre et l'hexapode dans la soute du Mantis, puis décoller ave
 [resource]
 script = ExtResource("2_info")
 title = "Essai du Mantis"
-description = "Carte d'essai du Mantis, sans ennemis : le transporteur posé, rampe abaissée, un Sabre et un hexapode derrière lui. Conduisez les deux véhicules dans la soute par la rampe arrière (ou entrez à pied par la porte latérale tribord), essayez la rampe au tableau près de la porte, puis décollez : dans la soute, menu de bord (clic du milieu sur un opérateur) : « Décoller », quand toute l'équipe et les deux véhicules sont à bord. Au décollage, les panneaux-moteurs basculent pour la montée à la verticale."
+description = "Carte d'essai du Mantis, sans ennemis : le transporteur posé, ascenseur descendu, un Sabre et un hexapode derrière lui. Conduisez chaque véhicule sur la plateforme de l'ascenseur, sous l'arrière de l'appareil, puis faites-la monter (menu de bord du véhicule : « Monter l'ascenseur ») et garez-le dans la soute ; à pied, on monte aussi par la passerelle de la porte latérale tribord. Décollez ensuite : dans la soute, menu de bord (clic du milieu sur un opérateur) : « Décoller », quand toute l'équipe et les deux véhicules sont à bord. Au décollage, les panneaux-moteurs basculent pour la montée à la verticale."
 camo = "desert"
 time = "14:00"
 order = 25

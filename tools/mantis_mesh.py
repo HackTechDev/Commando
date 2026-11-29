@@ -4,14 +4,16 @@
 Source : `../CommandoAsset/vehicles/mantis/The_Betty.stl` (un seul bloc de
 65 000 triangles, en configuration de vol, z vers le haut, nez vers y = 0).
 Le jeu veut l'appareil posé, centré sur sa soute, nez vers -X ; la soute
-jouable (28 × 11 m, plancher à 0,6 m, rampe arrière, porte tribord) est
-construite en code par `scripts/props/mantis.gd` et doit tenir dedans :
+jouable (28 × 11 m, plancher à 4,8 m au-dessus des turbines, ascenseur à
+l'arrière, porte tribord) est construite en code par
+`scripts/props/mantis.gd` et doit tenir dedans :
 
 1. ailes rabattues : les ailes tombantes du vol remontent presque à plat ;
-2. ventre abaissé : sous l'échine, la coque est étirée vers le bas jusqu'au
-   sol (le caisson arrière, haut perché sur la maquette, abrite la soute) ;
+2. caisson abaissé : le caisson arrière, haut perché sur la maquette, est
+   étiré vers le bas de `DROP` ; ce qui pend dessous (les deux turbines, les
+   petits ailerons arrière et le carénage entre eux) descend d'autant ;
 3. mise à l'échelle et au repère du jeu (`SCALE`, soute de x = -10 à 18) ;
-4. soute, porte et couloir de la rampe évidés ;
+4. soute, porte et puits de l'ascenseur évidés ;
 5. découpe : le dessus de la soute (effacé en coupe, `upper`), les deux
    panneaux-moteurs (`panel_left`, `panel_right`, autour de leur
    articulation, ils pivotent au décollage) et le reste (`hull`) ;
@@ -41,20 +43,22 @@ OUT = ROOT / "build/mantis_mesh"
 AXIS_X = 37.5        # plan de symétrie
 GROUND_Z = 6.0       # dessous des nacelles : posé au sol
 TOP_Z = 26.5         # au-dessus, rien n'est étiré
+BOX_UNDER_Z = 14.5   # dessous du caisson arrière (les turbines pendent dessous)
+DROP = 4.6           # descente du dessous du caisson
 # Jeu : 1 unité de la maquette = SCALE m ; y = HOLD_REAR_Y au fond de la soute.
 SCALE = 1.1
 HOLD_REAR_Y = 44.0
 # Soute et ouvertures (repère du jeu, voir mantis.gd).
 HOLD = (-10.0, 18.0, 5.5)            # x0, x1, demi-largeur intérieure
-FLOOR_TOP, CEILING, CUT_HEIGHT = 0.6, 5.8, 3.2
+FLOOR_TOP = 4.8
+CEILING, CUT_HEIGHT = FLOOR_TOP + 5.2, FLOOR_TOP + 2.6
 WALL = 0.5
 DOOR = (7.0, 1.6, 2.4)               # x, largeur, hauteur (flanc +Z), comme mantis.gd
-RAMP_LENGTH = 5.0
+LIFT = (10.4, 18.0, 4.5)             # puits de l'ascenseur : x0, x1, demi-largeur
 # Ailes : pivot à l'emplanture, relevées de WING_LIFT degrés.
 WING_PIVOT = (9.0, 8.0)              # |dx|, z
 WING_LIFT = 32.0
-# Ventre d'origine (y, z) ramené au sol, et élargissements du caisson arrière.
-BELLY = ([17.0, 24.0, 26.5, 47.0], [8.9, 10.0, 13.0, 13.0])
+# Élargissements du caisson arrière.
 KEEL_WIDEN = 1.5
 REAR_WIDEN = 1.2
 SMOOTH_ANGLE = 35.0
@@ -101,6 +105,8 @@ def widen_keel(tri: np.ndarray) -> np.ndarray:
     dx = p[:, 0] - AXIS_X
     region = smoothstep(27.0, 29.5, p[:, 1]) * (1.0 - smoothstep(46.0, 48.0, p[:, 1]))
     region *= np.abs(dx) < 8.0
+    # Pas les turbines, sous l'avant du caisson : elles gardent leur galbe.
+    region *= ~((p[:, 1] < 34.0) & (p[:, 2] < BOX_UNDER_Z + 0.1))
     keel = 1.0 + (KEEL_WIDEN - 1.0) * (1.0 - smoothstep(16.5, 18.5, p[:, 2]))
     rear = 1.0 + (REAR_WIDEN - 1.0) * smoothstep(37.0, 40.0, p[:, 1])
     factor = 1.0 + (np.maximum(keel, rear) - 1.0) * region
@@ -108,26 +114,25 @@ def widen_keel(tri: np.ndarray) -> np.ndarray:
     return p.reshape(-1, 3, 3)
 
 
-def belly(y: np.ndarray) -> np.ndarray:
-    return np.interp(y, BELLY[0], BELLY[1])
-
-
-def lower_belly(tri: np.ndarray) -> np.ndarray:
+def lower_box(tri: np.ndarray) -> np.ndarray:
+    """Abaisse le caisson arrière de `DROP` : au-dessus de son dessous, la
+    coque est étirée (le dos reste en place) ; dessous, turbines, ailerons et
+    carénage descendent d'un bloc. Pas les nacelles, ni l'avant (épaules et
+    poste de pilotage, déjà bas)."""
     p = tri.reshape(-1, 3).copy()
-    b = belly(p[:, 1])
-    # Seulement sous l'échine, derrière le poste de pilotage et jusqu'au
-    # bout de la soute ; pas les nacelles (sous le ventre d'origine).
-    w = smoothstep(14.5, 17.0, p[:, 1]) * (1.0 - smoothstep(47.0, 49.5, p[:, 1]))
-    w *= 1.0 - smoothstep(8.4, 9.6, np.abs(p[:, 0] - AXIS_X))
-    w *= (p[:, 2] >= b - 0.4) & (p[:, 2] < TOP_Z)
-    k = (TOP_Z - GROUND_Z) / np.maximum(TOP_Z - b, 1e-3)
-    lowered = TOP_Z - (TOP_Z - p[:, 2]) * k
-    p[:, 2] = p[:, 2] + (lowered - p[:, 2]) * w
-    out = p.reshape(-1, 3, 3)
-    # Ailerons ventraux de l'arrière, désormais noyés dans la coque.
-    c = tri.mean(axis=1)
-    buried = (c[:, 1] > 26.5) & (c[:, 1] < 47.0) & (np.abs(c[:, 0] - AXIS_X) < 9.0) & (c[:, 2] < belly(c[:, 1]) - 0.4) & (c[:, 2] > 8.6)
-    return out[~buried]
+    dx = np.abs(p[:, 0] - AXIS_X)
+    z = p[:, 2]
+    w = smoothstep(24.6, 25.2, p[:, 1]) * (1.0 - smoothstep(46.5, 49.5, p[:, 1]))
+    w *= 1.0 - smoothstep(8.4, 9.6, dx)
+    k = (TOP_Z - (BOX_UNDER_Z - DROP)) / (TOP_Z - BOX_UNDER_Z)
+    stretched = np.where(z < TOP_Z, TOP_Z - (TOP_Z - z) * k, z)
+    # Sous le caisson, seul ce qui y est accroché descend (turbines et
+    # ailerons, au-dessus de z = 10,6) : pas les nacelles ni le dessous des
+    # épaules.
+    hanging = z > 10.6
+    moved = np.where(z >= BOX_UNDER_Z, stretched, np.where(hanging, z - DROP, z))
+    p[:, 2] = z + (moved - z) * w
+    return p.reshape(-1, 3, 3)
 
 
 def to_game(tri: np.ndarray) -> np.ndarray:
@@ -144,13 +149,13 @@ def inside(c: np.ndarray, x0: float, x1: float, y0: float, y1: float, z0: float,
 
 
 def carve_boxes() -> list[tuple[float, float, float, float, float, float]]:
-    """Volumes à vider (x0, x1, y0, y1, z0, z1) : soute, couloir de la rampe,
-    porte et marchepied."""
+    """Volumes à vider (x0, x1, y0, y1, z0, z1) : soute, puits de
+    l'ascenseur (du sol au plancher) et porte."""
     x0, x1, half = HOLD
     return [
-        (x0 + 0.05, x1 + 0.6, FLOOR_TOP + 0.05, CEILING - 0.05, -half + 0.05, half - 0.05),
-        (x1 - 0.5, x1 + RAMP_LENGTH + 4.0, -0.5, CEILING + 0.3, -half - 0.3, half + 0.3),
-        (DOOR[0], DOOR[0] + DOOR[1], -0.5, FLOOR_TOP + DOOR[2], half - 0.1, half + 4.0),
+        (x0 + 0.05, x1 - 0.05, FLOOR_TOP + 0.05, CEILING - 0.05, -half + 0.05, half - 0.05),
+        (LIFT[0] - 0.05, LIFT[1] + 0.05, -1.0, FLOOR_TOP + 0.1, -LIFT[2] - 0.1, LIFT[2] + 0.1),
+        (DOOR[0], DOOR[0] + DOOR[1], FLOOR_TOP - 0.3, FLOOR_TOP + DOOR[2], half - 0.1, half + 6.0),
     ]
 
 
@@ -255,7 +260,7 @@ def main() -> None:
     tri = load_stl(src)
     tri = fold_wings(tri)
     tri = widen_keel(tri)
-    tri = lower_belly(tri)
+    tri = lower_box(tri)
     tri = to_game(tri)
     tri = carve(tri)
     hull, upper = split_upper(tri)

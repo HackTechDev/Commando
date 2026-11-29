@@ -1,9 +1,9 @@
 @tool
 extends RefCounted
-## Scénario du Mantis dans la palette : pose les versions rampe abaissée et
-## relevée, vérifie qu'elles sont construites mais que seul le nœud est
+## Scénario du Mantis dans la palette : pose les versions ascenseur descendu
+## et en haut, vérifie qu'elles sont construites mais que seul le nœud est
 ## enregistré, pose un garde dans la soute (visée en hauteur) et un Sabre
-## dans la soute fermée (remarque de la vérification), annule, et
+## au-dessus du puits ouvert (remarque de la vérification), annule, et
 ## photographie la carte (`editor_mantis.png`).
 
 const Palette := preload("res://addons/mission_editor/palette.gd")
@@ -21,7 +21,7 @@ static func run(tree: SceneTree, out: String) -> void:
 		await tree.process_frame
 	for ship: Node3D in [open, closed]:
 		var built := ship.get_children().filter(func(n: Node) -> bool: return n.owner == null).size()
-		print("TEST %s : parent %s, rampe %s, cap %.0f°, %d pièces construites, rampe à %.0f°" % [ship.name, ship.get_parent().name, ship.get("ramp_open"), rad_to_deg(ship.rotation.y), built, (ship.get_node("Ramp") as Node3D).rotation_degrees.z])
+		print("TEST %s : parent %s, ascenseur descendu %s, cap %.0f°, %d pièces construites, plateforme à %.1f m" % [ship.name, ship.get_parent().name, ship.get("lift_lowered"), rad_to_deg(ship.rotation.y), built, (ship.get_node("Lift") as Node3D).position.y])
 	var packed := PackedScene.new()
 	packed.pack(root)
 	var state := packed.get_state()
@@ -41,7 +41,7 @@ static func run(tree: SceneTree, out: String) -> void:
 	print("TEST visée sur la soute : %s" % spot.snapped(Vector3.ONE * 0.01))
 	var guard: Node3D = plugin.place("guard", spot, 0.0)[0]
 	print("TEST garde dans la soute en %s (hauteur attendue %.1f)" % [guard.global_position.snapped(Vector3.ONE * 0.01), Mantis.FLOOR_TOP])
-	var sabre: Node3D = plugin.place("sabre", closed.to_global(Vector3(0, Mantis.FLOOR_TOP, 0)), 90.0)[0]
+	var sabre: Node3D = plugin.place("sabre", open.to_global(Vector3(14, Mantis.FLOOR_TOP, 0)), 90.0)[0]
 	var report: Array = await plugin.check()
 	print("TEST vérification : %d remarques" % report.size())
 	for line in report:

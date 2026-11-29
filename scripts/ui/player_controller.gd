@@ -883,14 +883,18 @@ func open_aircraft_menu(screen_position: Vector2) -> bool:
 
 
 ## Ouvre le menu de bord du Mantis sur l'opérateur à pied sous
-## `screen_position`, s'il est dans la soute : rampe (au tableau), décollage.
+## `screen_position`, s'il est dans la soute ou sur la plateforme de
+## l'ascenseur : ascenseur (sur la plateforme ou au tableau), décollage.
 ## Renvoie faux sinon.
 func open_mantis_menu(screen_position: Vector2) -> bool:
 	var hit := _raycast(screen_position, MASK_COMMANDOS)
 	var unit := hit.get("collider") as Commando
 	if unit == null or unit.is_dead or unit.riding != null:
 		return false
-	var ship := Mantis.at(get_tree(), unit.global_position + Vector3.UP * 0.3)
+	var feet := unit.global_position + Vector3.UP * 0.3
+	var ship := Mantis.at(get_tree(), feet)
+	if ship == null:
+		ship = Mantis.lift_at(get_tree(), feet)
 	if ship == null:
 		return false
 	cancel_pending_action()
@@ -901,18 +905,23 @@ func open_mantis_menu(screen_position: Vector2) -> bool:
 	return true
 
 
-## Options du menu de bord du Mantis, pour `crew` dans la soute.
+## Options du menu de bord du Mantis, pour `crew` dans la soute ou sur la
+## plateforme de l'ascenseur.
 static func mantis_options(ship: Mantis, crew: Commando) -> Array[Dictionary]:
-	var ramp := ship.ramp_problem(crew)
-	var options: Array[Dictionary] = [
-		{"id": &"ramp", "label": "Relever la rampe" if ship.ramp_down else "Abaisser la rampe",
-			"detail": ("ferme la soute" if ship.ramp_down else "ouvre la soute") if ramp == "" else ramp, "enabled": ramp == ""},
-	]
+	var options: Array[Dictionary] = [lift_option(ship, crew)]
 	if ship.extraction:
 		var problem := ship.take_off_problem()
 		options.append({"id": &"take_off", "label": "Décoller", "detail": "partir avec la soute (bruyant)" if problem == "" else problem,
 			"enabled": problem == ""})
 	return options
+
+
+## Option « ascenseur » du Mantis, manœuvré par `crew`.
+static func lift_option(ship: Mantis, crew: Commando) -> Dictionary:
+	var problem := ship.lift_problem(crew)
+	return {"id": &"lift", "label": "Monter l'ascenseur" if ship.lift_down else "Descendre l'ascenseur",
+		"detail": ("jusqu'à la soute, avec ce qui est dessus" if ship.lift_down else "jusqu'au sol, avec ce qui est dessus") if problem == "" else problem,
+		"enabled": problem == ""}
 
 
 ## Sabre à bord duquel est un opérateur sélectionné, ou null.
@@ -1104,6 +1113,10 @@ static func sabre_options(sabre: Sabre, rider: Commando) -> Array[Dictionary]:
 		options.append({"id": &"coast", "label": "Relancer le moteur" if sabre.coasting else "Couper le moteur",
 			"detail": ("le moteur s'entend de nouveau" if sabre.coasting else "roue libre silencieuse, %d m/s, %d m" % [int(Sabre.COAST_SPEED), int(Sabre.COAST_RANGE)]) if moving == "" else moving,
 			"enabled": moving == "" and sabre.stowed_in == null})
+	# Garé sur la plateforme d'un Mantis : l'équipage manœuvre l'ascenseur.
+	var ship := Mantis.lift_at(sabre.get_tree(), sabre.global_position + Vector3.UP * 0.3) if sabre.is_inside_tree() else null
+	if ship:
+		options.append(lift_option(ship, rider))
 	var side := sabre.side_gun_of(rider)
 	if side >= 0:
 		var firing := sabre.side_firing[side]
@@ -1324,6 +1337,9 @@ func _on_radial_chosen(id: StringName) -> void:
 					ok = sabre.set_dismount_on_arrival(not sabre.dismount_on_arrival)
 				&"idle":
 					ok = sabre.set_idling(not sabre.idling)
+				&"lift":
+					var ship := Mantis.lift_at(sabre.get_tree(), sabre.global_position + Vector3.UP * 0.3)
+					ok = ship != null and ship.set_lift_down(not ship.lift_down, rider)
 				&"resupply":
 					ok = sabre.request_resupply(rider, false)
 				&"missile":
@@ -1359,8 +1375,8 @@ func _on_radial_chosen(id: StringName) -> void:
 		_menu_crew = null
 		var done := false
 		if is_instance_valid(ship) and is_instance_valid(crew):
-			if id == &"ramp":
-				done = ship.set_ramp_down(not ship.ramp_down, crew)
+			if id == &"lift":
+				done = ship.set_lift_down(not ship.lift_down, crew)
 			elif id == &"take_off":
 				done = ship.take_off(crew)
 		Sfx.play_ui(&"order" if done else &"denied")

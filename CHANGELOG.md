@@ -1892,3 +1892,11 @@
 
 - Nouveau son en boucle « engine » (`Sfx`, synthétisé comme les autres : grondement sourd, battement grave, sifflement de turbine ; raccord fondu, `Sfx.stream`).
 - Le Mantis le porte (`EngineSound`, portée 160 m) : au décollage, les moteurs montent en régime (volume et hauteur) pendant la mise en route, puis le son part avec l'appareil ; le Mantis des renforts arrive moteurs lancés et les coupe une fois posé (`engines_running`).
+
+## Mantis : turbines ventrales et ascenseur
+
+- La soute est perchée à 4,8 m, au-dessus des deux turbines ventrales et des petits ailerons arrière de la maquette, rendus au modèle (`tools/mantis_mesh.py` : caisson abaissé de `DROP`, ce qui pend dessous suit).
+- La rampe arrière est remplacée par un ascenseur : une plateforme de 7,6 × 9 m (le dessous du carénage) qui descend au sol sur quatre vérins. Manœuvrée sur la plateforme (à pied ou depuis le menu de bord d'un véhicule garé dessus) ou au tableau près de la porte ; tout ce qui est dessus voyage avec elle, les véhicules recentrés et redressés. Bloquée si quelqu'un est dessous ou si un véhicule est à cheval sur le bord.
+- La porte latérale a une passerelle en pente jusqu'au sol, au dessous fermé.
+- Le décollage remonte l'ascenseur s'il est en bas ; les renforts du M-7 descendent par l'ascenseur.
+- Éditeur : entrées « ascenseur descendu / en haut » (`lift_lowered`), remarque pour un véhicule posé au-dessus du puits ouvert ; la vérification des chemins vise le plancher de la soute (`objective_point`).
