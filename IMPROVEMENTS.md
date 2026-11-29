@@ -133,7 +133,6 @@ Greffon `addons/mission_editor`, première version décrite dans `MISSION_EDITOR
   - **g)** ni poussière au sol ni souffle sous les turbines et les panneaux-moteurs au décollage et à l'atterrissage (l'Osprey et le DAP en ont : `Tiltrotor._build_downwash` pourrait servir) ;
   - **h)** l'appareil reste à plat en vol : pas d'assiette au départ nez en avant ni à l'arrondi de l'arrivée, comme celles déduites du mouvement pour l'Osprey et le DAP (`update_flight`).
 - **10.6 Osprey, suite** :
-  - **a)** la porte supérieure de la rampe (repliée dans la queue) et la porte d'équipage ne s'ouvrent pas ; la porte d'équipage pourrait servir d'entrée à pied ;
   - **b)** pas de vol en mode avion commandé : un trajet rapide sur la carte (nacelles basculées, bruit qui porte loin) entre deux stationnaires ;
   - **i)** les ennemis n'ont que le quadrirotor (`EnemyAircraft`) : un Osprey ou un DAP ennemi, qui arrive avec des renforts ;
   - **j)** pales et ailes repliées (rangement à bord d'un navire, parking) : un réglage de décor pour les cartes.

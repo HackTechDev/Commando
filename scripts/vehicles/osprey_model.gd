@@ -64,6 +64,14 @@ const OSPREY_CABIN_BACK := 3.2
 const OSPREY_CABIN_HALF_WIDTH := 0.9
 const OSPREY_CABIN_HEIGHT := 1.83
 const OSPREY_RAMP_END := 5.6
+## Porte d'équipage : de l'avant à l'arrière, du seuil au linteau ; course
+## du haut qui remonte, angle du bas rabattu en marchepied (rad) ; course
+## de la porte supérieure de la rampe dans la queue.
+const CREW_DOOR_Z := Vector2(OSPREY_CABIN_FRONT + 0.05, OSPREY_CABIN_FRONT + 0.92)
+const CREW_DOOR_Y := Vector2(0.95, 2.75)
+const CREW_DOOR_LIFT := 0.85
+const CREW_STEP_ANGLE := 2.3
+const UPPER_DOOR_LIFT := 0.5
 ## Écart entre deux places assises le long des banquettes.
 const SEAT_PITCH := 0.65
 ## Hauteur du pivot du canon de rampe au-dessus du plancher.
@@ -187,6 +195,12 @@ var _blades: Array[Node3D] = []
 var _pitch: float = 0.0
 var _roll: float = 0.0
 var _extension: float = 0.0
+var _upper_door: Node3D
+var _crew_upper: Node3D
+var _crew_lower: Node3D
+var _crew_gap: Node3D
+var _door_tween: Tween
+var _doors_closed: float = 0.0
 
 
 func _init() -> void:
@@ -272,6 +286,9 @@ func _build() -> void:
 	_build_interior()
 	_commit("Interior")
 	_build_ramp()
+	_build_upper_door()
+	_build_crew_door()
+	_pose_doors(0.0)
 	_build_door_gun()
 	_build_gear()
 	for side: float in [-1.0, 1.0]:
@@ -329,7 +346,8 @@ func _build_fuselage() -> void:
 	for s in FUSELAGE:
 		rings.append(section(s[0], s[1], s[2], s[3], s[4], s[5]))
 	_loft(rings, func(sec: int, segment: int) -> StringName:
-		if sec == RAMP_SECTION and RAMP_OPENING.has(segment):
+		# Dessous de la queue ouvert : la rampe et la porte supérieure.
+		if (sec == RAMP_SECTION or sec == RAMP_SECTION + 1) and RAMP_OPENING.has(segment):
 			return &""
 		if COCKPIT_GLASS.has(sec) and (COCKPIT_GLASS[sec] as Array).has(segment):
 			return &"glass"
@@ -418,13 +436,12 @@ func _build_details() -> void:
 		var up := 1.0 if at.y > 1.0 else -1.0
 		_box(&"dark", at + Vector3(0, up * 0.14, 0), Vector3(0.04, 0.28, 0.32))
 	# Porte de l'équipage (avant droit) : contour, hublot ; hublots de soute.
-	var door_z := Vector2(OSPREY_CABIN_FRONT + 0.05, OSPREY_CABIN_FRONT + 0.92)
+	var door_z := CREW_DOOR_Z
 	var face := HULL_HALF + 0.005
 	for y: float in [0.95, 2.75]:
 		_box(&"dark", Vector3(face, y, (door_z.x + door_z.y) * 0.5), Vector3(0.02, 0.04, door_z.y - door_z.x))
 	for z: float in [door_z.x, door_z.y]:
 		_box(&"dark", Vector3(face, 1.85, z), Vector3(0.02, 1.8, 0.04))
-	_box(&"glass", Vector3(face, 2.3, (door_z.x + door_z.y) * 0.5), Vector3(0.02, 0.4, 0.42))
 	for z: float in [-2.1, -0.4, 1.3]:
 		_box(&"glass", Vector3(face, 2.3, z), Vector3(0.02, 0.32, 0.32))
 	for z: float in [-3.4, -1.7, 0.0, 1.7]:
@@ -493,6 +510,89 @@ func _build_ramp() -> void:
 	# Patins au bout de la rampe.
 	_box(&"dark", Vector3(0, -0.06, length - 0.06), Vector3(half * 2.0, 0.08, 0.12))
 	_commit("Ramp", ramp_pivot)
+
+
+## Porte supérieure de la rampe : le dessous de la queue derrière la rampe
+## (deux sections du fuselage), qui remonte dans la queue à l'ouverture.
+func _build_upper_door() -> void:
+	_upper_door = Node3D.new()
+	_upper_door.name = "UpperDoor"
+	add_child(_upper_door)
+	var rings: Array[PackedVector3Array] = []
+	for s: Array in [FUSELAGE[RAMP_SECTION + 1], FUSELAGE[RAMP_SECTION + 2]]:
+		rings.append(section(s[0], s[1], s[2], s[3], s[4], s[5]))
+	_loft(rings, func(_sec: int, segment: int) -> StringName:
+		return &"hull" if RAMP_OPENING.has(segment) else &"")
+	_faded.append(_commit("Panel", _upper_door))
+
+
+## Porte d'équipage (avant droit), en deux parties comme la vraie : le haut
+## (hublot) remonte dans la coque, le bas se rabat vers l'extérieur en
+## marchepied ; l'embrasure ouverte est sombre.
+func _build_crew_door() -> void:
+	var z0 := CREW_DOOR_Z.x
+	var z1 := CREW_DOOR_Z.y
+	var middle := (z0 + z1) * 0.5
+	var length := z1 - z0 - 0.06
+	var face := HULL_HALF + 0.01
+	_crew_gap = Node3D.new()
+	_crew_gap.name = "CrewDoorway"
+	add_child(_crew_gap)
+	_box(&"dark", Vector3(face, (CREW_DOOR_Y.x + CREW_DOOR_Y.y) * 0.5, middle), Vector3(0.02, CREW_DOOR_Y.y - CREW_DOOR_Y.x - 0.06, length))
+	_faded.append(_commit("Gap", _crew_gap))
+	var split := (CREW_DOOR_Y.x + CREW_DOOR_Y.y) * 0.5
+	_crew_upper = Node3D.new()
+	_crew_upper.name = "CrewDoorUpper"
+	add_child(_crew_upper)
+	_box(&"hull", Vector3(face + 0.02, (split + CREW_DOOR_Y.y) * 0.5, middle), Vector3(0.04, CREW_DOOR_Y.y - split - 0.04, length))
+	_box(&"glass", Vector3(face + 0.045, (split + CREW_DOOR_Y.y) * 0.5 + 0.05, middle), Vector3(0.02, 0.4, 0.42))
+	_faded.append(_commit("Panel", _crew_upper))
+	# Bas : charnière au seuil, marches sur la face intérieure (le dessus
+	# une fois rabattu).
+	_crew_lower = Node3D.new()
+	_crew_lower.name = "CrewDoorLower"
+	_crew_lower.position = Vector3(face + 0.02, CREW_DOOR_Y.x + 0.03, middle)
+	add_child(_crew_lower)
+	var tall := split - CREW_DOOR_Y.x - 0.04
+	_box(&"hull", Vector3(0, tall * 0.5, 0), Vector3(0.04, tall, length))
+	for k in 3:
+		_box(&"walk", Vector3(-0.05, tall * (0.2 + 0.3 * k), 0), Vector3(0.06, 0.05, length - 0.12))
+	for side: float in [-1.0, 1.0]:
+		_cylinder(&"metal", Vector3(-0.03, 0.05, side * (length * 0.5 - 0.03)), Vector3(-0.03, tall, side * (length * 0.5 - 0.03)), 0.015, 5)
+	_faded.append(_commit("Panel", _crew_lower))
+
+
+## Portes : 0 ouvertes, 1 fermées (porte supérieure remontée dans la
+## queue, porte d'équipage ouverte, marchepied rabattu).
+func _pose_doors(closed: float) -> void:
+	_doors_closed = closed
+	var open := 1.0 - closed
+	if _upper_door:
+		_upper_door.position = Vector3(0, UPPER_DOOR_LIFT, -0.25) * open
+	if _crew_upper:
+		# D'abord rentré dans la coque, puis remonté derrière la paroi.
+		_crew_upper.position = Vector3(-0.12 * clampf(open * 3.0, 0.0, 1.0), CREW_DOOR_LIFT * clampf(open * 1.5 - 0.5, 0.0, 1.0), 0)
+		_crew_upper.visible = open < 0.4
+	if _crew_lower:
+		_crew_lower.rotation.z = -CREW_STEP_ANGLE * open
+	if _crew_gap:
+		_crew_gap.visible = open > 0.05
+
+
+func set_ramp_closed(closed: bool, duration: float = 0.0) -> void:
+	super.set_ramp_closed(closed, duration)
+	if _door_tween:
+		_door_tween.kill()
+	if duration <= 0.0:
+		_pose_doors(1.0 if closed else 0.0)
+		return
+	_door_tween = create_tween()
+	_door_tween.tween_method(_pose_doors, _doors_closed, 1.0 if closed else 0.0, duration).set_trans(Tween.TRANS_SINE)
+
+
+func crew_door_entry() -> Array[Vector3]:
+	var middle := (CREW_DOOR_Z.x + CREW_DOOR_Z.y) * 0.5
+	return [Vector3(HULL_HALF + 1.0, 0.0, middle), Vector3(0.25, OSPREY_FLOOR, middle + 0.25)]
 
 
 ## Train tricycle : jambes (pivot en haut), tiges d'amortisseur et roues

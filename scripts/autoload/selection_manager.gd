@@ -139,6 +139,10 @@ func order_board(aircraft: Tiltrotor, run: bool) -> void:
 		if index < 0:
 			unit.flash_message("Plus de place à bord")
 			continue
+		# Par la porte d'équipage si elle est plus proche que la rampe.
+		if aircraft.door_is_closer(unit):
+			_issue(unit, aircraft.request_door_board.bind(unit, run), aircraft.crew_door_point(), &"move")
+			continue
 		var point := aircraft.seat_point(index)
 		_issue(unit, unit.move_to.bind(point, run), point, &"move")
 

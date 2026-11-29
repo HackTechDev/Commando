@@ -1971,3 +1971,9 @@
 ## DAP : pose en dévers, une roue après l'autre (10.7 h)
 
 - Le DAP se pose selon le plan de ses trois roues : il touche d'abord de la roue amont, bascule en roulis sur l'autre roue principale, puis en tangage sur la roulette de queue (1,2 s) ; au décollage, il se remet à plat en quittant le sol. Dévers admis jusqu'à 8° ; au-delà, ou si le reste de l'emprise dépasse du plan des roues, « terrain impropre ».
+
+## Osprey : porte supérieure de la rampe, porte d'équipage (10.6 a)
+
+- La porte supérieure de la rampe (le dessous de la queue) remonte dans la queue quand la rampe s'abaisse, et redescend à la fermeture.
+- La porte d'équipage (avant droit) s'ouvre en deux parties comme la vraie : le haut remonte dans la coque, le bas se rabat en marchepied à trois marches.
+- Osprey posé, portes ouvertes : un opérateur plus près de la porte d'équipage que de la rampe embarque par elle (il marche jusqu'au marchepied, monte, puis gagne sa place).

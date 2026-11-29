@@ -1900,6 +1900,17 @@ func _walk_across(route: Array[Climbable], then: Callable = Callable()) -> void:
 		arrived.call())
 
 
+## Monte d'un geste jusqu'à `to` (marchepied d'une porte d'appareil),
+## puis appelle `done`. Renvoie faux si l'unité ne peut pas.
+func step_up(to: Vector3, done: Callable = Callable()) -> bool:
+	if is_dead or _hopping or perched_on:
+		return false
+	_hop(to, func() -> void:
+		if done.is_valid():
+			done.call())
+	return true
+
+
 ## Escalade scriptée (montée ou descente) : pendant sa durée, l'unité ne
 ## reçoit aucun ordre et n'est pas déplacée par la physique. Le corps suit des
 ## courbes calées sur l'animation du modèle (`SoldierModel.climb_progress`).

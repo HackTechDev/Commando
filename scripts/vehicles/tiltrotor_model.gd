@@ -325,6 +325,12 @@ func ground_frame(height: float, delta: float) -> Transform3D:
 	return Transform3D(turn, ground_pivot - turn * ground_pivot)
 
 
+## Porte d'équipage praticable à pied : [devant la porte au sol, dans la
+## soute] (repère du modèle), vide s'il n'y en a pas. Ouverte avec la rampe.
+func crew_door_entry() -> Array[Vector3]:
+	return []
+
+
 ## Point (repère du modèle) où pend la corde de rappel et de treuil :
 ## `Vector3.INF` pour le bout de la rampe abaissée.
 func rope_anchor() -> Vector3:

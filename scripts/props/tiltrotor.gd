@@ -243,6 +243,8 @@ const BULLET_SHARE := 0.25
 const ROCKET_DAMAGE := 230.0
 const SMOKE_SHARE := 0.5
 const EMERGENCY_TIME := 2.5
+## Distance (m) au pied de la porte d'équipage d'où l'on y monte.
+const DOOR_REACH := 1.2
 ## Cabré de l'arrondi d'une cellule réelle abattue, juste avant l'impact
 ## (degrés).
 const CRASH_FLARE := 14.0
@@ -316,6 +318,8 @@ var floor_body: StaticBody3D
 var _fire: Node3D
 var _check_left: float = 0.0
 var is_ramp_closed: bool = false
+## Opérateurs en route vers la porte d'équipage (`request_door_board`).
+var _door_boarders: Dictionary = {}
 var is_flying: bool = false
 ## En vol stationnaire (monté, pas encore reposé).
 var is_airborne: bool = false
@@ -2773,6 +2777,7 @@ func _update_rotor_sound() -> void:
 ## milieu ou à l'avant ; il se relève en quittant la soute. Ceux qui en sont
 ## sortis libèrent leur place.
 func _settle_passengers() -> void:
+	_check_door_boarders()
 	for unit: Node3D in _seat_of.keys():
 		if not is_instance_valid(unit) or (unit is Commando and (unit as Commando).is_dead):
 			_seat_of.erase(unit)
@@ -2924,3 +2929,53 @@ func _crash_descent() -> void:
 			_push_enemies_out()
 			_set_solid(true)
 		_crash_landed())
+
+
+## Porte d'équipage praticable (`TiltrotorModel.crew_door_entry`) : appareil
+## posé, intact, portes ouvertes.
+func crew_door_open() -> bool:
+	return not model.crew_door_entry().is_empty() and not is_in_air() and not is_moving \
+			and not is_disabled and not is_ramp_closed
+
+
+## Devant la porte d'équipage, au sol (monde) ; `Vector3.INF` sans porte.
+func crew_door_point() -> Vector3:
+	var entry := model.crew_door_entry()
+	if entry.is_empty():
+		return Vector3.INF
+	return to_global(entry[0] * frame_scale)
+
+
+## Vrai si `unit` embarque plus vite par la porte d'équipage que par la
+## rampe (plus près de la porte que du bas de la rampe).
+func door_is_closer(unit: Commando) -> bool:
+	if not crew_door_open():
+		return false
+	var ramp_foot := to_global(Vector3(0, 0, model.ramp_end + 1.0) * frame_scale)
+	return unit.global_position.distance_to(crew_door_point()) < unit.global_position.distance_to(ramp_foot)
+
+
+## Envoie `unit` devant la porte d'équipage ; arrivée, elle monte par le
+## marchepied (`_check_door_boarders`) puis gagne sa place.
+func request_door_board(unit: Commando, run: bool) -> bool:
+	if not crew_door_open() or unit.is_dead:
+		return false
+	_door_boarders[unit] = true
+	unit.move_to(crew_door_point(), run)
+	return true
+
+
+## Opérateurs en route vers la porte d'équipage : arrivés au marchepied, ils
+## montent dans la soute ; ceux qui ont reçu un autre ordre sont oubliés.
+func _check_door_boarders() -> void:
+	for unit: Commando in _door_boarders.keys():
+		if not is_instance_valid(unit) or unit.is_dead or not crew_door_open():
+			_door_boarders.erase(unit)
+			continue
+		if not unit.is_idle():
+			continue
+		_door_boarders.erase(unit)
+		var point := crew_door_point()
+		if Vector2(unit.global_position.x - point.x, unit.global_position.z - point.z).length() > DOOR_REACH:
+			continue
+		unit.step_up(to_global(model.crew_door_entry()[1] * frame_scale))

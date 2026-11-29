@@ -82,6 +82,9 @@ func _loft(rings: Array[PackedVector3Array], material_for: Callable = Callable()
 			if key != &"":
 				_quad(key, a[i], a[j], b[j], b[i], inside)
 	var cap_key: StringName = material_for.call(0, 0) if material_for.is_valid() else &"hull"
+	# Clé vide pour la première facette : pièce ouverte aux deux bouts.
+	if cap_key == &"":
+		return
 	var middle := (_centroid(rings[0]) + _centroid(rings[rings.size() - 1])) * 0.5
 	for cap: PackedVector3Array in [rings[0], rings[rings.size() - 1]]:
 		var center := _centroid(cap)

@@ -293,3 +293,7 @@
 ## Pose en dévers du DAP
 
 - Un appareil à roues (`TiltrotorModel.wheel_points`, `slope_limit`) se pose toujours selon le plan de ses roues, même presque à plat : la tolérance de sol plat (0,4 m) laisserait sinon une roue enfoncée. Pente admise : 8° (le vrai en admet davantage, mais rotor et queue doivent passer, et la cabine reste à plat pour les déplacements à bord). L'inclinaison est visuelle : la coque ne bascule que dans le modèle, la collision et les places à bord restent à plat.
+
+## Porte d'équipage de l'Osprey
+
+- L'embrasure (0,87 m) est trop étroite pour la navigation (rayon d'agent 0,5 m) : l'opérateur marche jusqu'au pied du marchepied puis monte d'un geste scripté (`Commando.step_up`, l'escalade), sans passer par le maillage. On n'en ressort pas (sortie par la rampe). Elle s'ouvre et se ferme avec la rampe.
