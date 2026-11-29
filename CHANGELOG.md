@@ -1925,3 +1925,9 @@
 
 - Opérateurs à bord du DAP (et de l'Osprey ou du convertible) : la touche O (`toggle_aircraft_hull`) rend la coque opaque, un second appui l'estompe à nouveau pour désigner les opérateurs. Le changement est immédiat, même en vol ; quand plus personne n'est à bord, la coque s'estompera d'office à la prochaine montée. Sans opérateur à bord, O ne fait rien.
 - Touche ajoutée à l'aide (F1), à l'écran des touches, au README et à `KEYBOARD_ACTION.md` (O n'est plus libre).
+
+## Places assises dans les soutes (10.6 e, 10.7 e)
+
+- Chaque cellule a ses places (`TiltrotorModel.seat_points`) : 16 sur les bancs du convertible, 24 sur les banquettes de l'Osprey, 8 dans le DAP (sièges des tireurs face aux fenêtres, banquette du fond, deux au plancher face à la porte). Leur nombre est la capacité de la soute ; un véhicule garé à l'avant condamne les places qu'il occupe.
+- L'ordre d'embarquer réserve une place à chaque opérateur, qui la rejoint et s'y assoit (accroupi, face au milieu ou à l'avant) ; il se relève en sortant. Plus de place : « Plus de place à bord », l'opérateur reste dehors, et le treuil refuse de hisser.
+- Les opérateurs entrés d'eux-mêmes, treuillés ou insérés prennent aussi une place libre.

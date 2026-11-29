@@ -117,6 +117,9 @@ const GROUP := &"vehicles"
 ## Mise à l'échelle du modèle (et de ses formes).
 const SCALE := 1.25
 const CHECK_INTERVAL := 0.1
+## Distance (m) en deçà de laquelle un passager au repos est posé sur sa
+## place ; au-delà, il la rejoint à pied.
+const SEAT_SNAP := 1.6
 const LAYER_OCCLUDERS := 0b10
 ## Une explosion détruit l'appareil si la coque est à moins de cette part de
 ## son rayon d'effet.
@@ -364,6 +367,9 @@ var _rotor_sound: AudioStreamPlayer3D
 ## Coque laissée opaque malgré des opérateurs à bord (`toggle_hull`) ; on
 ## ne peut alors plus les désigner d'en haut.
 var hull_opaque: bool = false
+## Places assises réservées : unité (opérateur ou VIP) -> indice de
+## `TiltrotorModel.seat_points`.
+var _seat_of: Dictionary = {}
 ## Opérateurs accroupis en entrant dans une soute basse (`crouch_aboard`).
 var _crouched: Dictionary = {}
 
@@ -484,9 +490,58 @@ func cabin_contains(point: Vector3) -> bool:
 	return not is_away and cabin_box().has_point(to_local(point))
 
 
-## Place de la `index`-ième unité qui embarque : les unes derrière les
-## autres, dans l'axe de la soute, de l'avant vers la rampe.
+## Places utilisables (indices de `TiltrotorModel.seat_points`) : celles
+## qu'un véhicule garé à l'avant n'occupe pas.
+func usable_seats() -> Array[int]:
+	var out: Array[int] = []
+	var points := model.seat_points()
+	var front := (Sabre.STOW_Z + 3.6) / SCALE if cargo else -INF
+	for index in points.size():
+		if points[index].origin.z >= front:
+			out.append(index)
+	return out
+
+
+## Nombre de places assises de la soute.
+func capacity() -> int:
+	return usable_seats().size()
+
+
+## Place réservée à `unit` (opérateur ou VIP), ou la première libre qu'on
+## lui réserve ; -1 si la soute est pleine.
+func seat_for(unit: Node3D) -> int:
+	if _seat_of.has(unit):
+		return _seat_of[unit]
+	var taken := _seat_of.values()
+	for index in usable_seats():
+		if not taken.has(index):
+			_seat_of[unit] = index
+			return index
+	return -1
+
+
+## Libère la place de `unit`.
+func free_seat(unit: Node3D) -> void:
+	_seat_of.erase(unit)
+
+
+## Place `index` (monde) : au plancher, devant le siège.
+func seat_point(index: int) -> Vector3:
+	return to_global(model.seat_points()[index].origin * frame_scale)
+
+
+## Orientation (lacet, monde) de l'occupant de la place `index`.
+func seat_yaw(index: int) -> float:
+	return global_rotation.y + model.seat_points()[index].basis.get_euler().y
+
+
+## Place de la `index`-ième unité qui embarque : la `index`-ième place
+## assise utilisable (repli : dans l'axe de la soute, de l'avant vers la
+## rampe).
 func cabin_point(index: int = 0) -> Vector3:
+	var usable := usable_seats()
+	if not usable.is_empty():
+		return seat_point(usable[index % usable.size()])
 	# Un véhicule garé à l'avant : les places commencent derrière lui.
 	var front := model.cabin_front + 1.0
 	if cargo:
@@ -945,6 +1000,8 @@ func winch_problem() -> String:
 		return "pas en vol stationnaire"
 	if is_ramp_closed:
 		return "porte fermée"
+	if _seat_of.size() + _winching >= capacity():
+		return "plus de place à bord"
 	return ""
 
 
@@ -1000,7 +1057,8 @@ func _hoist(unit: CharacterBody3D) -> void:
 	_winching += 1
 	var tip := ramp_tip()
 	var foot := rope_foot()
-	var seat := cabin_point(passengers().size() + _winching)
+	var index := seat_for(unit)
+	var seat := seat_point(index) if index >= 0 else cabin_point(passengers().size() + _winching)
 	Sfx.play_at(&"clink", foot + Vector3.UP, -4.0)
 	var out := _rope_out()
 	# Opérateur ou VIP grimpe main après main, accroché au câble et aidé par le
@@ -1392,7 +1450,10 @@ func _start_insertion() -> void:
 	for node in get_tree().get_nodes_in_group(&"commandos"):
 		var unit := node as Commando
 		if unit and not unit.is_dead:
-			unit.global_position = cabin_point(index)
+			var seat := seat_for(unit)
+			unit.global_position = seat_point(seat) if seat >= 0 else cabin_point(index)
+			if seat >= 0:
+				unit.global_rotation = Vector3(0.0, seat_yaw(seat), 0.0)
 			unit.velocity = Vector3.ZERO
 			unit.airborne_in = self
 			index += 1
@@ -2069,6 +2130,7 @@ func _physics_process(delta: float) -> void:
 	var cut := aboard and not hull_opaque
 	if cut != model.is_cut():
 		model.set_cutaway(cut)
+	_settle_passengers()
 	if model.crouch_aboard:
 		_crouch_in_cabin()
 
@@ -2462,6 +2524,50 @@ func _update_rotor_sound() -> void:
 	if audible:
 		_rotor_sound.volume_db = ROTOR_VOLUME + linear_to_db(minf(spin, 1.0))
 		_rotor_sound.pitch_scale = 0.45 + 0.55 * spin
+
+
+## Passagers au repos dans la soute : chacun rejoint sa place (réservée, ou
+## la première libre), s'y assoit (accroupi, comme dans le Sabre) face au
+## milieu ou à l'avant ; il se relève en quittant la soute. Ceux qui en sont
+## sortis libèrent leur place.
+func _settle_passengers() -> void:
+	for unit: Node3D in _seat_of.keys():
+		if not is_instance_valid(unit) or (unit is Commando and (unit as Commando).is_dead):
+			_seat_of.erase(unit)
+			continue
+		# Encore en route vers sa place, ou treuillé : elle reste réservée.
+		var coming := (unit is Commando and (unit as Commando).is_walking()) or unit.process_mode == Node.PROCESS_MODE_DISABLED
+		if not coming and not cabin_contains(unit.global_position + Vector3.UP * 0.3):
+			_seat_of.erase(unit)
+	for node in get_tree().get_nodes_in_group(&"commandos"):
+		var unit := node as Commando
+		if unit == null or not unit.is_idle() or unit == gunner or unit.riding \
+				or not cabin_contains(unit.global_position + Vector3.UP * 0.3):
+			continue
+		var index := seat_for(unit)
+		if index < 0:
+			continue
+		var seat := seat_point(index)
+		var flat := Vector2(seat.x - unit.global_position.x, seat.z - unit.global_position.z).length()
+		if flat > SEAT_SNAP:
+			unit.move_to(seat, false)
+			continue
+		if flat > 0.02:
+			unit.global_position = seat
+			unit.velocity = Vector3.ZERO
+			unit.global_rotation = Vector3(0.0, seat_yaw(index), 0.0)
+		if unit.posture == SoldierModel.Posture.STANDING:
+			unit.toggle_posture(SoldierModel.Posture.CROUCHED)
+			_crouched[unit] = true
+	# Assis puis sortis : ils se relèvent (la soute basse s'en charge déjà).
+	if not model.crouch_aboard:
+		for unit: Commando in _crouched.keys():
+			if not is_instance_valid(unit):
+				_crouched.erase(unit)
+			elif not cabin_contains(unit.global_position + Vector3.UP * 0.3):
+				_crouched.erase(unit)
+				if not unit.is_dead and unit.posture == SoldierModel.Posture.CROUCHED:
+					unit.toggle_posture(SoldierModel.Posture.STANDING)
 
 
 ## Soute trop basse pour s'y tenir debout (DAP) : les opérateurs qui y

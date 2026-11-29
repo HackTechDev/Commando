@@ -191,6 +191,20 @@ func ramp_hinge() -> Transform3D:
 	return Transform3D(Basis(Vector3.UP, PI * 0.5), Vector3(HULL_HALF, DAP_FLOOR, (DOOR_Z.x + DOOR_Z.y) * 0.5))
 
 
+## Huit places : les deux sièges des tireurs, face à leur fenêtre, la
+## banquette du fond (quatre, face à l'avant), et deux au plancher, face à
+## la porte droite (l'équipe d'assaut, jambes vers la sortie).
+func seat_points() -> Array[Transform3D]:
+	var out: Array[Transform3D] = []
+	for side: float in [1.0, -1.0]:
+		out.append(Transform3D(Basis(Vector3.UP, -side * PI * 0.5), Vector3(side * 0.55, DAP_FLOOR, DAP_CABIN_FRONT + 0.55)))
+	for x: float in [-0.75, -0.25, 0.25, 0.75]:
+		out.append(Transform3D(Basis.IDENTITY, Vector3(x, DAP_FLOOR, DAP_CABIN_BACK - 0.6)))
+	for z: float in [-0.75, 0.15]:
+		out.append(Transform3D(Basis(Vector3.UP, -PI * 0.5), Vector3(-0.45, DAP_FLOOR, z)))
+	return out
+
+
 func collision_boxes() -> Dictionary:
 	var hull: Array[AABB] = []
 	var front := DAP_CABIN_FRONT

@@ -701,6 +701,18 @@ func update_flight(velocity: Vector3, acceleration: Vector3, yaw_rate: float, he
 	_pose_gear()
 
 
+## Vingt-quatre places sur les banquettes de toile des deux flancs, face au
+## milieu, de l'avant vers la rampe.
+func seat_points() -> Array[Transform3D]:
+	var out: Array[Transform3D] = []
+	var half := OSPREY_CABIN_HALF_WIDTH
+	for k in 12:
+		for side: float in [-1.0, 1.0]:
+			var z := OSPREY_CABIN_FRONT + (1.1 if side > 0.0 else 0.4) + 0.3 + k * 0.52
+			out.append(Transform3D(Basis(Vector3.UP, side * PI * 0.5), Vector3(side * (half - 0.28), OSPREY_FLOOR, z)))
+	return out
+
+
 func prepare_arrival(speed: float) -> void:
 	reset_flight(_conversion(speed))
 	set_gear(false)

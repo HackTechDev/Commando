@@ -247,6 +247,18 @@ func _livery_color() -> Color:
 	return COLORS[livery]
 
 
+## Places assises (repère du modèle) : origine au plancher, là où se tient
+## l'occupant, orientée comme lui (avant vers -Z). Dans l'ordre où on les
+## attribue ; leur nombre est la capacité de la soute.
+func seat_points() -> Array[Transform3D]:
+	var out: Array[Transform3D] = []
+	for k in 8:
+		var z := CABIN_FRONT + 1.8 + k * 0.78
+		for side: float in [-1.0, 1.0]:
+			out.append(Transform3D(Basis(Vector3.UP, side * PI * 0.5), Vector3(side * (CABIN_HALF_WIDTH - 0.3), FLOOR, z)))
+	return out
+
+
 ## Charnière de la rampe (repère du modèle) : la rampe s'étend le long de
 ## son +Z, et pivote sur son X. Rampe arrière au bout du plancher pour le
 ## quadrirotor et l'Osprey.

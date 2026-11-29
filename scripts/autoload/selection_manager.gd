@@ -131,12 +131,16 @@ func order_winch(aircraft: Tiltrotor, run: bool) -> bool:
 	return any
 
 
-## Fait embarquer les unités sélectionnées dans la soute de `aircraft`, les
-## unes derrière les autres.
+## Fait embarquer les unités sélectionnées dans la soute de `aircraft`,
+## chacune vers sa place assise ; celles pour qui il n'y en a plus restent.
 func order_board(aircraft: Tiltrotor, run: bool) -> void:
-	for i in selected.size():
-		var point := aircraft.cabin_point(i)
-		_issue(selected[i], selected[i].move_to.bind(point, run), point, &"move")
+	for unit in selected:
+		var index := aircraft.seat_for(unit)
+		if index < 0:
+			unit.flash_message("Plus de place à bord")
+			continue
+		var point := aircraft.seat_point(index)
+		_issue(unit, unit.move_to.bind(point, run), point, &"move")
 
 
 ## Ordonne aux unités sélectionnées une rafale de tir libre sur `target`
