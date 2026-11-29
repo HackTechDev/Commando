@@ -142,6 +142,10 @@ var gun_muzzle := Vector3(0.0, 0.02, -1.62)
 var ramp_word: String = "la rampe"
 ## Soute trop basse pour s'y tenir debout : on s'y accroupit.
 var crouch_aboard: bool = false
+## Vitesse de croisière en mode avion (m/s ; 0 : pas de mode avion).
+var cruise_speed: float = 0.0
+## En trajet rapide commandé (posé par `Tiltrotor`).
+var cruising: bool = false
 ## Cellule réelle (`Tiltrotor`) : vol scripté d'après les durées et les
 ## trajectoires ci-dessous, allure déduite du mouvement (`update_flight`),
 ## poussière et son des rotors. Le quadrirotor garde son vol simple.

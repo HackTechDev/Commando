@@ -302,3 +302,7 @@
 
 - Le convertible quadrirotor passe par la même chaîne de vol que l'Osprey et le DAP (`realistic_flight`), mais ses réglages sont posés par `TiltrotorModel.use_quad_flight`, appelé par `Tiltrotor` pour cette cellule seulement : les valeurs par défaut de la classe restent celles de l'Osprey, et l'avion ennemi (`EnemyAircraft`, même modèle) n'est pas touché. Cellule fictive : durées plus courtes que les vraies, pour garder le rythme des missions écrites pour lui (approche d'environ 13 s comme avant).
 - Ses nacelles sont fixes (modèle d'origine) : l'assiette est celle d'un multirotor (toute la cellule penche), seuls les disques s'inclinent en avance.
+
+## Mode avion de l'Osprey
+
+- Le vrai couloir de conversion ne couche les nacelles qu'au-delà de 70 m/s, soit un kilomètre d'élan : trop pour nos cartes. En trajet rapide commandé (`TiltrotorModel.cruising`), les nacelles suivent la part de la croisière atteinte (couchées à 75 %), deux fois plus vite ; hors de ce trajet, le couloir réel s'applique.

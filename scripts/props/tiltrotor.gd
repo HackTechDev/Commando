@@ -159,6 +159,12 @@ const HOVER_NOISE_INTERVAL := 2.0
 ## d'un radian (s), écart toléré entre le centre et les extrémités de
 ## l'appareil pour se poser (m).
 const FLY_SPEED := 9.0
+## Mode avion (`fly_fast_to`) : distance minimale (m), accélération et
+## freinage (m/s²), montée en croisière (m), rayon du bruit (m).
+const CRUISE_MIN_DISTANCE := 120.0
+const CRUISE_ACCEL := 5.0
+const CRUISE_RISE := 30.0
+const CRUISE_NOISE := 90.0
 const TURN_TIME := 0.9
 const LANDING_TOLERANCE := 0.4
 ## Tir depuis la soute en vol : précision gardée appareil stabilisé, juste
@@ -329,6 +335,8 @@ var _check_left: float = 0.0
 var is_ramp_closed: bool = false
 ## Opérateurs en route vers la porte d'équipage (`request_door_board`).
 var _door_boarders: Dictionary = {}
+## En trajet rapide, mode avion (`fly_fast_to`).
+var is_cruising: bool = false
 var is_flying: bool = false
 ## En vol stationnaire (monté, pas encore reposé).
 var is_airborne: bool = false
@@ -978,6 +986,9 @@ func _slope_below(center: Vector3) -> bool:
 ## Rayon (m) du bruit des rotors au sol : plein jusqu'au premier palier, il
 ## décroît avec la hauteur jusqu'à `HIGH_NOISE_SHARE` au dernier.
 func rotor_noise_radius() -> float:
+	# Mode avion : le bruit des proprotors porte loin.
+	if is_cruising:
+		return CRUISE_NOISE
 	var floor_y := _landing.y if is_inbound else ground_y
 	var height := global_position.y - floor_y
 	var low := HOVER_LEVELS[0]
@@ -1034,6 +1045,86 @@ func fly_problem() -> String:
 	return ""
 
 
+## Raison pour laquelle on ne peut pas traverser la carte en mode avion
+## (vide : c'est possible).
+func fast_fly_problem() -> String:
+	if model.cruise_speed <= 0.0:
+		return "pas de mode avion"
+	return fly_problem()
+
+
+## Trajet rapide en mode avion jusqu'au-dessus de `point` (cellules à
+## `cruise_speed`) : pivote vers lui en stationnaire, accélère en montant
+## (les nacelles basculent avec la vitesse), croise haut, puis freine en
+## descendant jusqu'au stationnaire d'arrivée. Bruyant tout du long
+## (`CRUISE_NOISE`). Trop près : un déplacement ordinaire.
+func fly_fast_to(point: Vector3) -> bool:
+	if fast_fly_problem() != "":
+		return false
+	var flat := point - global_position
+	flat.y = 0.0
+	if flat.length() < CRUISE_MIN_DISTANCE:
+		return fly_to(point)
+	var yaw := atan2(-flat.x, -flat.z)
+	var turn := wrapf(yaw - global_rotation.y, -PI, PI)
+	var height := hover_height
+	var goal := _hover_goal(point, yaw, height)
+	is_moving = true
+	is_airborne = false
+	if _rope:
+		_rope.queue_free()
+		_rope = null
+	_carry(passengers())
+	_noise_left = 0.0
+	_flight = create_tween()
+	if absf(turn) > 0.01:
+		_flight.tween_property(self, "global_rotation:y", global_rotation.y + turn, absf(turn) * TURN_TIME).set_trans(Tween.TRANS_SINE)
+	# Profil trapézoïdal : accélération, croisière, freinage (même taux).
+	var start := {}
+	var travel := Vector2(goal.x - global_position.x, goal.z - global_position.z).length()
+	var speed := minf(model.cruise_speed, sqrt(travel * CRUISE_ACCEL))
+	var ramp := speed / CRUISE_ACCEL
+	var cruise := (travel - speed * ramp) / speed
+	var total := 2.0 * ramp + cruise
+	_flight.tween_callback(func() -> void:
+		start["from"] = global_position
+		is_cruising = true
+		model.cruising = true)
+	_flight.tween_method(func(t: float) -> void:
+		if start.is_empty():
+			return
+		var done: float
+		if t < ramp:
+			done = 0.5 * CRUISE_ACCEL * t * t
+		elif t < ramp + cruise:
+			done = 0.5 * speed * ramp + speed * (t - ramp)
+		else:
+			var left := total - t
+			done = travel - 0.5 * CRUISE_ACCEL * left * left
+		var u := done / travel
+		var from: Vector3 = start["from"]
+		var here := from.lerp(goal, u)
+		# Montée en croisière, redescente au stationnaire d'arrivée.
+		here.y += CRUISE_RISE * smoothstep(0.0, 0.3, u) * (1.0 - smoothstep(0.7, 1.0, u))
+		global_position = here, 0.0, total, total)
+	_flight.tween_callback(func() -> void:
+		is_cruising = false
+		model.cruising = false
+		ground_y = goal.y - height
+		_arrived(true))
+	return true
+
+
+## Stationnaire d'arrivée au-dessus de `point`, cap `yaw` : bout de la
+## rampe au-dessus du point, à `height` au-dessus du sol (ou du toit).
+func _hover_goal(point: Vector3, yaw: float, height: float) -> Vector3:
+	var tip := model.ramp_tip_local() * frame_scale
+	var goal := point - Basis(Vector3.UP, yaw) * Vector3(tip.x, 0.0, tip.z)
+	var below := _surface_below(Vector3(goal.x, global_position.y, goal.z), Vector3(goal.x, ground_y, goal.z))
+	goal.y = maxf(point.y, below.y) + height
+	return goal
+
+
 ## Vole en vol stationnaire jusqu'au-dessus de `point` : pivote vers lui,
 ## avance, et s'arrête le bout de la rampe au-dessus du point (pour y
 ## descendre en rappel). Renvoie faux si c'est impossible.
@@ -1046,11 +1137,8 @@ func fly_to(point: Vector3) -> bool:
 		return false
 	var yaw := atan2(-flat.x, -flat.z)
 	var turn := wrapf(yaw - global_rotation.y, -PI, PI)
-	var tip := model.ramp_tip_local() * frame_scale
-	var goal := point - Basis(Vector3.UP, yaw) * Vector3(tip.x, 0.0, tip.z)
-	var below := _surface_below(Vector3(goal.x, global_position.y, goal.z), Vector3(goal.x, ground_y, goal.z))
 	var height := hover_height
-	goal.y = maxf(point.y, below.y) + height
+	var goal := _hover_goal(point, yaw, height)
 	is_moving = true
 	is_airborne = false
 	if _rope:

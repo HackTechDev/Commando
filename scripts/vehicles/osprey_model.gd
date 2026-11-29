@@ -165,6 +165,10 @@ const CONVERSION: Array[Vector2] = [
 	Vector2(55.0, 35.0), Vector2(70.0, 8.0), Vector2(78.0, 0.0),
 ]
 const NACELLE_RATE := 8.0
+## Trajet rapide : part de la croisière où les nacelles sont couchées,
+## facteur de vitesse des nacelles.
+const CRUISE_CONVERTED := 0.75
+const CRUISE_NACELLE_RATE := 2.0
 const NACELLE_ACCEL := 2.2
 const NACELLE_MAX := 97.5
 ## Assiette : tangage par m/s² de freinage (arrondi), butées, roulis
@@ -235,6 +239,8 @@ func _init() -> void:
 	door_gun_at = Vector3(1.32, 2.05, -3.75)
 	carries_vehicle = false
 	realistic_flight = true
+	# Mode avion commandé : croisière (bridée à l'échelle des cartes).
+	cruise_speed = 55.0
 	# Abattu : moteur touché, il roule vers ce côté et dérive en lacet ; pas
 	# d'autorotation possible (proprotors trop chargés), arrondi brutal.
 	crash_spin = 0.25
@@ -843,10 +849,15 @@ func update_flight(velocity: Vector3, acceleration: Vector3, yaw_rate: float, he
 	var push := -acceleration.z
 	# Nacelles : couloir de conversion selon la vitesse, penchées par
 	# l'accélération, cabrées au freinage ; à la vitesse réelle des vérins.
-	var goal := _conversion(forward) - clampf(push * NACELLE_ACCEL, -7.5, 12.0)
+	# Trajet rapide commandé (`cruising`) : couloir ramené à l'échelle de
+	# la carte, nacelles couchées à la vitesse de croisière.
+	var corridor := _conversion(forward)
+	if cruising:
+		corridor = 90.0 * (1.0 - clampf(forward / (cruise_speed * CRUISE_CONVERTED), 0.0, 1.0))
+	var goal := corridor - clampf(push * NACELLE_ACCEL, -7.5, 12.0)
 	if height < 0.3:
 		goal = 90.0
-	nacelle_angle = move_toward(nacelle_angle, clampf(goal, 0.0, NACELLE_MAX), NACELLE_RATE * delta)
+	nacelle_angle = move_toward(nacelle_angle, clampf(goal, 0.0, NACELLE_MAX), NACELLE_RATE * (CRUISE_NACELLE_RATE if cruising else 1.0) * delta)
 	# Assiette : arrondi au freinage en mode hélicoptère, montée ou
 	# descente en mode avion, roulis en virage. À plat au sol.
 	var airplane := 1.0 - clampf(nacelle_angle / 90.0, 0.0, 1.0)

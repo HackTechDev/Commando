@@ -1992,3 +1992,7 @@
 
 - Réglage de décor `stowed` (Osprey) : nacelles couchées en mode avion, pales repliées vers l'arrière le long des nacelles, aile tournée d'un quart de tour sur le fuselage. Collisions à l'avenant ; il ne décolle pas (« appareil rangé »).
 - L'aile et les nacelles forment désormais un ensemble (`Wing`) sur le plateau tournant du dos.
+
+## Osprey : vol rapide en mode avion (10.6 b)
+
+- Nouvelle option en vol stationnaire, « Vol rapide (mode avion) », puis clic sur la carte : l'Osprey pivote, accélère en montant de 30 m, bascule ses nacelles (couchées aux trois quarts de la croisière, 55 m/s), rentre son train, puis freine et redescend jusqu'au stationnaire au-dessus du point. Bruit des proprotors portant à 90 m pendant tout le trajet. En dessous de 120 m, c'est un déplacement ordinaire.
