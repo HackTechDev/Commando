@@ -141,6 +141,15 @@ var final_time: float = 7.0
 ## Rayon du nuage de poussière (m), son des rotors (`Sfx`).
 var downwash_radius: float = 11.0
 var rotor_sound: StringName = &"proprotor"
+## Chute d'un appareil abattu (`Tiltrotor`) : vrille (rad/s : perte du
+## rotor de queue), roulis vers le côté touché (degrés), régime gardé par
+## l'autorotation (part du régime de vol), durée de la chute (s).
+var crash_spin: float = 0.0
+var crash_roll: float = 0.0
+var crash_rotor: float = 0.12
+var crash_time: float = 2.5
+## Écart d'assiette imposé (tangage, roulis en degrés) : chute, à-coups.
+var upset := Vector2.ZERO
 ## Claquement des pales sous charge (`Sfx`), mêlé selon la charge du rotor.
 var slap_sound: StringName = &"proprotor_slap"
 ## Maillages estompés avec la coque quand un opérateur est à bord (en plus

@@ -243,6 +243,9 @@ const BULLET_SHARE := 0.25
 const ROCKET_DAMAGE := 230.0
 const SMOKE_SHARE := 0.5
 const EMERGENCY_TIME := 2.5
+## Cabré de l'arrondi d'une cellule réelle abattue, juste avant l'impact
+## (degrés).
+const CRASH_FLARE := 14.0
 ## Canon latéral : portée, dégâts, rafale (coups, intervalle, pause en s),
 ## écart (m par m de distance), bruit, vitesse de visée (rad/s), recherche
 ## de cible (s), tolérance de visée (rad) : réglages de `MountedGun`.
@@ -1491,6 +1494,9 @@ func _shot_down() -> void:
 	for unit in passengers():
 		unit.flash_message("Appareil touché : atterrissage d'urgence")
 	_flight = create_tween()
+	if model.realistic_flight:
+		_crash_descent()
+		return
 	if is_inbound:
 		_flight.tween_property(self, "global_position", _landing, EMERGENCY_TIME * 1.6).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
 		_flight.parallel().tween_property(model, "rotor_speed", 0.6, EMERGENCY_TIME * 1.6)
@@ -2826,3 +2832,41 @@ func _update_crew() -> void:
 	for index in _crew.size():
 		var gun := _crew_guns[index]
 		_crew[index].visible = not is_destroyed and (gun < 0 or gun >= gunners.size() or gunners[gun] == null)
+
+
+## Chute d'une cellule réelle abattue, là où elle est : descente rapide
+## puis arrondie juste avant le sol (autorotation : le rotor garde son
+## régime, `crash_rotor`), vrille (`crash_spin`, perte du rotor de queue)
+## qui s'accélère, roulis vers le côté touché (`crash_roll`) qui vacille,
+## cabré de l'arrondi à la fin. Les passagers suivent.
+func _crash_descent() -> void:
+	var was_inbound := is_inbound
+	is_diverting = false
+	is_inbound = false
+	ground_y = _surface_below(global_position, Vector3(global_position.x, ground_y, global_position.z)).y
+	is_moving = true
+	is_airborne = false
+	_carry(passengers())
+	var start := global_position
+	var drop := maxf(start.y - ground_y, 0.5)
+	var time := model.crash_time * clampf(sqrt(drop / 12.0), 0.5, 1.4)
+	var side := 1.0 if randf() < 0.5 else -1.0
+	var spin := model.crash_spin * side
+	var last := {"t": 0.0}
+	_flight.tween_property(model, "rotor_speed", FLIGHT_ROTOR_SPEED * model.crash_rotor, time * 0.6)
+	_flight.parallel().tween_method(func(s: float) -> void:
+		var t := s * time
+		# Hauteur : chute rapide, puis l'arrondi la ralentit au ras du sol.
+		global_position = Vector3(start.x, ground_y + drop * pow(1.0 - s, 1.7), start.z)
+		# Vrille qui prend de la vitesse (lacet intégré pas à pas).
+		global_rotation.y += spin * clampf(s / 0.35, 0.0, 1.0) * (t - (last["t"] as float))
+		last["t"] = t
+		var flare := clampf((s - 0.7) / 0.3, 0.0, 1.0)
+		model.upset = Vector2(CRASH_FLARE * flare, side * model.crash_roll * (0.75 + 0.25 * sin(t * 4.0)) * (1.0 - 0.6 * flare)),
+		0.0, 1.0, time)
+	_flight.tween_callback(func() -> void:
+		model.upset = Vector2.ZERO
+		if was_inbound:
+			_push_enemies_out()
+			_set_solid(true)
+		_crash_landed())

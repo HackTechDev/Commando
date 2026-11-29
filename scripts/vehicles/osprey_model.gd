@@ -215,6 +215,12 @@ func _init() -> void:
 	door_gun_at = Vector3(1.32, 2.05, -3.75)
 	carries_vehicle = false
 	realistic_flight = true
+	# Abattu : moteur touché, il roule vers ce côté et dérive en lacet ; pas
+	# d'autorotation possible (proprotors trop chargés), arrondi brutal.
+	crash_spin = 0.25
+	crash_roll = 16.0
+	crash_rotor = 0.5
+	crash_time = 5.0
 	ramp_time = 3.5
 	downwash_radius = 11.0
 	rotor_sound = &"proprotor"
@@ -705,7 +711,8 @@ func update_flight(velocity: Vector3, acceleration: Vector3, yaw_rate: float, he
 	var airplane := 1.0 - clampf(nacelle_angle / 90.0, 0.0, 1.0)
 	var path := atan2(velocity.y, maxf(forward, 1.0)) if forward > 5.0 else 0.0
 	var pitch := clampf(-push * FLARE_PITCH * (1.0 - airplane), PITCH_LIMITS.x, PITCH_LIMITS.y) + rad_to_deg(path) * airplane * 0.8 + 2.0 * airplane
-	var roll := clampf(rad_to_deg(atan(velocity.length() * yaw_rate / 9.81)), -BANK_LIMIT, BANK_LIMIT)
+	pitch += upset.x
+	var roll := clampf(rad_to_deg(atan(velocity.length() * yaw_rate / 9.81)) + upset.y, -BANK_LIMIT, BANK_LIMIT)
 	var free := clampf((height - 0.3) / 2.5, 0.0, 1.0)
 	var blend := 1.0 - exp(-ATTITUDE_RATE * delta)
 	_pitch = lerpf(_pitch, deg_to_rad(pitch) * free, blend)

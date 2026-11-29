@@ -1956,3 +1956,9 @@
 ## DAP : disque du rotor incliné, pales qui battent (10.7 g)
 
 - Le disque du rotor principal devance le fuselage : il s'incline d'abord vers l'avant pour accélérer, vers l'arrière pour freiner, sur le côté en virage, puis le fuselage suit ; il recule un peu avec la vitesse. Chaque pale bat selon son azimut pour suivre ce plan, et le disque de flou s'incline avec lui.
+
+## Chute d'un appareil abattu (10.6 d, 10.7 c)
+
+- DAP abattu : rotor de queue touché, il part en vrille (de plus en plus vite, près de deux tiers de tour par seconde) ; autorotation : le rotor garde son régime, la descente est rapide puis arrondie juste avant l'impact (cabré).
+- Osprey abattu : moteur touché, il roule vers ce côté en vacillant et dérive en lacet ; les proprotors ralentissent, arrondi brutal au ras du sol.
+- La chute se fait là où l'appareil est touché (en approche aussi) ; passagers emportés, épave fumante au sol. Le quadrirotor garde sa descente d'urgence.

@@ -170,6 +170,12 @@ func _init() -> void:
 	crouch_aboard = true
 	ramp_word = "la porte"
 	realistic_flight = true
+	# Abattu : rotor de queue touché, il part en vrille ; autorotation (le
+	# rotor garde son régime), arrondi juste avant l'impact.
+	crash_spin = 4.0
+	crash_roll = 6.0
+	crash_rotor = 0.85
+	crash_time = 4.0
 	spin_up_time = 7.0
 	spin_down_time = 10.0
 	ramp_time = 1.0
@@ -752,10 +758,13 @@ func update_flight(velocity: Vector3, acceleration: Vector3, yaw_rate: float, he
 	var pitch := -rad_to_deg(atan(push / 9.81)) - clampf(forward * 0.06, 0.0, 4.0)
 	if velocity.y < -0.2 and height < 3.0:
 		pitch += FLARE_TOUCHDOWN * (1.0 - height / 3.0)
-	pitch = clampf(pitch, -PITCH_LIMIT, PITCH_LIMIT)
+	pitch = clampf(pitch + upset.x, -PITCH_LIMIT, PITCH_LIMIT)
 	# Roulis : en virage, en glissade, et un peu à gauche en stationnaire
 	# (poussée du rotor de queue).
-	var roll := rad_to_deg(atan(velocity.length() * yaw_rate / 9.81)) - rad_to_deg(atan(acceleration.x / 9.81)) + HOVER_ROLL
+	# (La vrille d'un appareil abattu ne penche pas : on ne compte pas son
+	# lacet quand `upset` est imposé.)
+	var turning := 0.0 if upset != Vector2.ZERO else velocity.length() * yaw_rate
+	var roll := rad_to_deg(atan(turning / 9.81)) - rad_to_deg(atan(acceleration.x / 9.81)) + HOVER_ROLL + upset.y
 	roll = clampf(roll, -BANK_LIMIT, BANK_LIMIT)
 	var free := clampf((height - 0.15) / 1.5, 0.0, 1.0)
 	var blend := 1.0 - exp(-ATTITUDE_RATE * delta)
