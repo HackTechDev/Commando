@@ -2014,3 +2014,9 @@
 ## Osprey : sortie par la porte d'équipage (10.8 a)
 
 - Osprey posé, porte ouverte : un opérateur à bord envoyé vers un point plus proche de la porte d'équipage que du bas de la rampe sort par elle (il quitte son poste ou sa place, descend le marchepied et va au point).
+
+## Osprey : virage et relief en vol rapide (10.8 c)
+
+- Vol rapide vers un point qui n'est pas devant : au lieu de pivoter sur place, l'Osprey part dans l'axe et vire en courbe en s'inclinant (jusqu'à 28°).
+- Altitude de croisière au-dessus du plus haut point du trajet (sol, toits, relief) avec 25 m de marge.
+- Le lacet mesuré est lissé : l'inclinaison en virage ne saute plus d'une image à l'autre.

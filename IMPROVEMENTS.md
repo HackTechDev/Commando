@@ -133,7 +133,6 @@ Greffon `addons/mission_editor`, première version décrite dans `MISSION_EDITOR
   - **g)** ni poussière au sol ni souffle sous les turbines et les panneaux-moteurs au décollage et à l'atterrissage (l'Osprey et le DAP en ont : `Tiltrotor._build_downwash` pourrait servir) ;
   - **h)** l'appareil reste à plat en vol : pas d'assiette au départ nez en avant ni à l'arrondi de l'arrivée, comme celles déduites du mouvement pour l'Osprey et le DAP (`update_flight`).
 - **10.8 Osprey, suite** :
-  - **c)** le vol rapide est une ligne droite à cap fixe : ni virage en mode avion, ni contournement du relief ou des bâtiments hauts ; les nacelles basculent plus tôt que sur le vrai (échelle de la carte) ;
   - **d)** l'Osprey rangé est un décor figé : pas de dépliage animé (pales, aile, nacelles) pour le rendre utilisable en cours de mission ;
 - **10.9 DAP, suite** :
   - **a)** la passe d'appui feu ne tient pas compte des obstacles : mise en place, piqué et dégagement en ligne droite, à travers un relief ou un immeuble sur l'axe ; pas de réarmement (deux passes par mission) ;

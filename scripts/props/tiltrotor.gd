@@ -165,6 +165,14 @@ const CRUISE_MIN_DISTANCE := 120.0
 const CRUISE_ACCEL := 5.0
 const CRUISE_RISE := 30.0
 const CRUISE_NOISE := 90.0
+## Vol rapide : écart de cap (rad) au-delà duquel il vire en courbe au lieu
+## de pivoter sur place ; points de la trajectoire (et sondes du relief) ;
+## marge au-dessus du plus haut obstacle (m).
+const CRUISE_STRAIGHT := 0.35
+const CRUISE_SAMPLES := 48
+const CRUISE_CLEARANCE := 25.0
+## Avance du point visé pour le cap en virage (m).
+const CRUISE_LOOK := 10.0
 const TURN_TIME := 0.9
 const LANDING_TOLERANCE := 0.4
 ## Tir depuis la soute en vol : précision gardée appareil stabilisé, juste
@@ -446,6 +454,7 @@ var _guns: Array[MountedGun] = []
 ## poussière, son des rotors.
 var _last_position := Vector3.INF
 var _last_yaw: float = 0.0
+var _yaw_rate: float = 0.0
 var _velocity := Vector3.ZERO
 var _acceleration := Vector3.ZERO
 var _downwash: CPUParticles3D
@@ -1088,10 +1097,12 @@ func fast_fly_problem() -> String:
 
 
 ## Trajet rapide en mode avion jusqu'au-dessus de `point` (cellules à
-## `cruise_speed`) : pivote vers lui en stationnaire, accélère en montant
-## (les nacelles basculent avec la vitesse), croise haut, puis freine en
-## descendant jusqu'au stationnaire d'arrivée. Bruyant tout du long
-## (`CRUISE_NOISE`). Trop près : un déplacement ordinaire.
+## `cruise_speed`) : il part dans l'axe et vire en courbe vers le point
+## (inclinaison déduite du lacet) si celui-ci n'est pas devant, accélère en
+## montant (les nacelles basculent avec la vitesse), croise assez haut pour
+## passer le relief et les bâtiments du trajet, puis freine en descendant
+## jusqu'au stationnaire d'arrivée. Bruyant tout du long (`CRUISE_NOISE`).
+## Trop près : un déplacement ordinaire.
 func fly_fast_to(point: Vector3) -> bool:
 	if fast_fly_problem() != "":
 		return false
@@ -1099,10 +1110,31 @@ func fly_fast_to(point: Vector3) -> bool:
 	flat.y = 0.0
 	if flat.length() < CRUISE_MIN_DISTANCE:
 		return fly_to(point)
-	var yaw := atan2(-flat.x, -flat.z)
-	var turn := wrapf(yaw - global_rotation.y, -PI, PI)
 	var height := hover_height
+	var from := global_position
+	var ahead := -global_basis.z
+	ahead.y = 0.0
+	ahead = ahead.normalized()
+	var turn := wrapf(atan2(-flat.x, -flat.z) - global_rotation.y, -PI, PI)
+	# Point de contrôle de la courbe : dans l'axe actuel si le point est sur
+	# le côté ou derrière ; sinon (presque devant), il pivote d'abord.
+	var curved := absf(turn) > CRUISE_STRAIGHT
+	var bend := from + ahead * clampf(flat.length() * 0.4, 40.0, 140.0)
+	var last_leg := (point - (bend if curved else from))
+	var yaw := atan2(-last_leg.x, -last_leg.z)
 	var goal := _hover_goal(point, yaw, height)
+	var path := PackedVector3Array()
+	for k in CRUISE_SAMPLES + 1:
+		var u := float(k) / CRUISE_SAMPLES
+		var a := from.lerp(bend, u) if curved else from
+		var b := bend.lerp(goal, u) if curved else goal
+		path.append(a.lerp(b, u))
+	var lengths := PackedFloat32Array([0.0])
+	for k in range(1, path.size()):
+		lengths.append(lengths[k - 1] + Vector2(path[k].x - path[k - 1].x, path[k].z - path[k - 1].z).length())
+	var travel := lengths[lengths.size() - 1]
+	# Altitude de croisière : au-dessus du plus haut point du trajet.
+	var cruise_y := maxf(maxf(from.y, goal.y) + CRUISE_RISE, _highest_along(path) + CRUISE_CLEARANCE)
 	is_moving = true
 	is_airborne = false
 	if _rope:
@@ -1111,22 +1143,17 @@ func fly_fast_to(point: Vector3) -> bool:
 	_carry(passengers())
 	_noise_left = 0.0
 	_flight = create_tween()
-	if absf(turn) > 0.01:
+	if not curved and absf(turn) > 0.01:
 		_flight.tween_property(self, "global_rotation:y", global_rotation.y + turn, absf(turn) * TURN_TIME).set_trans(Tween.TRANS_SINE)
 	# Profil trapézoïdal : accélération, croisière, freinage (même taux).
-	var start := {}
-	var travel := Vector2(goal.x - global_position.x, goal.z - global_position.z).length()
 	var speed := minf(model.cruise_speed, sqrt(travel * CRUISE_ACCEL))
 	var ramp := speed / CRUISE_ACCEL
 	var cruise := (travel - speed * ramp) / speed
 	var total := 2.0 * ramp + cruise
 	_flight.tween_callback(func() -> void:
-		start["from"] = global_position
 		is_cruising = true
 		model.cruising = true)
 	_flight.tween_method(func(t: float) -> void:
-		if start.is_empty():
-			return
 		var done: float
 		if t < ramp:
 			done = 0.5 * CRUISE_ACCEL * t * t
@@ -1135,18 +1162,41 @@ func fly_fast_to(point: Vector3) -> bool:
 		else:
 			var left := total - t
 			done = travel - 0.5 * CRUISE_ACCEL * left * left
+		var here := _along(path, lengths, done)
 		var u := done / travel
-		var from: Vector3 = start["from"]
-		var here := from.lerp(goal, u)
-		# Montée en croisière, redescente au stationnaire d'arrivée.
-		here.y += CRUISE_RISE * smoothstep(0.0, 0.3, u) * (1.0 - smoothstep(0.7, 1.0, u))
-		global_position = here, 0.0, total, total)
+		var base := lerpf(from.y, goal.y, u)
+		here.y = base + (cruise_y - base) * smoothstep(0.0, 0.3, u) * (1.0 - smoothstep(0.7, 1.0, u))
+		global_position = here
+		# Cap le long de la courbe : vers un point un peu plus loin (il
+		# tourne sans à-coups d'un segment à l'autre).
+		if curved and done < travel - 1.0:
+			var tangent := _along(path, lengths, done + CRUISE_LOOK) - here
+			if Vector2(tangent.x, tangent.z).length() > 0.01:
+				global_rotation.y = atan2(-tangent.x, -tangent.z), 0.0, total, total)
 	_flight.tween_callback(func() -> void:
 		is_cruising = false
 		model.cruising = false
 		ground_y = goal.y - height
 		_arrived(true))
 	return true
+
+
+## Point à la distance `done` (m, à plat) le long de la ligne `path`
+## (`lengths` : distances cumulées de ses sommets).
+static func _along(path: PackedVector3Array, lengths: PackedFloat32Array, done: float) -> Vector3:
+	var travel := lengths[lengths.size() - 1]
+	var k := clampi(lengths.bsearch(clampf(done, 0.0, travel)), 1, path.size() - 1)
+	var span := maxf(lengths[k] - lengths[k - 1], 0.001)
+	return path[k - 1].lerp(path[k], clampf((done - lengths[k - 1]) / span, 0.0, 1.0))
+
+
+## Plus haut point du sol, des toits et du relief sous `points` (monde).
+func _highest_along(points: PackedVector3Array) -> float:
+	var top := -INF
+	for point in points:
+		var hit := _surface_below(Vector3(point.x, global_position.y + 200.0, point.z), Vector3(point.x, ground_y, point.z))
+		top = maxf(top, hit.y)
+	return top
 
 
 ## Stationnaire d'arrivée au-dessus de `point`, cap `yaw` : bout de la
@@ -2716,7 +2766,9 @@ func _update_flight_model(delta: float) -> void:
 	var smoothed := _velocity.lerp(measured, 1.0 - exp(-10.0 * delta))
 	_acceleration = _acceleration.lerp((smoothed - _velocity) / delta, 1.0 - exp(-4.0 * delta))
 	_velocity = smoothed
-	var yaw_rate := wrapf(yaw - _last_yaw, -PI, PI) / delta
+	# Lacet lissé (le cap peut changer par à-coups d'une image à l'autre).
+	_yaw_rate = lerpf(_yaw_rate, wrapf(yaw - _last_yaw, -PI, PI) / delta, 1.0 - exp(-6.0 * delta))
+	var yaw_rate := _yaw_rate
 	_last_position = here
 	_last_yaw = yaw
 	var height := _height_above_ground()
