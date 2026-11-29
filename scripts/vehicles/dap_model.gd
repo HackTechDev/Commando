@@ -169,6 +169,10 @@ func _init() -> void:
 	aim_point = Vector3(0, 1.4, -0.5)
 	sling_hooks = [Vector3(0, 0.36, -0.4), Vector3(0, 0.36, 0.2)]
 	fuel_tank = Vector3(1.0, 0.8, 2.6)
+	# Roues principales et roulette de queue : se pose sur un dévers de 8°
+	# au plus (le vrai admet bien plus, mais rotor et queue doivent passer).
+	wheel_points = [MAIN_WHEEL * Vector3(-1, 0, 1), MAIN_WHEEL * Vector3(1, 0, 1), TAIL_WHEEL * Vector3(1, 0, 1)]
+	slope_limit = 8.0
 	footprint = [Vector3(0, 0, -4.6), Vector3(0, 0, 6.8), Vector3(-1.35, 0, -2.0), Vector3(1.35, 0, -2.0), Vector3(-3.0, 0, 1.2), Vector3(3.0, 0, 1.2)]
 	door_gun_at = Vector3(1.24, 1.45, -1.58)
 	gun_muzzle = Vector3(0, 0, -0.95)
@@ -799,7 +803,7 @@ func update_flight(velocity: Vector3, acceleration: Vector3, yaw_rate: float, he
 	_pitch = lerpf(_pitch, deg_to_rad(pitch) * free, blend)
 	_roll = lerpf(_roll, deg_to_rad(roll) * free, blend)
 	var turn := Basis.from_euler(Vector3(_pitch, 0.0, _roll))
-	transform = Transform3D(turn, ATTITUDE_CENTER - turn * ATTITUDE_CENTER)
+	transform = ground_frame(height, delta) * Transform3D(turn, ATTITUDE_CENTER - turn * ATTITUDE_CENTER)
 	# Disque du rotor : il devance le fuselage (le cyclique l'incline d'abord,
 	# le fuselage suit), et recule un peu avec la vitesse (battement de
 	# retour : la pale qui avance porte plus).
@@ -818,6 +822,7 @@ func prepare_arrival(_speed: float) -> void:
 	_pitch = 0.0
 	_roll = 0.0
 	_disc = Vector2.ZERO
+	ground_tilt = Vector2.ZERO
 	transform = Transform3D.IDENTITY
 	_incidence = 0.0
 

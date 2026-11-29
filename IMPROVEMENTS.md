@@ -139,4 +139,3 @@ Greffon `addons/mission_editor`, première version décrite dans `MISSION_EDITOR
   - **j)** pales et ailes repliées (rangement à bord d'un navire, parking) : un réglage de décor pour les cartes.
 - **10.7 DAP, suite** :
   - **a)** les armes du DAP (canons de 30 mm, roquettes) ne tirent pas : seul le minigun droit sert de canon latéral ; un appui feu commandé (passe de tir sur une cible) en ferait une canonnière ;
-  - **h)** sur une pente, il se pose à plat : poser une roue après l'autre, comme le vrai, rendrait les zones en dévers jouables.

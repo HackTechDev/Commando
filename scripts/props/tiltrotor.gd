@@ -899,11 +899,61 @@ func _flat_below() -> bool:
 	var center := _surface_below(global_position, Vector3.INF)
 	if center == Vector3.INF:
 		return false
+	model.ground_tilt = Vector2.ZERO
+	# Appareil à roues : toujours posé selon le plan de ses roues, même
+	# presque à plat (sinon une roue s'enfoncerait).
+	if model.slope_limit > 0.0:
+		return _slope_below(center)
 	for local: Vector3 in model.footprint:
 		var point := _surface_below(to_global(local * frame_scale), Vector3.INF)
 		if point == Vector3.INF or absf(point.y - center.y) > LANDING_TOLERANCE:
 			return false
 	ground_y = center.y
+	return true
+
+
+## Dévers sous les roues (`TiltrotorModel.wheel_points`, trois roues) :
+## vrai si la pente reste sous `slope_limit` et que le reste de l'emprise
+## suit le plan des roues ; l'appareil se posera sur la roue amont (hauteur
+## `ground_y`), puis basculera sur les autres (`ground_tilt`).
+func _slope_below(center: Vector3) -> bool:
+	if model.slope_limit <= 0.0 or model.wheel_points.size() != 3:
+		return false
+	var lows: Array[float] = []
+	for local: Vector3 in model.wheel_points:
+		var point := _surface_below(to_global(local * frame_scale), Vector3.INF)
+		if point == Vector3.INF:
+			return false
+		lows.append(point.y)
+	# Repère : roues principales gauche (0), droite (1), roulette (2).
+	var left := model.wheel_points[0]
+	var right := model.wheel_points[1]
+	var tail := model.wheel_points[2]
+	var roll := atan((lows[1] - lows[0]) / ((right.x - left.x) * frame_scale))
+	var pitch := -atan((lows[2] - (lows[0] + lows[1]) * 0.5) / ((tail.z - left.z) * frame_scale))
+	var limit := deg_to_rad(model.slope_limit)
+	if absf(roll) > limit or absf(pitch) > limit:
+		return false
+	var top := 0
+	for i in 3:
+		if lows[i] > lows[top]:
+			top = i
+	# Le plan des roues, prolongé, doit porter le reste de l'emprise (rien
+	# qui dépasse : rocher, muret, creux profond).
+	var pivot := model.wheel_points[top]
+	var turn := Basis.from_euler(Vector3(pitch, 0.0, roll))
+	var rest := Transform3D(turn, pivot - turn * pivot)
+	var base := lows[top] - pivot.y * frame_scale
+	for local: Vector3 in model.footprint:
+		var point := _surface_below(to_global(local * frame_scale), Vector3.INF)
+		var plane := base + (rest * local).y * frame_scale
+		if point == Vector3.INF or absf(point.y - plane) > LANDING_TOLERANCE:
+			return false
+	if absf(center.y - (base + (rest * Vector3.ZERO).y * frame_scale)) > LANDING_TOLERANCE:
+		return false
+	ground_y = base
+	model.ground_pivot = pivot
+	model.ground_tilt = Vector2(pitch, roll)
 	return true
 
 

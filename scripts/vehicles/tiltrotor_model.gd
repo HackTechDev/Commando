@@ -94,6 +94,8 @@ var ramp_half_width: float = RAMP_HALF_WIDTH
 var ramp_open_angle: float = RAMP_OPEN_ANGLE
 var ramp_closed_angle: float = RAMP_CLOSED_ANGLE
 var ramp_closed_length: float = RAMP_CLOSED_LENGTH
+## Durée de la pose d'un dévers, de la première roue à la dernière (s).
+const SETTLE_TIME := 1.2
 ## Point visé par les tireurs, crochets d'élingage (milieu sous la coque),
 ## réservoirs (de part et d'autre, x positif), points qui doivent toucher un
 ## sol plat pour se poser.
@@ -101,6 +103,15 @@ var aim_point := Vector3(0.0, 2.2, 0.5)
 var sling_hooks: Array[Vector3] = [Vector3(0.0, 0.55, -3.0), Vector3(0.0, 0.55, 4.4)]
 var fuel_tank := Vector3(CABIN_HALF_WIDTH + 0.6 + 0.32, 1.2 / 1.25, 0.5)
 var footprint: Array[Vector3] = [Vector3(0, 0, -8.0), Vector3(0, 0, 8.0), Vector3(-5.2, 0, 4.4), Vector3(5.2, 0, 4.4), Vector3(-4.8, 0, -3.0), Vector3(4.8, 0, -3.0)]
+## Pose en dévers (cellules à roues) : points de contact des roues, pente
+## admise (degrés, 0 : sol plat exigé). `ground_tilt` (tangage, roulis en
+## rad) est l'assiette au sol, autour de la roue qui touche la première
+## (`ground_pivot`) ; `_settle` va de 0 (en vol) à 1 (toutes roues posées).
+var wheel_points: Array[Vector3] = []
+var slope_limit: float = 0.0
+var ground_tilt := Vector2.ZERO
+var ground_pivot := Vector3.ZERO
+var _settle: float = 0.0
 ## Sens de rotation de chaque rotor (+1, -1).
 var rotor_turn: Array[float] = []
 ## Un véhicule (Sabre) peut se garer dans la soute.
@@ -297,6 +308,21 @@ func ramp_hinge() -> Transform3D:
 ## Bout de la rampe abaissée (repère du modèle).
 func ramp_tip_local() -> Vector3:
 	return ramp_hinge() * (Basis(Vector3.RIGHT, ramp_open_angle) * Vector3(0, 0, ramp_length()))
+
+
+## Assiette au sol sur un dévers, à composer avant celle du vol : posé sur
+## la roue amont, l'appareil bascule d'abord en roulis puis en tangage
+## (une roue après l'autre) ; au décollage, il se remet à plat en quittant
+## le sol, la roue amont en dernier.
+func ground_frame(height: float, delta: float) -> Transform3D:
+	if ground_tilt == Vector2.ZERO:
+		_settle = 0.0
+		return Transform3D.IDENTITY
+	_settle = move_toward(_settle, 1.0 if height < 0.05 else 0.0, delta / SETTLE_TIME)
+	var roll := smoothstep(0.0, 0.6, _settle)
+	var pitch := smoothstep(0.4, 1.0, _settle)
+	var turn := Basis.from_euler(Vector3(ground_tilt.x * pitch, 0.0, ground_tilt.y * roll))
+	return Transform3D(turn, ground_pivot - turn * ground_pivot)
 
 
 ## Point (repère du modèle) où pend la corde de rappel et de treuil :

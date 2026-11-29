@@ -1967,3 +1967,7 @@
 
 - Les deux portes coulissantes de la soute s'ouvrent et se ferment ensemble (commande de la porte) ; le mur intérieur gauche est interrompu à la porte.
 - Potence de corde rapide (FRIES) sur le toit, au-dessus de la porte droite : rangée le long du fuselage, elle pivote vers l'extérieur à l'ouverture ; la corde de rappel pend à son bout (et non plus au marchepied).
+
+## DAP : pose en dévers, une roue après l'autre (10.7 h)
+
+- Le DAP se pose selon le plan de ses trois roues : il touche d'abord de la roue amont, bascule en roulis sur l'autre roue principale, puis en tangage sur la roulette de queue (1,2 s) ; au décollage, il se remet à plat en quittant le sol. Dévers admis jusqu'à 8° ; au-delà, ou si le reste de l'emprise dépasse du plan des roues, « terrain impropre ».
