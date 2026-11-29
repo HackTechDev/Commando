@@ -65,6 +65,7 @@ const ACTION_FLY := &"fly"
 ## Diversion par le convertible parti : puis clic gauche sur la carte.
 const ACTION_DIVERT := &"divert"
 const ACTION_FLY_FAST := &"fly_fast"
+const ACTION_FIRE_PASS := &"fire_pass"
 ## Missile antichar du Sabre : puis clic gauche sur la cible.
 const ACTION_MISSILE := &"missile"
 ## Tir désigné à la 12,7 : puis clic gauche sur un ennemi ou un objet.
@@ -436,6 +437,9 @@ func _pending_cursor(screen_position: Vector2) -> GameCursor.Kind:
 		ACTION_DESIGNATE:
 			var picked := _designation_at(screen_position)
 			return GameCursor.Kind.ATTACK if picked and MountedGun.designation_alive(picked) else GameCursor.Kind.FORBIDDEN
+		ACTION_FIRE_PASS:
+			var spot := _raycast(screen_position, MASK_GROUND)
+			return GameCursor.Kind.ATTACK if not spot.is_empty() and not _is_aircraft_part(spot["collider"]) else GameCursor.Kind.FORBIDDEN
 		ACTION_FLY, ACTION_DIVERT, ACTION_FLY_FAST:
 			var spot := _raycast(screen_position, MASK_GROUND)
 			return GameCursor.Kind.ORDERS if not spot.is_empty() and not _is_aircraft_part(spot["collider"]) else GameCursor.Kind.FORBIDDEN
@@ -1232,6 +1236,10 @@ static func aircraft_options(aircraft: Tiltrotor, crew: Commando = null) -> Arra
 		var flying := aircraft.fly_problem()
 		options.append({"id": &"fly", "label": "Déplacer",
 			"detail": "puis clic sur la carte : rampe au-dessus du point" if flying == "" else flying, "enabled": flying == ""})
+		if aircraft.model.fire_passes > 0:
+			var strike := aircraft.fire_pass_problem()
+			options.append({"id": &"fire_pass", "label": "Appui feu (passe de tir) — %d" % aircraft.passes_left,
+				"detail": "puis clic sur la cible : roquettes et canons de 30 mm, dangereux à moins de 5 m" if strike == "" else strike, "enabled": strike == ""})
 		if aircraft.model.cruise_speed > 0.0:
 			var fast := aircraft.fast_fly_problem()
 			options.append({"id": &"fly_fast", "label": "Vol rapide (mode avion)",
@@ -1426,6 +1434,9 @@ func _on_radial_chosen(id: StringName) -> void:
 			elif id == &"fly_fast":
 				arm_aircraft_action(ACTION_FLY_FAST, aircraft)
 				return
+			elif id == &"fire_pass":
+				arm_aircraft_action(ACTION_FIRE_PASS, aircraft)
+				return
 			elif String(id).begins_with("gun"):
 				var index := int(String(id).substr(3))
 				if aircraft.gun_of(crew) == index:
@@ -1552,7 +1563,7 @@ func _use_pending_action(screen_position: Vector2) -> void:
 			rider.flash_message(problem[0].to_upper() + problem.substr(1))
 			Sfx.play_ui(&"denied")
 		return
-	if pending_action == ACTION_FLY or pending_action == ACTION_DIVERT or pending_action == ACTION_FLY_FAST:
+	if pending_action == ACTION_FLY or pending_action == ACTION_DIVERT or pending_action == ACTION_FLY_FAST or pending_action == ACTION_FIRE_PASS:
 		var spot := _raycast(screen_position, MASK_GROUND)
 		var aircraft := _action_aircraft
 		_action_aircraft = null
@@ -1564,6 +1575,8 @@ func _use_pending_action(screen_position: Vector2) -> void:
 					ordered = aircraft.divert(spot["position"])
 				ACTION_FLY_FAST:
 					ordered = aircraft.fly_fast_to(spot["position"])
+				ACTION_FIRE_PASS:
+					ordered = aircraft.fire_pass(spot["position"])
 				_:
 					ordered = aircraft.fly_to(spot["position"])
 		if ordered:

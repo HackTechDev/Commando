@@ -142,6 +142,8 @@ var gun_muzzle := Vector3(0.0, 0.02, -1.62)
 var ramp_word: String = "la rampe"
 ## Soute trop basse pour s'y tenir debout : on s'y accroupit.
 var crouch_aboard: bool = false
+## Passes d'appui feu en réserve (canonnière ; 0 : aucune).
+var fire_passes: int = 0
 ## Vitesse de croisière en mode avion (m/s ; 0 : pas de mode avion).
 var cruise_speed: float = 0.0
 ## En trajet rapide commandé (posé par `Tiltrotor`).
@@ -356,6 +358,11 @@ func ground_frame(height: float, delta: float) -> Transform3D:
 ## soute] (repère du modèle), vide s'il n'y en a pas. Ouverte avec la rampe.
 func crew_door_entry() -> Array[Vector3]:
 	return []
+
+
+## Départs des roquettes et bouches des canons d'appui (repère du modèle).
+func fire_points() -> Dictionary:
+	return {"rockets": [], "cannons": []}
 
 
 ## Point (repère du modèle) où pend la corde de rappel et de treuil :

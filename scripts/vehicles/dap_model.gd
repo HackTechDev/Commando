@@ -180,6 +180,8 @@ func _init() -> void:
 	crouch_aboard = true
 	ramp_word = "la porte"
 	realistic_flight = true
+	# Canonnière : deux passes d'appui feu (roquettes et canons de 30 mm).
+	fire_passes = 2
 	# Abattu : rotor de queue touché, il part en vrille ; autorotation (le
 	# rotor garde son régime), arrondi juste avant l'impact.
 	crash_spin = 4.0
@@ -545,6 +547,15 @@ func set_ramp_closed(closed: bool, duration: float = 0.0) -> void:
 		return
 	_door_tween = create_tween()
 	_door_tween.tween_method(_pose_doors, _doors_closed, 1.0 if closed else 0.0, duration).set_trans(Tween.TRANS_SINE)
+
+
+func fire_points() -> Dictionary:
+	var rockets: Array[Vector3] = []
+	var cannons: Array[Vector3] = []
+	for side: float in [1.0, -1.0]:
+		rockets.append(Vector3(side * ROCKET_X, 1.6, 0.45))
+		cannons.append(Vector3(side * CANNON_X, 1.64, -0.3))
+	return {"rockets": rockets, "cannons": cannons}
 
 
 ## Bout de la potence, où pend la corde de rappel (repère du modèle).

@@ -134,5 +134,3 @@ Greffon `addons/mission_editor`, première version décrite dans `MISSION_EDITOR
   - **h)** l'appareil reste à plat en vol : pas d'assiette au départ nez en avant ni à l'arrondi de l'arrivée, comme celles déduites du mouvement pour l'Osprey et le DAP (`update_flight`).
 - **10.6 Osprey, suite** :
   - **i)** les ennemis n'ont que le quadrirotor (`EnemyAircraft`) : un Osprey ou un DAP ennemi, qui arrive avec des renforts ;
-- **10.7 DAP, suite** :
-  - **a)** les armes du DAP (canons de 30 mm, roquettes) ne tirent pas : seul le minigun droit sert de canon latéral ; un appui feu commandé (passe de tir sur une cible) en ferait une canonnière ;

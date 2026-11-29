@@ -249,6 +249,26 @@ const BULLET_SHARE := 0.25
 const ROCKET_DAMAGE := 230.0
 const SMOKE_SHARE := 0.5
 const EMERGENCY_TIME := 2.5
+## Passe d'appui feu (`fire_pass`) : recul avant le piqué (m), hauteurs
+## de départ et de fin de piqué (m), vitesse du piqué (m/s), distance de
+## la cible où l'on cesse le feu (m) ; roquettes par passe, cadence et
+## dispersion ; obus de 30 mm (cadence, dispersion, rayon et dégâts) ;
+## bruit de la passe (m).
+const PASS_RUN_IN := 110.0
+const PASS_START_HEIGHT := 35.0
+const PASS_END_HEIGHT := 20.0
+const PASS_SPEED := 24.0
+const PASS_CEASE := 30.0
+const PASS_ROCKETS := 8
+const PASS_ROCKET_SPREAD := 4.0
+const PASS_ROUND_INTERVAL := 0.1
+const PASS_ROUND_SPREAD := 2.5
+const PASS_ROUND_RADIUS := 1.8
+const PASS_ROUND_DAMAGE := 55.0
+const PASS_NOISE := 120.0
+## Piqué et ressource de la passe (degrés de tangage imposés).
+const PASS_DIVE := 9.0
+const PASS_PULL_UP := 12.0
 ## Distance (m) au pied de la porte d'équipage d'où l'on y monte.
 const DOOR_REACH := 1.2
 ## Cabré de l'arrondi d'une cellule réelle abattue, juste avant l'impact
@@ -335,6 +355,8 @@ var _check_left: float = 0.0
 var is_ramp_closed: bool = false
 ## Opérateurs en route vers la porte d'équipage (`request_door_board`).
 var _door_boarders: Dictionary = {}
+## Passes d'appui feu restantes (`fire_pass`).
+var passes_left: int = 0
 ## En trajet rapide, mode avion (`fly_fast_to`).
 var is_cruising: bool = false
 var is_flying: bool = false
@@ -481,6 +503,7 @@ func _ready() -> void:
 		_build_downwash()
 		_build_rotor_sound()
 	_build_crew()
+	passes_left = model.fire_passes
 	_landing = global_position
 	for index in model.gun_mounts.size():
 		var mount := model.gun_mounts[index]
@@ -2453,7 +2476,8 @@ func save_state() -> Dictionary:
 		"position": global_position if not is_moving else Vector3.INF, "yaw": global_rotation.y, "hover_height": hover_height,
 		"away": is_away or is_inbound or is_diverting, "diversion_used": diversion_used, "supplies": supplies, "pickup_left": pickup_left, "documents_aboard": _documents_aboard,
 		"sling": String(slung_load.get_path()) if slung_load and _sling_dir >= 0 else "",
-		"sling_hang": _sling_hang, "structure": structure, "disabled": is_disabled, "insertion": insertion}
+		"sling_hang": _sling_hang, "structure": structure, "disabled": is_disabled, "insertion": insertion,
+		"passes_left": passes_left}
 
 
 func load_state(data: Dictionary) -> void:
@@ -2496,6 +2520,7 @@ func load_state(data: Dictionary) -> void:
 	if data.get("destroyed", false) and not is_destroyed:
 		_set_wrecked()
 	structure = data.get("structure", STRUCTURE)
+	passes_left = data.get("passes_left", model.fire_passes)
 	is_disabled = data.get("disabled", false)
 	if structure < STRUCTURE:
 		_show_damage()
@@ -3083,3 +3108,98 @@ func _check_door_boarders() -> void:
 		if Vector2(unit.global_position.x - point.x, unit.global_position.z - point.z).length() > DOOR_REACH:
 			continue
 		unit.step_up(to_global(model.crew_door_entry()[1] * frame_scale))
+
+
+## Raison pour laquelle on ne peut pas commander une passe de tir (vide :
+## c'est possible).
+func fire_pass_problem() -> String:
+	if model.fire_passes <= 0:
+		return "pas d'armement d'appui"
+	if passes_left <= 0:
+		return "munitions épuisées"
+	return fly_problem()
+
+
+## Passe d'appui feu sur `target` (canonnière) : recule face à la cible,
+## pique vers elle en tirant roquettes et canons de 30 mm (obus qui
+## remontent l'axe jusqu'à la cible), cesse le feu à `PASS_CEASE`, dégage
+## en montant et revient en stationnaire à son point de départ. Les
+## explosions blessent aussi les opérateurs trop près.
+func fire_pass(target: Vector3) -> bool:
+	if fire_pass_problem() != "":
+		return false
+	var flat := target - global_position
+	flat.y = 0.0
+	if flat.length() < 1.0:
+		flat = -global_basis.z
+	var dir := flat.normalized()
+	var yaw := atan2(-dir.x, -dir.z)
+	var home := global_position
+	var floor_y := _surface_below(target, Vector3(target.x, ground_y, target.z)).y
+	var start := Vector3(target.x, floor_y + PASS_START_HEIGHT, target.z) - dir * PASS_RUN_IN
+	var stop := Vector3(target.x, floor_y + PASS_END_HEIGHT, target.z) - dir * PASS_CEASE
+	passes_left -= 1
+	is_moving = true
+	is_airborne = false
+	if _rope:
+		_rope.queue_free()
+		_rope = null
+	leave_gun()
+	_carry(passengers())
+	_noise_left = 0.0
+	_flight = create_tween()
+	var turn := wrapf(yaw - global_rotation.y, -PI, PI)
+	_flight.tween_property(self, "global_rotation:y", global_rotation.y + turn, maxf(absf(turn) * TURN_TIME, 0.3)).set_trans(Tween.TRANS_SINE)
+	# Mise en place, face à la cible.
+	var setup := maxf(home.distance_to(start) / (FLY_SPEED * 1.6), 2.0)
+	_flight.tween_property(self, "global_position", start, setup).set_trans(Tween.TRANS_SINE)
+	# Piqué en tirant.
+	var run := start.distance_to(stop) / PASS_SPEED
+	var fire := {"rockets": 0, "round": 0.0, "side": 0}
+	_flight.tween_callback(func() -> void:
+		model.upset = Vector2(-PASS_DIVE, 0.0)
+		EventBus.noise_emitted.emit(target, PASS_NOISE, &"gunshot"))
+	_flight.tween_method(func(s: float) -> void:
+		global_position = start.lerp(stop, s)
+		_fire_on(target, dir, s * run, run, fire), 0.0, 1.0, run)
+	# Dégagement : ressource en montant, demi-tour, retour au stationnaire.
+	_flight.tween_callback(func() -> void: model.upset = Vector2(PASS_PULL_UP, 0.0))
+	var away := stop + dir * 20.0 + Vector3.UP * 15.0
+	_flight.tween_property(self, "global_position", away, 2.0).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+	_flight.tween_callback(func() -> void: model.upset = Vector2.ZERO)
+	_flight.tween_property(self, "global_rotation:y", yaw + PI, PI * TURN_TIME * 0.5).set_trans(Tween.TRANS_SINE)
+	_flight.tween_property(self, "global_position", home, maxf(away.distance_to(home) / (FLY_SPEED * 1.6), 2.0)).set_trans(Tween.TRANS_SINE)
+	_flight.tween_callback(func() -> void:
+		ground_y = _surface_below(home, Vector3(home.x, ground_y, home.z)).y
+		hover_height = home.y - ground_y
+		_arrived(true))
+	return true
+
+
+## Tir pendant le piqué, à l'instant `t` de `run` secondes : roquettes en
+## salve régulière sur la première moitié, obus de 30 mm à cadence fixe
+## tout du long, impacts qui remontent l'axe jusqu'à la cible.
+func _fire_on(target: Vector3, dir: Vector3, t: float, run: float, fire: Dictionary) -> void:
+	var parent := get_parent()
+	var points := model.fire_points()
+	var rockets: Array = points["rockets"]
+	var cannons: Array = points["cannons"]
+	var due := mini(PASS_ROCKETS, int(t / (run * 0.5) * PASS_ROCKETS) + 1)
+	while (fire["rockets"] as int) < due:
+		var index: int = fire["rockets"]
+		fire["rockets"] = index + 1
+		var from := model.to_global(rockets[index % rockets.size()])
+		var aim := target + Vector3(randf_range(-1.0, 1.0), 0.0, randf_range(-1.0, 1.0)) * PASS_ROCKET_SPREAD
+		Rocket.launch(parent, from, aim, body_rids(), 4.0, 120.0, false)
+	while (fire["round"] as float) <= t:
+		fire["round"] = (fire["round"] as float) + PASS_ROUND_INTERVAL
+		var side: int = fire["side"]
+		fire["side"] = 1 - side
+		var muzzle := model.to_global(cannons[side % cannons.size()])
+		# Obus : la gerbe part en deçà de la cible et remonte jusqu'à elle.
+		var walk := (1.0 - clampf(t / run, 0.0, 1.0)) * 18.0
+		var aim := target - dir * walk + Vector3(randf_range(-1.0, 1.0), 0.0, randf_range(-1.0, 1.0)) * PASS_ROUND_SPREAD
+		var hit := _surface_below(aim + Vector3.UP * 20.0, aim)
+		ShotImpact.burst(parent, muzzle, -global_basis.z, Color(1.0, 0.75, 0.3), 6, 4.0)
+		Sfx.play_at(&"shot", muzzle, 0.0)
+		Explosion.detonate(parent, hit, PASS_ROUND_RADIUS, PASS_ROUND_DAMAGE, 0.0)

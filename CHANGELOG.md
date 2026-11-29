@@ -1996,3 +1996,7 @@
 ## Osprey : vol rapide en mode avion (10.6 b)
 
 - Nouvelle option en vol stationnaire, « Vol rapide (mode avion) », puis clic sur la carte : l'Osprey pivote, accélère en montant de 30 m, bascule ses nacelles (couchées aux trois quarts de la croisière, 55 m/s), rentre son train, puis freine et redescend jusqu'au stationnaire au-dessus du point. Bruit des proprotors portant à 90 m pendant tout le trajet. En dessous de 120 m, c'est un déplacement ordinaire.
+
+## DAP : passe d'appui feu (10.7 a)
+
+- Option « Appui feu (passe de tir) » du DAP en vol stationnaire, puis clic sur la cible : il pivote, recule à 110 m et 35 m de haut face à la cible, pique en tirant ses roquettes (huit, en salve) et ses deux canons de 30 mm (obus explosifs dont la gerbe remonte l'axe jusqu'à la cible), cesse le feu à 30 m, dégage en cabré et revient en stationnaire à son point de départ. Deux passes par mission (gardées dans la sauvegarde) ; grand bruit ; les éclats blessent aussi les opérateurs trop près.

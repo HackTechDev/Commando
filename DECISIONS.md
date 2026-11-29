@@ -306,3 +306,7 @@
 ## Mode avion de l'Osprey
 
 - Le vrai couloir de conversion ne couche les nacelles qu'au-delà de 70 m/s, soit un kilomètre d'élan : trop pour nos cartes. En trajet rapide commandé (`TiltrotorModel.cruising`), les nacelles suivent la part de la croisière atteinte (couchées à 75 %), deux fois plus vite ; hors de ce trajet, le couloir réel s'applique.
+
+## Appui feu du DAP
+
+- Passe commandée plutôt que tir libre : le joueur désigne un point, l'appareil fait seul la passe (mise en place, piqué, dégagement) puis revient d'où il est parti. Deux passes par mission pour qu'elle reste un atout rare. Les obus de 30 mm sont de petites explosions (rayon 1,8 m) : ils abattent les murs fragiles et blessent tout le monde à découvert, opérateurs compris.
