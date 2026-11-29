@@ -118,6 +118,12 @@ const HOVER_ROLL := 2.0
 const BANK_LIMIT := 30.0
 const ATTITUDE_RATE := 2.2
 const ATTITUDE_CENTER := Vector3(0, 1.6, 0)
+## Disque du rotor : part de l'écart d'assiette dont il devance le fuselage,
+## recul par m/s de vitesse (rad), inclinaison maximale (rad), lissage (1/s).
+const DISC_LEAD := 0.6
+const DISC_BLOWBACK := 0.0012
+const DISC_LIMIT := 0.12
+const DISC_RATE := 6.0
 
 ## Livrées : noir des « Night Stalkers » (gris), vert armée, hiver.
 const DAP_COLORS := {
@@ -134,6 +140,9 @@ var _door_tween: Tween
 var _pitch: float = 0.0
 var _roll: float = 0.0
 var _incidence: float = STAB_HOVER
+## Inclinaison du disque du rotor par rapport au mât (tangage, roulis, rad).
+var _disc := Vector2.ZERO
+var _main_blur: MeshInstance3D
 
 
 func _init() -> void:
@@ -625,6 +634,7 @@ func _build_main_rotor() -> void:
 		_box(&"metal", Vector3(0.5, 0, 0), Vector3(0.5, 0.1, 0.22))
 		_faded.append(_commit("Mesh", blade))
 	_blur(rotor, MAIN_RADIUS, 0.16)
+	_main_blur = _blur_discs[-1]
 
 
 ## Section de pale au rayon `r` : corde, calage (degrés), recul du bord
@@ -753,6 +763,13 @@ func update_flight(velocity: Vector3, acceleration: Vector3, yaw_rate: float, he
 	_roll = lerpf(_roll, deg_to_rad(roll) * free, blend)
 	var turn := Basis.from_euler(Vector3(_pitch, 0.0, _roll))
 	transform = Transform3D(turn, ATTITUDE_CENTER - turn * ATTITUDE_CENTER)
+	# Disque du rotor : il devance le fuselage (le cyclique l'incline d'abord,
+	# le fuselage suit), et recule un peu avec la vitesse (battement de
+	# retour : la pale qui avance porte plus).
+	var lead := Vector2(deg_to_rad(pitch) * free - _pitch, deg_to_rad(roll) * free - _roll) * DISC_LEAD
+	lead.x += clampf(forward, 0.0, 60.0) * DISC_BLOWBACK * free
+	lead = lead.clamp(-Vector2.ONE * DISC_LIMIT, Vector2.ONE * DISC_LIMIT)
+	_disc = _disc.lerp(lead, 1.0 - exp(-DISC_RATE * delta))
 	# Stabilisateur braqué de 40° à basse vitesse, à plat en croisière.
 	_incidence = move_toward(_incidence, lerpf(STAB_HOVER, 0.0, clampf(forward / 40.0, 0.0, 1.0)), 12.0 * delta)
 	if _stabilator:
@@ -763,6 +780,7 @@ func update_flight(velocity: Vector3, acceleration: Vector3, yaw_rate: float, he
 func prepare_arrival(_speed: float) -> void:
 	_pitch = 0.0
 	_roll = 0.0
+	_disc = Vector2.ZERO
 	transform = Transform3D.IDENTITY
 	_incidence = 0.0
 
@@ -776,7 +794,15 @@ func _process(delta: float) -> void:
 	super._process(delta)
 	if Engine.is_editor_hint():
 		return
-	# Pales affaissées à l'arrêt, relevées par la portance rotor lancé.
+	# Pales affaissées à l'arrêt, relevées par la portance rotor lancé ; en
+	# vol, chacune bat selon son azimut pour suivre le plan incliné du
+	# disque (`_disc`), et le flou s'incline avec lui.
 	var lift := clampf(rotor_speed / 5.0, 0.0, 1.0)
+	var rotor := rotors[0] if not rotors.is_empty() else null
+	var tilt := _disc * lift
 	for blade in _main_blades:
-		blade.rotation.z = lerpf(DROOP, CONING, lift * lift)
+		var along := (rotor.basis * blade.basis).x if rotor else Vector3.RIGHT
+		var flap := along.x * sin(tilt.y) - along.z * sin(tilt.x)
+		blade.rotation.z = lerpf(DROOP, CONING, lift * lift) + flap
+	if rotor and _main_blur:
+		_main_blur.basis = rotor.basis.inverse() * Basis.from_euler(Vector3(tilt.x, 0.0, tilt.y))

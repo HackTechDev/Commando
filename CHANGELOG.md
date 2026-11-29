@@ -1952,3 +1952,7 @@
 
 - Le souffle des rotors (Osprey, DAP) dépend du sol, tiré du camouflage de la mission : nuage de sable dense en désert, neige soufflée en hiver, herbe couchée et débris légers en forêt, poussière grise en ville et de nuit ; embruns au-dessus d'une mare (cachette d'eau).
 - Sable et neige, assez épais près du sol (« brownout », voile blanc), coupent la vue comme un fumigène (`SmokeCloud.blocks_sight`, groupe `dust_clouds`) : les ennemis ne voient ni l'appareil ni les opérateurs dans le nuage, et les tirs au travers sont gênés.
+
+## DAP : disque du rotor incliné, pales qui battent (10.7 g)
+
+- Le disque du rotor principal devance le fuselage : il s'incline d'abord vers l'avant pour accélérer, vers l'arrière pour freiner, sur le côté en virage, puis le fuselage suit ; il recule un peu avec la vitesse. Chaque pale bat selon son azimut pour suivre ce plan, et le disque de flou s'incline avec lui.

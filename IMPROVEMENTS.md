@@ -142,5 +142,4 @@ Greffon `addons/mission_editor`, première version décrite dans `MISSION_EDITOR
   - **a)** les armes du DAP (canons de 30 mm, roquettes) ne tirent pas : seul le minigun droit sert de canon latéral ; un appui feu commandé (passe de tir sur une cible) en ferait une canonnière ;
   - **b)** la porte gauche ne s'ouvre pas, et la corde de rappel pend au bout du marchepied droit plutôt qu'à une potence au-dessus de la porte ;
   - **c)** l'appareil abattu se pose comme le quadrirotor : rotors qui s'arrêtent, sans autorotation ni vrille due à la perte du rotor de queue.
-  - **g)** pas de disque du rotor qui s'incline avec l'assiette ni de pales qui battent : seul le fuselage pique ou se cabre ;
   - **h)** sur une pente, il se pose à plat : poser une roue après l'autre, comme le vrai, rendrait les zones en dévers jouables.
