@@ -361,6 +361,9 @@ var _downwash_color: StandardMaterial3D
 var _ground_probe: float = 0.0
 var _probed_ground: float = 0.0
 var _rotor_sound: AudioStreamPlayer3D
+## Coque laissée opaque malgré des opérateurs à bord (`toggle_hull`) ; on
+## ne peut alors plus les désigner d'en haut.
+var hull_opaque: bool = false
 ## Opérateurs accroupis en entrant dans une soute basse (`crouch_aboard`).
 var _crouched: Dictionary = {}
 
@@ -2060,8 +2063,12 @@ func _physics_process(delta: float) -> void:
 		if unit and not unit.is_dead and cabin_contains(unit.global_position + Vector3.UP * 0.3):
 			aboard = true
 			break
-	if aboard != model.is_cut():
-		model.set_cutaway(aboard)
+	# Plus personne à bord : la prochaine fois, la coque s'estompe d'office.
+	if not aboard:
+		hull_opaque = false
+	var cut := aboard and not hull_opaque
+	if cut != model.is_cut():
+		model.set_cutaway(cut)
 	if model.crouch_aboard:
 		_crouch_in_cabin()
 
@@ -2473,3 +2480,29 @@ func _crouch_in_cabin() -> void:
 			_crouched.erase(unit)
 			if unit.posture == SoldierModel.Posture.CROUCHED:
 				unit.toggle_posture(SoldierModel.Posture.STANDING)
+
+
+## Rend opaque la coque estompée (opérateurs à bord), ou l'estompe à
+## nouveau (`toggle_aircraft_hull`). Vrai si un opérateur est à bord.
+func toggle_hull() -> bool:
+	if is_away:
+		return false
+	for node in get_tree().get_nodes_in_group(&"commandos"):
+		var unit := node as Commando
+		if unit and not unit.is_dead and cabin_contains(unit.global_position + Vector3.UP * 0.3):
+			hull_opaque = not hull_opaque
+			# Tout de suite, même en vol (la soute n'est revue qu'au sol).
+			model.set_cutaway(not hull_opaque)
+			return true
+	return false
+
+
+## Bascule la coque de tous les appareils avec des opérateurs à bord. Vrai si
+## au moins un a changé.
+static func toggle_hulls(tree: SceneTree) -> bool:
+	var done := false
+	for node in tree.get_nodes_in_group(GROUP):
+		var aircraft := node as Tiltrotor
+		if aircraft and aircraft.toggle_hull():
+			done = true
+	return done

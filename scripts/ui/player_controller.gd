@@ -507,6 +507,10 @@ func _unhandled_input(event: InputEvent) -> void:
 			hud.minimap.visible = not hud.minimap.visible
 		get_viewport().set_input_as_handled()
 		return
+	if event.is_action_pressed(&"toggle_aircraft_hull"):
+		if Tiltrotor.toggle_hulls(get_tree()):
+			get_viewport().set_input_as_handled()
+			return
 	if event.is_action_pressed(&"toggle_help"):
 		var help := get_node_or_null(^"../HelpOverlay") as HelpOverlay
 		if help:

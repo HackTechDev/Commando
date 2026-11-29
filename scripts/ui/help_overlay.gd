@@ -69,6 +69,7 @@ const SECTIONS: Array = [
 		[[&"ui_cancel"], "Menu pause (reprendre, recommencer, options…)"],
 		[[&"toggle_objectives"], "Journal des objectifs"],
 		[[&"toggle_minimap"], "Minicarte (clic : centrer la caméra)"],
+		[[&"toggle_aircraft_hull"], "Appareil avec des opérateurs à bord (DAP, Osprey…) : coque opaque, puis à nouveau transparente (désigner les opérateurs)"],
 		[[&"toggle_nvg"], "Jumelles (vue verte), puis vue thermique (lunette thermique), puis rien"],
 	]],
 	["Caméra", [

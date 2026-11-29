@@ -1920,3 +1920,8 @@
 - Son de rotor propre (claquement du rotor principal, bourdonnement du rotor de queue, turbines), poussière au sol.
 - Le vol réaliste (durées, départ, arrivée, allure) est commun à l'Osprey et au DAP : réglages dans le modèle (`TiltrotorModel.realistic_flight`).
 - Carte d'essai `test_dap`, sans ennemis : un DAP posé, un second à appeler par radio. Entrée « MH-60L DAP canonnière » dans la palette de l'éditeur.
+
+## Coque des appareils opaque ou transparente (O)
+
+- Opérateurs à bord du DAP (et de l'Osprey ou du convertible) : la touche O (`toggle_aircraft_hull`) rend la coque opaque, un second appui l'estompe à nouveau pour désigner les opérateurs. Le changement est immédiat, même en vol ; quand plus personne n'est à bord, la coque s'estompera d'office à la prochaine montée. Sans opérateur à bord, O ne fait rien.
+- Touche ajoutée à l'aide (F1), à l'écran des touches, au README et à `KEYBOARD_ACTION.md` (O n'est plus libre).
