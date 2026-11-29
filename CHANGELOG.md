@@ -2004,3 +2004,9 @@
 ## Renforts aéroportés : Osprey ou DAP ennemi (10.6 i)
 
 - Réglage `aircraft` des renforts (`Reinforcements`) : à la fin du compte à rebours, un Osprey ou un DAP ennemi (`EnemyTransport`) arrive en vol réaliste de 160 m derrière le point, freine, se pose, ouvre sa rampe ou ses portes ; les soldats en sortent un à un et foncent vers la cible, puis il referme, repart vers l'avant et disparaît. On l'entend ; il n'attire pas les gardes et reste hors d'atteinte. Sauvegarde : des renforts déjà arrivés réapparaissent au sol.
+
+## Dévers et épaves : collisions inclinées, chute qui dérive (10.8 b, e ; 10.9 c, d)
+
+- L'Osprey se pose aussi en dévers (6° au plus), une roue après l'autre.
+- Collisions, plancher, rampe, places assises, postes de tir et volume de la soute suivent l'assiette du modèle : posé en dévers ou en épave couchée, on marche et on s'assoit sur le plancher incliné.
+- Appareil abattu : son élan l'emporte pendant la chute (il tombe plus loin que le point touché), l'épave reste couchée sur le flanc (DAP 24°, Osprey 16° sur une nacelle, quadrirotor 10°), et les passagers sont blessés au choc (15 à 40 points). Assiette de l'épave gardée dans la sauvegarde.

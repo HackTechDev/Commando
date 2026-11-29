@@ -185,6 +185,10 @@ var crash_rotor: float = 0.12
 var crash_time: float = 2.5
 ## Écart d'assiette imposé (tangage, roulis en degrés) : chute, à-coups.
 var upset := Vector2.ZERO
+## Épave : roulis où elle reste couchée (degrés, vers le côté touché) ;
+## assiette de l'épave posée (tangage, roulis en rad, `rest_frame`).
+var crash_rest_roll: float = 15.0
+var wreck_tilt := Vector2.ZERO
 ## Claquement des pales sous charge (`Sfx`), mêlé selon la charge du rotor.
 var slap_sound: StringName = &"proprotor_slap"
 ## Maillages estompés avec la coque quand un opérateur est à bord (en plus
@@ -365,6 +369,16 @@ func fire_points() -> Dictionary:
 	return {"rockets": [], "cannons": []}
 
 
+## Épave couchée (`wreck_tilt`) : bascule autour de l'arête basse du côté
+## où elle penche, qui reste au sol.
+func rest_frame() -> Transform3D:
+	if wreck_tilt == Vector2.ZERO:
+		return Transform3D.IDENTITY
+	var turn := Basis.from_euler(Vector3(wreck_tilt.x, 0.0, wreck_tilt.y))
+	var edge := Vector3(-signf(wreck_tilt.y) * (cabin_half_width + 0.3), 0.0, 0.0)
+	return Transform3D(turn, edge - turn * edge)
+
+
 ## Point (repère du modèle) où pend la corde de rappel et de treuil :
 ## `Vector3.INF` pour le bout de la rampe abaissée.
 func rope_anchor() -> Vector3:
@@ -455,7 +469,7 @@ func update_flight(velocity: Vector3, acceleration: Vector3, yaw_rate: float, he
 	var goal := Vector2(deg_to_rad(pitch), deg_to_rad(roll)) * free
 	_quad_attitude = _quad_attitude.lerp(goal, 1.0 - exp(-QUAD_ATTITUDE_RATE * delta))
 	var turn := Basis.from_euler(Vector3(_quad_attitude.x, 0.0, _quad_attitude.y))
-	var frame := ground_frame(height, delta) * Transform3D(turn, QUAD_CENTER - turn * QUAD_CENTER)
+	var frame := ground_frame(height, delta) * rest_frame() * Transform3D(turn, QUAD_CENTER - turn * QUAD_CENTER)
 	transform = Transform3D(Basis.from_scale(Vector3.ONE * game_scale), Vector3.ZERO) * frame
 	# Disques : ils devancent l'assiette (l'écart restant à prendre).
 	var lead := ((goal - _quad_attitude) * QUAD_DISC_LEAD).clamp(-Vector2.ONE * QUAD_DISC_LIMIT, Vector2.ONE * QUAD_DISC_LIMIT)
@@ -489,6 +503,7 @@ func use_quad_flight() -> void:
 	crash_roll = 22.0
 	crash_rotor = 0.4
 	crash_time = 3.5
+	crash_rest_roll = 10.0
 	# Roue avant et roues médianes du train principal.
 	wheel_points = [Vector3(-1.55, 0, 0.95), Vector3(1.55, 0, 0.95), Vector3(0, 0, -4.9)]
 	slope_limit = 6.0

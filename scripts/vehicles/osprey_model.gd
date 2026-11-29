@@ -247,6 +247,12 @@ func _init() -> void:
 	crash_roll = 16.0
 	crash_rotor = 0.5
 	crash_time = 5.0
+	# Épave appuyée sur une nacelle.
+	crash_rest_roll = 16.0
+	# Train tricycle : se pose sur un dévers de 6° au plus (rampe et
+	# nacelles basses).
+	wheel_points = [MAIN_GEAR * Vector3(-1, 0, 1), MAIN_GEAR * Vector3(1, 0, 1), NOSE_GEAR * Vector3(1, 0, 1)]
+	slope_limit = 6.0
 	ramp_time = 3.5
 	downwash_radius = 11.0
 	rotor_sound = &"proprotor"
@@ -870,7 +876,7 @@ func update_flight(velocity: Vector3, acceleration: Vector3, yaw_rate: float, he
 	_pitch = lerpf(_pitch, deg_to_rad(pitch) * free, blend)
 	_roll = lerpf(_roll, deg_to_rad(roll) * free, blend)
 	var turn := Basis.from_euler(Vector3(_pitch, 0.0, _roll))
-	transform = Transform3D(turn, ATTITUDE_CENTER - turn * ATTITUDE_CENTER)
+	transform = ground_frame(height, delta) * rest_frame() * Transform3D(turn, ATTITUDE_CENTER - turn * ATTITUDE_CENTER)
 	# Train : rentré en vol d'avion, sorti à l'approche ; amortisseurs qui se
 	# détendent dès que l'appareil quitte le sol.
 	if forward > GEAR_UP_SPEED and height > GEAR_UP_HEIGHT:
@@ -928,6 +934,7 @@ func prepare_arrival(speed: float) -> void:
 func reset_flight(angle: float = 90.0) -> void:
 	_pitch = 0.0
 	_roll = 0.0
+	ground_tilt = Vector2.ZERO
 	transform = Transform3D.IDENTITY
 	nacelle_angle = angle
 	_extension = 0.0

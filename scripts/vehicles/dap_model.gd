@@ -188,6 +188,8 @@ func _init() -> void:
 	crash_roll = 6.0
 	crash_rotor = 0.85
 	crash_time = 4.0
+	# L'épave reste couchée sur le flanc, train brisé.
+	crash_rest_roll = 24.0
 	spin_up_time = 7.0
 	spin_down_time = 10.0
 	ramp_time = 1.0
@@ -814,7 +816,7 @@ func update_flight(velocity: Vector3, acceleration: Vector3, yaw_rate: float, he
 	_pitch = lerpf(_pitch, deg_to_rad(pitch) * free, blend)
 	_roll = lerpf(_roll, deg_to_rad(roll) * free, blend)
 	var turn := Basis.from_euler(Vector3(_pitch, 0.0, _roll))
-	transform = ground_frame(height, delta) * Transform3D(turn, ATTITUDE_CENTER - turn * ATTITUDE_CENTER)
+	transform = ground_frame(height, delta) * rest_frame() * Transform3D(turn, ATTITUDE_CENTER - turn * ATTITUDE_CENTER)
 	# Disque du rotor : il devance le fuselage (le cyclique l'incline d'abord,
 	# le fuselage suit), et recule un peu avec la vitesse (battement de
 	# retour : la pale qui avance porte plus).

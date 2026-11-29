@@ -274,6 +274,10 @@ const DOOR_REACH := 1.2
 ## Cabré de l'arrondi d'une cellule réelle abattue, juste avant l'impact
 ## (degrés).
 const CRASH_FLARE := 14.0
+## Amortissement de l'élan horizontal pendant la chute (1/s) ; blessures
+## des passagers au choc (points de vie, de-à).
+const CRASH_DRAG := 0.7
+const CRASH_INJURY := Vector2(15.0, 40.0)
 ## Canon latéral : portée, dégâts, rafale (coups, intervalle, pause en s),
 ## écart (m par m de distance), bruit, vitesse de visée (rad/s), recherche
 ## de cible (s), tolérance de visée (rad) : réglages de `MountedGun`.
@@ -355,6 +359,12 @@ var _check_left: float = 0.0
 var is_ramp_closed: bool = false
 ## Opérateurs en route vers la porte d'équipage (`request_door_board`).
 var _door_boarders: Dictionary = {}
+## Côté vers lequel l'appareil abattu roule (+1 droite, -1 gauche).
+var _crash_side: float = 1.0
+## Boîtes de collision et leur place à plat : elles suivent l'assiette du
+## modèle (dévers, épave, vol) ; dernière assiette appliquée.
+var _shape_base: Dictionary = {}
+var _shape_attitude := Transform3D.IDENTITY
 ## Passes d'appui feu restantes (`fire_pass`).
 var passes_left: int = 0
 ## En trajet rapide, mode avion (`fly_fast_to`).
@@ -576,6 +586,7 @@ func _add_box(body: StaticBody3D, box: AABB) -> void:
 	shape.shape = cube
 	shape.position = scaled.get_center()
 	body.add_child(shape)
+	_shape_base[shape] = shape.transform
 
 
 ## Soute (repère local) : du plancher au plafond, de la cloison au haut de
@@ -587,7 +598,7 @@ func cabin_box() -> AABB:
 
 ## Vrai si `point` (monde) est dans la soute.
 func cabin_contains(point: Vector3) -> bool:
-	return not is_away and cabin_box().has_point(to_local(point))
+	return not is_away and cabin_box().has_point(model.attitude().affine_inverse() * to_local(point))
 
 
 ## Places utilisables (indices de `TiltrotorModel.seat_points`) : celles
@@ -627,7 +638,7 @@ func free_seat(unit: Node3D) -> void:
 
 ## Place `index` (monde) : au plancher, devant le siège.
 func seat_point(index: int) -> Vector3:
-	return to_global(model.seat_points()[index].origin * frame_scale)
+	return to_global(model.attitude() * (model.seat_points()[index].origin * frame_scale))
 
 
 ## Orientation (lacet, monde) de l'occupant de la place `index`.
@@ -684,7 +695,7 @@ func _apply_ramp(closed: bool, animate: bool) -> void:
 		_rope.queue_free()
 		_rope = null
 	model.set_ramp_closed(closed, _ramp_time() if animate else 0.0)
-	_ramp_shape.transform = _ramp_transform(closed)
+	_ramp_shape.transform = model.attitude() * _ramp_transform(closed)
 	EventBus.navigation_obstacle_moved.emit()
 	EventBus.sight_blockers_changed.emit()
 
@@ -1504,7 +1515,7 @@ func leave_gun(unit: Commando = null) -> void:
 ## Poste du servant de l'affût `index` (monde) et son orientation.
 func gun_station(index: int) -> Transform3D:
 	var station: Transform3D = model.gun_mounts[index]["station"]
-	return Transform3D(global_basis * station.basis, to_global(station.origin * frame_scale))
+	return Transform3D(global_basis * station.basis, to_global(model.attitude() * (station.origin * frame_scale)))
 
 
 ## Mène `unit` à son poste : il y est posé s'il est à bord (la soute est
@@ -1701,6 +1712,13 @@ func _shot_down() -> void:
 func _crash_landed() -> void:
 	Sfx.play_at(&"fall", global_position + Vector3.UP, 0.0)
 	EventBus.noise_emitted.emit(global_position, FUEL_NOISE, &"gunshot")
+	# Choc : les passagers sont blessés ; l'épave se couche sur le flanc.
+	for unit in passengers():
+		if unit.health:
+			unit.health.take_damage(randf_range(CRASH_INJURY.x, CRASH_INJURY.y))
+	if model.realistic_flight:
+		var lean := Vector2(deg_to_rad(randf_range(-3.0, 5.0)), deg_to_rad(model.crash_rest_roll) * _crash_side)
+		create_tween().tween_property(model, "wreck_tilt", lean, 0.5).set_trans(Tween.TRANS_BOUNCE).set_ease(Tween.EASE_OUT)
 	_arrived(false)
 	model.rotor_speed = 0.0
 	_fail_extraction()
@@ -2366,6 +2384,7 @@ func _physics_process(delta: float) -> void:
 		return
 	if model.realistic_flight:
 		_update_flight_model(delta)
+		_tilt_shapes()
 	var carried := global_transform * model.attitude()
 	for unit: Node3D in _passengers:
 		if is_instance_valid(unit):
@@ -2477,7 +2496,7 @@ func save_state() -> Dictionary:
 		"away": is_away or is_inbound or is_diverting, "diversion_used": diversion_used, "supplies": supplies, "pickup_left": pickup_left, "documents_aboard": _documents_aboard,
 		"sling": String(slung_load.get_path()) if slung_load and _sling_dir >= 0 else "",
 		"sling_hang": _sling_hang, "structure": structure, "disabled": is_disabled, "insertion": insertion,
-		"passes_left": passes_left}
+		"passes_left": passes_left, "wreck": [model.wreck_tilt.x, model.wreck_tilt.y]}
 
 
 func load_state(data: Dictionary) -> void:
@@ -2521,6 +2540,8 @@ func load_state(data: Dictionary) -> void:
 		_set_wrecked()
 	structure = data.get("structure", STRUCTURE)
 	passes_left = data.get("passes_left", model.fire_passes)
+	var wreck: Array = data.get("wreck", [0.0, 0.0])
+	model.wreck_tilt = Vector2(wreck[0], wreck[1])
 	is_disabled = data.get("disabled", false)
 	if structure < STRUCTURE:
 		_show_damage()
@@ -3036,16 +3057,26 @@ func _crash_descent() -> void:
 	is_airborne = false
 	_carry(passengers())
 	var start := global_position
+	# Dérive : l'élan horizontal s'amortit pendant la chute ; l'épave tombe
+	# là où il la porte.
+	var momentum := Vector3(_velocity.x, 0.0, _velocity.z)
+	var guess := model.crash_time
+	var reach := momentum * (1.0 - exp(-CRASH_DRAG * guess)) / CRASH_DRAG
+	var end := start + reach
+	ground_y = _surface_below(end, Vector3(end.x, ground_y, end.z)).y
 	var drop := maxf(start.y - ground_y, 0.5)
 	var time := model.crash_time * clampf(sqrt(drop / 12.0), 0.5, 1.4)
+	reach = momentum * (1.0 - exp(-CRASH_DRAG * time)) / CRASH_DRAG
 	var side := 1.0 if randf() < 0.5 else -1.0
+	_crash_side = side
 	var spin := model.crash_spin * side
 	var last := {"t": 0.0}
 	_flight.tween_property(model, "rotor_speed", FLIGHT_ROTOR_SPEED * model.crash_rotor, time * 0.6)
 	_flight.parallel().tween_method(func(s: float) -> void:
 		var t := s * time
 		# Hauteur : chute rapide, puis l'arrondi la ralentit au ras du sol.
-		global_position = Vector3(start.x, ground_y + drop * pow(1.0 - s, 1.7), start.z)
+		var drift := momentum * (1.0 - exp(-CRASH_DRAG * t)) / CRASH_DRAG
+		global_position = Vector3(start.x + drift.x, ground_y + drop * pow(1.0 - s, 1.7), start.z + drift.z)
 		# Vrille qui prend de la vitesse (lacet intégré pas à pas).
 		global_rotation.y += spin * clampf(s / 0.35, 0.0, 1.0) * (t - (last["t"] as float))
 		last["t"] = t
@@ -3203,3 +3234,17 @@ func _fire_on(target: Vector3, dir: Vector3, t: float, run: float, fire: Diction
 		ShotImpact.burst(parent, muzzle, -global_basis.z, Color(1.0, 0.75, 0.3), 6, 4.0)
 		Sfx.play_at(&"shot", muzzle, 0.0)
 		Explosion.detonate(parent, hit, PASS_ROUND_RADIUS, PASS_ROUND_DAMAGE, 0.0)
+
+
+## Collisions (coque, plancher, rampe) dans l'assiette du modèle : posé en
+## dévers ou en épave couchée, on marche sur le plancher incliné.
+func _tilt_shapes() -> void:
+	var attitude := model.attitude()
+	if attitude.is_equal_approx(_shape_attitude):
+		return
+	_shape_attitude = attitude
+	for shape: CollisionShape3D in _shape_base:
+		if is_instance_valid(shape):
+			shape.transform = attitude * (_shape_base[shape] as Transform3D)
+	if _ramp_shape:
+		_ramp_shape.transform = attitude * _ramp_transform(is_ramp_closed)
