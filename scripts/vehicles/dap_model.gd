@@ -192,16 +192,28 @@ func ramp_hinge() -> Transform3D:
 	return Transform3D(Basis(Vector3.UP, PI * 0.5), Vector3(HULL_HALF, DAP_FLOOR, (DOOR_Z.x + DOOR_Z.y) * 0.5))
 
 
-## Huit places : la banquette du fond (quatre, face à l'avant) et quatre au
+## Pilote et copilote, chefs de bord aux miniguns (à genoux).
+func crew_points() -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	for side: float in [-1.0, 1.0]:
+		out.append({"at": Transform3D(Basis.IDENTITY, Vector3(side * 0.55, DAP_FLOOR, -2.95)), "posture": SoldierModel.Posture.CROUCHED, "armed": false, "gun": -1})
+	for index in 2:
+		var side := 1.0 if index == 0 else -1.0
+		out.append({"at": Transform3D(Basis(Vector3.UP, -side * PI * 0.5), Vector3(side * 0.6, DAP_FLOOR, door_gun_at.z + 0.15)), "posture": SoldierModel.Posture.CROUCHED, "armed": false, "gun": index})
+	return out
+
+
+## Huit places, à 0,65 m au moins l'une de l'autre (deux opérateurs ne se
+## chevauchent pas) : la banquette du fond (trois, face à l'avant) et cinq au
 ## plancher, face à la porte droite (l'équipe d'assaut, jambes vers la
-## sortie) ; les sièges des tireurs sont aux miniguns (`gun_mounts`).
+## sortie), le passage vers la porte restant libre ; les sièges des tireurs
+## sont aux miniguns (`gun_mounts`).
 func seat_points() -> Array[Transform3D]:
 	var out: Array[Transform3D] = []
-	for x: float in [-0.75, -0.25, 0.25, 0.75]:
+	for x: float in [-0.7, 0.0, 0.7]:
 		out.append(Transform3D(Basis.IDENTITY, Vector3(x, DAP_FLOOR, DAP_CABIN_BACK - 0.6)))
-	for x: float in [-0.5, 0.15]:
-		for z: float in [-0.65, 0.25]:
-			out.append(Transform3D(Basis(Vector3.UP, -PI * 0.5), Vector3(x, DAP_FLOOR, z)))
+	for at: Vector2 in [Vector2(-0.7, 0.62), Vector2(0.0, 0.62), Vector2(-0.7, -0.08), Vector2(0.0, -0.08), Vector2(-0.7, -0.78)]:
+		out.append(Transform3D(Basis(Vector3.UP, -PI * 0.5), Vector3(at.x, DAP_FLOOR, at.y)))
 	return out
 
 

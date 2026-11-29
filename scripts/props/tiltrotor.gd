@@ -119,9 +119,13 @@ const GROUP := &"vehicles"
 ## Mise à l'échelle du modèle (et de ses formes).
 const SCALE := 1.25
 const CHECK_INTERVAL := 0.1
-## Distance (m) en deçà de laquelle un passager au repos est posé sur sa
-## place ; au-delà, il la rejoint à pied.
+## Distance (m) en deçà de laquelle un servant est posé à son poste ; au-delà
+## (hors de la soute), il le rejoint à pied.
 const SEAT_SNAP := 1.6
+## Tenue de l'équipage : combinaison de vol, équipement, casque.
+const CREW_SUIT := Color(0.33, 0.34, 0.28)
+const CREW_GEAR := Color(0.2, 0.21, 0.18)
+const CREW_HELMET := Color(0.17, 0.18, 0.17)
 const LAYER_OCCLUDERS := 0b10
 ## Une explosion détruit l'appareil si la coque est à moins de cette part de
 ## son rayon d'effet.
@@ -369,6 +373,10 @@ var _rotor_sound: AudioStreamPlayer3D
 ## Coque laissée opaque malgré des opérateurs à bord (`toggle_hull`) ; on
 ## ne peut alors plus les désigner d'en haut.
 var hull_opaque: bool = false
+## Équipage (figurants de `TiltrotorModel.crew_points`), et l'affût que
+## chacun tient (-1 : aucun).
+var _crew: Array[SoldierModel] = []
+var _crew_guns: Array[int] = []
 ## Places assises réservées : unité (opérateur ou VIP) -> indice de
 ## `TiltrotorModel.seat_points`.
 var _seat_of: Dictionary = {}
@@ -413,6 +421,7 @@ func _ready() -> void:
 	if model.realistic_flight:
 		_build_downwash()
 		_build_rotor_sound()
+	_build_crew()
 	_landing = global_position
 	for index in model.gun_mounts.size():
 		var mount := model.gun_mounts[index]
@@ -1277,11 +1286,14 @@ func gun_station(index: int) -> Transform3D:
 	return Transform3D(global_basis * station.basis, to_global(station.origin * frame_scale))
 
 
-## Mène `unit` à son poste : il y est posé s'il est tout près, sinon il s'y
+## Mène `unit` à son poste : il y est posé s'il est à bord (la soute est
+## trop encombrée de passagers pour s'y faufiler) ou tout près, sinon il s'y
 ## rend à pied (`_settle_passengers` le pose à l'arrivée).
 func _to_station(unit: Commando, index: int) -> void:
 	var station := gun_station(index)
 	var flat := Vector2(station.origin.x - unit.global_position.x, station.origin.z - unit.global_position.z).length()
+	if cabin_contains(unit.global_position + Vector3.UP * 0.3):
+		flat = minf(flat, SEAT_SNAP)
 	if flat > SEAT_SNAP:
 		unit.move_to(station.origin, false)
 	elif flat > 0.02:
@@ -2135,6 +2147,7 @@ func _physics_process(delta: float) -> void:
 		if is_instance_valid(unit):
 			unit.global_transform = carried * (_passengers[unit] as Transform3D)
 	_update_gun(delta)
+	_update_crew()
 	_update_sling(delta)
 	if is_airborne:
 		_update_winch()
@@ -2584,8 +2597,8 @@ func _update_rotor_sound() -> void:
 		_rotor_sound.pitch_scale = 0.45 + 0.55 * spin
 
 
-## Passagers au repos dans la soute : chacun rejoint sa place (réservée, ou
-## la première libre), s'y assoit (accroupi, comme dans le Sabre) face au
+## Passagers au repos dans la soute : chacun est posé à sa place (réservée,
+## ou la première libre), s'y assoit (accroupi, comme dans le Sabre) face au
 ## milieu ou à l'avant ; il se relève en quittant la soute. Ceux qui en sont
 ## sortis libèrent leur place.
 func _settle_passengers() -> void:
@@ -2609,11 +2622,10 @@ func _settle_passengers() -> void:
 		var index := seat_for(unit)
 		if index < 0:
 			continue
+		# À bord et au repos : posé à sa place (les autres passagers lui
+		# barrent souvent le passage dans l'allée).
 		var seat := seat_point(index)
 		var flat := Vector2(seat.x - unit.global_position.x, seat.z - unit.global_position.z).length()
-		if flat > SEAT_SNAP:
-			unit.move_to(seat, false)
-			continue
 		if flat > 0.02:
 			unit.global_position = seat
 			unit.velocity = Vector3.ZERO
@@ -2674,3 +2686,32 @@ static func toggle_hulls(tree: SceneTree) -> bool:
 		if aircraft and aircraft.toggle_hull():
 			done = true
 	return done
+
+
+## Équipage en tenue de vol, casque, sans arme (sauf indication), sur ses
+## points du modèle : il suit l'assiette avec lui.
+func _build_crew() -> void:
+	if Engine.is_editor_hint():
+		return
+	for point in model.crew_points():
+		var figure := SoldierModel.new()
+		figure.name = "Crew%d" % _crew.size()
+		figure.silent = true
+		figure.uniform_color = CREW_SUIT
+		figure.gear_color = CREW_GEAR
+		figure.helmet_color = CREW_HELMET
+		figure.team_color = CREW_GEAR
+		figure.transform = point["at"]
+		model.add_child(figure)
+		figure.posture = point["posture"]
+		figure.set_armed(point["armed"])
+		_crew.append(figure)
+		_crew_guns.append(point["gun"])
+
+
+## Équipage visible tant que l'appareil tient ; celui d'un affût s'efface
+## quand un opérateur le sert.
+func _update_crew() -> void:
+	for index in _crew.size():
+		var gun := _crew_guns[index]
+		_crew[index].visible = not is_destroyed and (gun < 0 or gun >= gunners.size() or gunners[gun] == null)

@@ -256,7 +256,8 @@ func _livery_color() -> Color:
 
 
 ## Places assises (repère du modèle) : origine au plancher, là où se tient
-## l'occupant, orientée comme lui (avant vers -Z). Dans l'ordre où on les
+## l'occupant, orientée comme lui (avant vers -Z). À 0,34 m au moins (rayon
+## de l'opérateur) des parois de collision, sans quoi il s'y coince. Dans l'ordre où on les
 ## attribue ; leur nombre est la capacité de la soute.
 func seat_points() -> Array[Transform3D]:
 	var out: Array[Transform3D] = []
@@ -265,6 +266,14 @@ func seat_points() -> Array[Transform3D]:
 		for side: float in [-1.0, 1.0]:
 			out.append(Transform3D(Basis(Vector3.UP, side * PI * 0.5), Vector3(side * (CABIN_HALF_WIDTH - 0.3), FLOOR, z)))
 	return out
+
+
+## Équipage (figurants, `Tiltrotor`) : `at` (au plancher, orienté),
+## `posture` (`SoldierModel.Posture`), `armed`, `gun` (affût qu'il tient :
+## il s'efface quand un opérateur le sert ; -1 : aucun). Le quadrirotor
+## fictif n'en montre pas.
+func crew_points() -> Array[Dictionary]:
+	return []
 
 
 ## Charnière de la rampe (repère du modèle) : la rampe s'étend le long de

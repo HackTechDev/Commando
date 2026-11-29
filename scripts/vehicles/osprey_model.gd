@@ -64,6 +64,8 @@ const OSPREY_CABIN_BACK := 3.2
 const OSPREY_CABIN_HALF_WIDTH := 0.9
 const OSPREY_CABIN_HEIGHT := 1.83
 const OSPREY_RAMP_END := 5.6
+## Écart entre deux places assises le long des banquettes.
+const SEAT_PITCH := 0.65
 ## Hauteur du pivot du canon de rampe au-dessus du plancher.
 const RAMP_GUN_HEIGHT := 0.95
 const OSPREY_RAMP_HALF_WIDTH := 0.85
@@ -438,6 +440,7 @@ func _build_ceiling() -> void:
 ## Soute : plancher à rails, sièges de toile rabattables le long des flancs,
 ## cloison du poste avec son passage, plafond et rangées de tubes.
 func _build_interior() -> void:
+	_build_cockpit()
 	var front := OSPREY_CABIN_FRONT
 	var back := OSPREY_CABIN_BACK
 	var length := back - front
@@ -623,7 +626,7 @@ func _build_door_gun() -> void:
 	_gun_mesh()
 	_commit("RampGun", ramp_gun)
 	gun_mounts.append({"pivot": ramp_gun, "muzzle": gun_muzzle, "side": Vector3.BACK,
-		"station": Transform3D(Basis(Vector3.UP, PI), Vector3(0, OSPREY_FLOOR, at.z - 0.75)),
+		"station": Transform3D(Basis(Vector3.UP, PI), Vector3(0, OSPREY_FLOOR, at.z - 0.9)),
 		"ramp": true, "name": "Canon de rampe", "detail": "feu à volonté vers l'arrière, rampe abaissée"})
 
 
@@ -720,15 +723,40 @@ func update_flight(velocity: Vector3, acceleration: Vector3, yaw_rate: float, he
 	_pose_gear()
 
 
-## Vingt-quatre places sur les banquettes de toile des deux flancs, face au
-## milieu, de l'avant vers la rampe.
+## Poste de pilotage (vu par la coque estompée) : plancher, deux sièges
+## blindés côte à côte, planche de bord sous la casquette, console centrale.
+func _build_cockpit() -> void:
+	var front := -6.75
+	var back := OSPREY_CABIN_FRONT
+	_box(&"walk", Vector3(0, OSPREY_FLOOR - 0.03, (front + back) * 0.5), Vector3(1.7, 0.06, back - front))
+	for side: float in [-1.0, 1.0]:
+		_box(&"seat", Vector3(side * 0.5, OSPREY_FLOOR + 0.45, -5.45), Vector3(0.5, 0.12, 0.5))
+		_box(&"dark", Vector3(side * 0.5, OSPREY_FLOOR + 0.9, -5.15), Vector3(0.52, 0.9, 0.12))
+	_box(&"dark", Vector3(0, OSPREY_FLOOR + 0.75, -6.55), Vector3(1.6, 0.6, 0.15))
+	_box(&"dark", Vector3(0, OSPREY_FLOOR + 1.08, -6.45), Vector3(1.6, 0.06, 0.35))
+	_box(&"dark", Vector3(0, OSPREY_FLOOR + 0.35, -5.9), Vector3(0.3, 0.7, 0.9))
+
+
+## Pilote et copilote, mécanicien navigant au canon de rampe.
+func crew_points() -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	for side: float in [-1.0, 1.0]:
+		out.append({"at": Transform3D(Basis.IDENTITY, Vector3(side * 0.5, OSPREY_FLOOR, -5.75)), "posture": SoldierModel.Posture.CROUCHED, "armed": false, "gun": -1})
+	out.append({"at": Transform3D(Basis(Vector3.UP, PI), Vector3(0, OSPREY_FLOOR, OSPREY_CABIN_BACK - 1.1)), "posture": SoldierModel.Posture.STANDING, "armed": false, "gun": 1})
+	return out
+
+
+## Places sur les banquettes de toile des deux flancs, face au milieu, de
+## l'avant vers la rampe : 0,65 m d'écart (deux opérateurs ne se chevauchent
+## pas), dix à gauche, neuf à droite (la porte d'équipage).
 func seat_points() -> Array[Transform3D]:
 	var out: Array[Transform3D] = []
 	var half := OSPREY_CABIN_HALF_WIDTH
-	for k in 12:
+	for k in 10:
 		for side: float in [-1.0, 1.0]:
-			var z := OSPREY_CABIN_FRONT + (1.1 if side > 0.0 else 0.4) + 0.3 + k * 0.52
-			out.append(Transform3D(Basis(Vector3.UP, side * PI * 0.5), Vector3(side * (half - 0.28), OSPREY_FLOOR, z)))
+			var z := OSPREY_CABIN_FRONT + (1.1 if side > 0.0 else 0.4) + 0.33 + k * SEAT_PITCH
+			if z <= OSPREY_CABIN_BACK - 0.7:
+				out.append(Transform3D(Basis(Vector3.UP, side * PI * 0.5), Vector3(side * (half - 0.36), OSPREY_FLOOR, z)))
 	return out
 
 

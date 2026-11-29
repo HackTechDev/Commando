@@ -1928,8 +1928,8 @@
 
 ## Places assises dans les soutes (10.6 e, 10.7 e)
 
-- Chaque cellule a ses places (`TiltrotorModel.seat_points`) : 16 sur les bancs du convertible, 24 sur les banquettes de l'Osprey, 8 dans le DAP (sièges des tireurs face aux fenêtres, banquette du fond, deux au plancher face à la porte). Leur nombre est la capacité de la soute ; un véhicule garé à l'avant condamne les places qu'il occupe.
-- L'ordre d'embarquer réserve une place à chaque opérateur, qui la rejoint et s'y assoit (accroupi, face au milieu ou à l'avant) ; il se relève en sortant. Plus de place : « Plus de place à bord », l'opérateur reste dehors, et le treuil refuse de hisser.
+- Chaque cellule a ses places (`TiltrotorModel.seat_points`) : 16 sur les bancs du convertible, 19 sur les banquettes de l'Osprey, 8 dans le DAP (banquette du fond, cinq au plancher face à la porte ; les sièges des tireurs sont aux miniguns), à 0,65 m l'une de l'autre pour que les opérateurs ne se bousculent pas. Leur nombre est la capacité de la soute ; un véhicule garé à l'avant condamne les places qu'il occupe.
+- L'ordre d'embarquer réserve une place à chaque opérateur, qui y est posé une fois à bord et au repos, et s'y assoit (accroupi, face au milieu ou à l'avant) ; il se relève en sortant. Plus de place : « Plus de place à bord », l'opérateur reste dehors, et le treuil refuse de hisser.
 - Les opérateurs entrés d'eux-mêmes, treuillés ou insérés prennent aussi une place libre.
 
 ## Plusieurs armes à bord : canon de rampe, minigun gauche (10.6 c, 10.7 d)
@@ -1937,3 +1937,9 @@
 - Les appareils ont des affûts (`TiltrotorModel.gun_mounts`), chacun avec son servant, son poste et son champ de tir : canon latéral du convertible ; canon de la porte d'équipage et canon de rampe de l'Osprey (vers l'arrière, seulement rampe abaissée) ; miniguns droit et gauche du DAP.
 - Le menu de bord a une entrée par arme ; l'opérateur gagne le poste (debout, à genoux dans le DAP) et quitte sa place assise. Un autre opérateur peut servir la seconde arme en même temps.
 - Menu de bord du DAP : « ouvrir / fermer la porte » au lieu de la rampe.
+
+## Équipage à bord (10.6 f, 10.7 f)
+
+- Les appareils ont leur équipage (`TiltrotorModel.crew_points`), en combinaison de vol et casque : pilote et copilote au poste de l'Osprey (qui a maintenant un plancher, des sièges et une planche de bord, visibles par la coque estompée) et du DAP ; mécanicien navigant au canon de rampe de l'Osprey ; chefs de bord à genoux aux miniguns du DAP.
+- Celui qui tient une arme s'efface quand un opérateur la sert ; l'équipage suit l'assiette de l'appareil et disparaît avec l'épave.
+- Un servant à bord est posé à son poste (la soute est encombrée de passagers) ; les places sont écartées des parois de collision.
