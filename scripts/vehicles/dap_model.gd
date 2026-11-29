@@ -55,7 +55,7 @@ const DAP_GLASS := {
 }
 ## Ouverture de la porte droite de la soute (section, segments).
 const DOOR_SECTION := 7
-const DOOR_OPENING: Array[int] = [4, 5, 6, 7]
+const DOOR_OPENING: Array[int] = [4, 5, 6, 7, 12, 13, 14, 15]
 const HULL_HALF := 1.16
 ## Soute (cotes réelles) et porte droite : plancher, de la cloison du poste
 ## au fond, demi-largeur, hauteur ; porte de `DOOR_Z.x` à `DOOR_Z.y`,
@@ -67,6 +67,10 @@ const DAP_CABIN_HALF_WIDTH := 1.1
 const DAP_CABIN_HEIGHT := 1.37
 const DOOR_Z := Vector2(-1.25, 0.5)
 const STEP_REACH := 1.3
+## Potence de corde rapide : pivot sur le toit au-dessus de la porte droite,
+## longueur du bras.
+const FRIES_PIVOT := Vector3(1.0, 2.24, -0.375)
+const FRIES_REACH := 1.05
 ## Toit pour les collisions, dans le dos (la navigation veut 2,35 m au-dessus
 ## du plancher pour ses agents) ; haut des collisions.
 const ROOF_BOTTOM := 2.97
@@ -135,7 +139,9 @@ const DAP_COLORS := {
 var _main_blades: Array[Node3D] = []
 var _stabilator: Node3D
 var _struts: Array[Node3D] = []
-var _door: Node3D
+var _doors: Array[Node3D] = []
+var _fries: Node3D
+var _doors_closed: float = 0.0
 var _door_tween: Tween
 var _pitch: float = 0.0
 var _roll: float = 0.0
@@ -321,18 +327,9 @@ func _build_fuselage() -> void:
 			_box(&"dark", Vector3(face, 1.35, z), Vector3(0.02, 1.5, 0.04))
 		_box(&"dark", Vector3(face, 0.62, -2.78), Vector3(0.02, 0.04, 1.55))
 		_box(&"glass", Vector3(face, 1.5, -1.58), Vector3(0.02, 0.5, 0.52))
-		# Porte gauche de la soute, fermée : contour et hublots.
-		if side < 0.0:
-			for z: float in [DOOR_Z.x, DOOR_Z.y]:
-				_box(&"dark", Vector3(face, 1.3, z), Vector3(0.02, 1.36, 0.04))
-			_box(&"dark", Vector3(face, 0.64, (DOOR_Z.x + DOOR_Z.y) * 0.5), Vector3(0.02, 0.04, DOOR_Z.y - DOOR_Z.x))
-			for z: float in [-0.85, 0.05]:
-				_box(&"glass", Vector3(face, 1.55, z), Vector3(0.02, 0.42, 0.5))
-			# Rail de la porte, au-dessus.
-			_box(&"dark", Vector3(face, 2.02, 0.3), Vector3(0.05, 0.05, 2.6))
-		else:
-			_box(&"dark", Vector3(face + 0.02, 2.02, 0.3), Vector3(0.05, 0.05, 2.6))
-			_box(&"dark", Vector3(face + 0.02, 0.5, 0.3), Vector3(0.05, 0.05, 2.6))
+		# Rails des portes coulissantes de la soute, au-dessus et au-dessous.
+		_box(&"dark", Vector3(face + side * 0.02, 2.02, 0.3), Vector3(0.05, 0.05, 2.6))
+		_box(&"dark", Vector3(face + side * 0.02, 0.5, 0.3), Vector3(0.05, 0.05, 2.6))
 
 
 ## Dos : carénage de la transmission, turbines et leurs entrées d'air,
@@ -443,9 +440,9 @@ func _build_ceiling() -> void:
 	var top := DAP_FLOOR + DAP_CABIN_HEIGHT
 	var middle := (front + back) * 0.5
 	_box(&"panel", Vector3(0, top + 0.02, middle), Vector3(half * 2.0, 0.04, back - front))
-	_box(&"panel", Vector3(-half - 0.02, (DAP_FLOOR + top) * 0.5, middle), Vector3(0.04, top - DAP_FLOOR, back - front))
 	for span: Vector2 in [Vector2(front, DOOR_Z.x), Vector2(DOOR_Z.y, back)]:
-		_box(&"panel", Vector3(half + 0.02, (DAP_FLOOR + top) * 0.5, (span.x + span.y) * 0.5), Vector3(0.04, top - DAP_FLOOR, span.y - span.x))
+		for side: float in [-1.0, 1.0]:
+			_box(&"panel", Vector3(side * (half + 0.02), (DAP_FLOOR + top) * 0.5, (span.x + span.y) * 0.5), Vector3(0.04, top - DAP_FLOOR, span.y - span.x))
 	_box(&"dark", Vector3(0, (DAP_FLOOR + top) * 0.5, back), Vector3(half * 2.0, top - DAP_FLOOR, 0.04))
 	# Cloison du poste, passage au milieu.
 	for side: float in [-1.0, 1.0]:
@@ -488,38 +485,69 @@ func _build_ramp() -> void:
 	add_child(ramp_pivot)
 
 
-## Porte coulissante droite : panneau à deux hublots, qui glisse vers
-## l'arrière le long de ses rails pour ouvrir.
+## Portes coulissantes de la soute, des deux côtés : panneau à deux
+## hublots, qui glisse vers l'arrière le long de ses rails pour ouvrir ; la
+## potence de la corde (`_fries`) pivote alors au-dessus de la porte droite.
 func _build_cabin_door() -> void:
-	_door = Node3D.new()
-	_door.name = "CabinDoor"
-	add_child(_door)
 	var length := DOOR_Z.y - DOOR_Z.x
 	var middle := (DOOR_Z.x + DOOR_Z.y) * 0.5
-	_box(&"hull", Vector3(HULL_HALF + 0.03, 1.29, middle), Vector3(0.05, 1.32, length))
-	for z: float in [-0.85, 0.05]:
-		_box(&"glass", Vector3(HULL_HALF + 0.06, 1.55, z), Vector3(0.02, 0.42, 0.5))
-	_box(&"dark", Vector3(HULL_HALF + 0.07, 1.1, DOOR_Z.x + 0.12), Vector3(0.04, 0.2, 0.05))
-	_faded.append(_commit("Panel", _door))
-	_pose_door(false)
+	for side: float in [1.0, -1.0]:
+		var door := Node3D.new()
+		door.name = "CabinDoor" if side > 0.0 else "CabinDoorLeft"
+		add_child(door)
+		_box(&"hull", Vector3(side * (HULL_HALF + 0.03), 1.29, middle), Vector3(0.05, 1.32, length))
+		for z: float in [-0.85, 0.05]:
+			_box(&"glass", Vector3(side * (HULL_HALF + 0.06), 1.55, z), Vector3(0.02, 0.42, 0.5))
+		_box(&"dark", Vector3(side * (HULL_HALF + 0.07), 1.1, DOOR_Z.x + 0.12), Vector3(0.04, 0.2, 0.05))
+		_faded.append(_commit("Panel", door))
+		_doors.append(door)
+	_build_fries()
+	_pose_doors(0.0)
 
 
-func _pose_door(closed: bool) -> void:
-	_door.position = Vector3.ZERO if closed else Vector3(0.06, 0, DOOR_Z.y - DOOR_Z.x)
+## Potence de corde rapide (FRIES) sur le toit, au-dessus de la porte
+## droite : bras rangé le long du fuselage vers l'avant, qui pivote vers
+## l'extérieur à l'ouverture ; la corde de rappel pend à son bout.
+func _build_fries() -> void:
+	_fries = Node3D.new()
+	_fries.name = "FriesArm"
+	_fries.position = FRIES_PIVOT
+	add_child(_fries)
+	_cylinder(&"metal", Vector3(0, -0.12, 0), Vector3(0, 0.05, 0), 0.06, 8)
+	_box(&"dark", Vector3(0, 0, -FRIES_REACH * 0.5), Vector3(0.09, 0.09, FRIES_REACH))
+	_box(&"yellow", Vector3(0, -0.06, -FRIES_REACH + 0.06), Vector3(0.12, 0.05, 0.12))
+	_faded.append(_commit("Arm", _fries))
+
+
+## Portes et potence : 0 ouvertes (potence sortie), 1 fermées.
+func _pose_doors(closed: float) -> void:
+	for door in _doors:
+		var side := 1.0 if door.name == "CabinDoor" else -1.0
+		door.position = Vector3(side * 0.06, 0, DOOR_Z.y - DOOR_Z.x) * (1.0 - closed)
+	if _fries:
+		# Rangée : vers l'avant (-Z) ; sortie : vers l'extérieur (+X).
+		_fries.rotation.y = lerpf(-PI * 0.5, 0.0, closed)
+	_doors_closed = closed
 
 
 func set_ramp_closed(closed: bool, duration: float = 0.0) -> void:
 	super.set_ramp_closed(closed, duration)
-	if _door == null:
+	if _doors.is_empty():
 		return
 	if _door_tween:
 		_door_tween.kill()
 	if duration <= 0.0:
-		_pose_door(closed)
+		_pose_doors(1.0 if closed else 0.0)
 		return
-	var goal := Vector3.ZERO if closed else Vector3(0.06, 0, DOOR_Z.y - DOOR_Z.x)
 	_door_tween = create_tween()
-	_door_tween.tween_property(_door, "position", goal, duration).set_trans(Tween.TRANS_SINE)
+	_door_tween.tween_method(_pose_doors, _doors_closed, 1.0 if closed else 0.0, duration).set_trans(Tween.TRANS_SINE)
+
+
+## Bout de la potence, où pend la corde de rappel (repère du modèle).
+func rope_anchor() -> Vector3:
+	if _fries == null:
+		return Vector3.INF
+	return _fries.transform * Vector3(0, -0.08, -FRIES_REACH + 0.06)
 
 
 ## Minigun M134 de la fenêtre droite (canon latéral) : six tubes, moteur,

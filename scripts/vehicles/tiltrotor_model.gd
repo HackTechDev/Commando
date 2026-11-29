@@ -299,6 +299,12 @@ func ramp_tip_local() -> Vector3:
 	return ramp_hinge() * (Basis(Vector3.RIGHT, ramp_open_angle) * Vector3(0, 0, ramp_length()))
 
 
+## Point (repère du modèle) où pend la corde de rappel et de treuil :
+## `Vector3.INF` pour le bout de la rampe abaissée.
+func rope_anchor() -> Vector3:
+	return Vector3.INF
+
+
 ## Allure au début d'une arrivée à `speed` m/s (cellules réelles).
 func prepare_arrival(_speed: float) -> void:
 	pass

@@ -869,8 +869,12 @@ func _someone_below(friends_only: bool = false) -> bool:
 	return false
 
 
-## Bout de la rampe abaissée (monde), où s'accroche la corde de rappel.
+## Point d'accroche de la corde de rappel (monde) : bout de la rampe
+## abaissée, ou potence de la cellule (`TiltrotorModel.rope_anchor`).
 func ramp_tip() -> Vector3:
+	var anchor := model.rope_anchor()
+	if anchor != Vector3.INF:
+		return model.to_global(anchor)
 	return model.ramp_pivot.to_global(Vector3(0, 0, model.ramp_length()))
 
 
