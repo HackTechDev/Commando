@@ -135,7 +135,6 @@ Greffon `addons/mission_editor`, première version décrite dans `MISSION_EDITOR
 - **10.8 Osprey, suite** :
   - **d)** l'Osprey rangé est un décor figé : pas de dépliage animé (pales, aile, nacelles) pour le rendre utilisable en cours de mission ;
 - **10.9 DAP, suite** :
-  - **a)** la passe d'appui feu ne tient pas compte des obstacles : mise en place, piqué et dégagement en ligne droite, à travers un relief ou un immeuble sur l'axe ; pas de réarmement (deux passes par mission) ;
   - **b)** les obus de 30 mm sont des explosions instantanées : ni traceurs, ni temps de vol, ni gerbe différente de nuit ; les gardes visés ne se mettent pas à couvert avant les impacts ;
 - **10.10 Convertible quadrirotor, suite** :
   - **a)** nacelles fixes : pas de vraie conversion (nacelles qui basculent avec la vitesse) ni de vol rapide comme l'Osprey ;

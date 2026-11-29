@@ -274,6 +274,11 @@ const PASS_ROUND_SPREAD := 2.5
 const PASS_ROUND_RADIUS := 1.8
 const PASS_ROUND_DAMAGE := 55.0
 const PASS_NOISE := 120.0
+## Sondes du relief le long d'un trajet de passe ; marge au-dessus des
+## obstacles (m) ; réarmement au sol (s).
+const PASS_PROBES := 24
+const PASS_CLEARANCE := 10.0
+const REARM_TIME := 45.0
 ## Piqué et ressource de la passe (degrés de tangage imposés).
 const PASS_DIVE := 9.0
 const PASS_PULL_UP := 12.0
@@ -375,6 +380,7 @@ var _shape_base: Dictionary = {}
 var _shape_attitude := Transform3D.IDENTITY
 ## Passes d'appui feu restantes (`fire_pass`).
 var passes_left: int = 0
+var _rearm_left: float = REARM_TIME
 ## En trajet rapide, mode avion (`fly_fast_to`).
 var is_cruising: bool = false
 var is_flying: bool = false
@@ -2441,6 +2447,7 @@ func _physics_process(delta: float) -> void:
 			unit.global_transform = carried * (_passengers[unit] as Transform3D)
 	_update_gun(delta)
 	_update_crew()
+	_update_rearm(delta)
 	_update_sling(delta)
 	if is_airborne:
 		_update_winch()
@@ -3236,7 +3243,7 @@ func fire_pass_problem() -> String:
 	if model.fire_passes <= 0:
 		return "pas d'armement d'appui"
 	if passes_left <= 0:
-		return "munitions épuisées"
+		return "munitions épuisées : se poser %d s pour réarmer" % int(REARM_TIME)
 	return fly_problem()
 
 
@@ -3258,6 +3265,15 @@ func fire_pass(target: Vector3) -> bool:
 	var floor_y := _surface_below(target, Vector3(target.x, ground_y, target.z)).y
 	var start := Vector3(target.x, floor_y + PASS_START_HEIGHT, target.z) - dir * PASS_RUN_IN
 	var stop := Vector3(target.x, floor_y + PASS_END_HEIGHT, target.z) - dir * PASS_CEASE
+	# Axe du piqué relevé pour passer les obstacles (toits, relief) avec une
+	# marge ; mise en place et retour à une hauteur de transit qui les passe.
+	var lift := 0.0
+	for k in PASS_PROBES + 1:
+		var on := start.lerp(stop + dir * 20.0, float(k) / PASS_PROBES)
+		var ground := _surface_below(Vector3(on.x, global_position.y + 200.0, on.z), Vector3(on.x, floor_y, on.z)).y
+		lift = maxf(lift, ground + PASS_CLEARANCE - on.y)
+	start.y += lift
+	stop.y += lift
 	passes_left -= 1
 	is_moving = true
 	is_airborne = false
@@ -3270,9 +3286,8 @@ func fire_pass(target: Vector3) -> bool:
 	_flight = create_tween()
 	var turn := wrapf(yaw - global_rotation.y, -PI, PI)
 	_flight.tween_property(self, "global_rotation:y", global_rotation.y + turn, maxf(absf(turn) * TURN_TIME, 0.3)).set_trans(Tween.TRANS_SINE)
-	# Mise en place, face à la cible.
-	var setup := maxf(home.distance_to(start) / (FLY_SPEED * 1.6), 2.0)
-	_flight.tween_property(self, "global_position", start, setup).set_trans(Tween.TRANS_SINE)
+	# Mise en place, face à la cible (au-dessus des obstacles s'il le faut).
+	_transit(home, start)
 	# Piqué en tirant.
 	var run := start.distance_to(stop) / PASS_SPEED
 	var fire := {"rockets": 0, "round": 0.0, "side": 0}
@@ -3288,12 +3303,62 @@ func fire_pass(target: Vector3) -> bool:
 	_flight.tween_property(self, "global_position", away, 2.0).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
 	_flight.tween_callback(func() -> void: model.upset = Vector2.ZERO)
 	_flight.tween_property(self, "global_rotation:y", yaw + PI, PI * TURN_TIME * 0.5).set_trans(Tween.TRANS_SINE)
-	_flight.tween_property(self, "global_position", home, maxf(away.distance_to(home) / (FLY_SPEED * 1.6), 2.0)).set_trans(Tween.TRANS_SINE)
+	_transit(away, home)
 	_flight.tween_callback(func() -> void:
 		ground_y = _surface_below(home, Vector3(home.x, ground_y, home.z)).y
 		hover_height = home.y - ground_y
 		_arrived(true))
 	return true
+
+
+## Trajet de `from` à `to` dans `_flight` : droit s'il passe les obstacles
+## avec `PASS_CLEARANCE` de marge, sinon par une hauteur qui les passe
+## (montée, traversée, descente).
+func _transit(from: Vector3, to: Vector3) -> void:
+	var speed := FLY_SPEED * 1.6
+	var line := _line(from, to)
+	var over := maxf(from.y, to.y)
+	var clear := true
+	for k in line.size():
+		var ground := _surface_below(Vector3(line[k].x, global_position.y + 200.0, line[k].z), Vector3(line[k].x, ground_y, line[k].z)).y
+		# Près des bouts, l'appareil décolle ou se pose : pas d'exigence.
+		var u := float(k) / (line.size() - 1)
+		if u > 0.1 and u < 0.9 and ground + PASS_CLEARANCE > line[k].y:
+			clear = false
+		over = maxf(over, ground + PASS_CLEARANCE)
+	if clear:
+		_flight.tween_property(self, "global_position", to, maxf(from.distance_to(to) / speed, 2.0)).set_trans(Tween.TRANS_SINE)
+		return
+	var up := Vector3(from.x, over, from.z)
+	var across := Vector3(to.x, over, to.z)
+	_flight.tween_property(self, "global_position", up, maxf((over - from.y) / CLIMB_SPEED / 4.0, 1.5)).set_trans(Tween.TRANS_SINE)
+	_flight.tween_property(self, "global_position", across, maxf(up.distance_to(across) / speed, 2.0)).set_trans(Tween.TRANS_SINE)
+	_flight.tween_property(self, "global_position", to, maxf((over - to.y) / CLIMB_SPEED / 4.0, 1.5)).set_trans(Tween.TRANS_SINE)
+
+
+## Points régulièrement espacés de `from` à `to` (sondes du relief).
+static func _line(from: Vector3, to: Vector3) -> PackedVector3Array:
+	var points := PackedVector3Array()
+	for k in PASS_PROBES + 1:
+		points.append(from.lerp(to, float(k) / PASS_PROBES))
+	return points
+
+
+## Canonnière posée, rotors arrêtés ou non : réarmée au bout de
+## `REARM_TIME` s au sol (les passes d'appui feu reviennent).
+func _update_rearm(delta: float) -> void:
+	if model.fire_passes <= 0 or passes_left >= model.fire_passes:
+		return
+	if is_in_air() or is_moving or is_disabled or is_destroyed or is_away:
+		_rearm_left = REARM_TIME
+		return
+	_rearm_left -= delta
+	if _rearm_left <= 0.0:
+		_rearm_left = REARM_TIME
+		passes_left = model.fire_passes
+		Sfx.play_at(&"reload", global_position + Vector3.UP, 0.0)
+		for unit in passengers():
+			unit.flash_message("Canonnière réarmée : %d passes d'appui feu" % passes_left)
 
 
 ## Tir pendant le piqué, à l'instant `t` de `run` secondes : roquettes en

@@ -309,7 +309,7 @@
 
 ## Appui feu du DAP
 
-- Passe commandée plutôt que tir libre : le joueur désigne un point, l'appareil fait seul la passe (mise en place, piqué, dégagement) puis revient d'où il est parti. Deux passes par mission pour qu'elle reste un atout rare. Les obus de 30 mm sont de petites explosions (rayon 1,8 m) : ils abattent les murs fragiles et blessent tout le monde à découvert, opérateurs compris.
+- Passe commandée plutôt que tir libre : le joueur désigne un point, l'appareil fait seul la passe (mise en place, piqué, dégagement) puis revient d'où il est parti. Deux passes avant de se poser pour réarmer (45 s au sol, rotors tournants ou non) : un atout rare, qui immobilise la canonnière. L'axe du piqué est relevé au-dessus des obstacles (10 m de marge) ; mise en place et retour montent au-dessus de ceux du trajet si la ligne droite ne les passe pas. Les obus de 30 mm sont de petites explosions (rayon 1,8 m) : ils abattent les murs fragiles et blessent tout le monde à découvert, opérateurs compris.
 
 ## Appareil ennemi de renforts
 

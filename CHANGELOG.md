@@ -2020,3 +2020,8 @@
 - Vol rapide vers un point qui n'est pas devant : au lieu de pivoter sur place, l'Osprey part dans l'axe et vire en courbe en s'inclinant (jusqu'à 28°).
 - Altitude de croisière au-dessus du plus haut point du trajet (sol, toits, relief) avec 25 m de marge.
 - Le lacet mesuré est lissé : l'inclinaison en virage ne saute plus d'une image à l'autre.
+
+## DAP : passe d'appui feu au-dessus des obstacles, réarmement (10.9 a)
+
+- L'axe du piqué est relevé pour passer toits et relief avec 10 m de marge ; la mise en place et le retour montent au-dessus des obstacles du trajet quand la ligne droite ne les passe pas.
+- Passes épuisées : la canonnière posée 45 s est réarmée (deux passes de nouveau, message aux passagers).
