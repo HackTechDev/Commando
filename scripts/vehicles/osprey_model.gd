@@ -253,6 +253,7 @@ func _build() -> void:
 	_build_wing()
 	_build_tail()
 	_build_details()
+	_build_ceiling()
 	_body = _commit("Body")
 	_build_interior()
 	_commit("Interior")
@@ -416,6 +417,18 @@ func _build_details() -> void:
 		_box(&"glass", Vector3(-face, 2.3, z), Vector3(0.02, 0.32, 0.32))
 
 
+## Plafond de la soute et ses tubes : avec la coque, pour s'estomper avec
+## elle quand un opérateur est à bord (on le voit et on le désigne d'en
+## haut).
+func _build_ceiling() -> void:
+	var top := OSPREY_FLOOR + OSPREY_CABIN_HEIGHT
+	var middle := (OSPREY_CABIN_FRONT + OSPREY_CABIN_BACK) * 0.5
+	var length := OSPREY_CABIN_BACK - OSPREY_CABIN_FRONT
+	_box(&"panel", Vector3(0, top + 0.02, middle + 1.2), Vector3(OSPREY_CABIN_HALF_WIDTH * 2.0, 0.04, length + 2.4))
+	for side: float in [-1.0, 1.0]:
+		_cylinder(&"metal", Vector3(side * 0.55, top - 0.08, OSPREY_CABIN_FRONT + 0.3), Vector3(side * 0.55, top - 0.08, OSPREY_CABIN_BACK), 0.03, 6)
+
+
 ## Soute : plancher à rails, sièges de toile rabattables le long des flancs,
 ## cloison du poste avec son passage, plafond et rangées de tubes.
 func _build_interior() -> void:
@@ -432,10 +445,8 @@ func _build_interior() -> void:
 	for side: float in [-1.0, 1.0]:
 		_box(&"dark", Vector3(side * (half + 0.3) * 0.5, (OSPREY_FLOOR + top) * 0.5, front), Vector3(half - 0.3, top - OSPREY_FLOOR, 0.06))
 	_box(&"dark", Vector3(0, top - 0.2, front), Vector3(0.6, 0.4, 0.06))
-	_box(&"panel", Vector3(0, top + 0.02, middle + 1.2), Vector3(half * 2.0, 0.04, length + 2.4))
 	for side: float in [-1.0, 1.0]:
 		_box(&"panel", Vector3(side * (half + 0.03), (OSPREY_FLOOR + top) * 0.5, middle), Vector3(0.06, top - OSPREY_FLOOR, length))
-		_cylinder(&"metal", Vector3(side * 0.55, top - 0.08, front + 0.3), Vector3(side * 0.55, top - 0.08, back), 0.03, 6)
 		# Sièges : assise et dossier de toile, montants.
 		var seats_from := front + (1.1 if side > 0.0 else 0.4)
 		var seats := back - 0.4 - seats_from

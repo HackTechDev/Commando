@@ -1908,4 +1908,5 @@
 - Vol : les nacelles suivent le couloir de conversion (vitesse, accélération, cabrées au freinage), assiette (arrondi, montée, roulis en virage), train rentré en vol d'avion et sorti à l'approche, amortisseurs qui se détendent au décollage ; les passagers suivent l'assiette.
 - Décollage : mise en route des rotors, décollage vertical, stationnaire de contrôle, puis accélération en montée pendant la conversion. Arrivée : en conversion depuis 420 m, freinage régulier sur une pente constante, stationnaire au-dessus du point, descente douce, rotors qui ralentissent.
 - Poussière soulevée par les rotors près du sol, son des proprotors (claquement des pales, turbines) qui suit leur régime.
+- Opérateurs à bord : le toit, l'aile et le plafond de la soute s'estompent ; on les désigne d'en haut et le clic milieu ouvre le menu de bord (« Monter », « Piloter »…).
 - Carte d'essai `test_osprey`, sans ennemis : un Osprey posé, un second à appeler par radio. Entrée « CV-22B Osprey d'extraction » dans la palette de l'éditeur.
