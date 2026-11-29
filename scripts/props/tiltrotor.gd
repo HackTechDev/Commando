@@ -205,6 +205,27 @@ const DIVERSION_NOISE_INTERVAL := 0.8
 ## Poussière soulevée par les rotors : hauteur au-delà de laquelle il n'y
 ## en a plus.
 const DOWNWASH_HEIGHT := 25.0
+## Bouffées de poussière au plus (sable, neige).
+const DOWNWASH_AMOUNT := 220
+## Ce que soufflent les rotors selon le sol : couleur, opacité de base,
+## taille des bouffées, nombre (part du maximum), et vrai si le nuage, dense,
+## coupe la vue (« brownout » du sable, voile blanc de la neige). Le sol
+## vient du camouflage de la mission (`MissionInfo.camo`) ; une mare sous
+## l'appareil donne des embruns.
+const GROUND_DUST := {
+	&"sand": {"color": Color(0.76, 0.65, 0.47), "alpha": 0.45, "size": 1.5, "amount": 1.0, "blinds": true},
+	&"snow": {"color": Color(0.95, 0.96, 0.98), "alpha": 0.45, "size": 1.35, "amount": 1.0, "blinds": true},
+	&"grass": {"color": Color(0.42, 0.47, 0.3), "alpha": 0.15, "size": 0.55, "amount": 0.45, "blinds": false},
+	&"dust": {"color": Color(0.62, 0.6, 0.56), "alpha": 0.22, "size": 0.9, "amount": 0.7, "blinds": false},
+	&"water": {"color": Color(0.85, 0.9, 0.95), "alpha": 0.3, "size": 0.7, "amount": 0.8, "blinds": false},
+}
+const CAMO_GROUND := {"desert": &"sand", "snow": &"snow", "woodland": &"grass", "urban": &"dust", "night": &"dust"}
+## Nuage qui coupe la vue : épaisseur à partir de laquelle il cache, rayon
+## (part du rayon du souffle), hauteur de son centre et aplatissement.
+const BROWNOUT_FROM := 0.55
+const BROWNOUT_RADIUS := 1.1
+const BROWNOUT_HEIGHT := 1.6
+const BROWNOUT_FLATTEN := 0.5
 ## Son des rotors : volume à plein régime (dB), portée (m).
 const ROTOR_VOLUME := 4.0
 const ROTOR_SOUND_RANGE := 260.0
@@ -373,6 +394,11 @@ var _velocity := Vector3.ZERO
 var _acceleration := Vector3.ZERO
 var _downwash: CPUParticles3D
 var _downwash_color: StandardMaterial3D
+## Sol soufflé par les rotors (`GROUND_DUST`) : celui de la carte, ou l'eau
+## d'une mare sous l'appareil ; épaisseur du nuage (0 à 1).
+var _ground_kind: StringName = &"dust"
+var _map_ground: StringName = &"dust"
+var _dust_strength: float = 0.0
 var _ground_probe: float = 0.0
 var _probed_ground: float = 0.0
 var _rotor_sound: AudioStreamPlayer3D
@@ -2510,7 +2536,7 @@ func _build_downwash() -> void:
 	_downwash.name = "Downwash"
 	_downwash.top_level = true
 	_downwash.emitting = false
-	_downwash.amount = 220
+	_downwash.amount = DOWNWASH_AMOUNT
 	_downwash.lifetime = 2.4
 	_downwash.local_coords = false
 	_downwash.emission_shape = CPUParticles3D.EMISSION_SHAPE_RING
@@ -2562,6 +2588,53 @@ func _build_downwash() -> void:
 	_downwash.mesh = puff
 	_downwash.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(_downwash)
+	_map_ground = _ground_of_map()
+	_set_ground_kind(_map_ground)
+	add_to_group(SmokeCloud.DUST_GROUP)
+
+
+## Sol de la carte d'après le camouflage de sa mission (poussière grise par
+## défaut).
+func _ground_of_map() -> StringName:
+	var scene := get_tree().current_scene if is_inside_tree() else null
+	if scene == null or scene.scene_file_path == "":
+		return &"dust"
+	var path := MissionInfo.path_for(scene.scene_file_path)
+	if not ResourceLoader.exists(path):
+		return &"dust"
+	var info := load(path) as MissionInfo
+	return CAMO_GROUND.get(info.camo, &"dust") if info else &"dust"
+
+
+## Règle le nuage pour le sol `kind` (`GROUND_DUST`).
+func _set_ground_kind(kind: StringName) -> void:
+	_ground_kind = kind
+	var look: Dictionary = GROUND_DUST[kind]
+	var tint: Color = look["color"]
+	_downwash_color.albedo_color = Color(tint.r, tint.g, tint.b, _downwash_color.albedo_color.a)
+	_downwash.scale_amount_min = 2.4 * look["size"]
+	_downwash.scale_amount_max = 4.5 * look["size"]
+	# Le nombre de bouffées relance l'émission : on ne le change qu'au
+	# changement de sol.
+	var amount := int(DOWNWASH_AMOUNT * float(look["amount"]))
+	if _downwash.amount != amount:
+		_downwash.amount = amount
+
+
+## Vrai si le sable ou la neige soulevés, assez épais, coupent le segment
+## `from`–`to` (ellipsoïde aplati autour du souffle) : `SmokeCloud.blocks_sight`.
+func dust_blocks(from: Vector3, to: Vector3) -> bool:
+	if _downwash == null or _dust_strength < BROWNOUT_FROM or not GROUND_DUST[_ground_kind]["blinds"]:
+		return false
+	var center := _downwash.global_position + Vector3.UP * BROWNOUT_HEIGHT
+	var squash := Vector3(1.0, 1.0 / BROWNOUT_FLATTEN, 1.0)
+	var a := (from - center) * squash
+	var b := (to - center) * squash
+	var segment := b - a
+	var t := 0.0
+	if segment.length_squared() > 0.0001:
+		t = clampf(-a.dot(segment) / segment.length_squared(), 0.0, 1.0)
+	return (a + segment * t).length() <= model.downwash_radius * BROWNOUT_RADIUS
 
 
 func _update_downwash(delta: float) -> void:
@@ -2572,14 +2645,21 @@ func _update_downwash(delta: float) -> void:
 	if _ground_probe <= 0.0:
 		_ground_probe = 0.25
 		_probed_ground = _surface_below(global_position, Vector3(global_position.x, ground_y, global_position.z)).y
+		var below := Vector3(global_position.x, _probed_ground, global_position.z)
+		var spot := HidingSpot.at(get_tree(), below)
+		var kind := &"water" if spot and spot.kind == HidingSpot.Kind.WATER else _map_ground
+		if kind != _ground_kind:
+			_set_ground_kind(kind)
 	var height := global_position.y - _probed_ground
 	var spin := clampf(model.rotor_speed / FLIGHT_ROTOR_SPEED, 0.0, 1.0)
 	var strength := spin * spin * clampf(1.0 - height / DOWNWASH_HEIGHT, 0.0, 1.0)
 	var blow := visible and not is_destroyed and strength > 0.08
 	if blow != _downwash.emitting:
 		_downwash.emitting = blow
+	_dust_strength = strength if blow else 0.0
 	_downwash.global_position = Vector3(global_position.x, _probed_ground + 0.3, global_position.z)
-	_downwash_color.albedo_color.a = 0.3 + 0.6 * strength
+	var look: Dictionary = GROUND_DUST[_ground_kind]
+	_downwash_color.albedo_color.a = look["alpha"] + (1.0 - look["alpha"]) * 0.75 * strength
 
 
 ## Son continu des proprotors, qui suit leur régime (pas dans l'éditeur :

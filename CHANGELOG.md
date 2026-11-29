@@ -1947,3 +1947,8 @@
 ## Claquement des pales sous charge (10.6 h)
 
 - Osprey et DAP : un second son, le claquement des pales (coups secs au rythme de leur passage : 20 Hz pour les proprotors, près de 18 Hz pour le rotor du Black Hawk), se mêle au son des rotors selon la charge du rotor : freinage, virage serré, descente. Il retombe en vol stabilisé et en stationnaire.
+
+## Poussière des rotors selon le sol (10.6 g)
+
+- Le souffle des rotors (Osprey, DAP) dépend du sol, tiré du camouflage de la mission : nuage de sable dense en désert, neige soufflée en hiver, herbe couchée et débris légers en forêt, poussière grise en ville et de nuit ; embruns au-dessus d'une mare (cachette d'eau).
+- Sable et neige, assez épais près du sol (« brownout », voile blanc), coupent la vue comme un fumigène (`SmokeCloud.blocks_sight`, groupe `dust_clouds`) : les ennemis ne voient ni l'appareil ni les opérateurs dans le nuage, et les tirs au travers sont gênés.

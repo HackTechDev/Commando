@@ -136,7 +136,6 @@ Greffon `addons/mission_editor`, première version décrite dans `MISSION_EDITOR
   - **a)** la porte supérieure de la rampe (repliée dans la queue) et la porte d'équipage ne s'ouvrent pas ; la porte d'équipage pourrait servir d'entrée à pied ;
   - **b)** pas de vol en mode avion commandé : un trajet rapide sur la carte (nacelles basculées, bruit qui porte loin) entre deux stationnaires ;
   - **d)** l'appareil abattu se pose comme le quadrirotor : rotors qui s'arrêtent, sans autorotation ni roulis.
-  - **g)** la poussière est la même partout : nuage de sable dense qui gêne la vue (« brownout ») en désert, herbe couchée, neige soufflée, embruns sur l'eau ;
   - **i)** les ennemis n'ont que le quadrirotor (`EnemyAircraft`) : un Osprey ou un DAP ennemi, qui arrive avec des renforts ;
   - **j)** pales et ailes repliées (rangement à bord d'un navire, parking) : un réglage de décor pour les cartes.
 - **10.7 DAP, suite** :

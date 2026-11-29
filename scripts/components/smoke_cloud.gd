@@ -8,6 +8,8 @@ extends Node3D
 ## (`LevelRoot.wind`), d'autant plus qu'il est formé.
 
 const GROUP := &"smoke_clouds"
+## Nuages de poussière des rotors (`Tiltrotor.dust_blocks`).
+const DUST_GROUP := &"dust_clouds"
 ## Rayon (m) du nuage formé.
 const RADIUS := 4.0
 ## Hauteur (m) du centre du nuage, et son aplatissement vertical.
@@ -35,11 +37,16 @@ static func spawn(parent: Node, at: Vector3) -> SmokeCloud:
 	return cloud
 
 
-## Vrai si un nuage assez épais coupe le segment de `from` à `to`.
+## Vrai si un nuage assez épais coupe le segment de `from` à `to` : fumée,
+## ou sable et neige soulevés par les rotors d'un appareil près du sol
+## (groupe `DUST_GROUP`, méthode `dust_blocks`).
 static func blocks_sight(tree: SceneTree, from: Vector3, to: Vector3) -> bool:
 	for node in tree.get_nodes_in_group(GROUP):
 		var cloud := node as SmokeCloud
 		if cloud and cloud.density() >= OPAQUE_FROM and cloud.crosses(from, to):
+			return true
+	for node in tree.get_nodes_in_group(DUST_GROUP):
+		if node.call(&"dust_blocks", from, to):
 			return true
 	return false
 
