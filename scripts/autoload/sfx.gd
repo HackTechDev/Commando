@@ -270,6 +270,17 @@ func _build_library() -> void:
 		_noise(loop, 0.001, 1.0e6, 0.45, 0.08),
 		_tone([1840.0, 1840.0], loop, 0.03, 0.001, 1.0e6),
 	]), int(ENGINE_CROSSFADE * MIX_RATE))
+	# Claquement des pales sous charge (freinage, virage serré, descente) :
+	# coups secs et clairs au rythme du passage des pales, mêlé au son de
+	# base selon la charge (`Tiltrotor`).
+	_streams[&"proprotor_slap"] = _wav_loop(_mix([
+		_pulsed_noise(loop, 20.0, 30.0, 0.55, 1.6),
+		_throb(loop, 60.0, 20.0, 0.2),
+	]), int(ENGINE_CROSSFADE * MIX_RATE))
+	_streams[&"helicopter_slap"] = _wav_loop(_mix([
+		_pulsed_noise(loop, 40.0 / loop, 34.0, 0.5, 1.7),
+		_throb(loop, 48.0, 40.0 / loop, 0.22),
+	]), int(ENGINE_CROSSFADE * MIX_RATE))
 	# Interface : sélection, ordre, action armée.
 	_streams[&"select"] = _wav(_tone([1000.0, 1000.0], 0.05, 0.3, 0.003, 0.02))
 	_streams[&"order"] = _wav(_concat([

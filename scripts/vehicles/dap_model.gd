@@ -177,6 +177,7 @@ func _init() -> void:
 	final_time = 6.0
 	downwash_radius = 9.0
 	rotor_sound = &"helicopter"
+	slap_sound = &"helicopter_slap"
 
 
 func _livery_color() -> Color:

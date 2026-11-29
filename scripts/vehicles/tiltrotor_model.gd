@@ -141,6 +141,8 @@ var final_time: float = 7.0
 ## Rayon du nuage de poussière (m), son des rotors (`Sfx`).
 var downwash_radius: float = 11.0
 var rotor_sound: StringName = &"proprotor"
+## Claquement des pales sous charge (`Sfx`), mêlé selon la charge du rotor.
+var slap_sound: StringName = &"proprotor_slap"
 ## Maillages estompés avec la coque quand un opérateur est à bord (en plus
 ## de la coque elle-même).
 var _faded: Array[MeshInstance3D] = []

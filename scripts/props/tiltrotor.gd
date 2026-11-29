@@ -208,6 +208,12 @@ const DOWNWASH_HEIGHT := 25.0
 ## Son des rotors : volume à plein régime (dB), portée (m).
 const ROTOR_VOLUME := 4.0
 const ROTOR_SOUND_RANGE := 260.0
+## Claquement des pales : volume en plus du son des rotors à pleine charge
+## (dB) ; charge pleine pour un freinage ou un virage (m/s², accélération
+## centripète) et pour une descente (m/s).
+const SLAP_VOLUME := 3.0
+const SLAP_LOAD := 4.0
+const SLAP_SINK := 6.0
 ## Riposte : points de structure, part des dégâts d'une balle encaissée, part
 ## de la structure sous laquelle il fume, durée de la descente d'urgence (s).
 const STRUCTURE := 400.0
@@ -370,6 +376,9 @@ var _downwash_color: StandardMaterial3D
 var _ground_probe: float = 0.0
 var _probed_ground: float = 0.0
 var _rotor_sound: AudioStreamPlayer3D
+var _slap_sound: AudioStreamPlayer3D
+## Charge du rotor (0 à 1), lissée : règle le claquement des pales.
+var _blade_load: float = 0.0
 ## Coque laissée opaque malgré des opérateurs à bord (`toggle_hull`) ; on
 ## ne peut alors plus les désigner d'en haut.
 var hull_opaque: bool = false
@@ -2475,6 +2484,14 @@ func _update_flight_model(delta: float) -> void:
 	var height := _height_above_ground()
 	var to_local := global_basis.inverse()
 	model.update_flight(to_local * _velocity, to_local * _acceleration, yaw_rate, height, delta)
+	# Charge du rotor : freinage (accélération contre la vitesse), virage
+	# serré (accélération centripète), descente dans son propre souffle.
+	var flat := Vector3(_velocity.x, 0.0, _velocity.z)
+	var brake := maxf(0.0, -_acceleration.dot(flat.normalized())) if flat.length() > 1.0 else 0.0
+	var turn := flat.length() * absf(yaw_rate)
+	var sink := maxf(0.0, -_velocity.y)
+	var load := clampf((brake + turn) / SLAP_LOAD + sink / SLAP_SINK, 0.0, 1.0)
+	_blade_load = lerpf(_blade_load, load, 1.0 - exp(-3.0 * delta))
 	_update_downwash(delta)
 	_update_rotor_sound()
 
@@ -2580,6 +2597,10 @@ func _build_rotor_sound() -> void:
 	_rotor_sound.max_distance = ROTOR_SOUND_RANGE
 	_rotor_sound.attenuation_model = AudioStreamPlayer3D.ATTENUATION_INVERSE_DISTANCE
 	add_child(_rotor_sound)
+	_slap_sound = _rotor_sound.duplicate() as AudioStreamPlayer3D
+	_slap_sound.name = "BladeSlap"
+	_slap_sound.stream = sfx.stream(model.slap_sound)
+	add_child(_slap_sound)
 
 
 func _update_rotor_sound() -> void:
@@ -2595,6 +2616,16 @@ func _update_rotor_sound() -> void:
 	if audible:
 		_rotor_sound.volume_db = ROTOR_VOLUME + linear_to_db(minf(spin, 1.0))
 		_rotor_sound.pitch_scale = 0.45 + 0.55 * spin
+	# Claquement des pales : seulement rotor lancé et sous charge.
+	var slap := _blade_load * clampf((spin - 0.7) / 0.3, 0.0, 1.0) if audible else 0.0
+	if (slap > 0.02) != _slap_sound.playing:
+		if slap > 0.02:
+			_slap_sound.play()
+		else:
+			_slap_sound.stop()
+	if slap > 0.02:
+		_slap_sound.volume_db = ROTOR_VOLUME + SLAP_VOLUME + linear_to_db(slap)
+		_slap_sound.pitch_scale = _rotor_sound.pitch_scale
 
 
 ## Passagers au repos dans la soute : chacun est posé à sa place (réservée,

@@ -1943,3 +1943,7 @@
 - Les appareils ont leur équipage (`TiltrotorModel.crew_points`), en combinaison de vol et casque : pilote et copilote au poste de l'Osprey (qui a maintenant un plancher, des sièges et une planche de bord, visibles par la coque estompée) et du DAP ; mécanicien navigant au canon de rampe de l'Osprey ; chefs de bord à genoux aux miniguns du DAP.
 - Celui qui tient une arme s'efface quand un opérateur la sert ; l'équipage suit l'assiette de l'appareil et disparaît avec l'épave.
 - Un servant à bord est posé à son poste (la soute est encombrée de passagers) ; les places sont écartées des parois de collision.
+
+## Claquement des pales sous charge (10.6 h)
+
+- Osprey et DAP : un second son, le claquement des pales (coups secs au rythme de leur passage : 20 Hz pour les proprotors, près de 18 Hz pour le rotor du Black Hawk), se mêle au son des rotors selon la charge du rotor : freinage, virage serré, descente. Il retombe en vol stabilisé et en stationnaire.
