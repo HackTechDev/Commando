@@ -2000,3 +2000,7 @@
 ## DAP : passe d'appui feu (10.7 a)
 
 - Option « Appui feu (passe de tir) » du DAP en vol stationnaire, puis clic sur la cible : il pivote, recule à 110 m et 35 m de haut face à la cible, pique en tirant ses roquettes (huit, en salve) et ses deux canons de 30 mm (obus explosifs dont la gerbe remonte l'axe jusqu'à la cible), cesse le feu à 30 m, dégage en cabré et revient en stationnaire à son point de départ. Deux passes par mission (gardées dans la sauvegarde) ; grand bruit ; les éclats blessent aussi les opérateurs trop près.
+
+## Renforts aéroportés : Osprey ou DAP ennemi (10.6 i)
+
+- Réglage `aircraft` des renforts (`Reinforcements`) : à la fin du compte à rebours, un Osprey ou un DAP ennemi (`EnemyTransport`) arrive en vol réaliste de 160 m derrière le point, freine, se pose, ouvre sa rampe ou ses portes ; les soldats en sortent un à un et foncent vers la cible, puis il referme, repart vers l'avant et disparaît. On l'entend ; il n'attire pas les gardes et reste hors d'atteinte. Sauvegarde : des renforts déjà arrivés réapparaissent au sol.

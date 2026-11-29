@@ -310,3 +310,7 @@
 ## Appui feu du DAP
 
 - Passe commandée plutôt que tir libre : le joueur désigne un point, l'appareil fait seul la passe (mise en place, piqué, dégagement) puis revient d'où il est parti. Deux passes par mission pour qu'elle reste un atout rare. Les obus de 30 mm sont de petites explosions (rayon 1,8 m) : ils abattent les murs fragiles et blessent tout le monde à découvert, opérateurs compris.
+
+## Appareil ennemi de renforts
+
+- `EnemyTransport` n'est pas un `Tiltrotor` (logique de joueur : passagers, armes, extraction) : un décor volant qui réutilise les modèles et leur vol (`update_flight`), sans collision, invulnérable. Son bruit n'est pas signalé aux gardes (ils s'y rendraient). Il n'est pas sauvegardé : une sauvegarde prise pendant son vol remet les renforts au sol au chargement.

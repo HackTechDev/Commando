@@ -13,12 +13,19 @@ extends Node3D
 ## renforts foncent vers la zone qui les a appelés. `count` à 0 avec
 ## `technical` : un pick-up seul qui arrive. `announce` décoché : pas de
 ## compte à rebours affiché (arrivée par surprise).
+##
+## `aircraft` (Osprey ou DAP) : à zéro, les soldats arrivent par les airs
+## (`EnemyTransport`), l'appareil se pose au point du nœud (cap de son -Z ;
+## prévoir la place), ouvre sa rampe ou ses portes et ils en sortent un à
+## un ; pas de pick-up.
 
 const ENEMY_SCENE := "res://scenes/enemies/enemy.tscn"
 ## Écart entre deux soldats à l'arrivée (m).
 const SPREAD := 1.6
 ## Le pick-up arrive à cette distance (m) devant les soldats.
 const TRUCK_AHEAD := 6.0
+## Écart entre deux soldats qui sortent d'un appareil (s).
+const DISEMBARK_STAGGER := 0.6
 
 @export var start_objective: StringName = &"depot"
 @export var objective_id: StringName = &"raid_in_time"
@@ -27,6 +34,8 @@ const TRUCK_AHEAD := 6.0
 @export var technical: bool = true
 ## Compte à rebours et arrivée affichés en haut de l'écran.
 @export var announce: bool = true
+## Appareil qui amène les renforts : aucun (à pied, pick-up), Osprey, DAP.
+@export_enum("Aucun:0", "Osprey:1", "DAP:2") var aircraft: int = 0
 ## Point vers lequel les renforts foncent (le dépôt).
 @export var target: NodePath
 
@@ -131,11 +140,40 @@ func _arrive() -> void:
 		Sfx.play_ui(&"alert")
 
 
-func _spawn() -> void:
+## Point vers lequel foncent les renforts.
+func _goal_point() -> Vector3:
 	var goal := global_position if _goal == Vector3.INF else _goal
 	var aim := get_node_or_null(target) as Node3D if not target.is_empty() else null
 	if aim:
 		goal = aim.global_position
+	return goal
+
+
+## Arrivée par les airs : l'appareil se pose ici, les soldats sortent.
+func _fly_in() -> void:
+	EnemyTransport.dispatch(get_parent(), global_transform, aircraft, func(exits: Array[Vector3]) -> void:
+		var scene := load(ENEMY_SCENE) as PackedScene
+		var goal := _goal_point()
+		for i in count:
+			get_tree().create_timer(DISEMBARK_STAGGER * i, false).timeout.connect(func() -> void:
+				if _over:
+					return
+				var enemy := scene.instantiate() as Enemy
+				get_parent().add_child(enemy)
+				var side := global_basis.x.normalized() * (float(i % 3) - 1.0) * 0.5
+				enemy.global_position = exits[0] + side
+				enemy.look_at(Vector3(goal.x, enemy.global_position.y, goal.z) + Vector3(0.001, 0, 0))
+				enemy.hear_alarm.call_deferred(goal)
+				_spawned.append(enemy)))
+
+
+## `immediate` : au chargement d'une sauvegarde, les renforts aéroportés
+## sont déjà au sol (sans l'appareil).
+func _spawn(immediate: bool = false) -> void:
+	if aircraft != 0 and not immediate:
+		_fly_in()
+		return
+	var goal := _goal_point()
 	var spots := spawn_spots(global_transform, count, technical)
 	var scene := load(ENEMY_SCENE) as PackedScene
 	for i in count:
@@ -145,7 +183,7 @@ func _spawn() -> void:
 		enemy.look_at(Vector3(goal.x, enemy.global_position.y, goal.z) + Vector3(0.001, 0, 0))
 		enemy.hear_alarm.call_deferred(goal)
 		_spawned.append(enemy)
-	if technical:
+	if technical and aircraft == 0:
 		var truck := Technical.new()
 		get_parent().add_child(truck)
 		truck.global_position = spots[count]
@@ -186,5 +224,5 @@ func load_state(data: Dictionary) -> void:
 	_goal = Vector3(goal[0], goal[1], goal[2]) if goal.size() == 3 else Vector3.INF
 	_banner_left = 0.0
 	if arrived:
-		_spawn()
+		_spawn(true)
 	_update_label()

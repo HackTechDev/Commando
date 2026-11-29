@@ -132,5 +132,3 @@ Greffon `addons/mission_editor`, première version décrite dans `MISSION_EDITOR
   - **f)** sauvegarde rapide : les renforts débarqués sont recréés à leur poste au chargement (vivants, même s'ils étaient tombés).
   - **g)** ni poussière au sol ni souffle sous les turbines et les panneaux-moteurs au décollage et à l'atterrissage (l'Osprey et le DAP en ont : `Tiltrotor._build_downwash` pourrait servir) ;
   - **h)** l'appareil reste à plat en vol : pas d'assiette au départ nez en avant ni à l'arrondi de l'arrivée, comme celles déduites du mouvement pour l'Osprey et le DAP (`update_flight`).
-- **10.6 Osprey, suite** :
-  - **i)** les ennemis n'ont que le quadrirotor (`EnemyAircraft`) : un Osprey ou un DAP ennemi, qui arrive avec des renforts ;
