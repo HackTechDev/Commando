@@ -82,7 +82,7 @@ Le script copie les cartes choisies et les seules textures qu'elles utilisent (p
 | Faire pivoter la caisse tenue d'un huitième de tour (pour la pousser en diagonale) | Maj + P |
 | Caisse lourde (cerclée de fer) : un second opérateur la saisit par un autre côté, puis l'un des deux reçoit l'ordre de la déplacer | P, puis clic gauche sur la caisse, pour chacun |
 | Grimper sur une caisse | Clic droit sur la caisse (un ordre au sol fait redescendre) |
-| Monter dans le convertible (soute, par la rampe arrière ; Osprey posé : par la porte d'équipage avant droite si elle est plus proche) | Clic droit sur l'appareil ; clic droit au sol pour redescendre |
+| Monter dans le convertible (soute, par la rampe arrière ; Osprey posé : par la porte d'équipage avant droite si elle est plus proche, et on en ressort par elle si le point visé en est plus près que la rampe) | Clic droit sur l'appareil ; clic droit au sol pour redescendre |
 | Hélitreuillage : en vol stationnaire, porte ouverte, les opérateurs sélectionnés rejoignent le pied de la corde et sont treuillés jusqu'à la soute (le VIP qui les suit aussi) | Clic droit sur l'appareil en vol |
 | Appeler le convertible d'extraction (cartes qui en ont un) : il se pose sur sa zone, repart seul quand tout le monde est à bord et les objectifs remplis | Clic milieu sur un opérateur au sol, « Appeler l'extraction » |
 | Renvoyer l'appareil d'insertion, une fois la soute vide (il pourra revenir en extraction) | Clic milieu sur un opérateur au sol, « Renvoyer l'appareil » |

@@ -2010,3 +2010,7 @@
 - L'Osprey se pose aussi en dévers (6° au plus), une roue après l'autre.
 - Collisions, plancher, rampe, places assises, postes de tir et volume de la soute suivent l'assiette du modèle : posé en dévers ou en épave couchée, on marche et on s'assoit sur le plancher incliné.
 - Appareil abattu : son élan l'emporte pendant la chute (il tombe plus loin que le point touché), l'épave reste couchée sur le flanc (DAP 24°, Osprey 16° sur une nacelle, quadrirotor 10°), et les passagers sont blessés au choc (15 à 40 points). Assiette de l'épave gardée dans la sauvegarde.
+
+## Osprey : sortie par la porte d'équipage (10.8 a)
+
+- Osprey posé, porte ouverte : un opérateur à bord envoyé vers un point plus proche de la porte d'équipage que du bas de la rampe sort par elle (il quitte son poste ou sa place, descend le marchepied et va au point).

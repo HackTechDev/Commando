@@ -1900,8 +1900,8 @@ func _walk_across(route: Array[Climbable], then: Callable = Callable()) -> void:
 		arrived.call())
 
 
-## Monte d'un geste jusqu'à `to` (marchepied d'une porte d'appareil),
-## puis appelle `done`. Renvoie faux si l'unité ne peut pas.
+## Monte ou descend d'un geste jusqu'à `to` (marchepied d'une porte
+## d'appareil), puis appelle `done`. Renvoie faux si l'unité ne peut pas.
 func step_up(to: Vector3, done: Callable = Callable()) -> bool:
 	if is_dead or _hopping or perched_on:
 		return false

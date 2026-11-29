@@ -109,6 +109,16 @@ func order_move(target: Vector3, run: bool) -> void:
 			offset = Vector3(cos(angle), 0.0, sin(angle)) * FORMATION_SPACING
 		# Une unité qui tient une caisse la déplace vers le point visé.
 		var point := target if selected[i].is_handling_crate() else target + offset
+		# À bord d'un Osprey posé : par la porte d'équipage si elle est plus
+		# près du point que la rampe.
+		var unit := selected[i]
+		var aircraft := Tiltrotor.carrying(get_tree(), unit)
+		if aircraft and aircraft.crew_door_open():
+			_issue(unit, func() -> bool:
+				if not aircraft.request_door_exit(unit, point, run):
+					unit.move_to(point, run)
+				return true, point, &"move")
+			continue
 		_issue(selected[i], selected[i].move_to.bind(point, run), point, &"move")
 
 

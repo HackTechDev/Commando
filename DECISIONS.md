@@ -296,7 +296,7 @@
 
 ## Porte d'équipage de l'Osprey
 
-- L'embrasure (0,87 m) est trop étroite pour la navigation (rayon d'agent 0,5 m) : l'opérateur marche jusqu'au pied du marchepied puis monte d'un geste scripté (`Commando.step_up`, l'escalade), sans passer par le maillage. On n'en ressort pas (sortie par la rampe). Elle s'ouvre et se ferme avec la rampe.
+- L'embrasure (0,87 m) est trop étroite pour la navigation (rayon d'agent 0,5 m) : l'opérateur marche jusqu'au pied du marchepied puis monte d'un geste scripté (`Commando.step_up`, l'escalade), sans passer par le maillage. Pour sortir (point visé plus près de la porte que de la rampe), l'opérateur est posé au seuil — la soute n'est pas dans le maillage, comme pour les places — puis descend le marchepied. Elle s'ouvre et se ferme avec la rampe.
 
 ## Vol réaliste du quadrirotor
 

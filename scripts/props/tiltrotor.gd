@@ -3125,6 +3125,43 @@ func request_door_board(unit: Commando, run: bool) -> bool:
 	return true
 
 
+## Appareil dont `unit` occupe la soute (null s'il n'est dans aucun).
+static func carrying(tree: SceneTree, unit: Node3D) -> Tiltrotor:
+	for node in tree.get_nodes_in_group(GROUP):
+		var aircraft := node as Tiltrotor
+		if aircraft and aircraft.cabin_contains(unit.global_position + Vector3.UP * 0.3):
+			return aircraft
+	return null
+
+
+## `unit`, à bord, sort par la porte d'équipage pour rejoindre `target` si
+## elle en est plus près que du bas de la rampe : posé au seuil, il descend
+## le marchepied, puis va au point. Renvoie faux sinon (sortie par la rampe).
+func request_door_exit(unit: Commando, target: Vector3, run: bool) -> bool:
+	if not crew_door_open() or unit.is_dead:
+		return false
+	var ramp_foot := to_global(Vector3(0, 0, model.ramp_end + 1.0) * frame_scale)
+	if target.distance_to(crew_door_point()) >= target.distance_to(ramp_foot):
+		return false
+	if gun_of(unit) >= 0:
+		leave_gun(unit)
+	_door_boarders.erase(unit)
+	free_seat(unit)
+	# La soute n'est pas dans le maillage de navigation (et l'allée est
+	# encombrée) : posé au seuil, comme à une place ou à un poste.
+	unit.stop()
+	var inside := _door_inside()
+	unit.global_position = inside
+	var out := crew_door_point()
+	unit.rotation.y = atan2(-(out.x - inside.x), -(out.z - inside.z))
+	return unit.step_up(out, func() -> void: unit.move_to(target, run))
+
+
+## Seuil de la porte d'équipage, dans la soute (monde).
+func _door_inside() -> Vector3:
+	return to_global(model.attitude() * (model.crew_door_entry()[1] * frame_scale))
+
+
 ## Opérateurs en route vers la porte d'équipage : arrivés au marchepied, ils
 ## montent dans la soute ; ceux qui ont reçu un autre ordre sont oubliés.
 func _check_door_boarders() -> void:
