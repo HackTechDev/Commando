@@ -107,6 +107,41 @@ var rotor_turn: Array[float] = []
 var carries_vehicle: bool = true
 ## Pivot du canon latéral.
 var door_gun_at: Vector3 = DOOR_GUN
+## Bouche du canon latéral dans le repère de son pivot.
+var gun_muzzle := Vector3(0.0, 0.02, -1.62)
+## Soute trop basse pour s'y tenir debout : on s'y accroupit.
+var crouch_aboard: bool = false
+## Cellule réelle (`Tiltrotor`) : vol scripté d'après les durées et les
+## trajectoires ci-dessous, allure déduite du mouvement (`update_flight`),
+## poussière et son des rotors. Le quadrirotor garde son vol simple.
+var realistic_flight: bool = false
+## Mise en route et arrêt des rotors, manœuvre de la rampe, montée ou
+## descente du vol stationnaire (s).
+var spin_up_time: float = 6.5
+var spin_down_time: float = 9.0
+var ramp_time: float = 1.2
+var hover_time: float = 6.5
+## Départ : décollage vertical (m, s), stationnaire de contrôle (s), puis
+## accélération vers l'avant et montée (m/s²) pendant `departure_time`.
+var liftoff_height: float = 6.0
+var liftoff_time: float = 4.5
+var liftoff_hold: float = 1.2
+var departure_accel: float = 3.2
+var departure_climb: float = 0.5
+var departure_time: float = 16.0
+## Arrivée : distance (m) et hauteur au-dessus du stationnaire au départ,
+## vitesse (m/s) ; freinage constant sur une pente fixe, puis descente
+## finale (s).
+var arrival_distance: float = 420.0
+var arrival_height: float = 55.0
+var arrival_speed: float = 56.0
+var final_time: float = 7.0
+## Rayon du nuage de poussière (m), son des rotors (`Sfx`).
+var downwash_radius: float = 11.0
+var rotor_sound: StringName = &"proprotor"
+## Maillages estompés avec la coque quand un opérateur est à bord (en plus
+## de la coque elle-même).
+var _faded: Array[MeshInstance3D] = []
 
 var rotors: Array[Node3D] = []
 ## Matériau de la coque (assombri quand l'appareil brûle).
@@ -138,6 +173,8 @@ func _process(delta: float) -> void:
 		_cut = move_toward(_cut, _cut_goal, delta * 3.0)
 		if _body:
 			MeshFade.apply(_body, _cut)
+		for mesh in _faded:
+			MeshFade.apply(mesh, _cut)
 	if rotor_speed == 0.0:
 		return
 	for i in rotors.size():
@@ -208,6 +245,23 @@ func _make_materials() -> void:
 ## Teinte de la coque pour la livrée choisie.
 func _livery_color() -> Color:
 	return COLORS[livery]
+
+
+## Charnière de la rampe (repère du modèle) : la rampe s'étend le long de
+## son +Z, et pivote sur son X. Rampe arrière au bout du plancher pour le
+## quadrirotor et l'Osprey.
+func ramp_hinge() -> Transform3D:
+	return Transform3D(Basis.IDENTITY, Vector3(0, floor_height, cabin_back))
+
+
+## Bout de la rampe abaissée (repère du modèle).
+func ramp_tip_local() -> Vector3:
+	return ramp_hinge() * (Basis(Vector3.RIGHT, ramp_open_angle) * Vector3(0, 0, ramp_length()))
+
+
+## Allure au début d'une arrivée à `speed` m/s (cellules réelles).
+func prepare_arrival(_speed: float) -> void:
+	pass
 
 
 ## Assiette du modèle dans le repère de l'appareil (les passagers la

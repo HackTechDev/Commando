@@ -98,17 +98,20 @@ extends StaticBody3D
 ## Soute à véhicule : un Sabre peut s'y garer (`cargo`, voir `Sabre.load_into`)
 ## ; l'appareil l'emporte avec son équipage, comme ses passagers.
 ##
-## Cellule (`airframe`) : quadrirotor fictif (`TiltrotorModel`) ou Bell-Boeing
-## CV-22B Osprey (`OspreyModel`, à l'échelle réelle) ; les cotes (soute,
-## rampe, crochets, réservoirs) sont celles du modèle. L'Osprey a son propre
-## vol : mise en route plus longue, décollage vertical puis accélération en
-## montée (`_osprey_departure`), arrivée en conversion qui freine sur une
-## pente constante (`_osprey_arrival`) ; nacelles, assiette et train suivent
-## le mouvement mesuré (`_update_osprey`), poussière au sol et son des
-## proprotors. Le Sabre n'entre pas dans sa soute.
+## Cellule (`airframe`) : quadrirotor fictif (`TiltrotorModel`), Bell-Boeing
+## CV-22B Osprey (`OspreyModel`) ou hélicoptère canonnière MH-60L DAP
+## (`DapModel`), ces deux-là à l'échelle réelle ; les cotes (soute, rampe ou
+## marchepied de porte, crochets, réservoirs) sont celles du modèle. Les
+## cellules réelles (`TiltrotorModel.realistic_flight`) ont leur propre vol,
+## réglé par le modèle : mise en route plus longue, décollage vertical puis
+## accélération en montée (`_scripted_departure`), arrivée rapide qui freine
+## sur une pente constante (`_scripted_arrival`) ; nacelles, assiette et
+## train suivent le mouvement mesuré (`_update_flight_model`), poussière au
+## sol et son des rotors. Le Sabre n'entre pas dans leur soute ; celle du
+## DAP est si basse qu'on s'y accroupit (`crouch_aboard`).
 ##
 ## Repère : celui du modèle (avant vers -Z, posé au sol), agrandi de
-## `frame_scale` (`SCALE` pour le quadrirotor, 1 pour l'Osprey).
+## `frame_scale` (`SCALE` pour le quadrirotor, 1 pour les cellules réelles).
 
 const GROUP := &"vehicles"
 ## Mise à l'échelle du modèle (et de ses formes).
@@ -188,34 +191,12 @@ const DIVERSION_REACH := 70.0
 const DIVERSION_SPEED := 16.0
 const DIVERSION_NOISE := 34.0
 const DIVERSION_NOISE_INTERVAL := 0.8
-## Osprey : mise en route et arrêt des rotors (s), manœuvre de la rampe,
-## montée ou descente du vol stationnaire (s).
-const OSPREY_SPIN_UP := 6.5
-const OSPREY_SPIN_DOWN := 9.0
-const OSPREY_RAMP_TIME := 3.5
-const OSPREY_HOVER_TIME := 6.5
-## Départ de l'Osprey : décollage vertical (m, s), stationnaire de contrôle
-## (s), puis accélération vers l'avant et montée (m/s², les nacelles
-## basculent avec la vitesse, le train rentre) pendant `DEPARTURE_TIME`.
-const LIFTOFF_HEIGHT := 6.0
-const LIFTOFF_TIME := 4.5
-const LIFTOFF_HOLD := 1.2
-const DEPARTURE_ACCEL := 3.2
-const DEPARTURE_CLIMB := 0.5
-const DEPARTURE_TIME := 16.0
-## Arrivée de l'Osprey : distance (m) et hauteur au-dessus du point de
-## stationnaire au départ, vitesse (m/s) ; il freine régulièrement le long
-## d'une pente constante jusqu'au-dessus du point, puis descend en
-## `FINAL_TIME`.
-const ARRIVAL_DISTANCE := 420.0
-const ARRIVAL_HEIGHT := 55.0
-const ARRIVAL_SPEED := 56.0
-const FINAL_TIME := 7.0
+## Cellules réelles (`TiltrotorModel.realistic_flight`) : leurs durées et
+## leurs trajectoires de départ et d'arrivée sont celles du modèle.
 ## Poussière soulevée par les rotors : hauteur au-delà de laquelle il n'y
-## en a plus, rayon du nuage (m).
+## en a plus.
 const DOWNWASH_HEIGHT := 25.0
-const DOWNWASH_RADIUS := 11.0
-## Son des proprotors : volume à plein régime (dB), portée (m).
+## Son des rotors : volume à plein régime (dB), portée (m).
 const ROTOR_VOLUME := 4.0
 const ROTOR_SOUND_RANGE := 260.0
 ## Riposte : points de structure, part des dégâts d'une balle encaissée, part
@@ -239,8 +220,6 @@ const GUN_NOISE := 50.0
 const GUN_TURN_SPEED := 3.0
 const GUN_SEARCH_INTERVAL := 0.3
 const GUN_AIM_TOLERANCE := 0.12
-## Bouche du canon dans le repère de son pivot.
-const GUN_MUZZLE := Vector3(0.0, 0.02, -1.62)
 ## Vol tous feux éteints : distance à laquelle un ennemi le voit, durée
 ## (s) pendant laquelle une rafale du canon le trahit, cadence du
 ## stroboscope infrarouge (période, éclair, s).
@@ -249,9 +228,10 @@ const MUZZLE_REVEAL := 3.0
 const STROBE_PERIOD := 1.2
 const STROBE_FLASH := 0.12
 
-## Cellule : quadrirotor fictif, ou Bell-Boeing CV-22B Osprey (birotor des
-## forces spéciales, à l'échelle réelle, `OspreyModel`).
-enum Airframe { QUAD, OSPREY }
+## Cellule : quadrirotor fictif, Bell-Boeing CV-22B Osprey (birotor des
+## forces spéciales, `OspreyModel`) ou hélicoptère canonnière MH-60L DAP
+## (`DapModel`), à l'échelle réelle.
+enum Airframe { QUAD, OSPREY, DAP }
 
 @export var airframe: Airframe = Airframe.QUAD:
 	set(value):
@@ -370,8 +350,8 @@ var gunner: Commando
 ## Véhicule garé dans la soute (null : aucun).
 var cargo: Sabre
 var _gun: MountedGun
-## Osprey : mouvement mesuré (vitesse, accélération lissées), poussière,
-## son des rotors.
+## Cellules réelles : mouvement mesuré (vitesse, accélération lissées),
+## poussière, son des rotors.
 var _last_position := Vector3.INF
 var _last_yaw: float = 0.0
 var _velocity := Vector3.ZERO
@@ -381,6 +361,8 @@ var _downwash_color: StandardMaterial3D
 var _ground_probe: float = 0.0
 var _probed_ground: float = 0.0
 var _rotor_sound: AudioStreamPlayer3D
+## Opérateurs accroupis en entrant dans une soute basse (`crouch_aboard`).
+var _crouched: Dictionary = {}
 
 
 func _enter_tree() -> void:
@@ -417,11 +399,11 @@ func _ready() -> void:
 	_ramp_shape.shape = slab
 	floor_body.add_child(_ramp_shape)
 	_ramp_shape.transform = _ramp_transform(false)
-	if airframe == Airframe.OSPREY:
+	if model.realistic_flight:
 		_build_downwash()
 		_build_rotor_sound()
 	_landing = global_position
-	_gun = MountedGun.new(self, model.door_gun, GUN_MUZZLE)
+	_gun = MountedGun.new(self, model.door_gun, model.gun_muzzle)
 	_gun.reach = GUN_RANGE
 	_gun.damage = GUN_DAMAGE
 	_gun.burst = GUN_BURST
@@ -447,7 +429,13 @@ func _ready() -> void:
 
 ## Modèle de la cellule choisie (`airframe`), mis à l'échelle.
 func _make_model() -> void:
-	model = OspreyModel.new() if airframe == Airframe.OSPREY else TiltrotorModel.new()
+	match airframe:
+		Airframe.OSPREY:
+			model = OspreyModel.new()
+		Airframe.DAP:
+			model = DapModel.new()
+		_:
+			model = TiltrotorModel.new()
 	model.name = "Model"
 	model.livery = livery
 	model.tail_number = tail_number
@@ -459,12 +447,13 @@ func _make_model() -> void:
 
 
 ## Forme de la rampe (repère local), relevée ou abaissée, autour de sa
-## charnière (au bord du plancher, rotation sur X comme dans le modèle).
+## charnière (`TiltrotorModel.ramp_hinge` : rampe arrière, ou marchepied
+## d'une porte latérale), rotation sur X comme dans le modèle.
 func _ramp_transform(closed: bool) -> Transform3D:
 	var angle := model.ramp_closed_angle if closed else model.ramp_open_angle
 	var length := model.ramp_length() * (model.ramp_closed_length if closed else 1.0)
-	var hinge := Vector3(0, model.floor_height, model.cabin_back) * frame_scale
-	return Transform3D(Basis(Vector3.RIGHT, angle), hinge) * Transform3D(Basis.IDENTITY, Vector3(0, -0.05, length * frame_scale * 0.5))
+	var hinge := model.ramp_hinge()
+	return Transform3D(hinge.basis * Basis(Vector3.RIGHT, angle), hinge.origin * frame_scale) * Transform3D(Basis.IDENTITY, Vector3(0, -0.05, length * frame_scale * 0.5))
 
 
 ## Ajoute à `body` une forme pour la boîte `box` (repère du modèle, avant
@@ -527,7 +516,7 @@ func set_ramp_closed(closed: bool, animate: bool = true) -> bool:
 	if is_ramp_blocked():
 		return false
 	_apply_ramp(closed, animate)
-	Sfx.play_at(&"clink", to_global(Vector3(0, model.floor_height, model.cabin_back) * frame_scale), -4.0)
+	Sfx.play_at(&"clink", to_global(model.ramp_hinge().origin * frame_scale), -4.0)
 	return true
 
 
@@ -544,14 +533,17 @@ func _apply_ramp(closed: bool, animate: bool) -> void:
 
 ## Vrai si une unité se tient sur la rampe (ou sous elle, à son pied).
 func is_ramp_blocked() -> bool:
+	var hinge := model.ramp_hinge().affine_inverse()
+	var reach := model.ramp_length() * cos(model.ramp_open_angle)
 	for group: StringName in [&"commandos", Enemy.ALL_GROUP, &"vips"]:
 		for node in get_tree().get_nodes_in_group(group):
 			var unit := node as Node3D
 			if unit == null:
 				continue
 			var local := to_local(unit.global_position) / frame_scale
-			if absf(local.x) < model.ramp_half_width + 0.4 \
-					and local.z > model.cabin_back - 0.3 and local.z < model.ramp_end + 0.4 \
+			var on_ramp := hinge * local
+			if absf(on_ramp.x) < model.ramp_half_width + 0.4 \
+					and on_ramp.z > -0.3 and on_ramp.z < reach + 0.4 \
 					and local.y < model.floor_height + 0.5:
 				return true
 	return false
@@ -611,13 +603,13 @@ func take_off(pilot: Commando) -> bool:
 		_passengers[cargo] = _local_transform(cargo)
 	EventBus.noise_emitted.emit(global_position, ROTOR_NOISE, &"help")
 	var flight := create_tween()
-	if airframe == Airframe.OSPREY:
+	if model.realistic_flight:
 		ground_y = global_position.y
 		# Rampe relevée pendant la mise en route ; les passagers montent
 		# avec l'appareil dès qu'il quitte le sol.
-		flight.tween_property(model, "rotor_speed", FLIGHT_ROTOR_SPEED, maxf(OSPREY_SPIN_UP, OSPREY_RAMP_TIME)).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+		flight.tween_property(model, "rotor_speed", FLIGHT_ROTOR_SPEED, maxf(model.spin_up_time, model.ramp_time)).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 		flight.tween_callback(_lift_passengers)
-		_osprey_departure(flight, true)
+		_scripted_departure(flight, true)
 		flight.tween_callback(_flown_away)
 		return true
 	flight.tween_property(model, "rotor_speed", FLIGHT_ROTOR_SPEED, SPIN_UP).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
@@ -700,14 +692,14 @@ func _move_to_height(height: float, up: bool) -> void:
 	_carry(passengers())
 	EventBus.noise_emitted.emit(Vector3(global_position.x, ground_y, global_position.z), rotor_noise_radius(), &"help")
 	_flight = create_tween()
-	var osprey := airframe == Airframe.OSPREY
+	var real := model.realistic_flight
 	if up and model.rotor_speed < FLIGHT_ROTOR_SPEED - 0.01:
-		var spin := OSPREY_SPIN_UP if osprey else SPIN_UP * 0.6
-		_flight.tween_property(model, "rotor_speed", FLIGHT_ROTOR_SPEED, spin).set_trans(Tween.TRANS_SINE if osprey else Tween.TRANS_QUAD).set_ease(Tween.EASE_IN_OUT if osprey else Tween.EASE_IN)
-	# Osprey : il quitte le sol en douceur et se pose sans à-coup.
-	_flight.tween_property(self, "global_position:y", height, OSPREY_HOVER_TIME if osprey else HOVER_TIME).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+		var spin := model.spin_up_time if real else SPIN_UP * 0.6
+		_flight.tween_property(model, "rotor_speed", FLIGHT_ROTOR_SPEED, spin).set_trans(Tween.TRANS_SINE if real else Tween.TRANS_QUAD).set_ease(Tween.EASE_IN_OUT if real else Tween.EASE_IN)
+	# Cellule réelle : elle quitte le sol en douceur et se pose sans à-coup.
+	_flight.tween_property(self, "global_position:y", height, model.hover_time if real else HOVER_TIME).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 	if not up:
-		_flight.tween_property(model, "rotor_speed", 0.0, OSPREY_SPIN_DOWN if osprey else SPIN_UP * 0.6).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+		_flight.tween_property(model, "rotor_speed", 0.0, model.spin_down_time if real else SPIN_UP * 0.6).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 	_flight.tween_callback(_arrived.bind(up))
 
 
@@ -871,7 +863,8 @@ func fly_to(point: Vector3) -> bool:
 		return false
 	var yaw := atan2(-flat.x, -flat.z)
 	var turn := wrapf(yaw - global_rotation.y, -PI, PI)
-	var goal := point - Basis(Vector3.UP, yaw) * Vector3(0, 0, model.ramp_end * frame_scale)
+	var tip := model.ramp_tip_local() * frame_scale
+	var goal := point - Basis(Vector3.UP, yaw) * Vector3(tip.x, 0.0, tip.z)
 	var below := _surface_below(Vector3(goal.x, global_position.y, goal.z), Vector3(goal.x, ground_y, goal.z))
 	var height := hover_height
 	goal.y = maxf(point.y, below.y) + height
@@ -1445,8 +1438,8 @@ func dismiss() -> bool:
 	_apply_ramp(true, true)
 	leave_gun()
 	_flight = create_tween()
-	if airframe == Airframe.OSPREY:
-		_osprey_departure(_flight, false)
+	if model.realistic_flight:
+		_scripted_departure(_flight, false)
 	else:
 		var goal := global_position + Vector3.UP * CLIMB_HEIGHT - global_basis.z * CLIMB_DISTANCE
 		_flight.tween_property(self, "global_position", goal, CLIMB_TIME).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
@@ -1559,8 +1552,8 @@ func _leave_pickup(everyone: bool) -> void:
 	_apply_ramp(true, true)
 	model.set_cutaway(false)
 	var flight := create_tween()
-	if airframe == Airframe.OSPREY:
-		_osprey_departure(flight, false)
+	if model.realistic_flight:
+		_scripted_departure(flight, false)
 	else:
 		var goal := global_position + Vector3.UP * CLIMB_HEIGHT - global_basis.z * CLIMB_DISTANCE
 		flight.tween_property(self, "global_position", goal, CLIMB_TIME).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
@@ -1929,8 +1922,8 @@ func call_in() -> bool:
 	var hover := _landing + Vector3.UP * HOVER_HEIGHT
 	_noise_left = 0.0
 	_flight = create_tween()
-	if airframe == Airframe.OSPREY:
-		_osprey_arrival(hover)
+	if model.realistic_flight:
+		_scripted_arrival(hover)
 		_flight.tween_callback(_over_landing)
 		return true
 	global_position = hover + global_basis.z * APPROACH_DISTANCE + Vector3.UP * (APPROACH_HEIGHT - HOVER_HEIGHT)
@@ -1953,11 +1946,11 @@ func _over_landing() -> void:
 		return
 	ground_y = _landing.y
 	_flight = create_tween()
-	var osprey := airframe == Airframe.OSPREY
-	_flight.tween_property(self, "global_position:y", ground_y, FINAL_TIME if osprey else HOVER_TIME).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT if osprey else Tween.EASE_IN_OUT)
+	var real := model.realistic_flight
+	_flight.tween_property(self, "global_position:y", ground_y, model.final_time if real else HOVER_TIME).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 	# Posé dès le contact (plus une cible) ; les rotors ralentissent ensuite.
 	_flight.tween_callback(_touched_down)
-	_flight.tween_property(model, "rotor_speed", 0.0, OSPREY_SPIN_DOWN if osprey else SPIN_UP * 0.6).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	_flight.tween_property(model, "rotor_speed", 0.0, model.spin_down_time if real else SPIN_UP * 0.6).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 
 
 ## Posé : solide, rampe abaissée pour l'embarquement.
@@ -2013,8 +2006,8 @@ func _ready_to_leave() -> bool:
 func _physics_process(delta: float) -> void:
 	if Engine.is_editor_hint():
 		return
-	if airframe == Airframe.OSPREY:
-		_update_osprey(delta)
+	if model.realistic_flight:
+		_update_flight_model(delta)
 	var carried := global_transform * model.attitude()
 	for unit: Node3D in _passengers:
 		if is_instance_valid(unit):
@@ -2069,6 +2062,8 @@ func _physics_process(delta: float) -> void:
 			break
 	if aboard != model.is_cut():
 		model.set_cutaway(aboard)
+	if model.crouch_aboard:
+		_crouch_in_cabin()
 
 
 ## Distance de `point` (monde) à la coque.
@@ -2268,22 +2263,24 @@ func _make_fire() -> Node3D:
 	return fire
 
 
-# --- Osprey : vol, poussière, son -----------------------------------------
+# --- Cellules réelles (Osprey, DAP) : vol, poussière, son ------------------
 
 ## Durée de la manœuvre de la rampe (s).
 func _ramp_time() -> float:
-	return OSPREY_RAMP_TIME if airframe == Airframe.OSPREY else RAMP_TIME
+	return model.ramp_time if model.realistic_flight else RAMP_TIME
 
 
-## Départ de l'Osprey ajouté à `flight` : décollage vertical depuis le sol
-## (`from_ground`) et stationnaire de contrôle, puis accélération en montée
-## vers l'avant ; les nacelles basculent d'elles-mêmes avec la vitesse
-## (`OspreyModel.update_flight`) et le train rentre.
-func _osprey_departure(flight: Tween, from_ground: bool) -> void:
+## Départ d'une cellule réelle ajouté à `flight` : décollage vertical depuis
+## le sol (`from_ground`) et stationnaire de contrôle, puis accélération en
+## montée vers l'avant ; l'allure (nacelles, assiette, train) suit d'elle-même
+## (`TiltrotorModel.update_flight`).
+func _scripted_departure(flight: Tween, from_ground: bool) -> void:
+	var accel := model.departure_accel
+	var climb := model.departure_climb
 	if from_ground:
 		flight.tween_method(func(height: float) -> void: global_position.y = ground_y + height,
-			0.0, LIFTOFF_HEIGHT, LIFTOFF_TIME).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
-		flight.tween_interval(LIFTOFF_HOLD)
+			0.0, model.liftoff_height, model.liftoff_time).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+		flight.tween_interval(model.liftoff_hold)
 	var path := {}
 	flight.tween_callback(func() -> void:
 		path["from"] = global_position
@@ -2291,32 +2288,32 @@ func _osprey_departure(flight: Tween, from_ground: bool) -> void:
 	flight.tween_method(func(t: float) -> void:
 		if path.is_empty():
 			return
-		global_position = (path["from"] as Vector3) + (path["ahead"] as Vector3) * (0.5 * DEPARTURE_ACCEL * t * t) \
-			+ Vector3.UP * (0.5 * DEPARTURE_CLIMB * t * t), 0.0, DEPARTURE_TIME, DEPARTURE_TIME)
+		global_position = (path["from"] as Vector3) + (path["ahead"] as Vector3) * (0.5 * accel * t * t) \
+			+ Vector3.UP * (0.5 * climb * t * t), 0.0, model.departure_time, model.departure_time)
 
 
-## Arrivée de l'Osprey dans `_flight`, jusqu'au stationnaire `hover` :
-## parti de loin derrière le point de pose, en conversion (nacelles à
-## mi-course, train rentré), il freine régulièrement sur une pente
-## constante ; nacelles qui se redressent, train qui sort, arrondi.
-func _osprey_arrival(hover: Vector3) -> void:
+## Arrivée d'une cellule réelle dans `_flight`, jusqu'au stationnaire
+## `hover` : partie de loin derrière le point de pose, à pleine vitesse,
+## elle freine régulièrement sur une pente constante (`prepare_arrival` met
+## le modèle dans l'allure de départ : nacelles, train).
+func _scripted_arrival(hover: Vector3) -> void:
 	var back := global_basis.z
-	var time := 2.0 * ARRIVAL_DISTANCE / ARRIVAL_SPEED
-	var brake := ARRIVAL_SPEED / time
+	var distance := model.arrival_distance
+	var rise := model.arrival_height
+	var time := 2.0 * distance / model.arrival_speed
+	var brake := model.arrival_speed / time
 	var at := func(t: float) -> Vector3:
 		var left := 0.5 * brake * (time - t) * (time - t)
-		return hover + back * left + Vector3.UP * (ARRIVAL_HEIGHT * left / ARRIVAL_DISTANCE)
+		return hover + back * left + Vector3.UP * (rise * left / distance)
 	global_position = at.call(0.0)
-	var osprey := model as OspreyModel
-	osprey.reset_flight(osprey._conversion(ARRIVAL_SPEED))
-	osprey.set_gear(false)
+	model.prepare_arrival(model.arrival_speed)
 	_last_position = Vector3.INF
 	_flight.tween_method(func(t: float) -> void: global_position = at.call(t), 0.0, time, time)
 
 
 ## Mouvement mesuré image par image : il commande l'assiette, les nacelles
 ## et le train du modèle, la poussière et le son des rotors.
-func _update_osprey(delta: float) -> void:
+func _update_flight_model(delta: float) -> void:
 	if delta <= 0.0:
 		return
 	var here := global_position
@@ -2337,7 +2334,7 @@ func _update_osprey(delta: float) -> void:
 	_last_yaw = yaw
 	var height := _height_above_ground()
 	var to_local := global_basis.inverse()
-	(model as OspreyModel).update_flight(to_local * _velocity, to_local * _acceleration, yaw_rate, height, delta)
+	model.update_flight(to_local * _velocity, to_local * _acceleration, yaw_rate, height, delta)
 	_update_downwash(delta)
 	_update_rotor_sound()
 
@@ -2362,7 +2359,7 @@ func _build_downwash() -> void:
 	_downwash.emission_shape = CPUParticles3D.EMISSION_SHAPE_RING
 	_downwash.emission_ring_axis = Vector3.UP
 	_downwash.emission_ring_height = 0.2
-	_downwash.emission_ring_radius = DOWNWASH_RADIUS * 0.6
+	_downwash.emission_ring_radius = model.downwash_radius * 0.6
 	_downwash.emission_ring_inner_radius = 2.0
 	_downwash.direction = Vector3.UP
 	_downwash.spread = 25.0
@@ -2436,7 +2433,7 @@ func _build_rotor_sound() -> void:
 		return
 	_rotor_sound = AudioStreamPlayer3D.new()
 	_rotor_sound.name = "RotorSound"
-	_rotor_sound.stream = sfx.stream(&"proprotor")
+	_rotor_sound.stream = sfx.stream(model.rotor_sound)
 	_rotor_sound.bus = &"SFX"
 	_rotor_sound.position = Vector3(0, 4.5, 0)
 	_rotor_sound.unit_size = 22.0
@@ -2458,3 +2455,21 @@ func _update_rotor_sound() -> void:
 	if audible:
 		_rotor_sound.volume_db = ROTOR_VOLUME + linear_to_db(minf(spin, 1.0))
 		_rotor_sound.pitch_scale = 0.45 + 0.55 * spin
+
+
+## Soute trop basse pour s'y tenir debout (DAP) : les opérateurs qui y
+## entrent s'accroupissent, et se relèvent en la quittant (s'ils sont
+## encore accroupis).
+func _crouch_in_cabin() -> void:
+	for node in get_tree().get_nodes_in_group(&"commandos"):
+		var unit := node as Commando
+		if unit == null or unit.is_dead:
+			continue
+		var inside := cabin_contains(unit.global_position + Vector3.UP * 0.3)
+		if inside and unit.posture == SoldierModel.Posture.STANDING:
+			unit.toggle_posture(SoldierModel.Posture.CROUCHED)
+			_crouched[unit] = true
+		elif not inside and _crouched.has(unit):
+			_crouched.erase(unit)
+			if unit.posture == SoldierModel.Posture.CROUCHED:
+				unit.toggle_posture(SoldierModel.Posture.STANDING)

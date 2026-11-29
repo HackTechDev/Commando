@@ -1910,3 +1910,13 @@
 - Poussière soulevée par les rotors près du sol, son des proprotors (claquement des pales, turbines) qui suit leur régime.
 - Opérateurs à bord : le toit, l'aile et le plafond de la soute s'estompent ; on les désigne d'en haut et le clic milieu ouvre le menu de bord (« Monter », « Piloter »…).
 - Carte d'essai `test_osprey`, sans ennemis : un Osprey posé, un second à appeler par radio. Entrée « CV-22B Osprey d'extraction » dans la palette de l'éditeur.
+
+## MH-60L DAP, hélicoptère canonnière
+
+- Troisième cellule du convertible (`Tiltrotor.Airframe.DAP`) : le Black Hawk « Direct Action Penetrator » des forces spéciales garde le jeu du convertible (stationnaire, déplacement, rappel, treuil, extraction, insertion, canon latéral, ravitaillement, évacuation), sauf le Sabre.
+- Modèle `DapModel` à l'échelle réelle : fuselage du Black Hawk (nez, verrière à montants, portes du poste, fenêtres des tireurs), porte coulissante droite de la soute qui glisse vers l'arrière, dos avec carénage de transmission, deux turbines à séparateurs de particules et échappements HIRSS tournés vers l'extérieur, rotor principal quadripale de 16,36 m (bouts en flèche, pales affaissées à l'arrêt, relevées en vol), rotor de queue quadripale incliné de 20° à droite de la dérive, stabilisateur mobile, ailettes ESSS avec paniers de 19 roquettes et canons M230 de 30 mm, miniguns M134 aux fenêtres, perche de ravitaillement, tourelle infrarouge, coupe-câbles, train à roulette de queue ; noir des « Night Stalkers », vert armée, hiver.
+- Soute réelle de 1,37 m de haut : on y entre par la porte droite (marchepied) et les opérateurs s'y accroupissent d'eux-mêmes, puis se relèvent en sortant.
+- Vol : piqué pour accélérer, cabré au freinage, roulis en virage et léger roulis à gauche en stationnaire, léger cabré avant le contact, stabilisateur braqué à 40° à basse vitesse et à plat en croisière, amortisseurs qui se détendent au décollage. Décollage : mise en route du rotor (7 s), décollage vertical à 3 m, stationnaire de contrôle, départ nez bas en montée. Arrivée : depuis 320 m à 40 m/s, freinage constant, stationnaire, descente lente, rotor qui ralentit.
+- Son de rotor propre (claquement du rotor principal, bourdonnement du rotor de queue, turbines), poussière au sol.
+- Le vol réaliste (durées, départ, arrivée, allure) est commun à l'Osprey et au DAP : réglages dans le modèle (`TiltrotorModel.realistic_flight`).
+- Carte d'essai `test_dap`, sans ennemis : un DAP posé, un second à appeler par radio. Entrée « MH-60L DAP canonnière » dans la palette de l'éditeur.

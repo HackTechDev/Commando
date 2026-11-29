@@ -260,6 +260,16 @@ func _build_library() -> void:
 		_noise(loop, 0.001, 1.0e6, 0.5, 0.1),
 		_tone([1520.0, 1520.0], loop, 0.035, 0.001, 1.0e6),
 	]), int(ENGINE_CROSSFADE * MIX_RATE))
+	# Rotors du Black Hawk (DAP), en boucle : claquement sourd du rotor
+	# principal (quatre pales à 4,3 tours/s, près de 17,8 Hz), bourdonnement
+	# du rotor de queue (80 Hz), sifflement des deux turbines.
+	_streams[&"helicopter"] = _wav_loop(_mix([
+		_pulsed_noise(loop, 40.0 / loop, 8.0, 0.16, 1.1),
+		_throb(loop, 32.0, 40.0 / loop, 0.36),
+		_throb(loop, 80.0, 40.0 / loop, 0.12),
+		_noise(loop, 0.001, 1.0e6, 0.45, 0.08),
+		_tone([1840.0, 1840.0], loop, 0.03, 0.001, 1.0e6),
+	]), int(ENGINE_CROSSFADE * MIX_RATE))
 	# Interface : sélection, ordre, action armée.
 	_streams[&"select"] = _wav(_tone([1000.0, 1000.0], 0.05, 0.3, 0.003, 0.02))
 	_streams[&"order"] = _wav(_concat([

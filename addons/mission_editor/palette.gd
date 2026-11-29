@@ -99,6 +99,7 @@ static func entries() -> Array[Dictionary]:
 		{"id": "extraction", "label": "Zone d'extraction", "category": "Extraction et véhicules", "parent": ".", "tool": "point"},
 		{"id": "tiltrotor", "label": "Convertible d'extraction", "category": "Extraction et véhicules", "parent": "NavigationRegion3D", "tool": "point"},
 		{"id": "osprey", "label": "CV-22B Osprey d'extraction", "category": "Extraction et véhicules", "parent": "NavigationRegion3D", "tool": "point"},
+		{"id": "dap", "label": "MH-60L DAP canonnière", "category": "Extraction et véhicules", "parent": "NavigationRegion3D", "tool": "point"},
 		{"id": "sabre", "label": "Sabre", "category": "Extraction et véhicules", "parent": "NavigationRegion3D", "tool": "point"},
 		{"id": "hexapod", "label": "Hexapode", "category": "Extraction et véhicules", "parent": "NavigationRegion3D", "tool": "point"},
 		{"ground": true, "id": "pad", "label": "Aire de poser", "category": "Extraction et véhicules", "parent": "Decor", "tool": "point"},
@@ -388,6 +389,15 @@ static func make(id: String, at: Vector3, facing: float, to: Vector3, scene_root
 			osprey.set("extraction", true)
 			osprey.set("insertion", true)
 			nodes.append(osprey)
+		"dap":
+			var dap := _scripted("StaticBody3D", "res://scripts/props/tiltrotor.gd", "Dap")
+			dap.set("airframe", Tiltrotor.Airframe.DAP)
+			dap.set("livery", TiltrotorModel.Livery.GREY)
+			dap.set("tail_number", "26")
+			dap.set("objective_id", &"extracted")
+			dap.set("extraction", true)
+			dap.set("insertion", true)
+			nodes.append(dap)
 		"sabre":
 			nodes.append(_scripted("StaticBody3D", "res://scripts/props/sabre.gd", "Sabre"))
 		"hexapod":

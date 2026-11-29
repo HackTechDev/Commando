@@ -210,6 +210,10 @@ func _init() -> void:
 	footprint = [Vector3(0, 0, -7.6), Vector3(0, 0, 6.5), Vector3(-2.4, 0, 0.35), Vector3(2.4, 0, 0.35), Vector3(-6.5, 0, 0), Vector3(6.5, 0, 0)]
 	door_gun_at = Vector3(1.32, 2.05, -3.75)
 	carries_vehicle = false
+	realistic_flight = true
+	ramp_time = 3.5
+	downwash_radius = 11.0
+	rotor_sound = &"proprotor"
 
 
 func _livery_color() -> Color:
@@ -695,6 +699,11 @@ func update_flight(velocity: Vector3, acceleration: Vector3, yaw_rate: float, he
 	gear_out = move_toward(gear_out, gear_goal, delta / GEAR_TIME)
 	_extension = clampf(height, 0.0, GEAR_STROKE)
 	_pose_gear()
+
+
+func prepare_arrival(speed: float) -> void:
+	reset_flight(_conversion(speed))
+	set_gear(false)
 
 
 ## Remet l'assiette à plat, nacelles dressées (appareil posé ou replacé).

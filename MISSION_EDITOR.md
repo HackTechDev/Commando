@@ -181,6 +181,7 @@ Pour l'exemple : un pick-up qui arrive par la route quand l'équipe franchit le 
 - **Zone d'extraction** : le gabarit en a déjà une. Réglez sa taille (`size`) dans l'inspecteur, ou déplacez-la. Une zone posée par la palette remplit `extracted` : toute l'équipe à l'intérieur. Avec un VIP, mettez `objective_id` à `vip_extracted`.
 - **Convertible d'extraction** : remplit `extracted` quand l'équipe est à bord. Il sert aussi à l'insertion. Dans l'inspecteur : `documents_objective` pour rapporter des documents à bord, `livery`, `tail_number`, et `airframe` (quadrirotor ou Osprey).
 - **CV-22B Osprey d'extraction** : le même convertible, cellule Osprey (`airframe`), gris des forces spéciales. 17,5 m de long, 25,8 m d'envergure rotors compris : gardez libres 13 m de chaque côté de son axe et 10 m derrière la queue (rampe). Le Sabre n'entre pas dans sa soute.
+- **MH-60L DAP canonnière** : le même convertible, cellule Black Hawk armé (`airframe`), noir des forces spéciales. 19,8 m de long rotors compris, rotor de 16,4 m : gardez libres 9 m autour de l'axe du rotor et 11 m derrière. On entre par la porte droite ; la soute est basse (on s'y accroupit) ; le Sabre n'y entre pas.
 - **Sabre** : véhicule de l'équipe. Son cercle orange montre la portée du bruit de son moteur.
 
 Revenez à la section **Informations** : les trois objectifs de l'exemple sont maintenant verts, avec leur cible.
@@ -275,6 +276,7 @@ Les textures externes s'affichent dans l'éditeur mais ne sont jamais enregistr�
 | Extraction et véhicules | Zone d'extraction | 1 clic | racine | `extracted`. |
 | | Convertible d'extraction | 1 clic | `NavigationRegion3D` | `extracted`, insertion. |
 | | CV-22B Osprey d'extraction | 1 clic | `NavigationRegion3D` | Convertible, cellule Osprey (`airframe`) : `extracted`, insertion. |
+| | MH-60L DAP canonnière | 1 clic | `NavigationRegion3D` | Convertible, cellule DAP (`airframe`) : `extracted`, insertion. |
 | | Sabre | 1 clic | `NavigationRegion3D` | |
 | | Hexapode | 1 clic | `NavigationRegion3D` | Marcheur ; `arrival_objective` comme le Sabre. |
 | | Aire de poser | 1 clic | `Decor` | Disque de 14 m. |

@@ -1,0 +1,28 @@
+[gd_resource type="Resource" script_class="MissionInfo" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/mission_objective.gd" id="1_obj"]
+[ext_resource type="Script" path="res://scripts/resources/mission_info.gd" id="2_info"]
+
+[sub_resource type="Resource" id="dap_hover"]
+script = ExtResource("1_obj")
+id = "dap_hover"
+text = "Monter en vol stationnaire avec le DAP"
+
+[sub_resource type="Resource" id="dap_rappel"]
+script = ExtResource("1_obj")
+id = "dap_rappel"
+text = "Descendre un opérateur en rappel par la porte"
+
+[sub_resource type="Resource" id="dap_away"]
+script = ExtResource("1_obj")
+id = "dap_away"
+text = "Repartir avec toute l'équipe : décoller avec le premier DAP, ou appeler le second et embarquer"
+
+[resource]
+script = ExtResource("2_info")
+title = "Essai du DAP"
+description = "Carte d'essai du MH-60L DAP (« Direct Action Penetrator »), Black Hawk canonnière des forces spéciales : deux canons de 30 mm, deux paniers de roquettes, deux miniguns aux fenêtres. Sans ennemis. Un DAP est posé à l'ouest, porte droite ouverte : montez dans la soute par la porte (clic droit sur l'appareil ; la soute est basse, on s'y tient accroupi), puis clic milieu sur un opérateur à bord : « Monter » (mise en route du rotor, décollage, vol stationnaire), « Déplacer » (l'hélicoptère pique pour accélérer et se cabre pour freiner), « Descendre en rappel », « Atterrir » (léger cabré, roues principales puis roulette de queue). « Piloter » décolle pour de bon : décollage vertical, stationnaire de contrôle, puis accélération nez bas en montée. Le second DAP s'appelle par radio : il arrive vite, freine en se cabrant, s'arrête au-dessus de la plateforme est et s'y pose ; il repart quand toute l'équipe est à bord et les autres objectifs remplis."
+camo = "desert"
+time = "10:00"
+order = 27
+objectives = Array[ExtResource("1_obj")]([SubResource("dap_hover"), SubResource("dap_rappel"), SubResource("dap_away")])
