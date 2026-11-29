@@ -2030,3 +2030,8 @@
 
 - Les obus de la passe d'appui feu volent jusqu'à l'impact (300 m/s) ; un sur deux est traçant : trait fin le jour, épais et éclatant la nuit.
 - Nouveau comportement ennemi `EnemyCover` : au début du piqué, les gardes dans l'axe de la gerbe courent sur le côté après un temps de réaction, s'y tassent face à la canonnière, puis repartent en alerte. Les plus lents sont pris sous le feu.
+
+## Osprey : dépliage animé de l'appareil rangé (10.8 d)
+
+- Nouvelle commande « Déplier l'appareil » (menu de l'appareil, Osprey rangé) : en 14 s, l'aile revient en travers, les nacelles se relèvent et les pales s'ouvrent, au bruit des vérins. L'appareil peut ensuite décoller ; ses collisions suivent.
+- Les feux de bout d'aile sont portés par l'aile (visibles aussi rangé) ; état déplié gardé dans la sauvegarde.

@@ -380,12 +380,58 @@ var _check_left: float = 0.0
 var is_ramp_closed: bool = false
 ## Opérateurs en route vers la porte d'équipage (`request_door_board`).
 var _door_boarders: Dictionary = {}
+## Osprey rangé : durée du dépliage (s), bruit des vérins (m).
+const UNFOLD_TIME := 14.0
+const UNFOLD_NOISE := 15.0
 ## Côté vers lequel l'appareil abattu roule (+1 droite, -1 gauche).
 var _crash_side: float = 1.0
+## Pourquoi l'appareil ne peut pas être déplié ("" s'il le peut).
+func unfold_problem() -> String:
+	var osprey := model as OspreyModel
+	if osprey == null or not osprey.stowed:
+		return "pas rangé"
+	if osprey.is_unfolding():
+		return "dépliage en cours"
+	if is_destroyed:
+		return "appareil détruit"
+	if is_disabled:
+		return "appareil endommagé"
+	return ""
+
+
+## Osprey rangé : l'équipage le déplie (aile, nacelles, pales) en
+## `UNFOLD_TIME` secondes, au bruit des vérins ; il peut ensuite décoller.
+func unfold() -> bool:
+	if unfold_problem() != "":
+		return false
+	Sfx.play_at(&"clink", global_position + Vector3.UP * 4.0, -2.0)
+	EventBus.noise_emitted.emit(global_position, UNFOLD_NOISE, &"clink")
+	(model as OspreyModel).unfold(UNFOLD_TIME, _unfolded)
+	return true
+
+
+## Dépliage fini : l'appareil n'est plus rangé, ses collisions suivent.
+func _unfolded() -> void:
+	stowed = false
+	Sfx.play_at(&"clink", global_position + Vector3.UP * 4.0, -2.0)
+	var boxes: Array = model.collision_boxes()["hull"]
+	for index in mini(boxes.size(), _hull_shapes.size()):
+		var box: AABB = boxes[index]
+		var scaled := AABB(box.position * frame_scale, box.size * frame_scale)
+		hull_boxes[index] = scaled
+		var shape := _hull_shapes[index]
+		(shape.shape as BoxShape3D).size = scaled.size
+		_shape_base[shape] = Transform3D(Basis.IDENTITY, scaled.get_center())
+		shape.transform = model.attitude() * (_shape_base[shape] as Transform3D)
+
+
 ## Boîtes de collision et leur place à plat : elles suivent l'assiette du
 ## modèle (dévers, épave, vol) ; dernière assiette appliquée.
 var _shape_base: Dictionary = {}
 var _shape_attitude := Transform3D.IDENTITY
+## Boîtes de la coque (dans l'ordre de `collision_boxes()["hull"]`, en tête
+## de `hull_boxes`) : recalées quand l'Osprey se déplie.
+var _hull_shapes: Array[CollisionShape3D] = []
 ## Passes d'appui feu restantes (`fire_pass`).
 var passes_left: int = 0
 var _rearm_left: float = REARM_TIME
@@ -516,7 +562,7 @@ func _ready() -> void:
 	var boxes := model.collision_boxes()
 	# Coque creuse : nez (cockpit), parois, toit, queue, ailes et nacelles.
 	for box: AABB in boxes["hull"]:
-		_add_box(self, box)
+		_hull_shapes.append(_add_box(self, box))
 	# Plancher (jusqu'au sol : on ne passe pas sous l'appareil) et rampe.
 	floor_body = StaticBody3D.new()
 	floor_body.name = "Floor"
@@ -600,7 +646,7 @@ func _ramp_transform(closed: bool) -> Transform3D:
 
 ## Ajoute à `body` une forme pour la boîte `box` (repère du modèle, avant
 ## mise à l'échelle) ; la garde pour `distance_to_hull`.
-func _add_box(body: StaticBody3D, box: AABB) -> void:
+func _add_box(body: StaticBody3D, box: AABB) -> CollisionShape3D:
 	var scaled := AABB(box.position * frame_scale, box.size * frame_scale)
 	hull_boxes.append(scaled)
 	var shape := CollisionShape3D.new()
@@ -610,6 +656,7 @@ func _add_box(body: StaticBody3D, box: AABB) -> void:
 	shape.position = scaled.get_center()
 	body.add_child(shape)
 	_shape_base[shape] = shape.transform
+	return shape
 
 
 ## Soute (repère local) : du plancher au plafond, de la cloison au haut de
@@ -827,8 +874,10 @@ func rise_problem() -> String:
 		return "pas encore arrivé"
 	if is_disabled:
 		return "appareil endommagé"
+	if model is OspreyModel and (model as OspreyModel).is_unfolding():
+		return "dépliage en cours"
 	if model is OspreyModel and (model as OspreyModel).stowed:
-		return "appareil rangé"
+		return "appareil rangé : le déplier d'abord"
 	if is_flying or is_airborne or is_moving:
 		return "déjà en vol"
 	if passengers().is_empty():
@@ -2561,7 +2610,8 @@ func save_state() -> Dictionary:
 		"away": is_away or is_inbound or is_diverting, "diversion_used": diversion_used, "supplies": supplies, "pickup_left": pickup_left, "documents_aboard": _documents_aboard,
 		"sling": String(slung_load.get_path()) if slung_load and _sling_dir >= 0 else "",
 		"sling_hang": _sling_hang, "structure": structure, "disabled": is_disabled, "insertion": insertion,
-		"passes_left": passes_left, "wreck": [model.wreck_tilt.x, model.wreck_tilt.y]}
+		"passes_left": passes_left, "wreck": [model.wreck_tilt.x, model.wreck_tilt.y],
+		"stowed": model is OspreyModel and (model as OspreyModel).stowed}
 
 
 func load_state(data: Dictionary) -> void:
@@ -2605,6 +2655,8 @@ func load_state(data: Dictionary) -> void:
 		_set_wrecked()
 	structure = data.get("structure", STRUCTURE)
 	passes_left = data.get("passes_left", model.fire_passes)
+	if model is OspreyModel and (model as OspreyModel).stowed and not data.get("stowed", true):
+		(model as OspreyModel).unfold(0.0, _unfolded)
 	var wreck: Array = data.get("wreck", [0.0, 0.0])
 	model.wreck_tilt = Vector2(wreck[0], wreck[1])
 	is_disabled = data.get("disabled", false)

@@ -1256,6 +1256,10 @@ static func aircraft_options(aircraft: Tiltrotor, crew: Commando = null) -> Arra
 		options.append({"id": &"land", "label": "Atterrir", "detail": "avec ceux à bord" if landing == "" else landing,
 			"enabled": landing == ""})
 		return options
+	if aircraft.model is OspreyModel and (aircraft.model as OspreyModel).stowed:
+		var unfolding := aircraft.unfold_problem()
+		options.append({"id": &"unfold", "label": "Déplier l'appareil",
+			"detail": "aile, nacelles et pales : %d s" % int(Tiltrotor.UNFOLD_TIME) if unfolding == "" else unfolding, "enabled": unfolding == ""})
 	var rising := aircraft.rise_problem()
 	options.append({"id": &"rise", "label": "Monter",
 		"detail": "vol stationnaire à %d m" % Tiltrotor.HOVER_HEIGHT if rising == "" else rising, "enabled": rising == ""})
@@ -1414,6 +1418,8 @@ func _on_radial_chosen(id: StringName) -> void:
 				done = aircraft.take_off(crew)
 			elif id == &"rise":
 				done = aircraft.rise()
+			elif id == &"unfold":
+				done = aircraft.unfold()
 			elif id == &"land":
 				done = aircraft.land()
 			elif id == &"rappel":

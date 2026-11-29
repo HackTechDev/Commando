@@ -102,6 +102,9 @@ const NACELLE_X := 7.05
 ## Centre du plateau tournant de l'aile (z), repli des pales rangées (rad).
 const WING_PIVOT_Z := 0.67
 const BLADE_FOLD := 1.45
+## Dépliage (`unfold`) : parts de la durée pour l'aile, les nacelles, les
+## pales (dans cet ordre, l'inverse du repliage du V-22).
+const UNFOLD_SHARES := Vector3(0.5, 0.3, 0.2)
 const WING_TIP_X := 6.32
 const WING_CHORD := 2.54
 const WING_THICKNESS := 0.23
@@ -206,6 +209,9 @@ var _upper_door: Node3D
 ## Rangé (décor) : aile tournée, pales repliées ; posé avant la construction.
 var stowed: bool = false
 var _wing: Node3D
+var _tip_lights: MeshInstance3D
+## Dépliage en cours (`unfold`).
+var _unfolding: Tween
 var _crew_upper: Node3D
 var _crew_lower: Node3D
 var _crew_gap: Node3D
@@ -455,6 +461,45 @@ func _stow() -> void:
 	for blade in _blades:
 		blade.rotation.z = -BLADE_FOLD
 	_wing.rotation.y = -PI * 0.5
+
+
+## Déplie l'appareil rangé en `duration` secondes (aussitôt si 0) : l'aile
+## revient en travers, les nacelles se relèvent en mode hélicoptère, les
+## pales s'ouvrent ; puis `done` est appelé. Sans effet s'il n'est pas rangé.
+func unfold(duration: float, done: Callable = Callable()) -> void:
+	if not stowed or _unfolding:
+		return
+	if duration <= 0.0:
+		_wing.rotation.y = 0.0
+		nacelle_angle = 90.0
+		for blade in _blades:
+			blade.rotation.z = 0.0
+		stowed = false
+		if done.is_valid():
+			done.call()
+		return
+	_unfolding = create_tween()
+	_unfolding.tween_property(_wing, "rotation:y", 0.0, duration * UNFOLD_SHARES.x).set_trans(Tween.TRANS_SINE)
+	_unfolding.tween_property(self, "nacelle_angle", 90.0, duration * UNFOLD_SHARES.y).set_trans(Tween.TRANS_SINE)
+	_unfolding.tween_method(func(f: float) -> void:
+		for blade in _blades:
+			blade.rotation.z = -BLADE_FOLD * (1.0 - f), 0.0, 1.0, duration * UNFOLD_SHARES.z).set_trans(Tween.TRANS_SINE)
+	_unfolding.tween_callback(func() -> void:
+		_unfolding = null
+		stowed = false
+		if done.is_valid():
+			done.call())
+
+
+## Vrai pendant le dépliage (`unfold`).
+func is_unfolding() -> bool:
+	return _unfolding != null
+
+
+func set_lights(on: bool) -> void:
+	super.set_lights(on)
+	if _tip_lights:
+		_tip_lights.visible = on
 
 
 func _build_tail() -> void:
@@ -791,10 +836,6 @@ func _build_door_gun() -> void:
 ## anticollision rouges sur le dos et sous le ventre, stroboscope infrarouge.
 func _build_lights() -> void:
 	for side: float in [-1.0, 1.0]:
-		var key := &"green" if side > 0.0 else &"red"
-		# Feux de bout d'aile : pas sur une aile rangée.
-		if not stowed:
-			_box(key, Vector3(side * (WING_TIP_X + 0.37), PIVOT_Y + 0.12, -0.75), Vector3(0.08, 0.1, 0.14))
 		# Bandes de formation, sur les flancs et les dérives.
 		_box(&"green", Vector3(side * (HULL_HALF + 0.01), 3.05, -5.2), Vector3(0.01, 0.06, 0.6))
 		_box(&"green", Vector3(side * (STAB_HALF + 0.08), 4.4, 8.3), Vector3(0.01, 0.6, 0.06))
@@ -802,6 +843,11 @@ func _build_lights() -> void:
 	_box(&"red", Vector3(0, 4.12, 1.2), Vector3(0.16, 0.1, 0.16))
 	_box(&"red", Vector3(0, 0.54, 0.8), Vector3(0.16, 0.08, 0.16))
 	_lights = _commit("Lights")
+	# Feux de bout d'aile : sur l'aile, ils tournent avec elle.
+	for side: float in [-1.0, 1.0]:
+		_box(&"green" if side > 0.0 else &"red", Vector3(side * (WING_TIP_X + 0.37), PIVOT_Y + 0.12, -0.75), Vector3(0.08, 0.1, 0.14))
+	_tip_lights = _commit("TipLights", _wing)
+	_tip_lights.position = Vector3(0, 0, -WING_PIVOT_Z)
 	ir_strobe = MeshInstance3D.new()
 	ir_strobe.name = "IrStrobe"
 	var bulb := BoxMesh.new()
