@@ -50,6 +50,10 @@ const CABIN_CEILING := 3.4
 ## Hauteur des parois intérieures (sous les chanfreins hauts de la coque).
 const CABIN_WALL_TOP := 2.9
 const RAMP_END := 8.8
+## Poste de pilotage du quadrirotor : avant du plancher, places (x, z).
+const COCKPIT_FRONT := -5.6
+const PILOT_X := 0.55
+const PILOT_Z := -4.4
 ## Pivot du canon latéral (côté droit du cockpit).
 const DOOR_GUN := Vector3(1.75, 2.45, -4.3)
 const RAMP_HALF_WIDTH := 1.3
@@ -94,6 +98,17 @@ var ramp_half_width: float = RAMP_HALF_WIDTH
 var ramp_open_angle: float = RAMP_OPEN_ANGLE
 var ramp_closed_angle: float = RAMP_CLOSED_ANGLE
 var ramp_closed_length: float = RAMP_CLOSED_LENGTH
+## Vol du quadrirotor : centre de l'assiette (repère du modèle), piqué par
+## m/s de croisière, cabré de l'arrondi, limites (degrés), lissage (1/s),
+## avance et limite d'inclinaison des disques (rad).
+const QUAD_CENTER := Vector3(0, 2.2, 0.5)
+const QUAD_CRUISE_PITCH := 0.12
+const QUAD_FLARE := 5.0
+const QUAD_PITCH_LIMIT := 14.0
+const QUAD_BANK_LIMIT := 25.0
+const QUAD_ATTITUDE_RATE := 2.5
+const QUAD_DISC_LEAD := 0.8
+const QUAD_DISC_LIMIT := 0.14
 ## Durée de la pose d'un dévers, de la première roue à la dernière (s).
 const SETTLE_TIME := 1.2
 ## Point visé par les tireurs, crochets d'élingage (milieu sous la coque),
@@ -112,6 +127,9 @@ var slope_limit: float = 0.0
 var ground_tilt := Vector2.ZERO
 var ground_pivot := Vector3.ZERO
 var _settle: float = 0.0
+var _quad_attitude := Vector2.ZERO
+var _quad_disc := Vector2.ZERO
+var _rotor_mounts: Array[Node3D] = []
 ## Sens de rotation de chaque rotor (+1, -1).
 var rotor_turn: Array[float] = []
 ## Un véhicule (Sabre) peut se garer dans la soute.
@@ -295,7 +313,12 @@ func seat_points() -> Array[Transform3D]:
 ## il s'efface quand un opérateur le sert ; -1 : aucun). Le quadrirotor
 ## fictif n'en montre pas.
 func crew_points() -> Array[Dictionary]:
-	return []
+	var out: Array[Dictionary] = []
+	# Quadrirotor en vol réaliste : pilote et copilote dans le poste.
+	if realistic_flight:
+		for side: float in [-1.0, 1.0]:
+			out.append({"at": Transform3D(Basis.IDENTITY, Vector3(side * PILOT_X, FLOOR, PILOT_Z)), "posture": SoldierModel.Posture.CROUCHED, "armed": false, "gun": -1})
+	return out
 
 
 ## Charnière de la rampe (repère du modèle) : la rampe s'étend le long de
@@ -339,12 +362,20 @@ func rope_anchor() -> Vector3:
 
 ## Allure au début d'une arrivée à `speed` m/s (cellules réelles).
 func prepare_arrival(_speed: float) -> void:
-	pass
+	_quad_attitude = Vector2.ZERO
+	_quad_disc = Vector2.ZERO
+	ground_tilt = Vector2.ZERO
+	_settle = 0.0
+	transform = Transform3D(Basis.from_scale(Vector3.ONE * game_scale), Vector3.ZERO)
+	for mount in _rotor_mounts:
+		mount.rotation = Vector3.ZERO
 
 
 ## Assiette du modèle dans le repère de l'appareil (les passagers la
-## suivent) : aucune pour le quadrirotor.
+## suivent), sans l'échelle du modèle.
 func attitude() -> Transform3D:
+	if realistic_flight:
+		return Transform3D(transform.basis.orthonormalized(), transform.origin)
 	return Transform3D.IDENTITY
 
 
@@ -391,9 +422,65 @@ func collision_boxes() -> Dictionary:
 
 ## Vol (`Tiltrotor`, à chaque image en l'air ou près du sol) : vitesse et
 ## accélération dans le repère de l'appareil (m/s, m/s²), vitesse de lacet
-## (rad/s), hauteur au-dessus du sol (m). Le quadrirotor n'en fait rien.
-func update_flight(_velocity: Vector3, _acceleration: Vector3, _yaw_rate: float, _height: float, _delta: float) -> void:
-	pass
+## (rad/s), hauteur au-dessus du sol (m).
+##
+## Quadrirotor (`use_quad_flight`) : comme un multirotor, toute la cellule
+## penche pour avancer (piqué à l'accélération et en croisière, cabré au
+## freinage et à l'arrondi), roule en virage et en glissade ; chaque disque
+## de rotor devance le fuselage. Posé en dévers, il bascule sur ses roues
+## (`ground_frame`). Le modèle garde son échelle (`game_scale`).
+func update_flight(velocity: Vector3, acceleration: Vector3, yaw_rate: float, height: float, delta: float) -> void:
+	if not realistic_flight:
+		return
+	var forward := -velocity.z
+	var push := -acceleration.z
+	var pitch := -rad_to_deg(atan(push / 9.81)) - clampf(forward * QUAD_CRUISE_PITCH, 0.0, 8.0)
+	if velocity.y < -0.2 and height < 3.0:
+		pitch += QUAD_FLARE * (1.0 - height / 3.0)
+	pitch = clampf(pitch + upset.x, -QUAD_PITCH_LIMIT, QUAD_PITCH_LIMIT)
+	var turning := 0.0 if upset != Vector2.ZERO else velocity.length() * yaw_rate
+	var roll := clampf(rad_to_deg(atan(turning / 9.81)) - rad_to_deg(atan(acceleration.x / 9.81)) + upset.y, -QUAD_BANK_LIMIT, QUAD_BANK_LIMIT)
+	var free := clampf((height - 0.15) / 1.5, 0.0, 1.0)
+	var goal := Vector2(deg_to_rad(pitch), deg_to_rad(roll)) * free
+	_quad_attitude = _quad_attitude.lerp(goal, 1.0 - exp(-QUAD_ATTITUDE_RATE * delta))
+	var turn := Basis.from_euler(Vector3(_quad_attitude.x, 0.0, _quad_attitude.y))
+	var frame := ground_frame(height, delta) * Transform3D(turn, QUAD_CENTER - turn * QUAD_CENTER)
+	transform = Transform3D(Basis.from_scale(Vector3.ONE * game_scale), Vector3.ZERO) * frame
+	# Disques : ils devancent l'assiette (l'écart restant à prendre).
+	var lead := ((goal - _quad_attitude) * QUAD_DISC_LEAD).clamp(-Vector2.ONE * QUAD_DISC_LIMIT, Vector2.ONE * QUAD_DISC_LIMIT)
+	_quad_disc = _quad_disc.lerp(lead, 1.0 - exp(-8.0 * delta))
+	for mount in _rotor_mounts:
+		mount.rotation = Vector3(_quad_disc.x, 0.0, _quad_disc.y)
+
+
+## Réglages du quadrirotor en vol réaliste (appelé par `Tiltrotor` pour
+## cette cellule seulement : les autres gardent les valeurs par défaut,
+## celles de l'Osprey). Fictif et vif : mise en route courte, arrivée
+## rapide et proche, poussière large (quatre rotors), chute en roulis vers
+## le rotor perdu.
+func use_quad_flight() -> void:
+	realistic_flight = true
+	spin_up_time = 2.5
+	spin_down_time = 3.0
+	hover_time = 4.5
+	liftoff_height = 4.0
+	liftoff_time = 2.5
+	liftoff_hold = 0.6
+	departure_accel = 4.0
+	departure_climb = 1.0
+	departure_time = 9.0
+	arrival_distance = 130.0
+	arrival_height = 25.0
+	arrival_speed = 20.0
+	final_time = 4.5
+	downwash_radius = 14.0
+	crash_spin = 1.2
+	crash_roll = 22.0
+	crash_rotor = 0.4
+	crash_time = 3.5
+	# Roue avant et roues médianes du train principal.
+	wheel_points = [Vector3(-1.55, 0, 0.95), Vector3(1.55, 0, 0.95), Vector3(0, 0, -4.9)]
+	slope_limit = 6.0
 
 
 func _build() -> void:
@@ -460,6 +547,15 @@ func _build_interior() -> void:
 		for k in 5:
 			var z := CABIN_FRONT + 1.6 + k * (length - 2.4) / 4.0
 			_box(&"dark", Vector3(side * (CABIN_HALF_WIDTH - 0.25), FLOOR + 0.2, z), Vector3(0.04, 0.4, 0.04))
+	# Poste de pilotage, devant la cloison (vu par la coque estompée) :
+	# plancher, deux sièges côte à côte, planche de bord, console centrale.
+	_box(&"floor", Vector3(0, FLOOR - 0.04, (COCKPIT_FRONT + CABIN_FRONT) * 0.5), Vector3(2.2, 0.08, CABIN_FRONT - COCKPIT_FRONT))
+	for side: float in [-1.0, 1.0]:
+		_box(&"seat", Vector3(side * PILOT_X, FLOOR + 0.45, PILOT_Z + 0.25), Vector3(0.55, 0.12, 0.55))
+		_box(&"dark", Vector3(side * PILOT_X, FLOOR + 0.95, PILOT_Z + 0.55), Vector3(0.55, 0.95, 0.12))
+	_box(&"dark", Vector3(0, FLOOR + 0.85, COCKPIT_FRONT + 0.35), Vector3(1.9, 0.6, 0.15))
+	_box(&"dark", Vector3(0, FLOOR + 1.18, COCKPIT_FRONT + 0.45), Vector3(1.9, 0.06, 0.35))
+	_box(&"dark", Vector3(0, FLOOR + 0.35, PILOT_Z - 0.1), Vector3(0.32, 0.7, 0.9))
 
 
 ## Rampe arrière, sur sa charnière au bord du plancher (`ramp_pivot`) : un
@@ -600,10 +696,15 @@ func _build_gear() -> void:
 
 func _build_rotor(index: int) -> void:
 	var at := NACELLES[index]
+	# Support du disque (il s'incline en vol), rotor qui tourne dessus.
+	var mount := Node3D.new()
+	mount.name = "RotorMount%d" % index
+	mount.position = Vector3(at.x, NACELLE_TOP + 0.16, at.y)
+	add_child(mount)
+	_rotor_mounts.append(mount)
 	var rotor := Node3D.new()
 	rotor.name = "Rotor%d" % index
-	rotor.position = Vector3(at.x, NACELLE_TOP + 0.16, at.y)
-	add_child(rotor)
+	mount.add_child(rotor)
 	rotors.append(rotor)
 	_cylinder(&"dark", Vector3.ZERO, Vector3(0, 0.4, 0), 0.3, 12)
 	_cylinder(&"panel", Vector3(0, 0.4, 0), Vector3(0, 0.62, 0), 0.18, 10)

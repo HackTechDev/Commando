@@ -1977,3 +1977,13 @@
 - La porte supérieure de la rampe (le dessous de la queue) remonte dans la queue quand la rampe s'abaisse, et redescend à la fermeture.
 - La porte d'équipage (avant droit) s'ouvre en deux parties comme la vraie : le haut remonte dans la coque, le bas se rabat en marchepied à trois marches.
 - Osprey posé, portes ouvertes : un opérateur plus près de la porte d'équipage que de la rampe embarque par elle (il marche jusqu'au marchepied, monte, puis gagne sa place).
+
+## Convertible quadrirotor : vol réaliste (apports de l'Osprey et du DAP)
+
+- Le quadrirotor passe au vol réaliste, avec des réglages propres (cellule fictive et vive : mise en route de 2,5 s, arrivée de 130 m à 20 m/s, départ en 9 s) : décollage, départ et arrivée en trajectoire continue au lieu des anciens trajets fixes.
+- Assiette de multirotor : toute la cellule pique pour accélérer et en croisière, se cabre au freinage et à l'arrondi, roule en virage ; chaque disque de rotor devance l'assiette. Les passagers suivent.
+- Poussière soulevée selon le sol (brownout qui coupe la vue), son de rotors et claquement des pales en charge.
+- Poste de pilotage visible coque estompée (plancher, sièges, planche de bord) et ses deux pilotes.
+- Abattu : il roule fortement vers le rotor perdu en tournant en lacet, rotors ralentis, arrondi avant l'impact.
+- Pose en dévers sur la roue avant et le train principal, une roue après l'autre (6° au plus).
+- L'équipage des appareils garde sa taille réelle dans un modèle mis à l'échelle.

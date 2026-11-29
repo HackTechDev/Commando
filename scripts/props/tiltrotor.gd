@@ -507,6 +507,7 @@ func _make_model() -> void:
 	model.tail_number = tail_number
 	if airframe == Airframe.QUAD:
 		model.blade_count = blade_count
+		model.use_quad_flight()
 	frame_scale = model.game_scale
 	add_child(model)
 	model.scale = Vector3.ONE * frame_scale
@@ -2877,7 +2878,9 @@ func _build_crew() -> void:
 		figure.gear_color = CREW_GEAR
 		figure.helmet_color = CREW_HELMET
 		figure.team_color = CREW_GEAR
-		figure.transform = point["at"]
+		# Taille réelle dans un modèle mis à l'échelle (quadrirotor).
+		var at: Transform3D = point["at"]
+		figure.transform = Transform3D(at.basis.scaled(Vector3.ONE / frame_scale), at.origin)
 		model.add_child(figure)
 		figure.posture = point["posture"]
 		figure.set_armed(point["armed"])

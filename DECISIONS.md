@@ -297,3 +297,8 @@
 ## Porte d'équipage de l'Osprey
 
 - L'embrasure (0,87 m) est trop étroite pour la navigation (rayon d'agent 0,5 m) : l'opérateur marche jusqu'au pied du marchepied puis monte d'un geste scripté (`Commando.step_up`, l'escalade), sans passer par le maillage. On n'en ressort pas (sortie par la rampe). Elle s'ouvre et se ferme avec la rampe.
+
+## Vol réaliste du quadrirotor
+
+- Le convertible quadrirotor passe par la même chaîne de vol que l'Osprey et le DAP (`realistic_flight`), mais ses réglages sont posés par `TiltrotorModel.use_quad_flight`, appelé par `Tiltrotor` pour cette cellule seulement : les valeurs par défaut de la classe restent celles de l'Osprey, et l'avion ennemi (`EnemyAircraft`, même modèle) n'est pas touché. Cellule fictive : durées plus courtes que les vraies, pour garder le rythme des missions écrites pour lui (approche d'environ 13 s comme avant).
+- Ses nacelles sont fixes (modèle d'origine) : l'assiette est celle d'un multirotor (toute la cellule penche), seuls les disques s'inclinent en avance.
