@@ -132,3 +132,23 @@ Greffon `addons/mission_editor`, première version décrite dans `MISSION_EDITOR
   - **f)** sauvegarde rapide : les renforts débarqués sont recréés à leur poste au chargement (vivants, même s'ils étaient tombés).
   - **g)** ni poussière au sol ni souffle sous les turbines et les panneaux-moteurs au décollage et à l'atterrissage (l'Osprey et le DAP en ont : `Tiltrotor._build_downwash` pourrait servir) ;
   - **h)** l'appareil reste à plat en vol : pas d'assiette au départ nez en avant ni à l'arrondi de l'arrivée, comme celles déduites du mouvement pour l'Osprey et le DAP (`update_flight`).
+- **10.8 Osprey, suite** :
+  - **a)** la porte d'équipage ne sert qu'à monter : on ressort toujours par la rampe ; la montée est un geste scripté hors navigation (embrasure trop étroite pour le maillage), et le poste du canon de porte est dans l'embrasure ;
+  - **b)** pas de pose en dévers (le DAP et le quadrirotor l'ont) : ses roues (`wheel_points`) et une pente admise suffiraient ;
+  - **c)** le vol rapide est une ligne droite à cap fixe : ni virage en mode avion, ni contournement du relief ou des bâtiments hauts ; les nacelles basculent plus tôt que sur le vrai (échelle de la carte) ;
+  - **d)** l'Osprey rangé est un décor figé : pas de dépliage animé (pales, aile, nacelles) pour le rendre utilisable en cours de mission ;
+  - **e)** abattu, il tombe à la verticale du point touché : pas de dérive avec sa vitesse, ni d'épave couchée sur le flanc ; les passagers ne sont pas blessés.
+- **10.9 DAP, suite** :
+  - **a)** la passe d'appui feu ne tient pas compte des obstacles : mise en place, piqué et dégagement en ligne droite, à travers un relief ou un immeuble sur l'axe ; pas de réarmement (deux passes par mission) ;
+  - **b)** les obus de 30 mm sont des explosions instantanées : ni traceurs, ni temps de vol, ni gerbe différente de nuit ; les gardes visés ne se mettent pas à couvert avant les impacts ;
+  - **c)** le dévers ne bascule que le modèle : collisions, plancher et places à bord restent à plat (écart de quelques centimètres aux extrémités) ;
+  - **d)** abattu, la vrille et l'autorotation se font à la verticale du point touché ; l'épave ne bascule pas et les passagers ne sont pas blessés.
+- **10.10 Convertible quadrirotor, suite** :
+  - **a)** nacelles fixes : pas de vraie conversion (nacelles qui basculent avec la vitesse) ni de vol rapide comme l'Osprey ;
+  - **b)** ses durées de vol réaliste (décollage, approche, départ) remplacent les anciennes : revoir les missions qui le chronomètrent (fenêtres d'extraction, `pickup_window`) ;
+  - **c)** pas de porte d'équipage ni de potence de corde : la corde pend au bout de la rampe.
+- **10.11 Appareils, commun** :
+  - **a)** l'appareil ennemi de renforts (`EnemyTransport`) est invulnérable et sans collision, garde la livrée du joueur (DAP noir), approche en ligne droite sans contourner le relief, et n'est pas sauvegardé en vol (les renforts réapparaissent au sol au chargement) ;
+  - **b)** le Mantis ennemi pourrait aussi amener ses renforts par `EnemyTransport` (`Reinforcements.aircraft`) ;
+  - **c)** les pilotes et chefs de bord sont des figurants immobiles : ni mouvements de tête, ni blessures sous les tirs, ni évacuation de l'épave ;
+  - **d)** le battement des pales et l'inclinaison du disque n'existent que pour le DAP et le quadrirotor : les proprotors de l'Osprey restent rigides.
