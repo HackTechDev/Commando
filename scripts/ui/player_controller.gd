@@ -1195,15 +1195,18 @@ static func aircraft_options(aircraft: Tiltrotor, crew: Commando = null) -> Arra
 	var ramp_free := not aircraft.is_ramp_blocked()
 	var options: Array[Dictionary] = [
 		{"id": &"ramp", "label": "Ouverture" if aircraft.is_ramp_closed else "Fermeture",
-			"detail": "abaisser la rampe" if aircraft.is_ramp_closed else ("relever la rampe" if ramp_free else "quelqu'un sur la rampe"),
+			"detail": ("ouvrir " if aircraft.model.ramp_word == "la porte" else "abaisser ") + aircraft.model.ramp_word if aircraft.is_ramp_closed \
+				else (("fermer " if aircraft.model.ramp_word == "la porte" else "relever ") + aircraft.model.ramp_word if ramp_free else "quelqu'un sur " + aircraft.model.ramp_word),
 			"enabled": aircraft.is_ramp_closed or ramp_free},
 	]
-	if aircraft.gunner == crew and crew != null:
-		options.append({"id": &"gun", "label": "Lâcher le canon", "detail": "le canon latéral se tait"})
-	else:
-		var gun := aircraft.gun_problem(crew)
-		options.append({"id": &"gun", "label": "Canon latéral",
-			"detail": "feu à volonté, côté droit (bruyant)" if gun == "" else gun, "enabled": gun == ""})
+	for index in aircraft.model.gun_mounts.size():
+		var mount := aircraft.model.gun_mounts[index]
+		var id := StringName("gun%d" % index)
+		if crew != null and aircraft.gun_of(crew) == index:
+			options.append({"id": id, "label": "Lâcher : " + String(mount["name"]).to_lower(), "detail": "l'arme se tait"})
+		else:
+			var gun := aircraft.gun_problem(crew, index)
+			options.append({"id": id, "label": mount["name"], "detail": mount["detail"] if gun == "" else gun, "enabled": gun == ""})
 	if aircraft.is_airborne:
 		if aircraft.slung_load:
 			var drop := aircraft.drop_problem()
@@ -1415,12 +1418,13 @@ func _on_radial_chosen(id: StringName) -> void:
 			elif id == &"fly":
 				arm_aircraft_action(ACTION_FLY, aircraft)
 				return
-			elif id == &"gun":
-				if aircraft.gunner == crew:
-					aircraft.leave_gun()
+			elif String(id).begins_with("gun"):
+				var index := int(String(id).substr(3))
+				if aircraft.gun_of(crew) == index:
+					aircraft.leave_gun(crew)
 					done = true
 				else:
-					done = aircraft.man_gun(crew)
+					done = aircraft.man_gun(crew, index)
 		Sfx.play_ui(&"order" if done else &"denied")
 		return
 	var enemy := _menu_enemy

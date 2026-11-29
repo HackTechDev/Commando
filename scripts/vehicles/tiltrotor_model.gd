@@ -109,6 +109,8 @@ var carries_vehicle: bool = true
 var door_gun_at: Vector3 = DOOR_GUN
 ## Bouche du canon latéral dans le repère de son pivot.
 var gun_muzzle := Vector3(0.0, 0.02, -1.62)
+## Nom de la rampe dans le menu de bord (« la porte » pour le DAP).
+var ramp_word: String = "la rampe"
 ## Soute trop basse pour s'y tenir debout : on s'y accroupit.
 var crouch_aboard: bool = false
 ## Cellule réelle (`Tiltrotor`) : vol scripté d'après les durées et les
@@ -153,6 +155,12 @@ var _body: MeshInstance3D
 var ramp_pivot: Node3D
 ## Pivot du canon latéral (bouche vers -Z).
 var door_gun: Node3D
+## Affûts servis par les opérateurs (`Tiltrotor.man_gun`), dans l'ordre du
+## menu : `pivot` (bouche vers -Z), `muzzle` (bouche dans son repère),
+## `side` (axe du champ de tir, repère du modèle), `station` (poste du
+## servant : au plancher, orienté comme lui), `ramp` (vrai : ne tire que
+## rampe abaissée), `name` et `detail` (menu de bord).
+var gun_mounts: Array[Dictionary] = []
 ## Stroboscope infrarouge : visible seulement en vision nocturne.
 var ir_strobe: MeshInstance3D
 var _lights: MeshInstance3D
@@ -502,6 +510,15 @@ func _build_door_gun() -> void:
 	door_gun.name = "DoorGunPivot"
 	door_gun.position = door_gun_at
 	add_child(door_gun)
+	_gun_mesh()
+	_commit("DoorGun", door_gun)
+	gun_mounts.append({"pivot": door_gun, "muzzle": gun_muzzle, "side": Vector3.RIGHT,
+		"station": Transform3D(Basis(Vector3.UP, -PI * 0.5), Vector3(CABIN_HALF_WIDTH - 0.5, FLOOR, CABIN_FRONT + 0.3)),
+		"ramp": false, "name": "Canon latéral", "detail": "feu à volonté, côté droit (bruyant)"})
+
+
+## Mitrailleuse de 12,7 sur pivot (à commettre par l'appelant).
+func _gun_mesh() -> void:
 	_box(&"dark", Vector3(0, 0, -0.1), Vector3(0.16, 0.2, 0.6))
 	_cylinder(&"dark", Vector3(0, 0.02, -0.4), Vector3(0, 0.02, -1.6), 0.055, 8)
 	_cylinder(&"dark", Vector3(0, 0.02, -1.45), Vector3(0, 0.02, -1.62), 0.075, 8)
@@ -509,7 +526,6 @@ func _build_door_gun() -> void:
 	_box(&"dark", Vector3(0, 0.0, 0.24), Vector3(0.22, 0.05, 0.05))
 	_box(&"panel", Vector3(0.15, -0.06, -0.05), Vector3(0.12, 0.18, 0.26))
 	_box(&"yellow", Vector3(0.09, 0.02, -0.08), Vector3(0.03, 0.03, 0.12))
-	_commit("DoorGun", door_gun)
 
 
 func _build_gear() -> void:

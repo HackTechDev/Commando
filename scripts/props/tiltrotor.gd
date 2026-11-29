@@ -84,10 +84,12 @@ extends StaticBody3D
 ## fume ; à zéro, il est hors d'usage (`is_disabled`) : il se pose en urgence
 ## à la verticale (ou sur sa zone, en approche) et ne revole plus.
 ##
-## Canon latéral : un opérateur à bord le sert (`man_gun`). Il tire alors
-## seul, par rafales, sur le premier ennemi debout qu'il voit du côté droit à
-## moins de `GUN_RANGE` ; les balles arrêtées par une caisse ou un mur
-## fragile les abîment (un abri ne protège pas longtemps). Très bruyant.
+## Affûts (`TiltrotorModel.gun_mounts` : canon latéral ; l'Osprey a aussi un
+## canon de rampe, le DAP deux miniguns) : un opérateur à bord en sert un
+## (`man_gun`), à son poste. L'arme tire alors seule, par rafales, sur le
+## premier ennemi debout qu'elle voit de son côté à moins de `GUN_RANGE` ;
+## les balles arrêtées par une caisse ou un mur fragile les abîment (un abri
+## ne protège pas longtemps). Très bruyant.
 ##
 ## Vol de nuit (`LevelRoot.night`) : tous feux éteints (`blacked_out`). Les
 ## ennemis ne le voient qu'à `BLACKOUT_SIGHT` (le bruit des rotors porte
@@ -348,11 +350,11 @@ var _gauge: Label3D
 var blacked_out: bool = false
 var _revealed_left: float = 0.0
 var _strobe_time: float = 0.0
-## Opérateur qui sert le canon latéral (null : personne).
-var gunner: Commando
+## Servants des affûts (`TiltrotorModel.gun_mounts`), null : personne.
+var gunners: Array[Commando] = []
 ## Véhicule garé dans la soute (null : aucun).
 var cargo: Sabre
-var _gun: MountedGun
+var _guns: Array[MountedGun] = []
 ## Cellules réelles : mouvement mesuré (vitesse, accélération lissées),
 ## poussière, son des rotors.
 var _last_position := Vector3.INF
@@ -412,21 +414,25 @@ func _ready() -> void:
 		_build_downwash()
 		_build_rotor_sound()
 	_landing = global_position
-	_gun = MountedGun.new(self, model.door_gun, model.gun_muzzle)
-	_gun.reach = GUN_RANGE
-	_gun.damage = GUN_DAMAGE
-	_gun.burst = GUN_BURST
-	_gun.round_interval = GUN_ROUND_INTERVAL
-	_gun.burst_pause = GUN_BURST_PAUSE
-	_gun.spread = GUN_SPREAD
-	_gun.noise = GUN_NOISE
-	_gun.turn_speed = GUN_TURN_SPEED
-	_gun.aim_tolerance = GUN_AIM_TOLERANCE
-	_gun.search_interval = GUN_SEARCH_INTERVAL
-	_gun.covers = gun_covers
-	_gun.excluded = body_rids
-	# Les éclairs du canon trahissent l'appareil, même tous feux éteints.
-	_gun.on_burst = func() -> void: _revealed_left = MUZZLE_REVEAL
+	for index in model.gun_mounts.size():
+		var mount := model.gun_mounts[index]
+		var gun := MountedGun.new(self, mount["pivot"], mount["muzzle"])
+		gun.reach = GUN_RANGE
+		gun.damage = GUN_DAMAGE
+		gun.burst = GUN_BURST
+		gun.round_interval = GUN_ROUND_INTERVAL
+		gun.burst_pause = GUN_BURST_PAUSE
+		gun.spread = GUN_SPREAD
+		gun.noise = GUN_NOISE
+		gun.turn_speed = GUN_TURN_SPEED
+		gun.aim_tolerance = GUN_AIM_TOLERANCE
+		gun.search_interval = GUN_SEARCH_INTERVAL
+		gun.covers = gun_covers.bind(index)
+		gun.excluded = body_rids
+		# Les éclairs du canon trahissent l'appareil, même tous feux éteints.
+		gun.on_burst = func() -> void: _revealed_left = MUZZLE_REVEAL
+		_guns.append(gun)
+		gunners.append(null)
 	blacked_out = LevelRoot.is_night(self)
 	model.set_lights(not blacked_out)
 	_landing_yaw = global_rotation.y
@@ -1215,58 +1221,108 @@ func vips_aboard() -> Array[Vip]:
 
 # --- Canon latéral ------------------------------------------------------------
 
-## Raison pour laquelle `unit` ne peut pas servir le canon (vide : c'est
-## possible).
-func gun_problem(unit: Commando) -> String:
+## Affût servi par `unit`, ou -1.
+func gun_of(unit: Commando) -> int:
+	return gunners.find(unit) if unit != null else -1
+
+
+## Raison pour laquelle `unit` ne peut pas servir l'affût `index` (vide :
+## c'est possible).
+func gun_problem(unit: Commando, index: int = 0) -> String:
 	if is_destroyed:
 		return "appareil détruit"
 	if is_flying:
 		return "en partance"
+	if index < 0 or index >= _guns.size():
+		return "pas d'arme"
 	if unit == null or unit.is_dead or not _is_aboard(unit):
 		return "pas à bord"
-	if gunner and gunner != unit and _gunner_ok():
-		return "%s le sert déjà" % gunner.display_name
+	var other := gunners[index]
+	if other and other != unit and _gunner_ok(index):
+		return "%s le sert déjà" % other.display_name
 	return ""
 
 
-## `unit` prend le canon : il tire seul sur les ennemis en vue.
-func man_gun(unit: Commando) -> bool:
-	if gun_problem(unit) != "":
+## `unit` prend l'affût `index` (-1 : le premier libre) : il gagne son poste
+## et tire seul sur les ennemis en vue. Il lâche celui qu'il servait.
+func man_gun(unit: Commando, index: int = -1) -> bool:
+	if index < 0:
+		for k in _guns.size():
+			if gun_problem(unit, k) == "":
+				index = k
+				break
+	if index < 0 or gun_problem(unit, index) != "":
 		return false
-	gunner = unit
-	_gun.reset()
+	leave_gun(unit)
+	gunners[index] = unit
+	_guns[index].reset()
+	free_seat(unit)
 	unit.stop()
-	unit.flash_message("Canon latéral : feu à volonté")
+	_to_station(unit, index)
+	unit.flash_message("%s : feu à volonté" % model.gun_mounts[index]["name"])
 	return true
 
 
-## Le servant lâche le canon.
-func leave_gun() -> void:
-	gunner = null
-	_gun.reset()
+## `unit` lâche son affût ; sans `unit`, tous les servants lâchent le leur.
+func leave_gun(unit: Commando = null) -> void:
+	for index in gunners.size():
+		if unit == null or gunners[index] == unit:
+			gunners[index] = null
+			_guns[index].reset()
+
+
+## Poste du servant de l'affût `index` (monde) et son orientation.
+func gun_station(index: int) -> Transform3D:
+	var station: Transform3D = model.gun_mounts[index]["station"]
+	return Transform3D(global_basis * station.basis, to_global(station.origin * frame_scale))
+
+
+## Mène `unit` à son poste : il y est posé s'il est tout près, sinon il s'y
+## rend à pied (`_settle_passengers` le pose à l'arrivée).
+func _to_station(unit: Commando, index: int) -> void:
+	var station := gun_station(index)
+	var flat := Vector2(station.origin.x - unit.global_position.x, station.origin.z - unit.global_position.z).length()
+	if flat > SEAT_SNAP:
+		unit.move_to(station.origin, false)
+	elif flat > 0.02:
+		unit.global_position = station.origin
+		unit.velocity = Vector3.ZERO
+		unit.global_rotation = Vector3(0.0, station.basis.get_euler().y, 0.0)
+	# Debout à son arme, sauf dans une soute basse (DAP : à genoux).
+	if flat <= SEAT_SNAP and not model.crouch_aboard and unit.posture != SoldierModel.Posture.STANDING:
+		_crouched.erase(unit)
+		unit.toggle_posture(SoldierModel.Posture.STANDING)
 
 
 func _is_aboard(unit: Commando) -> bool:
 	return unit.airborne_in == self or cabin_contains(unit.global_position + Vector3.UP * 0.3)
 
 
-func _gunner_ok() -> bool:
-	return is_instance_valid(gunner) and not gunner.is_dead and _is_aboard(gunner)
+func _gunner_ok(index: int) -> bool:
+	var unit := gunners[index]
+	return is_instance_valid(unit) and not unit.is_dead and _is_aboard(unit)
 
 
-## Bouche du canon (monde).
-func gun_muzzle() -> Vector3:
-	return _gun.muzzle()
+## Bouche de l'affût `index` (monde).
+func gun_muzzle(index: int = 0) -> Vector3:
+	return _guns[index].muzzle()
 
 
-## Vrai si `point` est dans le champ du canon : côté droit, vers l'avant ou
-## le travers, à portée.
-func gun_covers(point: Vector3) -> bool:
-	var pivot := model.door_gun.global_position
+## Vrai si `point` est dans le champ de l'affût `index`, à portée : de son
+## côté (`side`), vers l'avant ou le travers pour un canon de flanc, dans un
+## cône vers l'arrière pour le canon de rampe (rampe abaissée).
+func gun_covers(point: Vector3, index: int = 0) -> bool:
+	var mount := model.gun_mounts[index]
+	var pivot := (mount["pivot"] as Node3D).global_position
 	if pivot.distance_to(point) > GUN_RANGE:
 		return false
+	if mount["ramp"] and is_ramp_closed:
+		return false
 	var local := (global_basis.inverse() * (point - pivot)).normalized()
-	return local.x > 0.2 and local.z < 0.35
+	var side: Vector3 = mount["side"]
+	if absf(side.x) > 0.5:
+		return local.x * side.x > 0.2 and local.z < 0.35
+	return local.dot(side) > 0.3
 
 
 ## Stroboscope infrarouge : éclairs réguliers, vol de nuit, appareil visible,
@@ -1279,9 +1335,12 @@ func _update_strobe(delta: float) -> void:
 
 
 func _update_gun(delta: float) -> void:
-	if gunner and not _gunner_ok():
-		leave_gun()
-	_gun.update(delta, gunner != null and not is_destroyed and not is_flying and not is_away and not is_inbound)
+	var live := not is_destroyed and not is_flying and not is_away and not is_inbound
+	for index in _guns.size():
+		if gunners[index] and not _gunner_ok(index):
+			gunners[index] = null
+			_guns[index].reset()
+		_guns[index].update(delta, gunners[index] != null and live)
 
 
 # --- Riposte ------------------------------------------------------------------
@@ -1877,8 +1936,7 @@ func evacuation_problem(unit: Commando) -> String:
 func evacuate(unit: Commando) -> bool:
 	if evacuation_problem(unit) != "":
 		return false
-	if gunner == unit:
-		leave_gun()
+	leave_gun(unit)
 	unit.evacuate()
 	return true
 
@@ -2541,8 +2599,12 @@ func _settle_passengers() -> void:
 			_seat_of.erase(unit)
 	for node in get_tree().get_nodes_in_group(&"commandos"):
 		var unit := node as Commando
-		if unit == null or not unit.is_idle() or unit == gunner or unit.riding \
+		if unit == null or not unit.is_idle() or unit.riding \
 				or not cabin_contains(unit.global_position + Vector3.UP * 0.3):
+			continue
+		var post := gun_of(unit)
+		if post >= 0:
+			_to_station(unit, post)
 			continue
 		var index := seat_for(unit)
 		if index < 0:

@@ -64,6 +64,8 @@ const OSPREY_CABIN_BACK := 3.2
 const OSPREY_CABIN_HALF_WIDTH := 0.9
 const OSPREY_CABIN_HEIGHT := 1.83
 const OSPREY_RAMP_END := 5.6
+## Hauteur du pivot du canon de rampe au-dessus du plancher.
+const RAMP_GUN_HEIGHT := 0.95
 const OSPREY_RAMP_HALF_WIDTH := 0.85
 ## Épaisseur de la rampe (plancher et peau du dessous).
 const RAMP_THICKNESS := 0.12
@@ -600,12 +602,29 @@ func _build_proprotor(pivot: Node3D, side: float) -> void:
 	_blur_discs.append(disc)
 
 
+## Canon de la porte d'équipage (à droite, vers l'avant et le travers) et
+## canon de rampe (au fond de la soute, vers l'arrière, rampe abaissée).
 func _build_door_gun() -> void:
 	super._build_door_gun()
+	gun_mounts[0]["station"] = Transform3D(Basis(Vector3.UP, -PI * 0.5), Vector3(0.45, OSPREY_FLOOR, door_gun_at.z + 0.2))
 	# Bras du support, dans l'encadrement de la porte.
 	_box(&"dark", door_gun_at + Vector3(-0.12, -0.3, 0.1), Vector3(0.22, 0.06, 0.06))
 	_cylinder(&"metal", door_gun_at + Vector3(0, -0.12, 0), door_gun_at + Vector3(0, -0.32, 0), 0.04, 6)
+	# Affût de rampe : colonne vissée au plancher, au bout de la soute.
+	var at := Vector3(0, OSPREY_FLOOR + RAMP_GUN_HEIGHT, OSPREY_CABIN_BACK - 0.35)
+	_cylinder(&"metal", Vector3(at.x, OSPREY_FLOOR, at.z), at - Vector3(0, 0.12, 0), 0.05, 8)
+	_box(&"dark", Vector3(at.x, OSPREY_FLOOR + 0.02, at.z), Vector3(0.4, 0.04, 0.4))
 	_commit("DoorGunMount")
+	var ramp_gun := Node3D.new()
+	ramp_gun.name = "RampGunPivot"
+	ramp_gun.position = at
+	ramp_gun.rotation.y = PI
+	add_child(ramp_gun)
+	_gun_mesh()
+	_commit("RampGun", ramp_gun)
+	gun_mounts.append({"pivot": ramp_gun, "muzzle": gun_muzzle, "side": Vector3.BACK,
+		"station": Transform3D(Basis(Vector3.UP, PI), Vector3(0, OSPREY_FLOOR, at.z - 0.75)),
+		"ramp": true, "name": "Canon de rampe", "detail": "feu à volonté vers l'arrière, rampe abaissée"})
 
 
 ## Feux de navigation (rouge à gauche, vert à droite, blanc en queue),

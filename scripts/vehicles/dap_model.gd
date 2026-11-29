@@ -159,6 +159,7 @@ func _init() -> void:
 	gun_muzzle = Vector3(0, 0, -0.95)
 	carries_vehicle = false
 	crouch_aboard = true
+	ramp_word = "la porte"
 	realistic_flight = true
 	spin_up_time = 7.0
 	spin_down_time = 10.0
@@ -191,17 +192,16 @@ func ramp_hinge() -> Transform3D:
 	return Transform3D(Basis(Vector3.UP, PI * 0.5), Vector3(HULL_HALF, DAP_FLOOR, (DOOR_Z.x + DOOR_Z.y) * 0.5))
 
 
-## Huit places : les deux sièges des tireurs, face à leur fenêtre, la
-## banquette du fond (quatre, face à l'avant), et deux au plancher, face à
-## la porte droite (l'équipe d'assaut, jambes vers la sortie).
+## Huit places : la banquette du fond (quatre, face à l'avant) et quatre au
+## plancher, face à la porte droite (l'équipe d'assaut, jambes vers la
+## sortie) ; les sièges des tireurs sont aux miniguns (`gun_mounts`).
 func seat_points() -> Array[Transform3D]:
 	var out: Array[Transform3D] = []
-	for side: float in [1.0, -1.0]:
-		out.append(Transform3D(Basis(Vector3.UP, -side * PI * 0.5), Vector3(side * 0.55, DAP_FLOOR, DAP_CABIN_FRONT + 0.55)))
 	for x: float in [-0.75, -0.25, 0.25, 0.75]:
 		out.append(Transform3D(Basis.IDENTITY, Vector3(x, DAP_FLOOR, DAP_CABIN_BACK - 0.6)))
-	for z: float in [-0.75, 0.15]:
-		out.append(Transform3D(Basis(Vector3.UP, -PI * 0.5), Vector3(-0.45, DAP_FLOOR, z)))
+	for x: float in [-0.5, 0.15]:
+		for z: float in [-0.65, 0.25]:
+			out.append(Transform3D(Basis(Vector3.UP, -PI * 0.5), Vector3(x, DAP_FLOOR, z)))
 	return out
 
 
@@ -504,12 +504,16 @@ func _build_door_gun() -> void:
 	_minigun(Vector3.ZERO)
 	_faded.append(_commit("DoorGun", door_gun))
 	var left := Node3D.new()
-	left.name = "LeftGun"
+	left.name = "LeftGunPivot"
 	left.position = door_gun_at * Vector3(-1, 1, 1)
-	left.rotation.y = 0.5
 	add_child(left)
 	_minigun(Vector3.ZERO)
 	_faded.append(_commit("Gun", left))
+	for side: float in [1.0, -1.0]:
+		gun_mounts.append({"pivot": door_gun if side > 0.0 else left, "muzzle": gun_muzzle, "side": Vector3(side, 0, 0),
+			"station": Transform3D(Basis(Vector3.UP, -side * PI * 0.5), Vector3(side * 0.6, DAP_FLOOR, door_gun_at.z + 0.15)),
+			"ramp": false, "name": "Minigun droit" if side > 0.0 else "Minigun gauche",
+			"detail": "feu à volonté, côté %s (bruyant)" % ("droit" if side > 0.0 else "gauche")})
 	# Supports dans les fenêtres.
 	for side: float in [-1.0, 1.0]:
 		_cylinder(&"metal", door_gun_at * Vector3(side, 1, 1) + Vector3(0, -0.12, 0), door_gun_at * Vector3(side, 1, 1) + Vector3(-side * 0.25, -0.5, 0.1), 0.035, 6)

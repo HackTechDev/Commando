@@ -135,7 +135,6 @@ Greffon `addons/mission_editor`, première version décrite dans `MISSION_EDITOR
 - **10.6 Osprey, suite** :
   - **a)** la porte supérieure de la rampe (repliée dans la queue) et la porte d'équipage ne s'ouvrent pas ; la porte d'équipage pourrait servir d'entrée à pied ;
   - **b)** pas de vol en mode avion commandé : un trajet rapide sur la carte (nacelles basculées, bruit qui porte loin) entre deux stationnaires ;
-  - **c)** le canon de porte vise du côté droit, vers l'avant ; le CV-22 a aussi un canon de rampe vers l'arrière ;
   - **d)** l'appareil abattu se pose comme le quadrirotor : rotors qui s'arrêtent, sans autorotation ni roulis.
   - **f)** poste de pilotage vide : pas de pilotes ni de chef de soute à bord, même en vol ;
   - **g)** la poussière est la même partout : nuage de sable dense qui gêne la vue (« brownout ») en désert, herbe couchée, neige soufflée, embruns sur l'eau ;
@@ -146,7 +145,6 @@ Greffon `addons/mission_editor`, première version décrite dans `MISSION_EDITOR
   - **a)** les armes du DAP (canons de 30 mm, roquettes) ne tirent pas : seul le minigun droit sert de canon latéral ; un appui feu commandé (passe de tir sur une cible) en ferait une canonnière ;
   - **b)** la porte gauche ne s'ouvre pas, et la corde de rappel pend au bout du marchepied droit plutôt qu'à une potence au-dessus de la porte ;
   - **c)** l'appareil abattu se pose comme le quadrirotor : rotors qui s'arrêtent, sans autorotation ni vrille due à la perte du rotor de queue.
-  - **d)** le minigun gauche est un décor fixe : un second canon latéral, servi par un autre opérateur, couvrirait le côté gauche ;
   - **f)** poste de pilotage vide, comme l'Osprey : pas de pilotes ni de tireurs aux fenêtres ;
   - **g)** pas de disque du rotor qui s'incline avec l'assiette ni de pales qui battent : seul le fuselage pique ou se cabre ;
   - **h)** sur une pente, il se pose à plat : poser une roue après l'autre, comme le vrai, rendrait les zones en dévers jouables.

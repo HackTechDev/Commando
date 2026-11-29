@@ -1931,3 +1931,9 @@
 - Chaque cellule a ses places (`TiltrotorModel.seat_points`) : 16 sur les bancs du convertible, 24 sur les banquettes de l'Osprey, 8 dans le DAP (sièges des tireurs face aux fenêtres, banquette du fond, deux au plancher face à la porte). Leur nombre est la capacité de la soute ; un véhicule garé à l'avant condamne les places qu'il occupe.
 - L'ordre d'embarquer réserve une place à chaque opérateur, qui la rejoint et s'y assoit (accroupi, face au milieu ou à l'avant) ; il se relève en sortant. Plus de place : « Plus de place à bord », l'opérateur reste dehors, et le treuil refuse de hisser.
 - Les opérateurs entrés d'eux-mêmes, treuillés ou insérés prennent aussi une place libre.
+
+## Plusieurs armes à bord : canon de rampe, minigun gauche (10.6 c, 10.7 d)
+
+- Les appareils ont des affûts (`TiltrotorModel.gun_mounts`), chacun avec son servant, son poste et son champ de tir : canon latéral du convertible ; canon de la porte d'équipage et canon de rampe de l'Osprey (vers l'arrière, seulement rampe abaissée) ; miniguns droit et gauche du DAP.
+- Le menu de bord a une entrée par arme ; l'opérateur gagne le poste (debout, à genoux dans le DAP) et quitte sa place assise. Un autre opérateur peut servir la seconde arme en même temps.
+- Menu de bord du DAP : « ouvrir / fermer la porte » au lieu de la rampe.
