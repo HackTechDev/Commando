@@ -1001,6 +1001,8 @@ func _begin_driving() -> void:
 func load_problem(aircraft: Tiltrotor) -> String:
 	if stowed_in == aircraft:
 		return "déjà dans la soute"
+	if not aircraft.model.carries_vehicle:
+		return "soute trop étroite"
 	var problem := drive_problem()
 	if problem != "":
 		return problem

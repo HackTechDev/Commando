@@ -1900,3 +1900,12 @@
 - La porte latérale a une passerelle en pente jusqu'au sol, au dessous fermé.
 - Le décollage remonte l'ascenseur s'il est en bas ; les renforts du M-7 descendent par l'ascenseur.
 - Éditeur : entrées « ascenseur descendu / en haut » (`lift_lowered`), remarque pour un véhicule posé au-dessus du puits ouvert ; la vérification des chemins vise le plancher de la soute (`objective_point`).
+
+## Bell-Boeing CV-22B Osprey
+
+- Nouvelle cellule du convertible (`Tiltrotor.airframe` : quadrirotor ou Osprey) : l'Osprey garde tout le jeu du convertible (rampe, stationnaire, déplacement, rappel, treuil, élingage, extraction, insertion, canon de porte, ravitaillement, évacuation), sauf le Sabre, trop large pour sa soute.
+- Modèle `OspreyModel` à l'échelle réelle : fuselage à section carrée arrondie, nez du radar de suivi de terrain, verrière à montants, porte d'équipage avant droite (canon), sponsons avec train principal, aile haute en flèche avant et dièdre, nacelles orientables (0 à 97,5°), rotors tripales vrillés de 11,6 m, empennage en H, perche de ravitaillement, tourelle infrarouge, train tricycle escamotable, rampe sous la queue, soute de 7,37 × 1,80 × 1,83 m avec sièges ; livrées gris « gunship », gris-vert, hiver.
+- Vol : les nacelles suivent le couloir de conversion (vitesse, accélération, cabrées au freinage), assiette (arrondi, montée, roulis en virage), train rentré en vol d'avion et sorti à l'approche, amortisseurs qui se détendent au décollage ; les passagers suivent l'assiette.
+- Décollage : mise en route des rotors, décollage vertical, stationnaire de contrôle, puis accélération en montée pendant la conversion. Arrivée : en conversion depuis 420 m, freinage régulier sur une pente constante, stationnaire au-dessus du point, descente douce, rotors qui ralentissent.
+- Poussière soulevée par les rotors près du sol, son des proprotors (claquement des pales, turbines) qui suit leur régime.
+- Carte d'essai `test_osprey`, sans ennemis : un Osprey posé, un second à appeler par radio. Entrée « CV-22B Osprey d'extraction » dans la palette de l'éditeur.

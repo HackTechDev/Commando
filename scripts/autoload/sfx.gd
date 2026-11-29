@@ -252,6 +252,14 @@ func _build_library() -> void:
 		_tone([640.0, 640.0], loop, 0.07, 0.001, 1.0e6),
 		_tone([1290.0, 1290.0], loop, 0.04, 0.001, 1.0e6),
 	]), int(ENGINE_CROSSFADE * MIX_RATE))
+	# Proprotors de l'Osprey, en boucle : claquement des pales (trois pales à
+	# près de 6,7 tours/s, soit 20 Hz), souffle et sifflement des turbines.
+	_streams[&"proprotor"] = _wav_loop(_mix([
+		_pulsed_noise(loop, 20.0, 6.0, 0.22, 1.0),
+		_throb(loop, 40.0, 20.0, 0.32),
+		_noise(loop, 0.001, 1.0e6, 0.5, 0.1),
+		_tone([1520.0, 1520.0], loop, 0.035, 0.001, 1.0e6),
+	]), int(ENGINE_CROSSFADE * MIX_RATE))
 	# Interface : sélection, ordre, action armée.
 	_streams[&"select"] = _wav(_tone([1000.0, 1000.0], 0.05, 0.3, 0.003, 0.02))
 	_streams[&"order"] = _wav(_concat([
@@ -288,6 +296,21 @@ func _sweep_noise(duration: float, from: float, to: float, gain: float) -> Packe
 		var alpha := lerpf(from, to, u)
 		low += alpha * (_rng.randf_range(-1.0, 1.0) - low)
 		samples[i] = low * sin(PI * u) * gain
+	return samples
+
+
+## Bruit dont le volume claque `rate` fois par seconde (pales qui passent),
+## d'autant plus sec que `sharpness` est grand.
+func _pulsed_noise(duration: float, rate: float, sharpness: float, brightness: float, gain: float) -> PackedFloat32Array:
+	var count := int(duration * MIX_RATE)
+	var samples := PackedFloat32Array()
+	samples.resize(count)
+	var alpha := clampf(brightness, 0.01, 1.0)
+	var low := 0.0
+	for i in count:
+		var t := float(i) / MIX_RATE
+		low += alpha * (_rng.randf_range(-1.0, 1.0) - low)
+		samples[i] = low * pow(0.5 + 0.5 * cos(TAU * rate * t), sharpness) * gain / sqrt(alpha)
 	return samples
 
 

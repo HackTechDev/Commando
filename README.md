@@ -14,6 +14,7 @@ godot --path . scenes/levels/walker_valley/walker_valley.tscn  # vallée des mar
 godot --path . scenes/levels/mobile_command/mobile_command.tscn  # centre mobile 07 (centres de commandement déployé et replié)
 godot --path . scenes/levels/mantis_lz/mantis_lz.tscn  # le Mantis (transporteur lourd, véhicules dans la soute)
 godot --path . scenes/levels/test_mantis/test_mantis.tscn  # essai du Mantis, sans ennemis (Sabre, hexapode, décollage)
+godot --path . scenes/levels/test_osprey/test_osprey.tscn  # essai du CV-22B Osprey, sans ennemis (stationnaire, rappel, arrivée, décollage)
 godot --path . scenes/levels/airbase/airbase.tscn          # lance directement la base aérienne (sabotage du convertible)
 godot --path . scenes/levels/patrol/patrol.tscn          # lance directement la patrouille en Sabre
 godot --path . scenes/levels/training_a/training_a.tscn   # lance directement la carte UFO:AI « training_a »

@@ -130,3 +130,8 @@ Greffon `addons/mission_editor`, première version décrite dans `MISSION_EDITOR
   - **d)** un véhicule large (hexapode) ne passe pas dans la soute à côté d'un autre garé au milieu : garer l'hexapode d'abord, à l'avant de la soute, puis le Sabre sur un côté, sans empiéter sur le puits de l'ascenseur. Montrer les places de parking dans la soute, ou ranger le véhicule de lui-même ;
   - **e)** vol du Mantis : l'appareil ennemi ne réagit pas aux tirs ; le décollage des renforts vides (repartir après les avoir déposés) n'existe pas ;
   - **f)** sauvegarde rapide : les renforts débarqués sont recréés à leur poste au chargement (vivants, même s'ils étaient tombés).
+- **10.6 Osprey, suite** :
+  - **a)** la porte supérieure de la rampe (repliée dans la queue) et la porte d'équipage ne s'ouvrent pas ; la porte d'équipage pourrait servir d'entrée à pied ;
+  - **b)** pas de vol en mode avion commandé : un trajet rapide sur la carte (nacelles basculées, bruit qui porte loin) entre deux stationnaires ;
+  - **c)** le canon de porte vise du côté droit, vers l'avant ; le CV-22 a aussi un canon de rampe vers l'arrière ;
+  - **d)** l'appareil abattu se pose comme le quadrirotor : rotors qui s'arrêtent, sans autorotation ni roulis.

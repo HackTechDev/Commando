@@ -1,0 +1,28 @@
+[gd_resource type="Resource" script_class="MissionInfo" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/mission_objective.gd" id="1_obj"]
+[ext_resource type="Script" path="res://scripts/resources/mission_info.gd" id="2_info"]
+
+[sub_resource type="Resource" id="osprey_hover"]
+script = ExtResource("1_obj")
+id = "osprey_hover"
+text = "Monter en vol stationnaire avec l'Osprey"
+
+[sub_resource type="Resource" id="osprey_rappel"]
+script = ExtResource("1_obj")
+id = "osprey_rappel"
+text = "Descendre un opérateur en rappel depuis la rampe"
+
+[sub_resource type="Resource" id="osprey_away"]
+script = ExtResource("1_obj")
+id = "osprey_away"
+text = "Repartir avec toute l'équipe : décoller avec le premier Osprey, ou appeler le second et embarquer"
+
+[resource]
+script = ExtResource("2_info")
+title = "Essai de l'Osprey"
+description = "Carte d'essai du Bell-Boeing CV-22B Osprey des forces spéciales, sans ennemis. Un Osprey est posé à l'ouest, rampe abaissée : montez dans la soute (clic droit sur l'appareil), puis clic milieu sur un opérateur à bord : « Monter » (mise en route des rotors, décollage vertical, vol stationnaire), « Déplacer » (les nacelles s'inclinent dans le déplacement et se redressent au freinage), « Descendre en rappel », « Atterrir ». « Piloter » décolle pour de bon : décollage vertical, stationnaire de contrôle, puis accélération en montée pendant que les nacelles basculent vers l'avant et que le train rentre. Le second Osprey s'appelle par radio : il arrive en conversion, freine, redresse ses nacelles, sort son train, s'arrête au-dessus de la plateforme est et s'y pose ; il repart quand toute l'équipe est à bord et les autres objectifs remplis."
+camo = "desert"
+time = "10:00"
+order = 26
+objectives = Array[ExtResource("1_obj")]([SubResource("osprey_hover"), SubResource("osprey_rappel"), SubResource("osprey_away")])

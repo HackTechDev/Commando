@@ -80,6 +80,34 @@ const COLORS := {
 @export var rotor_speed: float = 0.0
 @export_range(2, 6) var blade_count: int = 3
 
+## Cotes de la cellule (repère du modèle, avant la mise à l'échelle
+## `game_scale` par `Tiltrotor`) : celles du quadrirotor ; une autre cellule
+## (`OspreyModel`) les redéfinit dans `_init`.
+var game_scale: float = 1.25
+var floor_height: float = FLOOR
+var cabin_front: float = CABIN_FRONT
+var cabin_back: float = CABIN_BACK
+var cabin_half_width: float = CABIN_HALF_WIDTH
+var cabin_ceiling: float = CABIN_CEILING
+var ramp_end: float = RAMP_END
+var ramp_half_width: float = RAMP_HALF_WIDTH
+var ramp_open_angle: float = RAMP_OPEN_ANGLE
+var ramp_closed_angle: float = RAMP_CLOSED_ANGLE
+var ramp_closed_length: float = RAMP_CLOSED_LENGTH
+## Point visé par les tireurs, crochets d'élingage (milieu sous la coque),
+## réservoirs (de part et d'autre, x positif), points qui doivent toucher un
+## sol plat pour se poser.
+var aim_point := Vector3(0.0, 2.2, 0.5)
+var sling_hooks: Array[Vector3] = [Vector3(0.0, 0.55, -3.0), Vector3(0.0, 0.55, 4.4)]
+var fuel_tank := Vector3(CABIN_HALF_WIDTH + 0.6 + 0.32, 1.2 / 1.25, 0.5)
+var footprint: Array[Vector3] = [Vector3(0, 0, -8.0), Vector3(0, 0, 8.0), Vector3(-5.2, 0, 4.4), Vector3(5.2, 0, 4.4), Vector3(-4.8, 0, -3.0), Vector3(4.8, 0, -3.0)]
+## Sens de rotation de chaque rotor (+1, -1).
+var rotor_turn: Array[float] = []
+## Un véhicule (Sabre) peut se garer dans la soute.
+var carries_vehicle: bool = true
+## Pivot du canon latéral.
+var door_gun_at: Vector3 = DOOR_GUN
+
 var rotors: Array[Node3D] = []
 ## Matériau de la coque (assombri quand l'appareil brûle).
 var hull_material: StandardMaterial3D
@@ -113,8 +141,7 @@ func _process(delta: float) -> void:
 	if rotor_speed == 0.0:
 		return
 	for i in rotors.size():
-		var direction := 1.0 if NACELLES[i].x > 0.0 else -1.0
-		rotors[i].rotate_y(direction * rotor_speed * TAU * delta)
+		rotors[i].rotate_y(rotor_turn[i] * rotor_speed * TAU * delta)
 	for disc in _blur_discs:
 		disc.visible = absf(rotor_speed) >= BLUR_SPEED
 
@@ -153,7 +180,7 @@ func set_wrecked() -> void:
 
 func _make_materials() -> void:
 	hull_material = StandardMaterial3D.new()
-	hull_material.albedo_color = COLORS[livery]
+	hull_material.albedo_color = _livery_color()
 	hull_material.roughness = 0.75
 	hull_material.metallic = 0.25
 	# Vue de la soute par l'arrière : l'intérieur de la coque se voit aussi.
@@ -166,7 +193,7 @@ func _make_materials() -> void:
 		hull_material.uv1_scale = Vector3.ONE * 0.3
 	_materials[&"hull"] = hull_material
 	_materials[&"dark"] = _plain(Color(0.12, 0.13, 0.13), 0.6, 0.3)
-	_materials[&"panel"] = _plain(COLORS[livery].darkened(0.25), 0.8, 0.2)
+	_materials[&"panel"] = _plain(_livery_color().darkened(0.25), 0.8, 0.2)
 	var glass := _plain(Color(0.06, 0.08, 0.1), 0.12, 0.6)
 	_materials[&"glass"] = glass
 	_materials[&"yellow"] = _plain(Color(0.85, 0.62, 0.1), 0.5, 0.4)
@@ -176,6 +203,17 @@ func _make_materials() -> void:
 	_materials[&"red"] = _glow(Color(1.0, 0.12, 0.08))
 	_materials[&"green"] = _glow(Color(0.15, 1.0, 0.3))
 	_materials[&"white"] = _glow(Color(1.0, 0.95, 0.85))
+
+
+## Teinte de la coque pour la livrée choisie.
+func _livery_color() -> Color:
+	return COLORS[livery]
+
+
+## Assiette du modèle dans le repère de l'appareil (les passagers la
+## suivent) : aucune pour le quadrirotor.
+func attitude() -> Transform3D:
+	return Transform3D.IDENTITY
 
 
 ## Camouflage numérique hiver : carrés de gris et de blanc.
@@ -196,7 +234,39 @@ static func _winter_camo() -> ImageTexture:
 	return ImageTexture.create_from_image(image)
 
 
+## Boîtes de collision (repère du modèle) : `hull` pour la coque (nez,
+## parois, toit, ailes, nacelles), `floor` pour le plancher de la soute
+## (jusqu'au sol : on ne passe pas sous l'appareil).
+func collision_boxes() -> Dictionary:
+	var half := CABIN_HALF_WIDTH
+	var hull: Array[AABB] = []
+	hull.append(AABB(Vector3(-1.75, 0.0, -8.3), Vector3(3.5, 3.6, CABIN_FRONT + 8.3)))
+	for side: float in [-1.0, 1.0]:
+		var inner := half if side > 0.0 else -2.1
+		hull.append(AABB(Vector3(inner, FLOOR, CABIN_FRONT), Vector3(2.1 - half, 3.6 - FLOOR, 7.6 - CABIN_FRONT)))
+	hull.append(AABB(Vector3(-2.1, CABIN_CEILING, CABIN_FRONT), Vector3(4.2, 0.4, CABIN_BACK - CABIN_FRONT)))
+	hull.append(AABB(Vector3(-1.6, 2.75, CABIN_BACK), Vector3(3.2, 0.75, 8.4 - CABIN_BACK)))
+	for z in WINGS:
+		var span := absf(NACELLES[0 if z < 0.0 else 2].x)
+		for side: float in [-1.0, 1.0]:
+			var from := 2.1 if side > 0.0 else -span
+			hull.append(AABB(Vector3(from, WING_HEIGHT - 0.3, z - 1.2), Vector3(span - 2.1, 0.6, 2.4)))
+	for at in NACELLES:
+		hull.append(AABB(Vector3(at.x - NACELLE_HALF.x, 0.0, at.y - NACELLE_HALF.y), Vector3(NACELLE_HALF.x * 2.0, NACELLE_TOP, NACELLE_HALF.y * 2.0)))
+	var floor_boxes: Array[AABB] = [AABB(Vector3(-2.1, 0.0, CABIN_FRONT), Vector3(4.2, FLOOR, CABIN_BACK - CABIN_FRONT))]
+	return {"hull": hull, "floor": floor_boxes}
+
+
+## Vol (`Tiltrotor`, à chaque image en l'air ou près du sol) : vitesse et
+## accélération dans le repère de l'appareil (m/s, m/s²), vitesse de lacet
+## (rad/s), hauteur au-dessus du sol (m). Le quadrirotor n'en fait rien.
+func update_flight(_velocity: Vector3, _acceleration: Vector3, _yaw_rate: float, _height: float, _delta: float) -> void:
+	pass
+
+
 func _build() -> void:
+	for at in NACELLES:
+		rotor_turn.append(1.0 if at.x > 0.0 else -1.0)
 	_build_hull()
 	_build_wings()
 	for i in NACELLES.size():
@@ -267,7 +337,7 @@ func _build_ramp() -> void:
 	ramp_pivot = Node3D.new()
 	ramp_pivot.name = "RampPivot"
 	ramp_pivot.position = Vector3(0, FLOOR, CABIN_BACK)
-	ramp_pivot.rotation.x = RAMP_OPEN_ANGLE
+	ramp_pivot.rotation.x = ramp_open_angle
 	add_child(ramp_pivot)
 	var length := ramp_length()
 	_box(&"floor", Vector3(0, -0.05, length * 0.5), Vector3(RAMP_HALF_WIDTH * 2.0, 0.1, length))
@@ -277,14 +347,14 @@ func _build_ramp() -> void:
 
 
 ## Longueur de la rampe (de la charnière au sol, abaissée).
-static func ramp_length() -> float:
-	return Vector2(FLOOR, RAMP_END - CABIN_BACK).length()
+func ramp_length() -> float:
+	return Vector2(floor_height, ramp_end - cabin_back).length()
 
 
 ## Relève (`closed`) ou abaisse la rampe, en `duration` secondes.
 func set_ramp_closed(closed: bool, duration: float = 0.0) -> void:
-	var angle := RAMP_CLOSED_ANGLE if closed else RAMP_OPEN_ANGLE
-	var length := RAMP_CLOSED_LENGTH if closed else 1.0
+	var angle := ramp_closed_angle if closed else ramp_open_angle
+	var length := ramp_closed_length if closed else 1.0
 	if _ramp_tween:
 		_ramp_tween.kill()
 	if duration <= 0.0:
@@ -364,7 +434,7 @@ func _build_weapons() -> void:
 func _build_door_gun() -> void:
 	door_gun = Node3D.new()
 	door_gun.name = "DoorGunPivot"
-	door_gun.position = DOOR_GUN
+	door_gun.position = door_gun_at
 	add_child(door_gun)
 	_box(&"dark", Vector3(0, 0, -0.1), Vector3(0.16, 0.2, 0.6))
 	_cylinder(&"dark", Vector3(0, 0.02, -0.4), Vector3(0, 0.02, -1.6), 0.055, 8)
