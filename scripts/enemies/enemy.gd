@@ -143,6 +143,7 @@ var grabbed_behavior := EnemyGrabbed.new(self)
 var disarmed_behavior := EnemyDisarmed.new(self)
 var dazed_behavior := EnemyDazed.new(self)
 var errand_behavior := EnemyErrand.new(self)
+var cover_behavior := EnemyCover.new(self)
 var behavior: EnemyBehavior = patrol_behavior
 ## Composants : tir, corps à corps, regard.
 var gunner := EnemyGunner.new(self)
@@ -210,6 +211,11 @@ var disarmed: bool = false
 var tied: bool = false
 ## Assourdi (grenade assourdissante) : temps restant (s), voir `EnemyDazed`.
 var dazed_left: float = 0.0
+## À couvert (passe d'appui feu, `take_cover`) : temps restant (s), refuge
+## et menace (monde), voir `EnemyCover`. Court : pas sauvegardé.
+var cover_left: float = 0.0
+var cover_point := Vector3.ZERO
+var cover_threat := Vector3.ZERO
 ## Temps (s) écoulé depuis son passage en alerte.
 var alert_age: float = 0.0
 ## Arme qu'on lui a arrachée, au sol.
@@ -493,6 +499,36 @@ func _recover_from_daze() -> void:
 	_update_feedback()
 
 
+## Se met à couvert : court jusqu'à `at` (hors de la gerbe d'une passe
+## d'appui feu) et s'y tasse, face à `threat`, pendant `seconds` secondes,
+## puis repart en alerte vers la menace. Renvoie faux s'il ne peut pas
+## (mort, neutralisé, assourdi, porté, sur un véhicule).
+func take_cover(at: Vector3, threat: Vector3, seconds: float) -> bool:
+	if is_dead or state == State.STUNNED or state == State.GRABBED or dazed_left > 0.0 \
+			or carrier != null or on_vehicle != null:
+		return false
+	_traversal.cancel()
+	brawler.cancel()
+	cover_point = at
+	cover_threat = threat
+	cover_left = maxf(cover_left, seconds)
+	_sync_behavior()
+	_update_feedback()
+	return true
+
+
+## Fin de la mise à couvert : en alerte vers la menace.
+func _leave_cover() -> void:
+	cover_left = 0.0
+	_last_seen = cover_threat
+	detection = 1.0
+	_memory_left = stats.alert_memory
+	chase_behavior.arrived = false
+	_update_state()
+	_sync_behavior()
+	_update_feedback()
+
+
 ## Vrai s'il porte une arme qu'on peut lui arracher.
 func can_be_disarmed() -> bool:
 	return armed and not disarmed and not is_dead and state != State.STUNNED
@@ -595,6 +631,7 @@ func _on_died() -> void:
 	Sfx.play_at(&"fall", global_position, -2.0)
 	brawler.cancel()
 	state = State.PATROL
+	cover_left = 0.0
 	_set_behavior(patrol_behavior)
 	detection = 0.0
 	velocity = Vector3.ZERO
@@ -1119,6 +1156,8 @@ func _base_behavior() -> EnemyBehavior:
 			return grabbed_behavior
 	if dazed_left > 0.0:
 		return dazed_behavior
+	if cover_left > 0.0:
+		return cover_behavior
 	if disarmed:
 		return disarmed_behavior
 	match state:

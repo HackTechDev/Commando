@@ -277,6 +277,14 @@ const PASS_NOISE := 120.0
 ## Sondes du relief le long d'un trajet de passe ; marge au-dessus des
 ## obstacles (m) ; réarmement au sol (s).
 const PASS_PROBES := 24
+## Obus de 30 mm : vitesse (m/s, ralentie pour qu'on voie la gerbe partir),
+## couleur des traceurs le jour et la nuit (au-delà de 1 : éclat).
+const PASS_ROUND_SPEED := 300.0
+const PASS_TRACER_DAY := Color(1.0, 0.8, 0.45, 0.7)
+const PASS_TRACER_NIGHT := Color(3.0, 1.6, 0.6)
+## Gardes : demi-largeur de la zone battue (m), durée à couvert (s).
+const PASS_DANGER_WIDTH := 10.0
+const PASS_COVER_TIME := 9.0
 const PASS_CLEARANCE := 10.0
 const REARM_TIME := 45.0
 ## Piqué et ressource de la passe (degrés de tangage imposés).
@@ -3293,7 +3301,8 @@ func fire_pass(target: Vector3) -> bool:
 	var fire := {"rockets": 0, "round": 0.0, "side": 0}
 	_flight.tween_callback(func() -> void:
 		model.upset = Vector2(-PASS_DIVE, 0.0)
-		EventBus.noise_emitted.emit(target, PASS_NOISE, &"gunshot"))
+		EventBus.noise_emitted.emit(target, PASS_NOISE, &"gunshot")
+		_scatter_guards(target, dir, start))
 	_flight.tween_method(func(s: float) -> void:
 		global_position = start.lerp(stop, s)
 		_fire_on(target, dir, s * run, run, fire), 0.0, 1.0, run)
@@ -3387,7 +3396,42 @@ func _fire_on(target: Vector3, dir: Vector3, t: float, run: float, fire: Diction
 		var hit := _surface_below(aim + Vector3.UP * 20.0, aim)
 		ShotImpact.burst(parent, muzzle, -global_basis.z, Color(1.0, 0.75, 0.3), 6, 4.0)
 		Sfx.play_at(&"shot", muzzle, 0.0)
-		Explosion.detonate(parent, hit, PASS_ROUND_RADIUS, PASS_ROUND_DAMAGE, 0.0)
+		# Obus en vol : un sur deux est traçant (trait fin le jour, épais et
+		# éclatant la nuit) ; il éclate à l'arrivée.
+		var burst := func() -> void:
+			if is_instance_valid(parent):
+				Explosion.detonate(parent, hit, PASS_ROUND_RADIUS, PASS_ROUND_DAMAGE, 0.0)
+		var night := LevelRoot.is_night(self)
+		if side == 0:
+			Tracer.fly(parent, muzzle, hit, PASS_ROUND_SPEED, PASS_TRACER_NIGHT if night else PASS_TRACER_DAY,
+				8.0 if night else 4.0, 0.2 if night else 0.08, burst)
+		else:
+			get_tree().create_timer(muzzle.distance_to(hit) / PASS_ROUND_SPEED, false).timeout.connect(burst)
+
+
+## Début du piqué : les gardes dans l'axe de la gerbe (de la marche des
+## obus jusqu'au-delà de la cible) l'entendent venir et courent se mettre à
+## couvert sur le côté, chacun après un temps de réaction.
+func _scatter_guards(target: Vector3, dir: Vector3, from: Vector3) -> void:
+	var map := get_world_3d().navigation_map
+	var near := target - dir * 22.0
+	var far := target + dir * 8.0
+	for node in get_tree().get_nodes_in_group(Enemy.ALL_GROUP):
+		var enemy := node as Enemy
+		if enemy == null or enemy.is_dead:
+			continue
+		var at := enemy.global_position
+		var flat := Vector3(at.x, near.y, at.z)
+		var along := clampf((flat - near).dot(dir), 0.0, near.distance_to(far))
+		var across := flat - (near + dir * along)
+		if across.length() > PASS_DANGER_WIDTH:
+			continue
+		var side := across.normalized() if across.length() > 0.5 else dir.cross(Vector3.UP) * (1.0 if randf() < 0.5 else -1.0)
+		var refuge := at + side * (PASS_DANGER_WIDTH + 4.0 - across.length())
+		refuge = NavigationServer3D.map_get_closest_point(map, refuge)
+		get_tree().create_timer(randf_range(1.0, 4.0), false).timeout.connect(func() -> void:
+			if is_instance_valid(enemy):
+				enemy.take_cover(refuge, from, PASS_COVER_TIME))
 
 
 ## Collisions (coque, plancher, rampe) dans l'assiette du modèle : posé en

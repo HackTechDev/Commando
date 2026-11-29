@@ -2025,3 +2025,8 @@
 
 - L'axe du piqué est relevé pour passer toits et relief avec 10 m de marge ; la mise en place et le retour montent au-dessus des obstacles du trajet quand la ligne droite ne les passe pas.
 - Passes épuisées : la canonnière posée 45 s est réarmée (deux passes de nouveau, message aux passagers).
+
+## DAP : obus de 30 mm traçants, gardes qui se mettent à couvert (10.9 b)
+
+- Les obus de la passe d'appui feu volent jusqu'à l'impact (300 m/s) ; un sur deux est traçant : trait fin le jour, épais et éclatant la nuit.
+- Nouveau comportement ennemi `EnemyCover` : au début du piqué, les gardes dans l'axe de la gerbe courent sur le côté après un temps de réaction, s'y tassent face à la canonnière, puis repartent en alerte. Les plus lents sont pris sous le feu.
