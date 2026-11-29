@@ -135,6 +135,5 @@ Greffon `addons/mission_editor`, première version décrite dans `MISSION_EDITOR
 - **10.6 Osprey, suite** :
   - **b)** pas de vol en mode avion commandé : un trajet rapide sur la carte (nacelles basculées, bruit qui porte loin) entre deux stationnaires ;
   - **i)** les ennemis n'ont que le quadrirotor (`EnemyAircraft`) : un Osprey ou un DAP ennemi, qui arrive avec des renforts ;
-  - **j)** pales et ailes repliées (rangement à bord d'un navire, parking) : un réglage de décor pour les cartes.
 - **10.7 DAP, suite** :
   - **a)** les armes du DAP (canons de 30 mm, roquettes) ne tirent pas : seul le minigun droit sert de canon latéral ; un appui feu commandé (passe de tir sur une cible) en ferait une canonnière ;

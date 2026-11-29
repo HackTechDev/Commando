@@ -1987,3 +1987,8 @@
 - Abattu : il roule fortement vers le rotor perdu en tournant en lacet, rotors ralentis, arrondi avant l'impact.
 - Pose en dévers sur la roue avant et le train principal, une roue après l'autre (6° au plus).
 - L'équipage des appareils garde sa taille réelle dans un modèle mis à l'échelle.
+
+## Osprey rangé : aile tournée, pales repliées (10.6 j)
+
+- Réglage de décor `stowed` (Osprey) : nacelles couchées en mode avion, pales repliées vers l'arrière le long des nacelles, aile tournée d'un quart de tour sur le fuselage. Collisions à l'avenant ; il ne décolle pas (« appareil rangé »).
+- L'aile et les nacelles forment désormais un ensemble (`Wing`) sur le plateau tournant du dos.

@@ -282,6 +282,15 @@ enum Airframe { QUAD, OSPREY, DAP }
 				model.free()
 			_make_model()
 @export var livery: TiltrotorModel.Livery = TiltrotorModel.Livery.OLIVE
+## Osprey rangé (décor : navire, parking) : aile tournée sur le fuselage,
+## nacelles couchées, pales repliées ; il ne décolle pas.
+@export var stowed: bool = false:
+	set(value):
+		stowed = value
+		if Engine.is_editor_hint() and is_node_ready():
+			if model:
+				model.free()
+			_make_model()
 @export var tail_number: String = "07"
 @export_range(2, 6) var blade_count: int = 3
 ## Tours par seconde des rotors (0 : arrêtés).
@@ -508,6 +517,8 @@ func _make_model() -> void:
 	if airframe == Airframe.QUAD:
 		model.blade_count = blade_count
 		model.use_quad_flight()
+	if model is OspreyModel:
+		(model as OspreyModel).stowed = stowed
 	frame_scale = model.game_scale
 	add_child(model)
 	model.scale = Vector3.ONE * frame_scale
@@ -751,6 +762,8 @@ func rise_problem() -> String:
 		return "pas encore arrivé"
 	if is_disabled:
 		return "appareil endommagé"
+	if model is OspreyModel and (model as OspreyModel).stowed:
+		return "appareil rangé"
 	if is_flying or is_airborne or is_moving:
 		return "déjà en vol"
 	if passengers().is_empty():

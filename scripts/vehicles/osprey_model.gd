@@ -99,6 +99,9 @@ const SPONSONS: Array[Array] = [
 ## relative, hauteur et position (bord d'attaque, z) à l'emplanture, flèche
 ## et dièdre.
 const NACELLE_X := 7.05
+## Centre du plateau tournant de l'aile (z), repli des pales rangées (rad).
+const WING_PIVOT_Z := 0.67
+const BLADE_FOLD := 1.45
 const WING_TIP_X := 6.32
 const WING_CHORD := 2.54
 const WING_THICKNESS := 0.23
@@ -196,6 +199,9 @@ var _pitch: float = 0.0
 var _roll: float = 0.0
 var _extension: float = 0.0
 var _upper_door: Node3D
+## Rangé (décor) : aile tournée, pales repliées ; posé avant la construction.
+var stowed: bool = false
+var _wing: Node3D
 var _crew_upper: Node3D
 var _crew_lower: Node3D
 var _crew_gap: Node3D
@@ -254,10 +260,18 @@ func collision_boxes() -> Dictionary:
 		hull.append(AABB(Vector3(inner, OSPREY_FLOOR, OSPREY_CABIN_FRONT), Vector3(HULL_HALF - OSPREY_CABIN_HALF_WIDTH, HULL_TOP - OSPREY_FLOOR, OSPREY_RAMP_END - OSPREY_CABIN_FRONT)))
 		var outer := HULL_HALF if side > 0.0 else -SPONSON_HALF
 		hull.append(AABB(Vector3(outer, 0.0, -2.9), Vector3(SPONSON_HALF - HULL_HALF, 1.95, 5.7)))
-		# Aile (au-dessus des têtes) et nacelle dressée.
+		# Aile (au-dessus des têtes) et nacelle dressée ; rangées : nacelle
+		# couchée (pales repliées le long), le tout tourné avec l'aile.
 		var root := HULL_HALF if side > 0.0 else -WING_TIP_X
-		hull.append(AABB(Vector3(root, WING_ROOT_Y - 0.35, -1.3), Vector3(WING_TIP_X - HULL_HALF, 0.8, WING_CHORD + 0.6)))
-		hull.append(AABB(Vector3(side * NACELLE_X - 0.8, PIVOT_Y - 2.35, -0.95), Vector3(1.6, 4.4, 1.9)))
+		var wing := AABB(Vector3(root, WING_ROOT_Y - 0.35, -1.3), Vector3(WING_TIP_X - HULL_HALF, 0.8, WING_CHORD + 0.6))
+		var nacelle := AABB(Vector3(side * NACELLE_X - 0.8, PIVOT_Y - 2.35, -0.95), Vector3(1.6, 4.4, 1.9))
+		if stowed:
+			nacelle = AABB(Vector3(side * NACELLE_X - 0.9, PIVOT_Y - 0.9, -2.7), Vector3(1.8, 1.8, 6.6))
+			var turn := Transform3D(Basis(Vector3.UP, -PI * 0.5), Vector3(0, 0, WING_PIVOT_Z)) * Transform3D(Basis.IDENTITY, Vector3(0, 0, -WING_PIVOT_Z))
+			wing = turn * wing
+			nacelle = turn * nacelle
+		hull.append(wing)
+		hull.append(nacelle)
 	# Toit de la soute, dessus et bas de la queue, empennage.
 	hull.append(AABB(Vector3(-HULL_HALF, ROOF_BOTTOM, OSPREY_CABIN_FRONT), Vector3(HULL_HALF * 2.0, HULL_TOP - ROOF_BOTTOM, 9.2 - OSPREY_CABIN_FRONT)))
 	hull.append(AABB(Vector3(-1.0, 2.15, OSPREY_RAMP_END + 0.2), Vector3(2.0, ROOF_BOTTOM - 2.15, 9.2 - OSPREY_RAMP_END - 0.2)))
@@ -278,11 +292,11 @@ func _make_materials() -> void:
 func _build() -> void:
 	_build_fuselage()
 	_build_sponsons()
-	_build_wing()
 	_build_tail()
 	_build_details()
 	_build_ceiling()
 	_body = _commit("Body")
+	_build_wing_assembly()
 	_build_interior()
 	_commit("Interior")
 	_build_ramp()
@@ -291,9 +305,9 @@ func _build() -> void:
 	_pose_doors(0.0)
 	_build_door_gun()
 	_build_gear()
-	for side: float in [-1.0, 1.0]:
-		_build_tilt_nacelle(side)
 	_build_lights()
+	if stowed:
+		_stow()
 	_build_numbers()
 	nacelle_angle = nacelle_angle
 
@@ -404,6 +418,31 @@ func _build_wing() -> void:
 		# Arbre d'interconnexion (carénage au bord d'attaque) et bout d'aile.
 		var tip := Vector3(side * WING_TIP_X, PIVOT_Y, -0.1)
 		_box(&"panel", tip + Vector3(side * 0.18, 0.0, 0.0), Vector3(0.36, 0.55, 1.6))
+
+
+## Aile et nacelles sur le plateau tournant du dos (`_wing`, centre à
+## `WING_PIVOT_Z`) : elles pivotent ensemble pour le rangement (`_stow`).
+func _build_wing_assembly() -> void:
+	_wing = Node3D.new()
+	_wing.name = "Wing"
+	_wing.position = Vector3(0, 0, WING_PIVOT_Z)
+	add_child(_wing)
+	_build_wing()
+	var mesh := _commit("Mesh", _wing)
+	mesh.position = Vector3(0, 0, -WING_PIVOT_Z)
+	_faded.append(mesh)
+	for side: float in [-1.0, 1.0]:
+		_build_tilt_nacelle(side)
+
+
+## Rangé (à bord d'un navire, au parking) : nacelles en mode avion, pales
+## repliées vers l'arrière le long des nacelles, aile tournée d'un quart de
+## tour (sens horaire vu du dessus) au-dessus du fuselage.
+func _stow() -> void:
+	nacelle_angle = 0.0
+	for blade in _blades:
+		blade.rotation.z = -BLADE_FOLD
+	_wing.rotation.y = -PI * 0.5
 
 
 func _build_tail() -> void:
@@ -629,8 +668,8 @@ func _build_gear() -> void:
 func _build_tilt_nacelle(side: float) -> void:
 	var pivot := Node3D.new()
 	pivot.name = "Nacelle%s" % ("Right" if side > 0.0 else "Left")
-	pivot.position = Vector3(side * NACELLE_X, PIVOT_Y, 0.0)
-	add_child(pivot)
+	pivot.position = Vector3(side * NACELLE_X, PIVOT_Y, -WING_PIVOT_Z)
+	_wing.add_child(pivot)
 	nacelle_pivots.append(pivot)
 	var rings: Array[PackedVector3Array] = []
 	for r in NACELLE_RINGS:
@@ -741,7 +780,9 @@ func _build_door_gun() -> void:
 func _build_lights() -> void:
 	for side: float in [-1.0, 1.0]:
 		var key := &"green" if side > 0.0 else &"red"
-		_box(key, Vector3(side * (WING_TIP_X + 0.37), PIVOT_Y + 0.12, -0.75), Vector3(0.08, 0.1, 0.14))
+		# Feux de bout d'aile : pas sur une aile rangée.
+		if not stowed:
+			_box(key, Vector3(side * (WING_TIP_X + 0.37), PIVOT_Y + 0.12, -0.75), Vector3(0.08, 0.1, 0.14))
 		# Bandes de formation, sur les flancs et les dérives.
 		_box(&"green", Vector3(side * (HULL_HALF + 0.01), 3.05, -5.2), Vector3(0.01, 0.06, 0.6))
 		_box(&"green", Vector3(side * (STAB_HALF + 0.08), 4.4, 8.3), Vector3(0.01, 0.6, 0.06))
@@ -904,6 +945,8 @@ func _process(delta: float) -> void:
 	if Engine.is_editor_hint():
 		return
 	# Pales relevées par la portance, rotors lancés.
+	if stowed:
+		return
 	var lift := clampf(rotor_speed / 5.0, 0.0, 1.0) * CONING
 	for blade in _blades:
 		blade.rotation.z = lift
