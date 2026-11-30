@@ -2113,3 +2113,9 @@
   - le bleu lance un tour de piste au-dessus de l'aire ;
   - le rouge le fait partir vers l'est, puis le fait revenir.
   - Deux objectifs de plus suivent ces manœuvres.
+
+## Version de build dans le menu
+
+- **Ligne de version.** En bas à droite du menu, une ligne discrète affiche la version, le numéro de build, le commit et sa date, par exemple « Version 0.1 · build 382 (e7598cb) du 30/11/2026 à 22:06 ». Elle ajoute « avec modifications locales » si l'arbre de travail est modifié.
+- **Version du projet.** Nouveau réglage `application/config/version`, à 0.1.
+- **Sources.** Le jeu lance git pour lire ces informations (`BuildInfo`). Le nouveau greffon `addons/build_info` les joint à chaque export, pour le jeu web.

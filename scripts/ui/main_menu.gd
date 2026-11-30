@@ -58,6 +58,7 @@ func _ready() -> void:
 	add_child(configuration)
 	configuration.closed.connect(_configuration_button.grab_focus)
 	_configuration_button.pressed.connect(configuration.open)
+	_add_version()
 	var first: Button = null
 	var last: Button = null
 	var last_key := Settings.last_level()
@@ -81,6 +82,23 @@ func _ready() -> void:
 		first = last
 	if first:
 		first.grab_focus()
+
+
+## Version de build (`BuildInfo`) en bas à droite de l'écran, discrète.
+func _add_version() -> void:
+	var label := Label.new()
+	label.name = "Version"
+	label.text = BuildInfo.text()
+	label.add_theme_font_size_override(&"font_size", 13)
+	label.modulate = Color(1, 1, 1, 0.5)
+	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	label.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
+	label.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	label.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	label.offset_right = -12.0
+	label.offset_bottom = -8.0
+	add_child(label)
 
 
 ## La liste des cartes occupe la hauteur de la fenêtre (moins le titre et

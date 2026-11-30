@@ -11,6 +11,7 @@ config_version=5
 [application]
 
 config/name="Commando"
+config/version="0.1"
 run/main_scene="res://scenes/ui/main_menu.tscn"
 config/features=PackedStringArray("4.7", "Forward Plus")
 config/icon="res://icon.svg"
@@ -37,7 +38,7 @@ window/stretch/aspect="expand"
 
 [editor_plugins]
 
-enabled=PackedStringArray("res://addons/gut/plugin.cfg", "res://addons/mission_editor/plugin.cfg")
+enabled=PackedStringArray("res://addons/build_info/plugin.cfg", "res://addons/gut/plugin.cfg", "res://addons/mission_editor/plugin.cfg")
 
 [input]
 

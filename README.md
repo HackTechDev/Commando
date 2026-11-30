@@ -38,6 +38,12 @@ Les textures et les cartes ne sont pas dans le dépôt : elles sont lues au char
 
 Le script cherche Godot dans la variable `GODOT`, puis dans le PATH, puis à son emplacement par défaut.
 
+**Version affichée.** Le menu indique en bas à droite la version, le numéro de build et le commit avec sa date, par exemple « Version 0.1 · build 382 (e7598cb) du 30/11/2026 à 22:06 ».
+- La version se règle dans `project.godot` (`application/config/version`).
+- Le numéro de build est le nombre de commits.
+- La mention « avec modifications locales » signale un arbre de travail modifié.
+- En développement, ces informations sont lues dans git au lancement. À l'export, le greffon `addons/build_info` les joint au jeu (`build_info.json`), car le jeu exporté ne peut pas lancer git.
+
 Le dossier `build/` n'est pas versionné. La page doit être servie en HTTP : l'ouvrir directement depuis le disque (`file://`) ne fonctionne pas. Les modèles d'export Web de Godot 4.7.2 doivent être installés. Le jeu Web n'a pas accès au disque : sans paquet, il tourne sans les textures ni les cartes externes (sandbox sans textures). Pour les emporter :
 
 ```sh
