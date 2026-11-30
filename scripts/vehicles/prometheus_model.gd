@@ -158,6 +158,10 @@ func _build() -> void:
 		&"yellow": _plain(YELLOW, 0.6, 0.0),
 		&"steel": _plain(STEEL, 0.5, 0.6),
 		&"glass": _plain(GLASS, 0.15, 0.3),
+		&"hole": _plain(Color(0.05, 0.05, 0.05), 1.0, 0.0),
+		&"red": _glow(Color(1.0, 0.15, 0.1)),
+		&"green": _glow(Color(0.2, 1.0, 0.3)),
+		&"lamp": _glow(Color(1.0, 0.97, 0.88)),
 	}
 	_glow_material = StandardMaterial3D.new()
 	_glow_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
@@ -165,6 +169,7 @@ func _build() -> void:
 	_glow_material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	_glow_material.cull_mode = BaseMaterial3D.CULL_DISABLED
 	_build_hull()
+	_detail_hull()
 	_commit("Hull").set_meta(&"built", true)
 	_lift = _pivot(self, "Lift", LIFT_PIVOT)
 	_build_lift()
@@ -180,6 +185,7 @@ func _build() -> void:
 		var tilt := _pivot(mount, "Tilt", Vector3.ZERO)
 		var center := Vector3(-1.0, 0.0, -side * POD_INWARD)
 		_build_pod(center, side)
+		_detail_pod(center, side)
 		_commit("Mesh", tilt)
 		var legs := _pivot(tilt, "Legs", Vector3(0.0, (LEG_TOP - pod.y) * UNIT, 0.0))
 		# Jambes construites dans le repère de la nacelle (sol à -hauteur de
@@ -302,6 +308,17 @@ func _build_lift() -> void:
 			_cylinder(&"steel", deck + Vector3(x, 0.8, z), Vector3(x, 3.0, z), 0.7, 8)
 	for z in [-8.2, 8.2]:
 		_box(&"steel", deck + Vector3(0.0, 1.8, z), Vector3(21.0, 0.25, 0.25))
+		for x in [-10.0, -5.0, 0.0, 5.0, 10.0]:
+			_box(&"steel", deck + Vector3(x, 1.3, z), Vector3(0.25, 1.0, 0.25))
+	# Rampe d'accès à l'avant, caissons de matériel sur le tablier.
+	_quad(&"grey", deck + Vector3(-11.5, 0.8, -4.0), deck + Vector3(-11.5, 0.8, 4.0), Vector3(-26.0, -8.55, 4.0), Vector3(-26.0, -8.55, -4.0), Vector3(-15.0, -20.0, 0.0))
+	_quad(&"grey", deck + Vector3(-11.5, 0.8, -4.0), deck + Vector3(-11.5, 0.8, 4.0), Vector3(-26.0, -8.55, 4.0), Vector3(-26.0, -8.55, -4.0), Vector3(-15.0, 20.0, 0.0))
+	# Bords jaunes de la rampe, dans sa pente.
+	var slope := atan2(9.35, 14.5)
+	for z in [-4.0, 4.0]:
+		_obox(&"yellow", Vector3(-18.75, -3.85, z), Basis(Vector3.BACK, slope), Vector3(17.2, 0.3, 0.3))
+	_box(&"hull", deck + Vector3(6.0, 1.7, -5.0), Vector3(4.0, 1.8, 3.0))
+	_box(&"hull", deck + Vector3(7.0, 1.4, 4.5), Vector3(3.0, 1.2, 2.5))
 
 
 ## Bras en lame (repère de son emplanture) jusqu'à la rotule de la nacelle.
@@ -313,6 +330,12 @@ func _build_arm(side: float) -> void:
 	_cylinder(&"steel", Vector3(0.0, -3.0, side * 1.0), Vector3(0.0, 0.0, side * length * 0.8), 0.9, 8)
 	# Rotule.
 	_cylinder(&"grey", Vector3(-4.2, 0.0, side * length), Vector3(4.2, 0.0, side * length), 3.0, 12)
+	_cylinder(&"dark", Vector3(-4.5, 0.0, side * length), Vector3(4.5, 0.0, side * length), 1.6, 8)
+	# Vérins jumeaux sur la lame, gaines dessous.
+	for x in [-2.6, 2.6]:
+		_cylinder(&"steel", Vector3(x, 3.0, side * 1.5), Vector3(x, 3.0, side * (length - 4.5)), 0.5, 6)
+		_cylinder(&"grey", Vector3(x, 3.0, side * 1.5), Vector3(x, 3.0, side * length * 0.45), 0.8, 6)
+	_cylinder(&"dark", Vector3(-3.6, -0.8, side * 2.0), Vector3(-3.6, -0.8, side * (length - 4.0)), 0.35, 6)
 
 
 ## Nacelle posée (repère de la rotule) : fût à facettes, capot clair, dôme
@@ -330,7 +353,6 @@ func _build_pod(center: Vector3, side: float) -> void:
 	# Bandeau gris au plus large, bande jaune en travers du dôme.
 	_cylinder(&"grey", center + Vector3(0.0, 2.6, 0.0), center + Vector3(0.0, 4.6, 0.0), 9.8, POD_SIDES)
 	_cylinder(&"dark", center + Vector3(0.0, 14.2, 0.0), center + Vector3(0.0, 14.45, 0.0), 4.7, POD_SIDES)
-	_box(&"yellow", center + Vector3(0.0, 13.4, side * 0.8), Vector3(12.0, 2.4, 1.4))
 	# Tuyère sous le fût, repère jaune au bout.
 	_cylinder(&"steel", center + Vector3(0.0, -8.4, 0.0), center + Vector3(0.0, -14.5, 0.0), 3.8, 10)
 	_cylinder(&"yellow", center + Vector3(0.0, -14.5, 0.0), center + Vector3(0.0, -16.6, 0.0), 3.4, 10)
@@ -351,6 +373,151 @@ func _build_legs(center: Vector3, height: float) -> void:
 		_cylinder(&"steel", knee, ankle, 1.0, 8)
 		_box(&"grey", knee, Vector3(2.8, 2.8, 2.8))
 		_box(&"dark", center + out * 10.6 + Vector3.UP * (ground + 0.6), Vector3(4.6, 1.2, 4.6))
+		# Vérin de la jambe, du fût au sabot ; orteils du sabot.
+		var ram := center + out * 7.6 + Vector3.UP * (top - 3.5)
+		_cylinder(&"steel", ram, ankle + out * -1.2 + Vector3.UP * 2.0, 0.55, 6)
+		_cylinder(&"grey", ram, ram + (ankle - ram) * 0.45, 0.85, 6)
+		var across := Vector3(-out.z, 0.0, out.x)
+		for t in [-1.4, 1.4]:
+			_box(&"steel", center + out * 13.2 + across * t + Vector3.UP * (ground + 0.35), Vector3(1.3, 0.7, 1.3))
+
+
+## Pavé orienté (`basis`, colonnes unitaires) de centre `center`.
+func _obox(key: StringName, center: Vector3, basis: Basis, size: Vector3) -> void:
+	var h := size * 0.5
+	var c: Array[Vector3] = []
+	for i in 8:
+		c.append(center + basis * Vector3(h.x if i & 1 else -h.x, h.y if i & 2 else -h.y, h.z if i & 4 else -h.z))
+	for face: Array in [[0, 1, 3, 2], [4, 5, 7, 6], [0, 1, 5, 4], [2, 3, 7, 6], [0, 2, 6, 4], [1, 3, 7, 5]]:
+		_quad(key, c[face[0]], c[face[1]], c[face[2]], c[face[3]], center)
+
+
+## Couronne d'axe vertical (rayons intérieur et extérieur) entre `y0` et `y1`.
+func _annulus(key: StringName, center: Vector3, y0: float, y1: float, inner: float, outer: float, sides: int) -> void:
+	for k in sides:
+		var a := TAU * (k + 0.5) / sides
+		var b := TAU * (k + 1.5) / sides
+		var da := Vector3(cos(a), 0.0, sin(a))
+		var db := Vector3(cos(b), 0.0, sin(b))
+		var lo := center + Vector3.UP * y0
+		var hi := center + Vector3.UP * y1
+		var mid := center + Vector3.UP * ((y0 + y1) * 0.5) + (da + db).normalized() * (inner + outer) * 0.5
+		_quad(key, lo + da * outer, lo + db * outer, hi + db * outer, hi + da * outer, mid)
+		_quad(key, lo + da * inner, lo + db * inner, hi + db * inner, hi + da * inner, mid)
+		_quad(key, hi + da * inner, hi + db * inner, hi + db * outer, hi + da * outer, mid)
+
+
+## Hauteur et demi-largeur du dessus du plateau du nez à l'abscisse `x`.
+static func _nose_top(x: float) -> Vector2:
+	for k in NOSE_DECK.size() - 1:
+		var a: Array = NOSE_DECK[k]
+		var b: Array = NOSE_DECK[k + 1]
+		if x <= b[0]:
+			var t := inverse_lerp(a[0], b[0], x)
+			return Vector2(lerpf(a[3], b[3], t), lerpf(a[1], b[1], t) * 0.55)
+	return Vector2(NOSE_DECK[-1][3], NOSE_DECK[-1][1] * 0.55)
+
+
+## Bande peinte sur le dessus du nez, de `x0` à `x1`, centrée à la part
+## `ratio` de la demi-largeur du dessus (elle suit l'évasement du nez).
+func _nose_stripe(key: StringName, x0: float, x1: float, ratio: float, width: float) -> void:
+	var steps := 6
+	for k in steps:
+		var xa := lerpf(x0, x1, float(k) / steps)
+		var xb := lerpf(x0, x1, float(k + 1) / steps)
+		var ta := _nose_top(xa)
+		var tb := _nose_top(xb)
+		var za := ta.y * ratio
+		var zb := tb.y * ratio
+		var h := width * 0.5
+		_quad(key, Vector3(xa, ta.x + 0.06, za - h), Vector3(xb, tb.x + 0.06, zb - h), Vector3(xb, tb.x + 0.06, zb + h), Vector3(xa, ta.x + 0.06, za + h), Vector3((xa + xb) * 0.5, -10.0, (za + zb) * 0.5))
+
+
+## Détails de la coque : bandes du nez, visière, aileron de menton, nacelle
+## de capteurs, hublots, lignes de panneaux, grilles, tuyères ventrales,
+## feux.
+func _detail_hull() -> void:
+	# Deux bandes jaunes le long du nez, raccord en travers.
+	for ratio in [-0.62, 0.62]:
+		_nose_stripe(&"yellow", -52.0, -27.0, ratio, 0.8)
+	_nose_stripe(&"yellow", -33.0, -31.5, 0.0, 9.2)
+	# Visière sombre au bout du nez, phares dessous.
+	_box(&"hole", Vector3(-55.8, 18.9, 0.0), Vector3(0.5, 0.9, 7.6))
+	for z in [-2.4, 2.4]:
+		_box(&"lamp", Vector3(-53.0, 17.4, z), Vector3(0.8, 0.3, 0.8))
+	# Aileron sous le menton.
+	_obox(&"hull", Vector3(-49.0, 14.0, 0.0), Basis(Vector3.BACK, deg_to_rad(-35.0)), Vector3(2.4, 7.5, 0.5))
+	# Nacelle de capteurs sur le flanc tribord, mât d'antenne à bâbord.
+	_cylinder(&"hull", Vector3(-18.0, 23.5, -17.0), Vector3(-8.0, 23.5, -17.0), 2.2, 10)
+	_cylinder(&"dark", Vector3(-19.5, 23.5, -17.0), Vector3(-18.0, 23.5, -17.0), 1.6, 10)
+	_box(&"grey", Vector3(-13.0, 23.5, -15.8), Vector3(5.0, 1.2, 1.4))
+	_cylinder(&"steel", Vector3(-14.0, 30.0, 14.0), Vector3(-14.0, 44.0, 14.0), 0.35, 6)
+	_cylinder(&"steel", Vector3(-12.5, 30.0, 14.0), Vector3(-12.5, 40.0, 14.0), 0.25, 6)
+	for s in [-1.0, 1.0]:
+		# Hublots du poste et du pont, en rangée.
+		for k in 7:
+			_box(&"glass", Vector3(-21.0 + k * 2.4, 25.5, s * 15.36), Vector3(1.2, 1.0, 0.2))
+		# Lignes de panneaux sur les flancs du corps.
+		for y in [13.0, 25.0]:
+			_box(&"grey", Vector3(8.0, y, s * 15.32), Vector3(60.0, 0.25, 0.15))
+		for x in [-18.0, -8.0, 30.0, 38.0]:
+			_box(&"grey", Vector3(x, 19.0, s * 15.32), Vector3(0.25, 12.0, 0.15))
+		# Grilles à l'avant des bas-flancs et volets sur leur côté.
+		_box(&"hole", Vector3(1.95, 20.0, s * 19.6), Vector3(0.2, 6.0, 6.0))
+		for k in 5:
+			_box(&"dark", Vector3(8.0 + k * 3.2, 20.0, s * 24.25), Vector3(1.6, 5.0, 0.2))
+		# Prises d'air ovales en haut des flancs, à l'avant du dos.
+		_cylinder(&"hole", Vector3(-6.0, 27.5, s * 10.0), Vector3(1.5, 27.5, s * 10.0), 1.8, 8)
+		_cylinder(&"grey", Vector3(-7.0, 27.5, s * 10.0), Vector3(-6.0, 27.5, s * 10.0), 2.3, 8)
+		# Feux de position : rouge à bâbord (+Z), vert à tribord.
+		_box(&"red" if s > 0.0 else &"green", Vector3(14.0, 25.2, s * 24.4), Vector3(1.2, 0.5, 0.5))
+	# Capots du dos : nervures, ouïes.
+	for k in 6:
+		_box(&"dark", Vector3(8.0 + k * 3.2, 32.75, 0.0), Vector3(0.6, 0.3, 3.6))
+	for s in [-1.0, 1.0]:
+		_box(&"steel", Vector3(16.0, 31.0, s * 8.5), Vector3(14.0, 0.3, 0.8))
+	# Antenne parabolique sur l'arrière du dos.
+	_cylinder(&"steel", Vector3(30.0, 28.5, 0.0), Vector3(30.0, 31.0, 0.0), 0.4, 6)
+	_cylinder(&"hull", Vector3(30.0, 31.0, 0.0), Vector3(30.0, 31.6, 0.0), 2.4, 10)
+	# Quatre tuyères sous la queue.
+	for z in [-4.5, -1.5, 1.5, 4.5]:
+		_cylinder(&"steel", Vector3(38.0, 6.6, z), Vector3(46.5, 6.6, z), 1.35, 8)
+		_cylinder(&"hole", Vector3(46.5, 6.6, z), Vector3(46.7, 6.6, z), 0.9, 8)
+	# Feu blanc de queue.
+	_box(&"lamp", Vector3(55.9, 18.0, 0.0), Vector3(0.4, 0.5, 1.2))
+
+
+## Détails d'une nacelle : entrée d'air (lèvre jaune, ventilateur, barre
+## jaune), capot noir sur le dos (le haut en vol), bidons et nervures sur le
+## flanc extérieur, jupe de tubes autour de la tuyère.
+func _detail_pod(center: Vector3, side: float) -> void:
+	_annulus(&"yellow", center, 14.0, 15.0, 4.3, 5.3, POD_SIDES)
+	_cylinder(&"grey", center + Vector3(0.0, 14.4, 0.0), center + Vector3(0.0, 15.3, 0.0), 1.2, 8)
+	for k in 10:
+		var a := TAU * k / 10.0
+		var basis := Basis(Vector3.UP, -a) * Basis(Vector3.RIGHT, 0.5)
+		_obox(&"steel", center + Vector3(cos(a), 0.0, sin(a)) * 2.7 + Vector3.UP * 14.75, basis, Vector3(3.0, 0.15, 1.1))
+	_box(&"yellow", center + Vector3(0.0, 15.15, 0.0), Vector3(10.4, 0.35, 0.9))
+	# Capot noir, du côté qui devient le dessus en vol (+X).
+	_box(&"dark", center + Vector3(8.6, 6.5, 0.0), Vector3(2.2, 11.0, 8.0))
+	_box(&"yellow", center + Vector3(9.75, 10.5, 0.0), Vector3(0.1, 1.0, 8.0))
+	# Bidons sur le flanc extérieur (`side`), coiffés d'un cône.
+	for dx in [-3.4, 0.0, 3.4]:
+		var base := center + Vector3(dx, -6.0, side * 9.4)
+		_cylinder(&"hull", base, base + Vector3.UP * 12.0, 1.3, 8)
+		_cylinder(&"grey", base + Vector3.UP * 12.0, base + Vector3.UP * 13.2, 0.8, 8)
+		_cylinder(&"steel", base + Vector3.UP * 13.2, base + Vector3.UP * 14.4, 0.25, 6)
+	# Nervures du fût.
+	for k in 4:
+		var a := TAU * (k + 0.5) / 4.0 + PI * 0.25
+		var d := Vector3(cos(a), 0.0, sin(a))
+		_obox(&"grey", center + d * 9.05 + Vector3.UP * -2.0, Basis(Vector3.UP, -a), Vector3(1.2, 9.0, 0.9))
+	# Jupe : tubes entre le fût et la tuyère.
+	for k in 8:
+		var a := TAU * (k + 0.5) / 8.0
+		var d := Vector3(cos(a), 0.0, sin(a))
+		_cylinder(&"steel", center + d * 6.2 + Vector3.UP * -8.0, center + d * 4.2 + Vector3.UP * -13.5, 0.4, 6)
+	_annulus(&"grey", center, -13.0, -12.2, 3.7, 4.6, 10)
 
 
 ## Avancement (0 à 1, adouci) de l'étape `stage` pour `flight`.

@@ -2070,3 +2070,19 @@
   - la plateforme ventrale a un tablier, des pieds et des vérins.
 - Les pivots, les dimensions, l'animation de bascule et les collisions ne changent pas.
 - La maquette convertie (`assets/models/prometheus`, 15 Mo) et ses outils de conversion sont retirés.
+
+## Prometheus, détails
+
+- **Nacelles.**
+  - Entrée d'air avec une lèvre jaune, un ventilateur à dix pales et une barre jaune en travers.
+  - Capot noir sur le côté qui devient le dessus en vol.
+  - Trois bidons coiffés sur le flanc extérieur, des nervures sur le fût, une jupe de tubes autour de la tuyère.
+- **Jambes.** Chacune a maintenant un vérin et un sabot à orteils.
+- **Bras.** Vérins jumeaux et gaine sur la lame, axe de la rotule.
+- **Nez.** Bandes jaunes qui suivent son évasement, visière sombre, phares, aileron sous le menton.
+- **Coque.**
+  - Nacelle de capteurs sur le flanc tribord, mâts d'antenne à bâbord.
+  - Hublots, lignes de panneaux, grilles et volets sur les bas-flancs, prises d'air en haut des flancs.
+  - Nervures sur les capots du dos, antenne parabolique, quatre tuyères sous la queue.
+- **Feux.** Feux de position (rouge à bâbord, vert à tribord) et feu blanc de queue.
+- **Plateforme ventrale.** Garde-corps à montants, rampe d'accès à bords jaunes, caissons de matériel.
