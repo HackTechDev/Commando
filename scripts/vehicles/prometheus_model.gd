@@ -28,10 +28,13 @@ const LEG_TOP := 0.62
 const LIFT_PIVOT := Vector3(10.0, 8.6, 0.0)
 
 ## Bascule : inclinaison des bras en vol (degrés, avant vers le bas,
-## arrière vers le haut) ; jambes repliées (échelle) ; montée de la
+## arrière vers le haut) ; montée de la
 ## plateforme (m) ; durée par défaut (s).
 const ARM_ROLL := 32.0
-const LEGS_FOLDED := Vector3(0.8, 0.3, 0.8)
+## Jambes repliées (degrés) : la cuisse se relève vers l'extérieur jusqu'à
+## l'horizontale, la jambe se replie dessous vers la tuyère.
+const HIP_FOLD := 55.0
+const KNEE_FOLD := -130.0
 const LIFT_RISE := 8.2
 const TRANSITION_TIME := 9.0
 ## Étapes de la bascule (début, fin, en part de `flight`) : plateforme et
@@ -103,7 +106,10 @@ var flight: float = 0.0:
 var _arms: Array[Node3D] = []
 var _mounts: Array[Node3D] = []
 var _tilts: Array[Node3D] = []
-var _legs: Array[Node3D] = []
+var _hips: Array[Node3D] = []
+var _knees: Array[Node3D] = []
+## Axe de repliage de chaque jambe (repère de la nacelle).
+var _leg_axes: Array[Vector3] = []
 var _glows: Array[MeshInstance3D] = []
 var _lift: Node3D
 var _glow_material: StandardMaterial3D
@@ -149,7 +155,9 @@ func _build() -> void:
 	_arms.clear()
 	_mounts.clear()
 	_tilts.clear()
-	_legs.clear()
+	_hips.clear()
+	_knees.clear()
+	_leg_axes.clear()
 	_glows.clear()
 	_materials = {
 		&"hull": _plain(WHITE, 0.7, 0.1),
@@ -188,10 +196,7 @@ func _build() -> void:
 		_detail_pod(center, side)
 		_commit("Mesh", tilt)
 		var legs := _pivot(tilt, "Legs", Vector3(0.0, (LEG_TOP - pod.y) * UNIT, 0.0))
-		# Jambes construites dans le repère de la nacelle (sol à -hauteur de
-		# la rotule), décalées sous leur pivot.
-		_build_legs(center, pod.y * UNIT)
-		_commit("Mesh", legs).position = -legs.position
+		_build_legs(legs, legs.position, center, pod.y * UNIT)
 		var glow := MeshInstance3D.new()
 		glow.name = "Glow"
 		var disc := CylinderMesh.new()
@@ -207,7 +212,6 @@ func _build() -> void:
 		_arms.append(arm)
 		_mounts.append(mount)
 		_tilts.append(tilt)
-		_legs.append(legs)
 		_glows.append(glow)
 
 
@@ -359,27 +363,39 @@ func _build_pod(center: Vector3, side: float) -> void:
 
 
 ## Quatre jambes en diagonale sous la nacelle (repère de la rotule, sol à
-## `-height`) : cuisse, jambe, pied.
-func _build_legs(center: Vector3, height: float) -> void:
+## `-height`), articulées : la cuisse (et ses vérins) pivote à la hanche, la
+## jambe et le sabot au genou. Chaque pièce est construite autour de son
+## pivot, sous `legs` (dont la position est `legs_at` dans ce repère).
+func _build_legs(legs: Node3D, legs_at: Vector3, center: Vector3, height: float) -> void:
 	var ground := -height
 	var top := (LEG_TOP * UNIT) - height
 	for k in 4:
 		var angle := TAU * (k + 0.5) / 4.0
 		var out := Vector3(cos(angle), 0.0, sin(angle))
+		var across := Vector3(-out.z, 0.0, out.x)
 		var hip := center + out * 6.0 + Vector3.UP * (top - 0.5)
 		var knee := center + out * 9.5 + Vector3.UP * (ground + 7.0)
 		var ankle := center + out * 10.0 + Vector3.UP * (ground + 1.6)
-		_cylinder(&"grey", hip, knee, 1.4, 8)
-		_cylinder(&"steel", knee, ankle, 1.0, 8)
-		_box(&"grey", knee, Vector3(2.8, 2.8, 2.8))
-		_box(&"dark", center + out * 10.6 + Vector3.UP * (ground + 0.6), Vector3(4.6, 1.2, 4.6))
-		# Vérin de la jambe, du fût au sabot ; orteils du sabot.
-		var ram := center + out * 7.6 + Vector3.UP * (top - 3.5)
-		_cylinder(&"steel", ram, ankle + out * -1.2 + Vector3.UP * 2.0, 0.55, 6)
-		_cylinder(&"grey", ram, ram + (ankle - ram) * 0.45, 0.85, 6)
-		var across := Vector3(-out.z, 0.0, out.x)
+		# Hanche : chape, cuisse, vérins de part et d'autre.
+		_cylinder(&"dark", across * -1.6, across * 1.6, 1.3, 8)
+		_cylinder(&"grey", Vector3.ZERO, knee - hip, 1.4, 8)
+		for t in [-1.7, 1.7]:
+			var side: Vector3 = across * t
+			_cylinder(&"grey", side + (knee - hip) * 0.05, side + (knee - hip) * 0.5, 0.6, 6)
+			_cylinder(&"steel", side + (knee - hip) * 0.5, side + (knee - hip) * 0.92, 0.4, 6)
+		var hip_node := _pivot(legs, "Hip%d" % k, hip - legs_at)
+		_commit("Mesh", hip_node)
+		# Genou : rotule, jambe, sabot à orteils.
+		_box(&"grey", Vector3.ZERO, Vector3(2.8, 2.8, 2.8))
+		_cylinder(&"steel", Vector3.ZERO, ankle - knee, 1.0, 8)
+		_box(&"dark", center + out * 10.6 + Vector3.UP * (ground + 0.6) - knee, Vector3(4.6, 1.2, 4.6))
 		for t in [-1.4, 1.4]:
-			_box(&"steel", center + out * 13.2 + across * t + Vector3.UP * (ground + 0.35), Vector3(1.3, 0.7, 1.3))
+			_box(&"steel", center + out * 13.2 + across * t + Vector3.UP * (ground + 0.35) - knee, Vector3(1.3, 0.7, 1.3))
+		var knee_node := _pivot(hip_node, "Knee", knee - hip)
+		_commit("Mesh", knee_node)
+		_hips.append(hip_node)
+		_knees.append(knee_node)
+		_leg_axes.append(across)
 
 
 ## Pavé orienté (`basis`, colonnes unitaires) de centre `center`.
@@ -533,6 +549,12 @@ func _pose() -> void:
 	var arms := _stage(STAGE_ARMS)
 	var glow := _stage(STAGE_GLOW)
 	_lift.position = LIFT_PIVOT + Vector3.UP * LIFT_RISE * gear
+	# La jambe se replie au genou un peu après que la cuisse s'est relevée.
+	var hip_fold := deg_to_rad(HIP_FOLD) * smoothstep(0.0, 0.8, gear)
+	var knee_fold := deg_to_rad(KNEE_FOLD) * smoothstep(0.15, 1.0, gear)
+	for k in _hips.size():
+		_hips[k].basis = Basis(_leg_axes[k], hip_fold)
+		_knees[k].basis = Basis(_leg_axes[k], knee_fold)
 	for i in 4:
 		var side := -1.0 if i % 2 == 0 else 1.0
 		var rear := i >= 2
@@ -544,6 +566,5 @@ func _pose() -> void:
 		_mounts[i].rotation.x = -roll
 		# Entrée d'air (le haut) vers l'avant (-X).
 		_tilts[i].rotation.z = PI * 0.5 * pods
-		_legs[i].scale = Vector3.ONE.lerp(LEGS_FOLDED, gear)
 		_glows[i].visible = glow > 0.01
 	_glow_material.albedo_color = Color(GLOW, glow * 0.9)

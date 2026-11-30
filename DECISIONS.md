@@ -320,6 +320,6 @@
   - **Pièces et pivots.** La maquette est en configuration posée. Les pièces mobiles sont découpées aux articulations visibles :
     - la rotule ronde au bout de chaque bras en lame, autour de laquelle la nacelle bascule d'un quart de tour ;
     - l'emplanture du bras sur la coque, autour de laquelle il s'incline, la nacelle restant d'aplomb.
-  - **Configuration de vol.** Elle reprend les photos de la maquette en vol : nacelles avant plus basses et nacelles arrière plus hautes (32°). Les jambes ne sont pas articulées une à une : elles se replient en se tassant vers la nacelle (30 % de leur hauteur).
+  - **Configuration de vol.** Elle reprend les photos de la maquette en vol : nacelles avant plus basses et nacelles arrière plus hautes (32°). Chaque jambe s'articule à la hanche et au genou : la cuisse se relève vers l'extérieur jusqu'à l'horizontale (55°), puis la jambe se replie dessous vers la tuyère (130°), un peu après. Le train replié reste sous la nacelle, au-dessus du bout de la tuyère, donc derrière elle une fois basculée.
   - **Échelle.** 1 unité = 20 m (111 m de long) : c'est un ordre de grandeur, la maquette n'ayant pas d'unité. Le vaisseau est plus grand que la plupart des cartes et sert de décor : collisions en boîtes une fois posé, aucune en vol.
   - **Livrée.** En aplats par pièce, d'après les photos : coque blanc cassé, dessus du nez et dos noirs, chevron, repères et bandes de dôme jaunes.

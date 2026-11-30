@@ -2086,3 +2086,10 @@
   - Nervures sur les capots du dos, antenne parabolique, quatre tuyères sous la queue.
 - **Feux.** Feux de position (rouge à bâbord, vert à tribord) et feu blanc de queue.
 - **Plateforme ventrale.** Garde-corps à montants, rampe d'accès à bords jaunes, caissons de matériel.
+
+## Prometheus, jambes articulées
+
+- Les jambes du Prometheus se replient maintenant pour de bon au décollage, au lieu de se tasser :
+  - la cuisse et ses vérins pivotent à la hanche et se relèvent vers l'extérieur jusqu'à l'horizontale ;
+  - la jambe et le sabot se replient ensuite au genou, sous la nacelle, vers la tuyère.
+- L'atterrissage refait le mouvement à l'envers.
