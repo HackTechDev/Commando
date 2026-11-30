@@ -95,7 +95,7 @@ environment = SubResource("env")
 transform = Transform3D(0.866, 0.383, -0.3214, 0, 0.6428, 0.766, 0.5, -0.6634, 0.5567, 0, 10, 0)
 light_energy = 1.1
 shadow_enabled = true
-directional_shadow_max_distance = 300.0
+directional_shadow_max_distance = 600.0
 
 [node name="NavigationRegion3D" type="NavigationRegion3D" parent="."]
 navigation_mesh = SubResource("nav")
@@ -178,5 +178,8 @@ display_name = "Charlie"
 [node name="CameraRig" parent="." instance=ExtResource("cam")]
 position = Vector3(10, 0, 70)
 bounds = AABB(-155, 0, -155, 310, 0, 310)
+distance = 300.0
+max_size = 170.0
+start_size = 30.0
 
 [node name="HUD" parent="." instance=ExtResource("hud")]

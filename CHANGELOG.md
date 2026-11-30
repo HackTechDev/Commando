@@ -2093,3 +2093,8 @@
   - la cuisse et ses vérins pivotent à la hanche et se relèvent vers l'extérieur jusqu'à l'horizontale ;
   - la jambe et le sabot se replient ensuite au genou, sous la nacelle, vers la tuyère.
 - L'atterrissage refait le mouvement à l'envers.
+
+## Carte d'essai du Prometheus, dézoom
+
+- **Molette.** Sur la carte d'essai du Prometheus, la molette dézoome jusqu'à 170 m de hauteur de vue (40 m ailleurs), pour voir tout le vaisseau. La caméra y est reculée à 300 m, et la portée des ombres va jusqu'à 600 m.
+- **Portée de la caméra.** Elle s'allonge maintenant selon le recul et le dézoom maximal de la carte (`distance`, `max_size`), sinon le décor lointain était coupé. Les autres cartes ne changent pas.

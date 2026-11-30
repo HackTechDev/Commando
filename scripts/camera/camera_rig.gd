@@ -51,6 +51,9 @@ func _ready() -> void:
 	rotation.y = _target_yaw
 	_camera.rotation = Vector3(deg_to_rad(pitch_degrees), 0.0, 0.0)
 	_camera.position = _camera.basis.z * distance
+	# Portée : au-delà du pivot jusqu'au bord de la vue la plus large (carte
+	# qui recule la caméra et dézoome loin, `distance`, `max_size`).
+	_camera.far = maxf(_camera.far, distance + max_size * 2.0)
 	_camera.size = _target_size
 	_listener = AudioListener3D.new()
 	add_child(_listener)
