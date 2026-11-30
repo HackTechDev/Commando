@@ -13,11 +13,21 @@ script = ExtResource("1_obj")
 id = "prometheus_down"
 text = "Le faire se reposer (retourner sur le pupitre)"
 
+[sub_resource type="Resource" id="prometheus_away"]
+script = ExtResource("1_obj")
+id = "prometheus_away"
+text = "Le faire partir par le bord de la carte (pupitre rouge)"
+
+[sub_resource type="Resource" id="prometheus_back"]
+script = ExtResource("1_obj")
+id = "prometheus_back"
+text = "Le faire revenir (pupitre rouge, une seconde fois)"
+
 [resource]
 script = ExtResource("2_info")
 title = "Essai du Prometheus"
-description = "Carte d'essai du vaisseau Prometheus, sans ennemis. Le vaisseau est posé au milieu de l'aire, nez à l'ouest, sur ses seize pieds, plateforme ventrale descendue : on peut passer sous son ventre (9 m) entre les jambes. Un opérateur qui entre dans le carré jaune du pupitre, au sud, le fait décoller : il se soulève, replie ses jambes, remonte sa plateforme, bascule ses nacelles entrée d'air vers l'avant, incline ses bras, puis monte à 40 m. Ressortir puis revenir sur le pupitre le fait redescendre et se poser (bascule inverse). Le pupitre resert à chaque passage."
+description = "Carte d'essai du vaisseau Prometheus, sans ennemis. Le vaisseau est posé au milieu de l'aire, nez à l'ouest, sur ses seize pieds, plateforme ventrale descendue : on peut passer sous son ventre (9 m) entre les jambes. Un opérateur qui entre dans le carré jaune du pupitre, au sud, le fait décoller : il se soulève, replie ses jambes, remonte sa plateforme, bascule ses nacelles entrée d'air vers l'avant, incline ses bras, puis monte à 40 m. Ressortir puis revenir sur le pupitre le fait redescendre et se poser (bascule inverse). Le pupitre resert à chaque passage. Le pupitre bleu lui fait faire un tour de piste au-dessus de l'aire (il décolle d'abord s'il est posé) : on voit son assiette, nez en avant à l'accélération, cabré au freinage, incliné dans les virages. Le pupitre rouge le fait partir vers l'est en prenant de l'altitude jusqu'à sortir de la carte ; y revenir le ramène depuis le bord, et il se pose. Dézoomez à la molette pour le suivre."
 camo = "desert"
 time = "10:00"
 order = 28
-objectives = Array[ExtResource("1_obj")]([SubResource("prometheus_up"), SubResource("prometheus_down")])
+objectives = Array[ExtResource("1_obj")]([SubResource("prometheus_up"), SubResource("prometheus_down"), SubResource("prometheus_away"), SubResource("prometheus_back")])

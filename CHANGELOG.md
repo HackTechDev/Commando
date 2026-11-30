@@ -2098,3 +2098,18 @@
 
 - **Molette.** Sur la carte d'essai du Prometheus, la molette dézoome jusqu'à 170 m de hauteur de vue (40 m ailleurs), pour voir tout le vaisseau. La caméra y est reculée à 300 m, et la portée des ombres va jusqu'à 600 m.
 - **Portée de la caméra.** Elle s'allonge maintenant selon le recul et le dézoom maximal de la carte (`distance`, `max_size`), sinon le décor lointain était coupé. Les autres cartes ne changent pas.
+
+## Prometheus en vol : déplacement, assiette, bord de la carte
+
+- **Déplacement en vol (`fly_to`, `fly_path`).** Le vaisseau suit un pilote : accélération et freinage bornés, croisière à 30 m/s, virages à 18°/s, le nez dans le sens de la marche.
+- **Assiette.** Elle suit le mouvement : nez en avant à l'accélération et en croisière, cabré au freinage, incliné dans les virages. Elle revient à plat au stationnaire.
+- **Atterrissage.** Où qu'il soit, il revient d'abord au-dessus de son point et se remet dans l'axe avant de descendre.
+- **Bord de la carte.**
+  - `depart` : il décolle s'il le faut, puis s'en va au-delà des limites de la caméra en prenant de l'altitude, et disparaît.
+  - `arrive` : il revient de ce bord et se pose (`land_on_arrival`).
+  - Réglages : cap `approach_heading`, `start_away` (absent au départ de la mission), objectifs `departure_objective` et `arrival_objective`, signaux `departed` et `arrived`.
+- **Zones de déclenchement.** Elles choisissent l'action par la métadonnée `prometheus_action` : `toggle`, `tour` ou `away`.
+- **Carte d'essai.** Deux pupitres de plus :
+  - le bleu lance un tour de piste au-dessus de l'aire ;
+  - le rouge le fait partir vers l'est, puis le fait revenir.
+  - Deux objectifs de plus suivent ces manœuvres.

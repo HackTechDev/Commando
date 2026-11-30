@@ -149,5 +149,4 @@ Greffon `addons/mission_editor`, première version décrite dans `MISSION_EDITOR
   - **f)** modèle en formes simples : grilles, tuyauteries et trappes restent esquissées (pavés, cylindres) ; le ventilateur des nacelles ne tourne pas ;
   - **g)** livrée simplifiée (aplats noirs, bandes et repères jaunes) : ni numéros ni inscriptions, ni pictogrammes de danger, ni salissures ; feux de position fixes (ni clignotement, ni projecteurs d'atterrissage qui éclairent le sol) ;
   - **h)** tuyères : un disque orange plat, sans flamme ni chaleur ; ni poussière ni souffle au sol, ni son des moteurs au décollage et à l'atterrissage (`Tiltrotor._build_downwash` pourrait servir) ;
-  - **i)** il ne fait que monter et descendre à la verticale : ni déplacement en vol, ni assiette (nez en avant au départ, arrondi à l'arrivée), ni arrivée ou départ depuis le bord de la carte ;
   - **j)** échelle choisie à 1 unité = 20 m (111 m de long) : à confirmer, et aucune carte jouable n'est à sa taille en dehors de la carte d'essai.

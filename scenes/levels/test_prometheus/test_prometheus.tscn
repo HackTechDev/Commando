@@ -67,6 +67,22 @@ roughness = 0.8
 material = SubResource("yellow_mat")
 size = Vector3(6, 0.04, 6)
 
+[sub_resource type="StandardMaterial3D" id="blue_mat"]
+albedo_color = Color(0.2, 0.45, 0.85, 1)
+roughness = 0.8
+
+[sub_resource type="BoxMesh" id="tour_mark_mesh"]
+material = SubResource("blue_mat")
+size = Vector3(6, 0.04, 6)
+
+[sub_resource type="StandardMaterial3D" id="red_mat"]
+albedo_color = Color(0.8, 0.22, 0.18, 1)
+roughness = 0.8
+
+[sub_resource type="BoxMesh" id="away_mark_mesh"]
+material = SubResource("red_mat")
+size = Vector3(6, 0.04, 6)
+
 [sub_resource type="StandardMaterial3D" id="console_mat"]
 albedo_color = Color(0.25, 0.26, 0.24, 1)
 roughness = 0.7
@@ -115,6 +131,8 @@ mesh = SubResource("ground_mesh")
 script = ExtResource("prometheus")
 takeoff_objective = &"prometheus_up"
 landing_objective = &"prometheus_down"
+departure_objective = &"prometheus_away"
+arrival_objective = &"prometheus_back"
 
 [node name="Triggers" type="Node3D" parent="."]
 
@@ -124,6 +142,23 @@ script = ExtResource("zone")
 size = Vector2(6, 6)
 event = NodePath("../../NavigationRegion3D/Prometheus")
 repeat = true
+metadata/prometheus_action = "toggle"
+
+[node name="TourConsole" type="Area3D" parent="Triggers"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 32, 0, 72)
+script = ExtResource("zone")
+size = Vector2(6, 6)
+event = NodePath("../../NavigationRegion3D/Prometheus")
+repeat = true
+metadata/prometheus_action = "tour"
+
+[node name="AwayConsole" type="Area3D" parent="Triggers"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 44, 0, 72)
+script = ExtResource("zone")
+size = Vector2(6, 6)
+event = NodePath("../../NavigationRegion3D/Prometheus")
+repeat = true
+metadata/prometheus_action = "away"
 
 [node name="Decor" type="Node3D" parent="."]
 
@@ -157,6 +192,30 @@ mesh = SubResource("console_mesh")
 
 [node name="ConsoleScreen" type="MeshInstance3D" parent="Decor"]
 transform = Transform3D(1, 0, 0, 0, 0.94, 0.34, 0, -0.34, 0.94, 20, 1.15, 69.9)
+mesh = SubResource("screen_mesh")
+
+[node name="TourMark" type="MeshInstance3D" parent="Decor"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 32, 0.03, 72)
+mesh = SubResource("tour_mark_mesh")
+
+[node name="TourDesk" type="MeshInstance3D" parent="Decor"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 32, 0.55, 69.6)
+mesh = SubResource("console_mesh")
+
+[node name="TourScreen" type="MeshInstance3D" parent="Decor"]
+transform = Transform3D(1, 0, 0, 0, 0.94, 0.34, 0, -0.34, 0.94, 32, 1.15, 69.9)
+mesh = SubResource("screen_mesh")
+
+[node name="AwayMark" type="MeshInstance3D" parent="Decor"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 44, 0.03, 72)
+mesh = SubResource("away_mark_mesh")
+
+[node name="AwayDesk" type="MeshInstance3D" parent="Decor"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 44, 0.55, 69.6)
+mesh = SubResource("console_mesh")
+
+[node name="AwayScreen" type="MeshInstance3D" parent="Decor"]
+transform = Transform3D(1, 0, 0, 0, 0.94, 0.34, 0, -0.34, 0.94, 44, 1.15, 69.9)
 mesh = SubResource("screen_mesh")
 
 [node name="Units" type="Node3D" parent="."]
