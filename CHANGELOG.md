@@ -2035,3 +2035,15 @@
 
 - Nouvelle commande « Déplier l'appareil » (menu de l'appareil, Osprey rangé) : en 14 s, l'aile revient en travers, les nacelles se relèvent et les pales s'ouvrent, au bruit des vérins. L'appareil peut ensuite décoller ; ses collisions suivent.
 - Les feux de bout d'aile sont portés par l'aile (visibles aussi rangé) ; état déplié gardé dans la sauvegarde.
+
+## Vaisseau Prometheus : modèle d'après la maquette STL, posé et en vol
+
+- **Conversion de la maquette.** `tools/prometheus_mesh.py` et `tools/godot/prometheus_mesh.gd` convertissent la maquette STL (649 000 triangles) en ressources (`assets/models/prometheus`), découpées en pièces mobiles :
+  - la coque et la plateforme ventrale ;
+  - pour chacune des quatre nacelles : son bras, la nacelle elle-même, ses jambes.
+- **Faces cachées et livrée.** Les faces jamais vues sont retirées (environ 590 000 triangles restants, peinture comprise). La livrée suit les photos : blanc cassé, nez et dos noir olive, cockpit et bandes jaunes, dôme noir des nacelles barré de jaune.
+- **Deux configurations (`PrometheusModel`).**
+  - Posé, comme la maquette : nacelles dressées, jambes déployées, plateforme au sol.
+  - En vol, comme les photos : plateforme remontée, jambes repliées, nacelles basculées d'un quart de tour (entrée d'air vers l'avant), bras inclinés de 32° (avant en bas, arrière en haut), tuyères allumées.
+- **Bascule animée.** Elle se fait par étapes en 9 s (`transition`), et une bascule interrompue repart d'où elle en était.
+- **Décor `Prometheus`.** Il se pose depuis la palette de l'éditeur de mission, posé ou en vol. Il est solide une fois posé ; `take_off()` décolle, bascule puis monte, et `land()` descend, bascule puis se pose.

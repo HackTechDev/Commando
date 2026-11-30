@@ -65,6 +65,8 @@ static func entries() -> Array[Dictionary]:
 		{"ground": true, "id": "command_center_deployed", "label": "Centre de commandement déployé", "category": "Décor", "parent": "NavigationRegion3D", "tool": "point"},
 		{"ground": true, "id": "mantis", "label": "Transporteur Mantis, ascenseur descendu", "category": "Décor", "parent": "NavigationRegion3D", "tool": "point"},
 		{"ground": true, "id": "mantis_closed", "label": "Transporteur Mantis, ascenseur en haut", "category": "Décor", "parent": "NavigationRegion3D", "tool": "point"},
+		{"ground": true, "id": "prometheus", "label": "Vaisseau Prometheus, posé", "category": "Décor", "parent": "NavigationRegion3D", "tool": "point"},
+		{"ground": true, "id": "prometheus_flight", "label": "Vaisseau Prometheus, en vol", "category": "Décor", "parent": "NavigationRegion3D", "tool": "point"},
 		{"ground": true, "id": "road", "label": "Route", "category": "Décor", "parent": "Decor", "tool": "line"},
 		{"ground": true, "id": "sidewalk", "label": "Trottoir", "category": "Décor", "parent": "Decor", "tool": "line"},
 		{"ground": true, "id": "track", "label": "Piste", "category": "Décor", "parent": "Decor", "tool": "line"},
@@ -219,6 +221,10 @@ static func make(id: String, at: Vector3, facing: float, to: Vector3, scene_root
 			var ship := _scripted("Node3D", "res://scripts/props/mantis.gd", "Mantis")
 			ship.set("lift_lowered", id == "mantis")
 			nodes.append(ship)
+		"prometheus", "prometheus_flight":
+			var prometheus := _scripted("Node3D", "res://scripts/props/prometheus.gd", "Prometheus")
+			prometheus.set("in_flight", id == "prometheus_flight")
+			nodes.append(prometheus)
 		"supply_ammo", "supply_grenades", "supply_smoke", "supply_medkit":
 			var kinds := {"supply_ammo": ["Ammo", 0, 2], "supply_grenades": ["Grenades", 1, 2], "supply_smoke": ["Smoke", 2, 2], "supply_medkit": ["Medkit", 3, 1]}
 			var spec: Array = kinds[id]
