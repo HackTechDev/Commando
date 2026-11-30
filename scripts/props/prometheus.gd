@@ -35,6 +35,10 @@ const CLIMB_SPEED := 4.0
 		in_flight = value
 		if is_node_ready() and not _steering:
 			_place(value)
+## Objectifs remplis une fois en vol stationnaire, une fois reposé ("" :
+## aucun).
+@export var takeoff_objective: StringName = &""
+@export var landing_objective: StringName = &""
 ## Hauteur du vol stationnaire au-dessus de son point (m).
 @export_range(20.0, 200.0, 1.0) var hover_height: float = 40.0:
 	set(value):
@@ -47,6 +51,11 @@ var _body: StaticBody3D
 var _flight: Tween
 ## Manœuvre en cours de lancement : `in_flight` ne replace pas le modèle.
 var _steering: bool = false
+
+
+func _enter_tree() -> void:
+	if not Engine.is_editor_hint():
+		add_to_group(QuickSave.GROUP)
 
 
 func _ready() -> void:
@@ -78,6 +87,7 @@ func take_off() -> bool:
 	_flight.tween_property(model, "position:y", 6.0, 2.5).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
 	_flight.tween_property(model, "flight", 1.0, PrometheusModel.TRANSITION_TIME)
 	_flight.tween_property(model, "position:y", hover_height, (hover_height - 6.0) / CLIMB_SPEED).set_trans(Tween.TRANS_SINE)
+	_flight.tween_callback(_complete.bind(takeoff_objective))
 	return true
 
 
@@ -97,7 +107,31 @@ func land() -> bool:
 	_flight.tween_property(model, "flight", 0.0, PrometheusModel.TRANSITION_TIME)
 	_flight.tween_property(model, "position:y", 0.0, 2.5).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
 	_flight.tween_callback(_set_solid.bind(true))
+	_flight.tween_callback(_complete.bind(landing_objective))
 	return true
+
+
+## Zone de déclenchement (`TriggerZone`, pupitre d'une carte d'essai) :
+## décolle s'il est posé, se pose s'il vole ; rien pendant une manœuvre.
+func trigger(_zone: Node) -> void:
+	if not take_off():
+		land()
+
+
+## Sauvegarde rapide (`QuickSave`) : la configuration visée (une manœuvre
+## en cours est rendue achevée).
+func save_state() -> Dictionary:
+	return {"in_flight": in_flight}
+
+
+func load_state(data: Dictionary) -> void:
+	in_flight = data.get("in_flight", in_flight)
+	_place(in_flight)
+
+
+func _complete(id: StringName) -> void:
+	if id != &"":
+		EventBus.objective_completed.emit(id)
 
 
 func _place(flying: bool) -> void:

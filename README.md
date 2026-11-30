@@ -16,6 +16,7 @@ godot --path . scenes/levels/mantis_lz/mantis_lz.tscn  # le Mantis (transporteur
 godot --path . scenes/levels/test_mantis/test_mantis.tscn  # essai du Mantis, sans ennemis (Sabre, hexapode, décollage)
 godot --path . scenes/levels/test_osprey/test_osprey.tscn  # essai du CV-22B Osprey, sans ennemis (stationnaire, rappel, arrivée, décollage)
 godot --path . scenes/levels/test_dap/test_dap.tscn  # essai du MH-60L DAP (canonnière), sans ennemis (stationnaire, rappel, arrivée, décollage)
+godot --path . scenes/levels/test_prometheus/test_prometheus.tscn  # essai du vaisseau Prometheus, sans ennemis (pupitre : décollage et atterrissage)
 godot --path . scenes/levels/airbase/airbase.tscn          # lance directement la base aérienne (sabotage du convertible)
 godot --path . scenes/levels/patrol/patrol.tscn          # lance directement la patrouille en Sabre
 godot --path . scenes/levels/training_a/training_a.tscn   # lance directement la carte UFO:AI « training_a »

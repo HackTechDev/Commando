@@ -2047,3 +2047,15 @@
   - En vol, comme les photos : plateforme remontée, jambes repliées, nacelles basculées d'un quart de tour (entrée d'air vers l'avant), bras inclinés de 32° (avant en bas, arrière en haut), tuyères allumées.
 - **Bascule animée.** Elle se fait par étapes en 9 s (`transition`), et une bascule interrompue repart d'où elle en était.
 - **Décor `Prometheus`.** Il se pose depuis la palette de l'éditeur de mission, posé ou en vol. Il est solide une fois posé ; `take_off()` décolle, bascule puis monte, et `land()` descend, bascule puis se pose.
+
+## Carte d'essai du Prometheus
+
+- **Nouvelle carte `test_prometheus` (« Essai du Prometheus »).** Elle ne contient aucun ennemi.
+  - Terrain de 320 m, avec le vaisseau posé au milieu d'une aire marquée.
+  - Les trois opérateurs partent au sud, près d'un pupitre (carré jaune).
+  - Un opérateur qui entre sur le pupitre fait décoller le vaisseau (bascule en configuration de vol, montée à 40 m). Y revenir le fait se reposer. Deux objectifs suivent ces deux manœuvres.
+- **Zones de déclenchement.** Nouvelle option `repeat` : la zone se déclenche à chaque entrée d'un opérateur, au lieu d'une seule fois.
+- **Prometheus.**
+  - Il se commande depuis une zone (`trigger` : décolle s'il est posé, se pose s'il vole).
+  - Il remplit les objectifs `takeoff_objective` et `landing_objective`.
+  - Sa configuration est gardée par la sauvegarde rapide.

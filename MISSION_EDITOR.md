@@ -169,7 +169,7 @@ Pour l'exemple : deux gardes postés à l'entrée de la cour, une ronde autour d
 
 - **Renforts** : un clic au point d'où ils arrivent, R pour les tourner. Dans la vue, un losange rose marque ce point, un carré la place de chaque soldat (côte à côte) et du pick-up (devant eux), et une bande mène à leur cible. `aircraft` (inspecteur) : Osprey ou DAP ennemi qui amène les soldats par les airs ; il se pose au point des renforts, nez vers leur -Z, et arrive de 160 m derrière : gardez libre un cercle de 13 m (Osprey) ou 9 m (DAP) autour du point et le couloir d'approche ; pas de pick-up.
 - **Pick-up qui arrive** : un pick-up armé seul, sans annonce, qui arrive 8 s après le déclenchement et fonce vers la zone qui l'a appelé.
-- **Zone de déclenchement** : deux clics, aux coins opposés. Elle appelle l'événement sélectionné quand un opérateur y entre, une seule fois ; un pointillé rose la relie à lui. Tirez les poignées des coins pour la retoucher.
+- **Zone de déclenchement** : deux clics, aux coins opposés. Elle appelle l'événement sélectionné quand un opérateur y entre, une seule fois (à chaque entrée si `repeat` est coché, comme un pupitre) ; un pointillé rose la relie à lui. Tirez les poignées des coins pour la retoucher.
 - La section **Événements** du dock montre une fiche par événement : ce qui le déclenche (objectif de la mission, zones), le délai, le nombre de soldats, le pick-up, l'annonce (compte à rebours affiché). **Tracer une zone** choisit l'outil de zone pour cet événement. Un événement peut avoir un objectif déclencheur et des zones : le premier qui se produit le lance.
 
 Pour l'exemple : un pick-up qui arrive par la route quand l'équipe franchit le portail de la cour.
@@ -267,7 +267,7 @@ Les textures externes s'affichent dans l'éditeur mais ne sont jamais enregistr�
 | | Drone de surveillance | Un clic par point, double-clic ou Entrée | `Enemies` + `PatrolPaths` | Survole son chemin à `altitude` m (12 par défaut), caméra vers le bas (disque de 8 m) ; abattu au tir libre, figé par le brouilleur. Refermez la boucle sur le premier point. |
 | Événements | Renforts | 1 clic | `Enemies` | Point d'arrivée ; cible (`target`) : le dépôt de la carte, sinon la première cible de sabotage, sinon la zone qui les appelle. Réglages dans la section Événements. |
 | | Pick-up qui arrive | 1 clic | `Enemies` | Renforts réduits à un pick-up armé, sans annonce, 8 s après le déclenchement ; à relier à une zone. |
-| | Zone de déclenchement | 2 clics (coins) | `Triggers` | Appelle l'événement choisi quand un opérateur y entre (une fois). Coins à poignées. |
+| | Zone de déclenchement | 2 clics (coins) | `Triggers` | Appelle l'événement choisi quand un opérateur y entre (une fois, ou à chaque entrée avec `repeat`) : des renforts, ou un Prometheus qui décolle ou se pose. Coins à poignées. |
 | Civils | Invité | 1 clic | `NavigationRegion3D` | |
 | | Passant | Un clic par point, double-clic ou Entrée | `Decor` | Aller-retour (`loop` pour une boucle). |
 | | Boucle de voitures | 2 clics (coins) | `Decor` | |

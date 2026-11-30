@@ -3,7 +3,8 @@ class_name TriggerZone
 extends Area3D
 ## Zone de déclenchement d'un événement scripté (`Reinforcements` : renforts,
 ## pick-up qui arrive) : le premier opérateur qui y entre déclenche
-## l'événement `event` (méthode `trigger(zone)`), une seule fois. Invisible
+## l'événement `event` (méthode `trigger(zone)`), une seule fois (à chaque
+## entrée si `repeat` : pupitre d'une carte d'essai). Invisible
 ## en jeu ; l'éditeur de mission la dessine (cadre au sol, lien vers
 ## l'événement).
 
@@ -14,6 +15,8 @@ extends Area3D
 @export var height: float = 3.0
 ## Événement déclenché (`Reinforcements`).
 @export var event: NodePath
+## Redéclenche à chaque entrée d'un opérateur, au lieu d'une seule fois.
+@export var repeat: bool = false
 
 ## Déjà déclenchée.
 var fired: bool = false
@@ -54,7 +57,7 @@ func covers(at: Vector3) -> bool:
 
 
 func _on_body_entered(body: Node3D) -> void:
-	if fired or not body is Commando:
+	if (fired and not repeat) or not body is Commando:
 		return
 	var target := target_event()
 	if target == null:
