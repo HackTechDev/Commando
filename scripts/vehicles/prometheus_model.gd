@@ -1,11 +1,13 @@
 @tool
 class_name PrometheusModel
-extends Node3D
-## Vaisseau Prometheus d'après la maquette STL (`tools/prometheus_mesh.py`,
-## ressources `assets/models/prometheus`) et les photos de la maquette :
-## coque, quatre nacelles moteur sur leurs bras, jambes sous chaque nacelle
-## et plateforme ventrale, chacune sur son pivot. Repère : nez vers -X, haut
-## +Y, tribord -Z ; posé, les pieds au sol (Y = 0). 111 m de long.
+extends FacetModel
+## Vaisseau Prometheus construit en code, en formes géométriques simples
+## (prismes octogonaux, cylindres à facettes, pavés), comme le convertible :
+## les gros volumes et les cotes de la maquette STL
+## (`CommandoAsset/vehicles/prometheus`), la livrée des photos. Coque, quatre
+## nacelles moteur sur leurs bras, jambes sous chaque nacelle et plateforme
+## ventrale, chacune sur son pivot. Repère : nez vers -X, haut +Y, tribord
+## -Z ; posé, les pieds au sol (Y = 0). 111 m de long.
 ##
 ## Deux configurations et la bascule de l'une à l'autre (`flight`, 0 posé,
 ## 1 en vol) :
@@ -15,31 +17,15 @@ extends Node3D
 ##   basculées d'un quart de tour (entrée d'air vers l'avant), bras inclinés
 ##   (avant vers le bas, arrière vers le haut), tuyères allumées.
 
-## Maquette : 1 unité = 20 m (`SCALE` de l'outil) ; pivots en mètres, repère
-## du jeu, comme dans `tools/prometheus_mesh.py` (`PODS`, `POD_Y`,
-## `ARM_ROOT`, `LEG_TOP`, `LIFT`).
+## Pivots relevés sur la maquette (1 unité = 20 m) : nacelles (x, hauteur de
+## la rotule), écart de la rotule et de l'emplanture du bras à l'axe, haut
+## des jambes ; plateforme (m).
 const UNIT := 20.0
 const PODS := [Vector2(-0.45, 1.02), Vector2(1.76, 1.03)]
 const POD_Y := 1.66
 const ARM_ROOT := 0.78
 const LEG_TOP := 0.62
-const LIFT_PIVOT := Vector3(0.5 * UNIT, 0.43 * UNIT, 0.0)
-const MESHES := {
-	&"hull": preload("res://assets/models/prometheus/hull.res"),
-	&"lift": preload("res://assets/models/prometheus/lift.res"),
-	&"arm_0": preload("res://assets/models/prometheus/arm_0.res"),
-	&"arm_1": preload("res://assets/models/prometheus/arm_1.res"),
-	&"arm_2": preload("res://assets/models/prometheus/arm_2.res"),
-	&"arm_3": preload("res://assets/models/prometheus/arm_3.res"),
-	&"pod_0": preload("res://assets/models/prometheus/pod_0.res"),
-	&"pod_1": preload("res://assets/models/prometheus/pod_1.res"),
-	&"pod_2": preload("res://assets/models/prometheus/pod_2.res"),
-	&"pod_3": preload("res://assets/models/prometheus/pod_3.res"),
-	&"legs_0": preload("res://assets/models/prometheus/legs_0.res"),
-	&"legs_1": preload("res://assets/models/prometheus/legs_1.res"),
-	&"legs_2": preload("res://assets/models/prometheus/legs_2.res"),
-	&"legs_3": preload("res://assets/models/prometheus/legs_3.res"),
-}
+const LIFT_PIVOT := Vector3(10.0, 8.6, 0.0)
 
 ## Bascule : inclinaison des bras en vol (degrés, avant vers le bas,
 ## arrière vers le haut) ; jambes repliées (échelle) ; montée de la
@@ -54,9 +40,52 @@ const STAGE_GEAR := Vector2(0.0, 0.3)
 const STAGE_PODS := Vector2(0.25, 0.75)
 const STAGE_ARMS := Vector2(0.6, 1.0)
 const STAGE_GLOW := Vector2(0.7, 1.0)
+
+## Coque : sections octogonales (x, demi-largeur, bas, haut, chanfrein du
+## haut, chanfrein du bas), en m. Le nez est un plateau large posé sur une
+## quille étroite (sa section en champignon) ; le corps, un caisson arrondi
+## qui s'affine vers la queue.
+const NOSE_DECK := [
+	[-55.7, 4.5, 18.6, 21.0, 1.2, 1.0],
+	[-50.0, 7.5, 17.6, 23.6, 2.0, 2.2],
+	[-42.0, 12.0, 19.0, 28.0, 3.5, 3.5],
+	[-34.0, 12.4, 19.5, 31.0, 4.0, 3.5],
+	[-26.5, 11.0, 19.0, 30.0, 4.0, 3.0],
+]
+const NOSE_KEEL := [
+	[-50.0, 2.0, 16.5, 19.0, 0.5, 0.5],
+	[-46.0, 4.0, 12.5, 21.0, 1.0, 2.0],
+	[-30.0, 5.2, 11.5, 21.0, 1.0, 2.5],
+	[-26.0, 4.6, 13.0, 21.0, 1.0, 2.0],
+]
+const BODY := [
+	[-24.5, 12.5, 10.5, 29.5, 4.5, 4.0],
+	[-16.0, 15.0, 7.0, 30.5, 5.0, 5.0],
+	[-4.0, 15.5, 5.5, 30.0, 5.0, 5.5],
+	[2.0, 15.2, 8.8, 29.0, 4.5, 3.5],
+	[24.0, 15.2, 8.6, 28.5, 4.5, 3.5],
+	[40.0, 14.0, 5.0, 24.2, 4.0, 3.5],
+	[48.0, 9.5, 8.4, 23.0, 3.5, 2.5],
+	[55.7, 6.0, 7.0, 19.0, 2.5, 2.0],
+]
+## Nacelle (repère de la rotule, posée : axe vertical, entrée d'air en haut) :
+## anneaux (hauteur, rayon), décalage du centre vers la coque, tuyère.
+const POD_RINGS := [
+	Vector2(-8.4, 7.4), Vector2(-3.0, 8.8), Vector2(3.6, 9.5), Vector2(9.0, 8.6),
+	Vector2(12.4, 7.0), Vector2(14.3, 4.6),
+]
+const POD_INWARD := 2.2
+const POD_SIDES := 12
 ## Tuyère (repère de la nacelle, sous la rotule) : centre, rayon (m).
 const NOZZLE := Vector3(0.0, -16.6, 0.0)
 const NOZZLE_RADIUS := 3.0
+
+const WHITE := Color(0.74, 0.75, 0.73)
+const GREY := Color(0.55, 0.56, 0.55)
+const DARK := Color(0.13, 0.14, 0.11)
+const YELLOW := Color(0.86, 0.70, 0.12)
+const STEEL := Color(0.32, 0.33, 0.33)
+const GLASS := Color(0.08, 0.1, 0.12)
 const GLOW := Color(1.0, 0.72, 0.4)
 
 ## Configuration affichée dans l'éditeur (et au départ).
@@ -122,31 +151,41 @@ func _build() -> void:
 	_tilts.clear()
 	_legs.clear()
 	_glows.clear()
-	var material := StandardMaterial3D.new()
-	material.vertex_color_use_as_albedo = true
-	material.roughness = 0.72
-	material.metallic = 0.15
-	material.cull_mode = BaseMaterial3D.CULL_DISABLED
+	_materials = {
+		&"hull": _plain(WHITE, 0.7, 0.1),
+		&"grey": _plain(GREY, 0.7, 0.2),
+		&"dark": _plain(DARK, 0.8, 0.1),
+		&"yellow": _plain(YELLOW, 0.6, 0.0),
+		&"steel": _plain(STEEL, 0.5, 0.6),
+		&"glass": _plain(GLASS, 0.15, 0.3),
+	}
 	_glow_material = StandardMaterial3D.new()
 	_glow_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	_glow_material.albedo_color = GLOW
 	_glow_material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	_glow_material.cull_mode = BaseMaterial3D.CULL_DISABLED
-	_add_mesh(self, &"hull", material).set_meta(&"built", true)
+	_build_hull()
+	_commit("Hull").set_meta(&"built", true)
 	_lift = _pivot(self, "Lift", LIFT_PIVOT)
-	_add_mesh(_lift, &"lift", material)
+	_build_lift()
+	_commit("Mesh", _lift)
 	for i in 4:
 		var pod: Vector2 = PODS[i / 2]
 		# Tribord (-Z) pour les nacelles paires.
 		var side := -1.0 if i % 2 == 0 else 1.0
 		var arm := _pivot(self, "Arm%d" % i, Vector3(pod.x, pod.y, side * ARM_ROOT) * UNIT)
-		_add_mesh(arm, StringName("arm_%d" % i), material)
+		_build_arm(side)
+		_commit("Mesh", arm)
 		var mount := _pivot(arm, "PodMount", Vector3(0.0, 0.0, side * (POD_Y - ARM_ROOT) * UNIT))
 		var tilt := _pivot(mount, "Tilt", Vector3.ZERO)
-		_add_mesh(tilt, StringName("pod_%d" % i), material)
+		var center := Vector3(-1.0, 0.0, -side * POD_INWARD)
+		_build_pod(center, side)
+		_commit("Mesh", tilt)
 		var legs := _pivot(tilt, "Legs", Vector3(0.0, (LEG_TOP - pod.y) * UNIT, 0.0))
-		var leg_mesh := _add_mesh(legs, StringName("legs_%d" % i), material)
-		leg_mesh.position = -legs.position
+		# Jambes construites dans le repère de la nacelle (sol à -hauteur de
+		# la rotule), décalées sous leur pivot.
+		_build_legs(center, pod.y * UNIT)
+		_commit("Mesh", legs).position = -legs.position
 		var glow := MeshInstance3D.new()
 		glow.name = "Glow"
 		var disc := CylinderMesh.new()
@@ -157,7 +196,7 @@ func _build() -> void:
 		glow.mesh = disc
 		glow.material_override = _glow_material
 		glow.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		glow.position = NOZZLE
+		glow.position = center + NOZZLE + Vector3.DOWN * 0.3
 		tilt.add_child(glow)
 		_arms.append(arm)
 		_mounts.append(mount)
@@ -175,13 +214,143 @@ func _pivot(parent: Node3D, node_name: String, at: Vector3) -> Node3D:
 	return node
 
 
-func _add_mesh(parent: Node3D, key: StringName, material: Material) -> MeshInstance3D:
-	var mesh := MeshInstance3D.new()
-	mesh.name = "Mesh"
-	mesh.mesh = MESHES[key]
-	mesh.material_override = material
-	parent.add_child(mesh)
-	return mesh
+## Anneaux d'une suite de sections de coque (`NOSE_DECK`, `BODY`…).
+## `offset` déplace le tout (bas-flancs).
+static func _sections(rows: Array, offset: Vector3 = Vector3.ZERO) -> Array[PackedVector3Array]:
+	var rings: Array[PackedVector3Array] = []
+	for row: Array in rows:
+		rings.append(FacetModel.ring(Vector3(row[0], 0.0, 0.0) + offset, Vector3.BACK, Vector3.UP, row[1], row[2], row[3], row[4], row[5]))
+	return rings
+
+
+func _build_hull() -> void:
+	# Facettes d'un anneau `ring` : 7 le dessus, 0 et 6 les chanfreins du
+	# haut, 1 et 5 les flancs, 2 et 4 les chanfreins du bas, 3 le dessous.
+	# Nez : dessus et haut des flancs noir olive.
+	_loft(_sections(NOSE_DECK), func(_s: int, i: int) -> StringName:
+		return &"dark" if i in [7, 0, 6] else &"hull")
+	_loft(_sections(NOSE_KEEL))
+	# Corps : dos noir jusqu'aux nacelles avant, plateau du milieu clair,
+	# arrière du dos noir jusqu'à la queue.
+	_loft(_sections(BODY), func(s: int, i: int) -> StringName:
+		if i == 7 and s != 3:
+			return &"dark"
+		return &"hull")
+	# Col entre le nez et le corps, en retrait.
+	_box(&"grey", Vector3(-25.5, 21.0, 0.0), Vector3(3.0, 15.0, 19.0))
+	# Chevron jaune au bord d'attaque du plateau du nez, verrière dessous.
+	for s in [-1.0, 1.0]:
+		_quad(&"yellow", Vector3(-53.0, 22.9, s * 4.0), Vector3(-41.0, 28.6, s * 12.2), Vector3(-39.6, 28.7, s * 12.2), Vector3(-51.6, 23.0, s * 4.0), Vector3(-45.0, 0.0, s * 8.0))
+		_quad(&"glass", Vector3(-55.75, 19.3, s * 2.8), Vector3(-55.75, 20.4, s * 2.8), Vector3(-50.05, 22.2, s * 6.6), Vector3(-50.05, 19.8, s * 6.6), Vector3(-40.0, 20.0, 0.0))
+	# Repère du cockpit (jaune) sur le plateau du nez, barre en T derrière.
+	_box(&"yellow", Vector3(-38.5, 31.05, 0.0), Vector3(8.0, 0.2, 7.0))
+	_box(&"yellow", Vector3(-28.8, 30.25, -4.5), Vector3(3.0, 0.2, 5.0))
+	# Bosse du poste de pilotage, sur le dos.
+	_loft(_sections([
+		[-22.0, 6.0, 29.0, 32.0, 2.0, 0.0],
+		[-12.0, 7.0, 29.0, 33.5, 2.5, 0.0],
+		[-4.0, 5.0, 29.0, 32.0, 2.0, 0.0],
+	]), func(_s: int, i: int) -> StringName:
+		return &"dark" if i in [7, 0, 6] else &"grey")
+	_box(&"yellow", Vector3(-10.0, 32.0, 0.0), Vector3(1.6, 3.2, 14.4))
+	# Bas-flancs entre les nacelles (de part et d'autre du corps), plaques
+	# sombres sur le dessus.
+	for s in [-1.0, 1.0]:
+		_loft(_sections([
+			[2.0, 4.6, 15.0, 25.0, 1.8, 1.5],
+			[25.0, 4.6, 15.0, 25.0, 1.8, 1.5],
+		], Vector3(0.0, 0.0, s * 19.6)), func(_s: int, i: int) -> StringName:
+			return &"grey" if i == 7 else &"hull")
+		# Emplantures des bras : blocs sur les flancs.
+		for pod: Vector2 in PODS:
+			_box(&"grey", Vector3(pod.x * UNIT, pod.y * UNIT, s * 14.8), Vector3(10.0, 7.0, 3.0))
+		# Rangées de hublots et trappes sombres le long des flancs.
+		_box(&"dark", Vector3(-12.0, 21.0, s * 15.55), Vector3(16.0, 1.2, 0.2))
+		_box(&"dark", Vector3(36.0, 18.0, s * 14.1), Vector3(8.0, 6.0, 0.2))
+	# Trois capots ronds sur le milieu du dos (moteurs), sombres.
+	_cylinder(&"grey", Vector3(6.0, 29.5, 0.0), Vector3(26.0, 29.5, 0.0), 3.2, 8)
+	for s in [-1.0, 1.0]:
+		_cylinder(&"grey", Vector3(8.0, 28.6, s * 8.5), Vector3(24.0, 28.6, s * 8.5), 2.4, 8)
+	# Trappes arrondies sur l'arrière du dos, claires.
+	for s in [-1.0, 1.0]:
+		_cylinder(&"hull", Vector3(34.0, 25.2, s * 3.2), Vector3(42.0, 25.2, s * 3.2), 2.0, 8)
+	# Quille sous l'arrière du corps.
+	_box(&"grey", Vector3(30.5, 7.2, 0.0), Vector3(19.0, 4.8, 16.0))
+	# Tuyères de queue.
+	for s in [-1.0, 0.0, 1.0]:
+		_cylinder(&"steel", Vector3(55.0, 10.0, s * 3.0), Vector3(57.0, 10.0, s * 3.0), 1.4, 8)
+	# Antennes du dos.
+	_cylinder(&"steel", Vector3(-12.0, 33.0, 4.0), Vector3(-12.0, 40.0, 4.0), 0.3, 6)
+	_cylinder(&"steel", Vector3(8.0, 32.0, -3.0), Vector3(8.0, 38.0, -3.0), 0.25, 6)
+
+
+## Plateforme ventrale (repère de son pivot, descendue) : tablier, garde-
+## corps, vérins qui la relient au ventre.
+func _build_lift() -> void:
+	var deck := Vector3(0.0, -2.6, 0.0)
+	_box(&"grey", deck, Vector3(23.0, 1.6, 17.0))
+	_box(&"dark", deck + Vector3(0.0, 0.85, 0.0), Vector3(19.0, 0.1, 13.0))
+	# Bord avant jaune.
+	_box(&"yellow", deck + Vector3(-11.4, 0.85, 0.0), Vector3(0.6, 0.12, 17.0))
+	# Pieds jusqu'au sol (le pivot est à 8,6 m).
+	for x in [-10.0, 10.0]:
+		for z in [-7.5, 7.5]:
+			_box(&"steel", Vector3(x, -6.0, z), Vector3(1.0, 5.2, 1.0))
+	# Vérins vers le ventre et garde-corps.
+	for x in [-6.0, 6.0]:
+		for z in [-5.0, 5.0]:
+			_cylinder(&"steel", deck + Vector3(x, 0.8, z), Vector3(x, 3.0, z), 0.7, 8)
+	for z in [-8.2, 8.2]:
+		_box(&"steel", deck + Vector3(0.0, 1.8, z), Vector3(21.0, 0.25, 0.25))
+
+
+## Bras en lame (repère de son emplanture) jusqu'à la rotule de la nacelle.
+func _build_arm(side: float) -> void:
+	var length := (POD_Y - ARM_ROOT) * UNIT
+	_box(&"hull", Vector3(0.0, 1.0, side * length * 0.45), Vector3(9.0, 3.0, length * 0.9))
+	_box(&"dark", Vector3(0.0, 2.55, side * length * 0.45), Vector3(6.0, 0.15, length * 0.8))
+	# Contrefiche sous la lame.
+	_cylinder(&"steel", Vector3(0.0, -3.0, side * 1.0), Vector3(0.0, 0.0, side * length * 0.8), 0.9, 8)
+	# Rotule.
+	_cylinder(&"grey", Vector3(-4.2, 0.0, side * length), Vector3(4.2, 0.0, side * length), 3.0, 12)
+
+
+## Nacelle posée (repère de la rotule) : fût à facettes, capot clair, dôme
+## d'entrée d'air noir barré de jaune, tuyère dessous.
+func _build_pod(center: Vector3, side: float) -> void:
+	var rings: Array[PackedVector3Array] = []
+	for r: Vector2 in POD_RINGS:
+		var points := PackedVector3Array()
+		for k in POD_SIDES:
+			var angle := TAU * (k + 0.5) / POD_SIDES
+			points.append(center + Vector3(cos(angle) * r.y, r.x, sin(angle) * r.y))
+		rings.append(points)
+	_loft(rings, func(s: int, _i: int) -> StringName:
+		return &"dark" if s >= POD_RINGS.size() - 2 else &"hull")
+	# Bandeau gris au plus large, bande jaune en travers du dôme.
+	_cylinder(&"grey", center + Vector3(0.0, 2.6, 0.0), center + Vector3(0.0, 4.6, 0.0), 9.8, POD_SIDES)
+	_cylinder(&"dark", center + Vector3(0.0, 14.2, 0.0), center + Vector3(0.0, 14.45, 0.0), 4.7, POD_SIDES)
+	_box(&"yellow", center + Vector3(0.0, 13.4, side * 0.8), Vector3(12.0, 2.4, 1.4))
+	# Tuyère sous le fût, repère jaune au bout.
+	_cylinder(&"steel", center + Vector3(0.0, -8.4, 0.0), center + Vector3(0.0, -14.5, 0.0), 3.8, 10)
+	_cylinder(&"yellow", center + Vector3(0.0, -14.5, 0.0), center + Vector3(0.0, -16.6, 0.0), 3.4, 10)
+
+
+## Quatre jambes en diagonale sous la nacelle (repère de la rotule, sol à
+## `-height`) : cuisse, jambe, pied.
+func _build_legs(center: Vector3, height: float) -> void:
+	var ground := -height
+	var top := (LEG_TOP * UNIT) - height
+	for k in 4:
+		var angle := TAU * (k + 0.5) / 4.0
+		var out := Vector3(cos(angle), 0.0, sin(angle))
+		var hip := center + out * 6.0 + Vector3.UP * (top - 0.5)
+		var knee := center + out * 9.5 + Vector3.UP * (ground + 7.0)
+		var ankle := center + out * 10.0 + Vector3.UP * (ground + 1.6)
+		_cylinder(&"grey", hip, knee, 1.4, 8)
+		_cylinder(&"steel", knee, ankle, 1.0, 8)
+		_box(&"grey", knee, Vector3(2.8, 2.8, 2.8))
+		_box(&"dark", center + out * 10.6 + Vector3.UP * (ground + 0.6), Vector3(4.6, 1.2, 4.6))
 
 
 ## Avancement (0 à 1, adouci) de l'étape `stage` pour `flight`.

@@ -2059,3 +2059,14 @@
   - Il se commande depuis une zone (`trigger` : décolle s'il est posé, se pose s'il vole).
   - Il remplit les objectifs `takeoff_objective` et `landing_objective`.
   - Sa configuration est gardée par la sauvegarde rapide.
+
+## Prometheus en formes simples
+
+- **Nouveau modèle du vaisseau Prometheus.** Il est construit en code avec des formes géométriques simples, comme le convertible :
+  - la coque est faite de prismes octogonaux : un nez en plateau sur une quille, un corps arrondi, des bas-flancs, une bosse de poste de pilotage et des capots sur le dos ;
+  - les nacelles sont des fûts à facettes, avec un dôme noir barré de jaune et une tuyère dessous ;
+  - les bras sont des lames avec leur rotule ;
+  - chaque nacelle a quatre jambes en diagonale (cuisse, jambe, pied) ;
+  - la plateforme ventrale a un tablier, des pieds et des vérins.
+- Les pivots, les dimensions, l'animation de bascule et les collisions ne changent pas.
+- La maquette convertie (`assets/models/prometheus`, 15 Mo) et ses outils de conversion sont retirés.
