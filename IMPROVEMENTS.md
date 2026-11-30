@@ -141,3 +141,14 @@ Greffon `addons/mission_editor`, première version décrite dans `MISSION_EDITOR
   - **b)** le Mantis ennemi pourrait aussi amener ses renforts par `EnemyTransport` (`Reinforcements.aircraft`) ;
   - **c)** les pilotes et chefs de bord sont des figurants immobiles : ni mouvements de tête, ni blessures sous les tirs, ni évacuation de l'épave ;
   - **d)** le battement des pales et l'inclinaison du disque n'existent que pour le DAP et le quadrirotor : les proprotors de l'Osprey restent rigides.
+- **10.12 Vaisseau Prometheus, suite** :
+  - **a)** les jambes ne s'articulent pas : en vol elles se tassent vers la nacelle (30 % de leur hauteur) ; les découper en cuisse, jambe et pied d'après la maquette pour un vrai repliage ;
+  - **b)** les bras de la maquette sont courts : même inclinés de 32°, les nacelles sont moins décalées en hauteur que sur les photos en vol (bras plus longs ou qui s'allongent à la bascule) ;
+  - **c)** le maillage de navigation n'est pas recalculé au décollage ni à l'atterrissage : en vol, la place des pieds et de la plateforme reste bloquée ; à l'atterrissage, rien n'écarte un opérateur ou un garde qui se tient sous un pied ;
+  - **d)** décor seulement : ni intérieur ni soute, la plateforme ventrale ne monte personne, pas d'embarquement ni de pilotage (commande par menu au clic milieu, comme le convertible), pas de rôle en mission (extraction, arrivée de renforts) ;
+  - **e)** collisions en grosses boîtes (le nez et les flancs débordent de la coque) et aucune en vol : les tirs le traversent, on ne peut ni le viser ni l'abîmer ;
+  - **f)** environ 590 000 triangles et 15 Mo de ressources, sans niveaux de détail : prévoir des versions allégées pour le voir de loin ou en poser plusieurs ;
+  - **g)** livrée par règles de position : ni numéros ni inscriptions, ni pictogrammes de danger, ni salissures ; aucun feu (navigation, projecteurs d'atterrissage) ;
+  - **h)** tuyères : un disque orange plat, sans flamme ni chaleur ; ni poussière ni souffle au sol, ni son des moteurs au décollage et à l'atterrissage (`Tiltrotor._build_downwash` pourrait servir) ;
+  - **i)** il ne fait que monter et descendre à la verticale : ni déplacement en vol, ni assiette (nez en avant au départ, arrondi à l'arrivée), ni arrivée ou départ depuis le bord de la carte ;
+  - **j)** échelle choisie à 1 unité = 20 m (111 m de long) : à confirmer, et aucune carte jouable n'est à sa taille en dehors de la carte d'essai.
