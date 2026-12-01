@@ -2195,3 +2195,12 @@
 - **Menu de bord.** Il propose : monter ou descendre la plateforme, faire monter l'équipe sur la plateforme, décoller, se poser, faire un tour de piste et partir. L'embarquement abstrait, où les passagers étaient cachés, est remplacé.
 - **Carte d'essai.** Elle a maintenant un Sabre à embarquer.
 - **Sauvegarde rapide.** Elle garde la plateforme et la cargaison emportée en vol.
+
+## Prometheus, soute vivante en vol stationnaire
+
+- **Vol stationnaire.** Immobile et à plat, le vaisseau rend la soute aux passagers. Ils y marchent, montent au poste de pilotage et tirent par les portes. Dès qu'il manœuvre, ils sont figés et emportés, puis libérés au prochain arrêt.
+- **Portes latérales.** Il y en a une par flanc, au ras du plancher, avec un seuil bordé de jaune. Elles sont ouvertes à l'arrêt et fermées en manœuvre. Les tirs partis de la soute n'abîment pas la coque.
+- **Éditeur de mission.** La visée traverse la coque : on pose une unité directement dans la soute, posée ou en vol. Au lancement, si le vaisseau vole ou est absent, elle est emportée.
+- **Hexapode.** Il a été essayé sur la plateforme : il y monte, il est hissé, emporté en vol, puis il redescend et repart.
+- **Sauvegarde rapide.** Elle garde aussi ceux qui marchent dans la soute en vol stationnaire.
+- **Galerie.** Son garde-corps va jusqu'au pied, et l'on ne s'y coince plus de côté.

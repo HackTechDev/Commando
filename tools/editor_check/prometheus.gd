@@ -46,6 +46,14 @@ static func run(tree: SceneTree, out: String) -> void:
 	for k in 8:
 		await RenderingServer.frame_post_draw
 	viewport.get_texture().get_image().save_png("%s/editor_prometheus.png" % out)
+	# Visée à travers la coque : pose sur le plancher de la soute.
+	for ship: Node3D in [landed, flying]:
+		var model := ship.get_node("Model") as Node3D
+		var floor_point := model.to_global(Vector3(28.0, 15.0, 0.0))
+		camera.look_at_from_position(floor_point + Vector3(1.0, 1.2, 1.0).normalized() * 600.0, floor_point)
+		await RenderingServer.frame_post_draw
+		var hit := Palette.surface_point(camera, camera.unproject_position(floor_point), 0.0, viewport.world_3d)
+		print("TEST visée dans la soute de %s : %s (plancher attendu à %.1f m)" % [ship.name, hit.snapped(Vector3.ONE * 0.1), floor_point.y])
 	viewport.queue_free()
 	var undo := plugin.get_undo_redo() as EditorUndoRedoManager
 	for k in 2:

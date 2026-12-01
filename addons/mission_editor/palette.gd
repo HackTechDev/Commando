@@ -125,8 +125,8 @@ const FLAT := 0.7
 ## Point de pose sous la position `screen` : la première surface
 ## horizontale du décor touchée par le rayon de la vue (toit, plancher,
 ## dessus d'un mur), les faces verticales étant traversées ; à défaut, le
-## sol (`ground_point`). Le toit et le haut des flancs d'un Mantis sont
-## traversés aussi, pour poser dans sa soute. x et z aimantés à la grille
+## sol (`ground_point`). Le toit et le haut des flancs d'un Mantis ou d'un
+## Prometheus sont traversés aussi, pour poser dans leur soute. x et z aimantés à la grille
 ## de pas `step`.
 static func surface_point(camera: Camera3D, screen: Vector2, step: float, world: World3D) -> Vector3:
 	var origin := camera.project_ray_origin(screen)
@@ -140,7 +140,8 @@ static func surface_point(camera: Camera3D, screen: Vector2, step: float, world:
 			var hit := space.intersect_ray(query)
 			if hit.is_empty():
 				break
-			if (hit["normal"] as Vector3).y >= FLAT and not Mantis.is_cut_body(hit["collider"]):
+			if (hit["normal"] as Vector3).y >= FLAT and not Mantis.is_cut_body(hit["collider"]) \
+					and not Prometheus.is_cut_body(hit["collider"]):
 				var point: Vector3 = hit["position"]
 				if step > 0.0:
 					point = Vector3(snappedf(point.x, step), point.y, snappedf(point.z, step))

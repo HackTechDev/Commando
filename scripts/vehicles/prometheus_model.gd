@@ -65,16 +65,21 @@ const COCKPIT := Rect2(-20.0, -12.0, 12.0, 24.0)
 const GALLERY := Vector4(35.0, -8.0, 9.0, 3.0)
 const BELLY := 8.6
 ## Mobilier (boîtes, repère du modèle ; aussi des obstacles) : pupitres
-## du poste face aux hublots, rangements et caisses de la soute.
+## du poste face aux hublots, rangements et caisses de la soute (portes
+## latérales dégagées).
 const INTERIOR_PROPS: Array[AABB] = [
 	AABB(Vector3(-19.8, 23.0, -9.0), Vector3(1.4, 1.1, 18.0)),
 	AABB(Vector3(-17.0, 23.0, 7.6), Vector3(7.0, 1.1, 1.4)),
 	AABB(Vector3(-17.0, 23.0, -11.8), Vector3(7.0, 1.1, 1.4)),
-	AABB(Vector3(-18.5, 15.0, -11.8), Vector3(14.0, 2.4, 1.2)),
+	AABB(Vector3(-9.0, 15.0, -11.8), Vector3(7.0, 2.4, 1.2)),
 	AABB(Vector3(30.0, 15.0, -11.8), Vector3(7.5, 2.0, 1.6)),
 	AABB(Vector3(33.0, 15.0, 2.0), Vector3(4.0, 2.2, 4.0)),
 	AABB(Vector3(34.5, 15.0, -5.0), Vector3(3.0, 1.6, 4.0)),
 ]
+## Portes latérales (une par flanc, au ras du plancher) : x de début, bas,
+## largeur, hauteur (m) ; seuil qui prolonge le plancher jusqu'au bord.
+const DOOR := Rect2(-15.2, 15.0, 4.4, 7.3)
+const DOOR_SILL := 15.7
 ## Coupe de la coque (soute occupée) : hauteur au-dessus du plancher ;
 ## volume coupé (x de début et de fin, demi-largeur).
 const CUT_ABOVE := 2.6
@@ -204,6 +209,11 @@ var lift_up: float = 0.0:
 var cut_height: float = INF:
 	set(value):
 		cut_height = value
+		_apply_cut()
+## Portes latérales ouvertes (trou dans la coque, battants effacés).
+var doors_open: bool = false:
+	set(value):
+		doors_open = value
 		_apply_cut()
 var _hull_mesh: MeshInstance3D
 var _cut_materials: Array[ShaderMaterial] = []
@@ -557,6 +567,11 @@ func _build_interior() -> void:
 	for k in 9:
 		var p := a.lerp(b, float(k) / 8.0) + inner
 		_cylinder(&"steel", p, p + Vector3.UP, 0.06, 6)
+	# Seuils des portes latérales, bordés de jaune.
+	for s: float in [-1.0, 1.0]:
+		var sill_z := s * (HOLD.end.y + (DOOR_SILL - HOLD.end.y) * 0.5)
+		_box(&"floor", Vector3(DOOR.get_center().x, HOLD_FLOOR - 0.2, sill_z), Vector3(DOOR.size.x, 0.4, DOOR_SILL - HOLD.end.y))
+		_box(&"yellow", Vector3(DOOR.get_center().x, HOLD_FLOOR + 0.01, s * (DOOR_SILL - 0.2)), Vector3(DOOR.size.x, 0.03, 0.3))
 	# Lampes murales, sous la coupe.
 	for x: float in [-4.0, 10.0, 24.0, 34.0]:
 		for s: float in [-1.0, 1.0]:
@@ -854,6 +869,8 @@ func _sync_cut_materials() -> void:
 func _apply_cut() -> void:
 	for material in _cut_materials:
 		material.set_shader_parameter(&"cut_y", cut_height if is_finite(cut_height) else 1.0e9)
+		material.set_shader_parameter(&"door", Vector4(DOOR.position.x, DOOR.end.x, DOOR.position.y, DOOR.end.y))
+		material.set_shader_parameter(&"door_open", 1.0 if doors_open else 0.0)
 	# Feu du dos (sur la bosse du poste) caché en coupe.
 	if not _beacons.is_empty():
 		_beacons[0].set_meta(&"cut", is_finite(cut_height))
@@ -880,12 +897,17 @@ static func _cut_shader(alpha: bool) -> Shader:
 		"uniform vec4 inside : source_color = vec4(0.3, 0.3, 0.3, 1.0);",
 		"uniform float cut_y = 1.0e9;",
 		"uniform vec3 region = vec3(0.0);",
+		"uniform vec4 door = vec4(0.0);",
+		"uniform float door_open = 0.0;",
 		"varying vec3 local_position;",
 		"void vertex() {",
 		"	local_position = VERTEX;",
 		"}",
 		"void fragment() {",
 		"	if (local_position.y > cut_y && local_position.x > region.x && local_position.x < region.y && abs(local_position.z) < region.z) {",
+		"		discard;",
+		"	}",
+		"	if (door_open > 0.5 && local_position.x > door.x && local_position.x < door.y && local_position.y > door.z && local_position.y < door.w && abs(local_position.z) > 13.0) {",
 		"		discard;",
 		"	}",
 		"	ALBEDO = FRONT_FACING ? albedo.rgb : inside.rgb;",

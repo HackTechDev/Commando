@@ -50,9 +50,10 @@ const LIFT_TIME := 8.0
 const CUT_TOP := 34.0
 const CUT_SPEED := 40.0
 const CHECK_INTERVAL := 0.1
-## Garde-corps de la galerie : commence à cette distance de son pied (m),
-## là où la marche depuis le plancher est encore franchissable.
-const RAIL_FROM_FOOT := 1.8
+## Garde-corps de la galerie : commence à cette distance de son pied (m).
+## Il court jusqu'au pied : la galerie ne s'aborde que par son bout (de
+## côté, le bord de la planche fait une marche où l'on se coince).
+const RAIL_FROM_FOOT := 0.0
 ## Renforts : écart des postes autour du point visé (m), écart entre deux
 ## départs de la rampe (s) ; arrivée hâtée par l'alarme (s), annonce (s).
 const POST_SPREAD := 5.0
@@ -236,7 +237,12 @@ var _check_left: float = 0.0
 var _shell: StaticBody3D
 var _floor: StaticBody3D
 var _lift_body: StaticBody3D
+var _fittings: StaticBody3D
+var _hold_root: Node3D
 var _solid: bool = true
+## Soute active en vol stationnaire : ses corps suivent le modèle, les
+## passagers y marchent et tirent par les portes ouvertes.
+var _hold_live: bool = false
 ## Renforts débarqués ; arrivée automatique (temps restant, annonce faite).
 var _spawned: Array[Enemy] = []
 var arrival_left: float = -1.0
@@ -270,22 +276,40 @@ func _ready() -> void:
 	model = PrometheusModel.new()
 	model.name = "Model"
 	add_child(model)
+	_build_body()
 	if not Engine.is_editor_hint():
-		_build_body()
 		_dust = Downwash.make(DUST_RADIUS, DUST_HEIGHT)
 		add_child(_dust)
 		_build_engine_sound()
 	_place(in_flight)
+	_set_lift(lift_down and not in_flight, false)
 	if not Engine.is_editor_hint():
-		_set_lift(lift_down and not in_flight, false)
 		if not start_aboard.is_empty():
 			_insert_at_start.call_deferred()
+		# Unités posées dans la soute à l'éditeur : emportées si le vaisseau
+		# vole ou est absent au départ.
+		_grab_at_start.call_deferred()
 	if start_away and not Engine.is_editor_hint():
 		_vanish()
 		arrival_left = arrival_delay
 		if arrive_on_alarm:
 			GameState.alert_level_changed.connect(_on_alert_changed)
 	set_physics_process(not Engine.is_editor_hint())
+
+
+func _grab_at_start() -> void:
+	if not (in_flight or away):
+		return
+	for thing in _hold_things():
+		if _carried.has(thing):
+			continue
+		var feet := thing.global_position + Vector3.UP * 0.3
+		if _in_hold_local(model.to_local(feet)) or _on_deck_local(model.to_local(feet)):
+			if thing is Commando:
+				(thing as Commando).stop()
+			_carried[thing] = [model.global_transform.affine_inverse() * thing.global_transform, thing.process_mode]
+			thing.process_mode = Node.PROCESS_MODE_DISABLED
+	_carry()
 
 
 func _insert_at_start() -> void:
@@ -432,6 +456,11 @@ func save_state() -> Dictionary:
 	for thing: Node3D in _carried:
 		if is_instance_valid(thing):
 			cargo[String(get_path_to(thing))] = _carried[thing][0]
+	# En vol stationnaire, ceux qui marchent dans la soute aussi.
+	if _hold_live:
+		for thing in _hold_things():
+			if contains(thing.global_position + Vector3.UP * 0.3) or on_lift(thing.global_position + Vector3.UP * 0.3):
+				cargo[String(get_path_to(thing))] = model.global_transform.affine_inverse() * thing.global_transform
 	return {"in_flight": in_flight, "away": away, "structure": structure, "destroyed": destroyed,
 		"where": global_transform, "cargo": cargo, "left": arrival_left, "warned": _warned,
 		"reinforced": not _spawned.is_empty(), "lift_down": lift_down if not lift_moving else not lift_down}
@@ -487,6 +516,8 @@ func _physics_process(delta: float) -> void:
 		return
 	_update_flight_body()
 	_update_engines(delta)
+	_update_hold_live()
+	_update_doors()
 	_carry()
 	_update_cut(delta)
 	if not _path.is_empty():
@@ -726,13 +757,26 @@ static func is_revealed_body(collider: Object) -> bool:
 	return shell != null and shell.ship != null and shell == shell.ship._shell and shell.ship.is_cut
 
 
+## Vrai si `collider` est l'enveloppe de la soute (flancs, toit, portes),
+## coupe affichée ou non : la visée de l'éditeur de mission la traverse
+## pour poser dans la soute.
+static func is_cut_body(collider: Object) -> bool:
+	var shell := collider as PrometheusHull
+	return shell != null and shell.ship != null and shell == shell.ship._shell
+
+
 ## Vrai si `point` (monde) est dans la soute ou au poste de pilotage.
 func contains(point: Vector3) -> bool:
 	if model == null or away:
 		return false
-	var local := model.to_local(point)
-	return PrometheusModel.HOLD.has_point(Vector2(local.x, local.z)) \
-			and local.y > PrometheusModel.HOLD_FLOOR - 0.8 and local.y < 29.0
+	return _in_hold_local(model.to_local(point))
+
+
+func _in_hold_local(local: Vector3) -> bool:
+	var area := PrometheusModel.HOLD
+	# Seuils des portes compris.
+	var at_door := local.x > PrometheusModel.DOOR.position.x and local.x < PrometheusModel.DOOR.end.x and absf(local.z) < PrometheusModel.DOOR_SILL
+	return (area.has_point(Vector2(local.x, local.z)) or at_door) and local.y > PrometheusModel.HOLD_FLOOR - 0.8 and local.y < 29.0
 
 
 ## Vrai si `point` (monde) est au poste de pilotage.
@@ -748,7 +792,10 @@ func in_cockpit(point: Vector3) -> bool:
 func on_lift(point: Vector3) -> bool:
 	if model == null or away:
 		return false
-	var local := model.to_local(point)
+	return _on_deck_local(model.to_local(point))
+
+
+func _on_deck_local(local: Vector3) -> bool:
 	var top := model.deck_top()
 	return PrometheusModel.SHAFT.grow(0.2).has_point(Vector2(local.x, local.z)) and local.y > top - 0.8 and local.y < top + 3.0
 
@@ -953,7 +1000,7 @@ func _update_lift_body() -> void:
 	if _lift_body == null:
 		return
 	_lift_body.position = Vector3(0.0, model.deck_top() - PrometheusModel.DECK_LOW, 0.0)
-	_lift_body.collision_layer = 0 if not _solid else (LAYER_OBSTACLE if lift_moving else LAYER_FLOOR)
+	_lift_body.collision_layer = 0 if not _hold_active() else (LAYER_OBSTACLE if lift_moving else LAYER_FLOOR)
 
 
 ## Embarque la cargaison (soute et tablier) : figée, portée avec le
@@ -1182,6 +1229,10 @@ func take_shot(damage: float, at: Vector3, from: Vector3) -> void:
 		return
 	ShotImpact.spark(get_parent() as Node3D, at, from)
 	Sfx.play_at(&"ricochet", at, -4.0)
+	# Tir parti de la soute (par une porte) : il frappe la coque sans
+	# l'abîmer.
+	if contains(from) or on_lift(from):
+		return
 	_damage(damage * BULLET_SHARE)
 
 
@@ -1405,26 +1456,20 @@ func _place(flying: bool) -> void:
 	_pitch = 0.0
 	_bank = 0.0
 	_apply()
+	_hold_live = false
 	_set_solid(not flying)
+	_set_hold_layers()
 	model.power = 1.0 if flying else 0.0
 
 
 func _build_body() -> void:
 	# Coque extérieure posée (nez, col, quille, queue), dessous des
-	# planchers creusé du puits de la plateforme, nacelles et jambes,
-	# mobilier de la soute, garde-corps du poste.
+	# planchers creusé du puits de la plateforme, nacelles et jambes.
 	_body = _hull_body("Body", self)
 	for index in [0, 1, 2, 3, 6, 7, 8]:
 		_add_box(_body, HULL_BOXES[index])
-	var under := PrometheusModel.HOLD_FLOOR - 0.4
-	_add_box(_body, AABB(Vector3(-24.5, 6.0, -15.5), Vector3(PrometheusModel.SHAFT.position.x + 24.5, under - 6.0, 31.0)))
-	_add_box(_body, AABB(Vector3(PrometheusModel.SHAFT.end.x, PrometheusModel.BELLY, -15.2), Vector3(40.0 - PrometheusModel.SHAFT.end.x, under - PrometheusModel.BELLY, 30.4)))
-	for s: float in [-1.0, 1.0]:
-		var z0 := PrometheusModel.SHAFT.end.y if s > 0.0 else -15.2
-		_add_box(_body, AABB(Vector3(PrometheusModel.SHAFT.position.x, PrometheusModel.BELLY, z0), Vector3(PrometheusModel.SHAFT.size.x, under - PrometheusModel.BELLY, 15.2 - PrometheusModel.SHAFT.end.y)))
-	for prop: AABB in PrometheusModel.INTERIOR_PROPS:
-		_add_box(_body, prop)
-	_add_box(_body, AABB(Vector3(PrometheusModel.COCKPIT.end.x - 0.25, PrometheusModel.COCKPIT_FLOOR, PrometheusModel.COCKPIT.position.y), Vector3(0.2, 1.1, PrometheusModel.GALLERY.z - PrometheusModel.COCKPIT.position.y)))
+	for box in _under_floor_boxes():
+		_add_box(_body, box)
 	for i in 4:
 		var center := _pod_landed(i)
 		_add_box(_body, AABB(Vector3(center.x - LEGS_HALF, 0.0, center.z - LEGS_HALF), Vector3(LEGS_HALF * 2.0, LEGS_HEIGHT, LEGS_HALF * 2.0)))
@@ -1435,29 +1480,39 @@ func _build_body() -> void:
 		shape.shape = tube
 		shape.position = Vector3(center.x, (POD_BOTTOM + POD_TOP) * 0.5, center.z)
 		_body.add_child(shape)
-	# Enveloppe de la soute (flancs, toit, cloisons) et bas-flancs : effacés
-	# par la coupe, les clics les traversent.
-	_shell = _hull_body("Shell", self)
-	var hold := PrometheusModel.HOLD
-	for s: float in [-1.0, 1.0]:
-		var z0 := hold.end.y if s > 0.0 else -15.6
-		_add_box(_shell, AABB(Vector3(hold.position.x, under, z0), Vector3(hold.size.x, 31.0 - under, 15.6 - hold.end.y)))
-	_add_box(_shell, AABB(Vector3(hold.position.x, 28.6, hold.position.y), Vector3(hold.size.x, 2.4, hold.size.y)))
-	_add_box(_shell, AABB(Vector3(-24.5, under, -15.5), Vector3(hold.position.x + 24.5, 31.0 - under, 31.0)))
-	_add_box(_shell, AABB(Vector3(hold.end.x, under, -15.2), Vector3(40.0 - hold.end.x, 29.0 - under, 30.4)))
-	_add_box(_shell, HULL_BOXES[9])
-	_add_box(_shell, HULL_BOXES[10])
+	# La soute : ses corps suivent le modèle (posé : le repère du nœud ; en
+	# vol stationnaire : là où il plane).
+	_hold_root = Node3D.new()
+	_hold_root.name = "Hold"
+	add_child(_hold_root)
+	# Enveloppe (flancs percés des portes, toit, cloisons) et bas-flancs :
+	# effacés par la coupe, les clics les traversent.
+	_shell = _hull_body("Shell", _hold_root)
+	for box in _shell_boxes():
+		_add_box(_shell, box)
+	# Mobilier, garde-corps du poste et de la galerie.
+	_fittings = _hull_body("Fittings", _hold_root)
+	for prop: AABB in PrometheusModel.INTERIOR_PROPS:
+		_add_box(_fittings, prop)
+	_add_box(_fittings, AABB(Vector3(PrometheusModel.COCKPIT.end.x - 0.25, PrometheusModel.COCKPIT_FLOOR, PrometheusModel.COCKPIT.position.y), Vector3(0.2, 1.1, PrometheusModel.GALLERY.z - PrometheusModel.COCKPIT.position.y)))
 	# Planchers (couche du sol : navigation, véhicules) : soute autour du
-	# puits, poste de pilotage, galerie.
+	# puits, seuils des portes, poste de pilotage, galerie.
 	_floor = StaticBody3D.new()
 	_floor.name = "Floor"
 	_floor.collision_mask = 0
-	add_child(_floor)
-	var front := Rect2(hold.position.x, hold.position.y, PrometheusModel.SHAFT.position.x - hold.position.x, hold.size.y)
-	var rear := Rect2(PrometheusModel.SHAFT.end.x, hold.position.y, hold.end.x - PrometheusModel.SHAFT.end.x, hold.size.y)
-	var slabs: Array[Rect2] = [front, rear,
-		Rect2(PrometheusModel.SHAFT.position.x, PrometheusModel.SHAFT.end.y, PrometheusModel.SHAFT.size.x, hold.end.y - PrometheusModel.SHAFT.end.y),
-		Rect2(PrometheusModel.SHAFT.position.x, hold.position.y, PrometheusModel.SHAFT.size.x, PrometheusModel.SHAFT.position.y - hold.position.y)]
+	_floor.set_meta(&"prometheus", self)
+	_hold_root.add_child(_floor)
+	var hold := PrometheusModel.HOLD
+	var shaft := PrometheusModel.SHAFT
+	var under := PrometheusModel.HOLD_FLOOR - 0.4
+	var slabs: Array[Rect2] = [
+		Rect2(hold.position.x, hold.position.y, shaft.position.x - hold.position.x, hold.size.y),
+		Rect2(shaft.end.x, hold.position.y, hold.end.x - shaft.end.x, hold.size.y),
+		Rect2(shaft.position.x, shaft.end.y, shaft.size.x, hold.end.y - shaft.end.y),
+		Rect2(shaft.position.x, hold.position.y, shaft.size.x, shaft.position.y - hold.position.y)]
+	for s: float in [-1.0, 1.0]:
+		var sill := PrometheusModel.DOOR_SILL - hold.end.y
+		slabs.append(Rect2(PrometheusModel.DOOR.position.x, hold.end.y if s > 0.0 else -PrometheusModel.DOOR_SILL, PrometheusModel.DOOR.size.x, sill))
 	for r in slabs:
 		_add_box(_floor, AABB(Vector3(r.position.x, under, r.position.y), Vector3(r.size.x, 0.4, r.size.y)))
 	_add_box(_floor, AABB(Vector3(PrometheusModel.COCKPIT.position.x, PrometheusModel.COCKPIT_FLOOR - 0.4, PrometheusModel.COCKPIT.position.y), Vector3(PrometheusModel.COCKPIT.size.x, 0.4, PrometheusModel.COCKPIT.size.y)))
@@ -1472,7 +1527,7 @@ func _build_body() -> void:
 	ramp.transform = Transform3D(tilt, (a + b) * 0.5 - tilt.y * 0.2)
 	_floor.add_child(ramp)
 	# Garde-corps de la galerie côté soute (juste à l'extérieur de son bord) :
-	# on n'y monte que par son pied, le bas restant libre (marche franchie).
+	# on n'y monte que par son pied.
 	var rail := CollisionShape3D.new()
 	var bar := BoxShape3D.new()
 	var skip := RAIL_FROM_FOOT / along.length()
@@ -1480,23 +1535,23 @@ func _build_body() -> void:
 	rail.shape = bar
 	var rail_mid := a.lerp(b, (1.0 + skip) * 0.5)
 	rail.transform = Transform3D(tilt, rail_mid + tilt.y * 0.5 + Vector3(0.0, 0.0, -PrometheusModel.GALLERY.w * 0.5 - 0.05))
-	_body.add_child(rail)
+	_fittings.add_child(rail)
 	# Tablier de la plateforme et ses rives (repère du tablier posé).
 	_lift_body = StaticBody3D.new()
 	_lift_body.name = "LiftDeck"
 	_lift_body.collision_mask = 0
-	add_child(_lift_body)
-	var deck := PrometheusModel.SHAFT
-	_add_box(_lift_body, AABB(Vector3(deck.position.x, PrometheusModel.DECK_LOW - 1.2, deck.position.y), Vector3(deck.size.x, 1.2, deck.size.y)))
+	_lift_body.set_meta(&"prometheus", self)
+	_hold_root.add_child(_lift_body)
+	_add_box(_lift_body, AABB(Vector3(shaft.position.x, PrometheusModel.DECK_LOW - 1.2, shaft.position.y), Vector3(shaft.size.x, 1.2, shaft.size.y)))
 	# Rives tout autour : planches inclinées du bord du tablier au sol.
-	var center := Vector3(deck.get_center().x, 0.0, 0.0)
+	var center := Vector3(shaft.get_center().x, 0.0, 0.0)
 	var lip := PrometheusModel.LIP
 	var angle := atan2(PrometheusModel.DECK_LOW, lip)
 	for side in 4:
 		var yaw := PI * 0.5 * side
 		var out := Vector3(cos(yaw), 0.0, -sin(yaw))
-		var half_out := deck.size.x * 0.5 if side % 2 == 0 else deck.size.y * 0.5
-		var length := deck.size.y if side % 2 == 0 else deck.size.x
+		var half_out := shaft.size.x * 0.5 if side % 2 == 0 else shaft.size.y * 0.5
+		var length := shaft.size.y if side % 2 == 0 else shaft.size.x
 		var shape := CollisionShape3D.new()
 		var board := BoxShape3D.new()
 		board.size = Vector3(Vector2(lip, PrometheusModel.DECK_LOW).length(), 0.3, length + 2.0 * lip)
@@ -1506,10 +1561,13 @@ func _build_body() -> void:
 		var mid := center + out * (half_out + lip * 0.5) + Vector3.UP * PrometheusModel.DECK_LOW * 0.5
 		shape.transform = Transform3D(basis, mid - basis.y * 0.15)
 		_lift_body.add_child(shape)
-	# En vol : la coque suit le modèle (cap, assiette) ; une sphère par
-	# nacelle, replacée à chaque image.
+	# En vol : la coque suit le modèle (cap, assiette), percée des portes
+	# comme l'enveloppe de la soute ; une sphère par nacelle, replacée à
+	# chaque image.
 	_flight_body = _hull_body("FlightBody", model)
-	for box: AABB in HULL_BOXES:
+	for index in [0, 1, 2, 3, 6, 7, 8, 9, 10]:
+		_add_box(_flight_body, HULL_BOXES[index])
+	for box in _under_floor_boxes() + _shell_boxes():
 		_add_box(_flight_body, box)
 	for i in 4:
 		var shape := CollisionShape3D.new()
@@ -1518,6 +1576,43 @@ func _build_body() -> void:
 		shape.shape = ball
 		_flight_body.add_child(shape)
 		_pod_shapes.append(shape)
+
+
+## Dessous des planchers de la soute, creusé du puits de la plateforme.
+static func _under_floor_boxes() -> Array[AABB]:
+	var shaft := PrometheusModel.SHAFT
+	var under := PrometheusModel.HOLD_FLOOR - 0.4
+	var belly := PrometheusModel.BELLY
+	var boxes: Array[AABB] = [
+		AABB(Vector3(-24.5, 6.0, -15.5), Vector3(shaft.position.x + 24.5, under - 6.0, 31.0)),
+		AABB(Vector3(shaft.end.x, belly, -15.2), Vector3(40.0 - shaft.end.x, under - belly, 30.4)),
+	]
+	for s: float in [-1.0, 1.0]:
+		var z0 := shaft.end.y if s > 0.0 else -15.2
+		boxes.append(AABB(Vector3(shaft.position.x, belly, z0), Vector3(shaft.size.x, under - belly, 15.2 - shaft.end.y)))
+	return boxes
+
+
+## Enveloppe de la soute : flancs percés des portes latérales, toit,
+## cloisons avant et arrière, bas-flancs.
+static func _shell_boxes() -> Array[AABB]:
+	var hold := PrometheusModel.HOLD
+	var door := PrometheusModel.DOOR
+	var under := PrometheusModel.HOLD_FLOOR - 0.4
+	var boxes: Array[AABB] = []
+	for s: float in [-1.0, 1.0]:
+		var z0 := hold.end.y if s > 0.0 else -15.6
+		var depth := 15.6 - hold.end.y
+		boxes.append(AABB(Vector3(hold.position.x, under, z0), Vector3(door.position.x - hold.position.x, 31.0 - under, depth)))
+		boxes.append(AABB(Vector3(door.end.x, under, z0), Vector3(hold.end.x - door.end.x, 31.0 - under, depth)))
+		boxes.append(AABB(Vector3(door.position.x, door.end.y, z0), Vector3(door.size.x, 31.0 - door.end.y, depth)))
+		boxes.append(AABB(Vector3(door.position.x, under, z0), Vector3(door.size.x, door.position.y - under, depth)))
+	boxes.append(AABB(Vector3(hold.position.x, 28.6, hold.position.y), Vector3(hold.size.x, 2.4, hold.size.y)))
+	boxes.append(AABB(Vector3(-24.5, under, -15.5), Vector3(hold.position.x + 24.5, 31.0 - under, 31.0)))
+	boxes.append(AABB(Vector3(hold.end.x, under, -15.2), Vector3(40.0 - hold.end.x, 29.0 - under, 30.4)))
+	boxes.append(HULL_BOXES[9])
+	boxes.append(HULL_BOXES[10])
+	return boxes
 
 
 func _hull_body(body_name: String, parent: Node3D) -> StaticBody3D:
@@ -1613,12 +1708,55 @@ func _set_solid(solid: bool) -> void:
 		return
 	_solid = solid
 	_body.collision_layer = layer
-	_shell.collision_layer = layer
-	_floor.collision_layer = LAYER_FLOOR if solid else 0
-	_update_lift_body()
+	_set_hold_layers()
 	if is_inside_tree() and not Engine.is_editor_hint():
 		EventBus.navigation_obstacle_moved.emit()
 		EventBus.sight_blockers_changed.emit()
+
+
+## Corps de la soute actifs : posé, en vol stationnaire, ou dans
+## l'éditeur (pour y viser).
+func _hold_active() -> bool:
+	return _solid or _hold_live or Engine.is_editor_hint()
+
+
+func _set_hold_layers() -> void:
+	if _hold_root == null:
+		return
+	var on := _hold_active()
+	_hold_root.transform = model.transform if (_hold_live or Engine.is_editor_hint()) else Transform3D.IDENTITY
+	_shell.collision_layer = LAYER_OBSTACLE if on else 0
+	_fittings.collision_layer = LAYER_OBSTACLE if on else 0
+	_floor.collision_layer = LAYER_FLOOR if on else 0
+	_update_lift_body()
+
+
+## En vol stationnaire (à plat, sans manœuvre), la soute prend vie : ses
+## corps viennent sous le modèle, la cargaison est libérée, les portes
+## s'ouvrent, la navigation est recalculée. Dès qu'il manœuvre, tout est
+## de nouveau figé et emporté.
+func _update_hold_live() -> void:
+	var flat := absf(_pitch) < 0.002 and absf(_bank) < 0.002
+	var want := in_flight and not away and not destroyed and not is_moving() and flat and _pos.y > FLYING_BODY_FROM
+	if want == _hold_live:
+		return
+	if want:
+		_hold_live = true
+		_set_hold_layers()
+		_release_cargo()
+	else:
+		_grab_cargo()
+		_hold_live = false
+		_set_hold_layers()
+	_hold_changed()
+
+
+## Portes latérales ouvertes à l'arrêt (posé ou en vol stationnaire),
+## fermées pendant les manœuvres (tout le monde est alors figé).
+func _update_doors() -> void:
+	var open := not destroyed and not away and (_hold_live or (not in_flight and not is_moving()))
+	if open != model.doors_open:
+		model.doors_open = open
 
 
 ## Emprise au sol posé (jambes ; la plateforme est dans la soute à

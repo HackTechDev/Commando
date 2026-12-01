@@ -1,3 +1,4 @@
+@tool
 class_name PrometheusHull
 extends StaticBody3D
 ## Corps de collision du Prometheus (posé, en vol ou épave) : les tirs qui
