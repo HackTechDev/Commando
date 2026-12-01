@@ -2220,3 +2220,9 @@
 - **Carte d'essai `test_mrap`.** Elle n'a pas d'ennemis. Le MRAP et l'équipe sont à l'ouest, entre des murs et des blocs ; l'objectif est de le garer dans le cercle jaune.
 - **Éditeur de mission.** Le MRAP est dans la palette (« Extraction et véhicules »).
 - **Code commun.** Les quelques valeurs propres à chaque véhicule passent par des méthodes du `Sabre`, au lieu de tests sur l'hexapode : vitesse, braquage, structure, nom, emprise, équipage enfermé.
+
+## MRAP, dix places
+
+- Le MRAP a maintenant dix places, comme le Cougar 6×6 : conducteur, tireur de la tourelle, chef de bord, et sept passagers sur les banquettes de l'arrière.
+- Les places se remplissent de la porte vers l'avant, la tourelle en dernier ; les VIP prennent les banquettes.
+- À la descente, l'équipe se range en trois colonnes derrière la porte.

@@ -2,8 +2,8 @@
 class_name Mrap
 extends Sabre
 ## Véhicule blindé à l'épreuve des mines (`MrapModel`, d'après le Cougar
-## 6×6) : cinq places (conducteur, tireur de la tourelle, chef de bord, deux
-## passagers à l'arrière).
+## 6×6) : dix places (conducteur, tireur de la tourelle, chef de bord, sept
+## passagers sur les banquettes de l'arrière).
 ##
 ## Reprend du `Sabre` l'embarquement (clic droit), la conduite par clic
 ## droit au sol avec points de passage, le menu de bord, la 12,7 en tourelle
@@ -21,6 +21,11 @@ extends Sabre
 ##   explosion l'abîme moins (coque en V) ;
 ## - le ravitaillement se prend à la porte arrière.
 ## Ni plateau, ni missile, ni 7,62, ni transport aérien (trop lourd).
+
+## Ordre des places : conducteur, chef de bord, banquettes (de la porte
+## vers l'avant), puis la tourelle ; les VIP prennent les banquettes.
+const MRAP_SEAT_ORDER: Array[int] = [0, 2, 9, 8, 7, 6, 5, 4, 3, 1]
+const MRAP_VIP_SEAT_ORDER: Array[int] = [9, 8, 7, 6, 5, 4, 3]
 
 const MRAP_SPEED := 6.5
 const MRAP_TURN := 1.1
@@ -43,6 +48,8 @@ func _ready() -> void:
 	add_child(model)
 	if Engine.is_editor_hint():
 		return
+	seats.resize(MrapModel.CREW_SEATS.size())
+	vip_seats.resize(MrapModel.CREW_SEATS.size())
 	missiles = 0
 	structure = MRAP_STRUCTURE
 	collision_layer = LAYER_OCCLUDERS
@@ -105,6 +112,14 @@ func crew_enclosed() -> bool:
 
 # --- Places ---------------------------------------------------------------------
 
+func _seat_order() -> Array[int]:
+	return MRAP_SEAT_ORDER
+
+
+func _vip_seat_order() -> Array[int]:
+	return MRAP_VIP_SEAT_ORDER
+
+
 func _seat_point(index: int) -> Vector3:
 	return to_global(MrapModel.CREW_SEATS[index])
 
@@ -146,7 +161,7 @@ func _carry_crew() -> void:
 
 ## Point de sortie, derrière la porte arrière, décalé selon la place.
 func _exit_point(index: int) -> Vector3:
-	var offset := Vector3((index % 3 - 1) * 0.8, 0.0, (index / 3) * 0.6)
+	var offset := Vector3((index % 3 - 1) * 0.8, 0.0, (index / 3) * 0.7)
 	return _on_navmesh(to_global(REAR_EXIT + offset))
 
 

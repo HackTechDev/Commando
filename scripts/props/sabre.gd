@@ -456,10 +456,20 @@ func crew() -> Array[Commando]:
 
 
 func _free_seat() -> int:
-	for index in SEAT_ORDER:
+	for index in _seat_order():
 		if seats[index] == null and vip_seats[index] == null:
 			return index
 	return -1
+
+
+## Ordre dans lequel les opérateurs prennent les places, et les VIP les
+## places passagères (`SEAT_ORDER`, `VIP_SEAT_ORDER` pour le Sabre).
+func _seat_order() -> Array[int]:
+	return SEAT_ORDER
+
+
+func _vip_seat_order() -> Array[int]:
+	return VIP_SEAT_ORDER
 
 
 ## VIP à bord.
@@ -475,7 +485,7 @@ func vips() -> Array[Vip]:
 func seat_vip(vip: Vip) -> bool:
 	if vip == null or vip.is_dead or vip.is_evacuated or vip.riding or is_driving:
 		return false
-	for index in VIP_SEAT_ORDER:
+	for index in _vip_seat_order():
 		if seats[index] == null and vip_seats[index] == null:
 			vip_seats[index] = vip
 			vip.riding = self

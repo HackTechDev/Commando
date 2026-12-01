@@ -42,11 +42,15 @@ const HOOD_TOP := 2.0
 const CREW_FLOOR := 1.0
 ## Tourelle : centre de l'anneau, sur le toit.
 const TURRET := Vector3(0.0, ROOF, 0.9)
-## Places : conducteur, tireur (debout dans la tourelle), chef de bord,
-## arrière gauche, arrière droit.
+## Places (dix, comme le Cougar 6×6) : conducteur, tireur (debout dans la
+## tourelle), chef de bord, puis sept passagers sur les banquettes le long
+## des flancs, face à face (quatre à gauche, trois à droite).
 const CREW_SEATS: Array[Vector3] = [
 	Vector3(-0.55, CREW_FLOOR, -1.2), Vector3(0.0, 1.3, 0.9), Vector3(0.55, CREW_FLOOR, -1.2),
-	Vector3(-0.6, CREW_FLOOR, 2.2), Vector3(0.6, CREW_FLOOR, 2.2),
+	Vector3(-0.75, CREW_FLOOR, 0.1), Vector3(0.75, CREW_FLOOR, 0.5),
+	Vector3(-0.75, CREW_FLOOR, 0.9), Vector3(0.75, CREW_FLOOR, 1.5),
+	Vector3(-0.75, CREW_FLOOR, 1.7), Vector3(0.75, CREW_FLOOR, 2.5),
+	Vector3(-0.75, CREW_FLOOR, 2.5),
 ]
 ## Bouche de la 12,7 dans le repère de son pivot.
 const MRAP_MUZZLE := Vector3(0.0, 0.05, -1.6)

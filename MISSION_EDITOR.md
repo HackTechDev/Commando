@@ -280,7 +280,7 @@ Les textures externes s'affichent dans l'éditeur mais ne sont jamais enregistr�
 | | MH-60L DAP canonnière | 1 clic | `NavigationRegion3D` | Convertible, cellule DAP (`airframe`) : `extracted`, insertion. |
 | | Sabre | 1 clic | `NavigationRegion3D` | |
 | | Hexapode | 1 clic | `NavigationRegion3D` | Marcheur ; `arrival_objective` comme le Sabre. |
-| | MRAP (Cougar 6×6) | 1 clic | `NavigationRegion3D` | Véhicule blindé à six roues, 7,5 m de long, avant vers -Z. Cinq places, équipage enfermé (seul le tireur dépasse de la tourelle) ; on monte et descend par la porte arrière. Plus lent que le Sabre, blindé (structure 900), coque en V qui encaisse mieux les explosions. `arrival_objective` comme le Sabre. Ni plateau, ni missile, ni transport aérien. |
+| | MRAP (Cougar 6×6) | 1 clic | `NavigationRegion3D` | Véhicule blindé à six roues, 7,5 m de long, avant vers -Z. Dix places (conducteur, tireur, chef de bord, sept passagers sur les banquettes), équipage enfermé (seul le tireur dépasse de la tourelle) ; on monte et descend par la porte arrière. Plus lent que le Sabre, blindé (structure 900), coque en V qui encaisse mieux les explosions. `arrival_objective` comme le Sabre. Ni plateau, ni missile, ni transport aérien. |
 | | Aire de poser | 1 clic | `Decor` | Disque de 14 m. |
 
 Pour les éléments absents de la palette (ateliers du didacticiel, cachettes d'eau…), copiez un nœud d'une mission de série (Ctrl+C, Ctrl+V) ou ajoutez-le par « Instancier une scène enfant » ou par un nœud avec le bon script.
