@@ -20,6 +20,7 @@ godot --path . scenes/levels/test_mrap/test_mrap.tscn  # essai du MRAP (Cougar 6
 godot --path . scenes/levels/test_prometheus/test_prometheus.tscn  # essai du vaisseau Prometheus, sans ennemis (soute et poste de pilotage, Sabre à embarquer ; pupitres : décollage et atterrissage, tour de piste, départ et retour par le bord)
 godot --path . scenes/levels/airbase/airbase.tscn          # lance directement la base aérienne (sabotage du convertible)
 godot --path . scenes/levels/patrol/patrol.tscn          # lance directement la patrouille en Sabre
+godot --path . scenes/levels/breakthrough/breakthrough.tscn  # passage en force : la vallée de l'embuscade, en MRAP
 godot --path . scenes/levels/training_a/training_a.tscn   # lance directement la carte UFO:AI « training_a »
 godot --headless --path . --quit-after 60   # vérification sans affichage
 godot --path . scenes/levels/sandbox/sandbox.tscn -- --seed=42   # rejoue les mêmes tirages (graine affichée au lancement de chaque mission)

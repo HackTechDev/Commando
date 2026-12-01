@@ -2232,3 +2232,9 @@
 - La porte arrière s'ouvre vers l'extérieur, sur ses charnières, quand l'équipe approche pour monter, et à chaque montée ou descente ; elle se referme d'elle-même et reste fermée en route.
 - Le marchepied se déplie sous la porte ouverte et se replie sous la caisse.
 - Ceux qui descendent se rangent à droite de la porte ouverte.
+
+## MRAP dans les soutes, et mission « Passage en force »
+
+- Le MRAP a été essayé sur l'ascenseur du Mantis : il est recentré, hissé, se gare dans la soute, et le Mantis l'emporte en vol.
+- Il a aussi été essayé sur la plateforme du Prometheus, à côté du Sabre : hissé, emporté, redescendu, il repart.
+- Nouvelle mission « Passage en force » : la vallée de l'embuscade, traversée en MRAP jusqu'au point de ralliement.
