@@ -114,6 +114,9 @@ var _menu_aircraft: Tiltrotor
 var _menu_crew: Commando
 ## Mantis dont le menu de bord est ouvert, et l'opérateur visé.
 var _menu_mantis: Mantis
+## Prometheus dont le menu de bord est ouvert (`_menu_crew` : l'opérateur
+## au pied de la rampe, ou null depuis la coque).
+var _menu_prometheus: Prometheus
 ## Menu radio ouvert (sur un opérateur au sol).
 var _menu_radio: bool = false
 ## Sabre du menu du véhicule (ouvert depuis le sol) et opérateurs à pied
@@ -165,6 +168,7 @@ func _ready() -> void:
 		_menu_aircraft = null
 		_menu_crew = null
 		_menu_mantis = null
+		_menu_prometheus = null
 		_menu_radio = false
 		_menu_sabre = null
 		_menu_rider = null
@@ -556,6 +560,7 @@ func _unhandled_input(event: InputEvent) -> void:
 				if open_vip_menu(middle.position) or open_sabre_menu(middle.position) or open_vehicle_menu(middle.position) \
 						or open_car_menu(middle.position) \
 						or open_aircraft_menu(middle.position) or open_mantis_menu(middle.position) \
+						or open_prometheus_menu(middle.position) \
 						or open_radio_menu(middle.position) or open_melee_menu(middle.position):
 					get_viewport().set_input_as_handled()
 			_middle_start = Vector2.INF
@@ -912,6 +917,51 @@ func open_mantis_menu(screen_position: Vector2) -> bool:
 	_radial.open(screen_position, mantis_options(ship, unit), "Mantis %s" % ship.hull_number)
 	Sfx.play_ui(&"select")
 	return true
+
+
+## Ouvre le menu de bord du Prometheus : sur un opérateur à pied près du
+## pied de sa rampe (monter à bord), ou sur sa coque (posé ou en vol :
+## débarquer, piloter). Renvoie faux sinon.
+func open_prometheus_menu(screen_position: Vector2) -> bool:
+	var ship: Prometheus = null
+	var unit := _raycast(screen_position, MASK_COMMANDOS).get("collider") as Commando
+	if unit and not unit.is_dead and unit.riding == null:
+		ship = Prometheus.near_ramp(get_tree(), unit.global_position)
+	if ship == null:
+		unit = null
+		var hull := _raycast(screen_position, MASK_GROUND | Prometheus.LAYER_FLYING).get("collider") as PrometheusHull
+		ship = hull.ship if hull else null
+	if ship == null or ship.destroyed:
+		return false
+	cancel_pending_action()
+	_menu_prometheus = ship
+	_menu_crew = unit
+	_radial.open(screen_position, prometheus_options(ship, unit), "Prometheus")
+	Sfx.play_ui(&"select")
+	return true
+
+
+## Options du menu de bord du Prometheus (`crew` : opérateur au pied de la
+## rampe, ou null).
+static func prometheus_options(ship: Prometheus, crew: Commando) -> Array[Dictionary]:
+	var options: Array[Dictionary] = []
+	var board := ship.board_problem()
+	if crew:
+		options.append({"id": &"board", "label": "Monter à bord", "detail": "par la rampe" if board == "" else board, "enabled": board == ""})
+	options.append({"id": &"board_team", "label": "Faire monter l'équipe", "detail": "tous les opérateurs, en courant" if board == "" else board,
+		"enabled": board == ""})
+	var out := ship.disembark_problem()
+	options.append({"id": &"disembark", "label": "Débarquer", "detail": "%d à bord" % ship.passengers().size() if out == "" else out, "enabled": out == ""})
+	var pilot := ship.pilot_problem()
+	if ship.in_flight:
+		options.append({"id": &"land", "label": "Se poser", "detail": "au-dessus de son point" if pilot == "" else pilot, "enabled": pilot == ""})
+		options.append({"id": &"tour", "label": "Tour de piste", "detail": "au-dessus de l'aire" if pilot == "" else pilot, "enabled": pilot == ""})
+	else:
+		options.append({"id": &"take_off", "label": "Décoller", "detail": "vol stationnaire à %d m" % int(ship.hover_height) if pilot == "" else pilot, "enabled": pilot == ""})
+	if ship.extraction:
+		var extract := ship.extract_problem()
+		options.append({"id": &"extract", "label": "Partir", "detail": "extraction de l'équipe" if extract == "" else extract, "enabled": extract == ""})
+	return options
 
 
 ## Options du menu de bord du Mantis, pour `crew` dans la soute ou sur la
@@ -1391,6 +1441,30 @@ func _on_radial_chosen(id: StringName) -> void:
 		if aircraft:
 			done = aircraft.call_in() if id == &"extract" else aircraft.dismiss()
 		Sfx.play_ui(&"order" if done else &"denied")
+		return
+	if _menu_prometheus:
+		var vessel := _menu_prometheus
+		var walker := _menu_crew
+		_menu_prometheus = null
+		_menu_crew = null
+		var ok := false
+		if is_instance_valid(vessel):
+			match id:
+				&"board":
+					ok = is_instance_valid(walker) and vessel.request_board(walker, true)
+				&"board_team":
+					ok = vessel.request_team_board(true) > 0
+				&"disembark":
+					ok = vessel.disembark()
+				&"take_off":
+					ok = vessel.pilot_problem() == "" and vessel.take_off()
+				&"land":
+					ok = vessel.pilot_problem() == "" and vessel.land()
+				&"tour":
+					ok = vessel.pilot_problem() == "" and vessel.fly_tour()
+				&"extract":
+					ok = vessel.extract()
+		Sfx.play_ui(&"order" if ok else &"denied")
 		return
 	if _menu_mantis:
 		var ship := _menu_mantis

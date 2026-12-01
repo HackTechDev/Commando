@@ -2147,3 +2147,14 @@
   - Il fume à 60 %, puis prend feu à 30 %.
   - Détruit, il explose et devient une épave noircie et en feu. En vol, il tombe et s'écrase sur place.
   - Nouvel objectif `destroyed_objective`. La sauvegarde rapide garde la structure et l'épave.
+
+## Prometheus, embarquement et rôle en mission
+
+- **Embarquement.**
+  - Les opérateurs montent à bord par le pied de la rampe, à l'avant de la plateforme ventrale.
+  - Ceux qui sont à bord sont cachés dans la soute et voyagent avec le vaisseau.
+  - Ils débarquent en rang au pied de la rampe.
+- **Menu de bord.** Il s'ouvre au clic milieu, sur un opérateur près de la rampe ou sur la coque, posé ou en vol. Il propose : monter à bord, faire monter toute l'équipe, débarquer, décoller, se poser, faire un tour de piste et, sur les cartes d'extraction, partir. Il faut quelqu'un à bord pour le piloter.
+- **Extraction (`extraction`).** Toute l'équipe à bord et les autres objectifs remplis, « Partir » l'emmène par le bord de la carte et la mission est réussie. Si le vaisseau est détruit, elle échoue.
+- **Renforts (`reinforcements`).** Ennemi, le vaisseau arrive au bout d'un délai (`arrival_delay`) ou à l'alarme (`arrive_on_alarm`), avec une annonce à la radio. Il se pose, et ses soldats descendent la rampe et prennent position.
+- **Sauvegarde rapide.** Elle garde ceux qui sont à bord, l'arrivée en attente et les renforts débarqués.

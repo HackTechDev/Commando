@@ -30,6 +30,25 @@ extends Node3D
 signal departed
 signal arrived
 
+const GROUP := &"prometheus"
+const ENEMY_SCENE := "res://scenes/enemies/enemy.tscn"
+## Embarquement : pied de la rampe (repère du nœud), portée autour (m) ;
+## soute où sont portés ceux qui sont à bord (repère du modèle) ; abandon
+## d'une montée à bord demandée (s).
+const BOARD_POINT := Vector3(-18.0, 0.0, 0.0)
+const BOARD_REACH := 3.0
+const MENU_REACH := 9.0
+const HOLD_POINT := Vector3(10.0, 16.0, 0.0)
+const BOARD_TIMEOUT := 90.0
+## Renforts : écart des postes autour du point visé (m), écart entre deux
+## départs de la rampe (s) ; arrivée hâtée par l'alarme (s), annonce (s).
+const POST_SPREAD := 5.0
+const UNLOAD_STAGGER := 0.8
+## Délai avant le premier départ (la navigation se recalcule à l'atterrissage).
+const UNLOAD_DELAY := 3.0
+const ALARM_DELAY := 15.0
+const ARRIVAL_WARNING := 20.0
+
 ## Collisions posé (couche des obstacles, comme les murs) et en vol
 ## (couche des objets : on peut tirer dessus et cliquer, la navigation ne
 ## les voit pas). Boîtes de la coque (m, repère du modèle), au plus près des
@@ -129,6 +148,23 @@ const TOUR: Array[Vector2] = [Vector2(-80.0, 70.0), Vector2(80.0, 70.0), Vector2
 @export var arrival_objective: StringName = &""
 ## Objectif rempli quand il est détruit ("" : aucun).
 @export var destroyed_objective: StringName = &""
+@export_group("Mission")
+## Extraction : quand toute l'équipe est à bord et les autres objectifs
+## remplis, « Partir » l'emmène et réussit la mission ; détruit, la mission
+## échoue.
+@export var extraction: bool = false
+@export var extraction_objective: StringName = &""
+## Renforts ennemis débarqués à l'arrivée (posé au pied de la rampe), qui
+## prennent position autour de `reinforcement_target` (à défaut, devant le
+## nez).
+@export_range(0, 24) var reinforcements: int = 0
+@export var reinforcement_target: NodePath
+## Absent au départ (`start_away`) : arrive tout seul au bout de ce délai
+## (s, négatif : seulement sur `arrive`), plus tôt à l'alarme si
+## `arrive_on_alarm`.
+@export var arrival_delay: float = -1.0
+@export var arrive_on_alarm: bool = false
+@export_group("")
 ## Hauteur du vol stationnaire au-dessus de son point (m).
 @export_range(20.0, 200.0, 1.0) var hover_height: float = 40.0:
 	set(value):
@@ -149,6 +185,15 @@ var _flight_body: StaticBody3D
 var _pod_shapes: Array[CollisionShape3D] = []
 var _gauge: Label3D
 var _fires: Array[Node3D] = []
+## À bord (cachés dans la soute) ; montées demandées (opérateur → temps
+## restant) ; couches de collision mises de côté.
+var _aboard: Array[Commando] = []
+var _boarders: Dictionary = {}
+var _layers: Dictionary = {}
+## Renforts débarqués ; arrivée automatique (temps restant, annonce faite).
+var _spawned: Array[Enemy] = []
+var arrival_left: float = -1.0
+var _warned: bool = false
 var _flight: Tween
 ## Manœuvre en cours de lancement : `in_flight` ne replace pas le modèle.
 var _steering: bool = false
@@ -171,6 +216,7 @@ func _enter_tree() -> void:
 	if not Engine.is_editor_hint():
 		add_to_group(QuickSave.GROUP)
 		add_to_group(Explosion.VEHICLES_GROUP)
+		add_to_group(GROUP)
 
 
 func _ready() -> void:
@@ -182,6 +228,9 @@ func _ready() -> void:
 	_place(in_flight)
 	if start_away and not Engine.is_editor_hint():
 		_vanish()
+		arrival_left = arrival_delay
+		if arrive_on_alarm:
+			GameState.alert_level_changed.connect(_on_alert_changed)
 	set_physics_process(not Engine.is_editor_hint())
 
 
@@ -306,11 +355,19 @@ func trigger(zone: Node) -> void:
 ## en cours est rendue achevée ; un trajet en vol revient au-dessus du
 ## point).
 func save_state() -> Dictionary:
+	var aboard: Array[String] = []
+	for unit in passengers():
+		aboard.append(String(get_path_to(unit)))
 	return {"in_flight": in_flight, "away": away, "structure": structure, "destroyed": destroyed,
-		"where": global_transform}
+		"where": global_transform, "aboard": aboard, "left": arrival_left, "warned": _warned,
+		"reinforced": not _spawned.is_empty()}
 
 
 func load_state(data: Dictionary) -> void:
+	for unit in passengers():
+		_release(unit, board_point())
+	_aboard.clear()
+	_boarders.clear()
 	in_flight = data.get("in_flight", in_flight)
 	_place(in_flight)
 	structure = data.get("structure", structure)
@@ -324,12 +381,28 @@ func load_state(data: Dictionary) -> void:
 		_show_damage()
 	if data.get("away", false):
 		_vanish()
+	arrival_left = data.get("left", arrival_left)
+	_warned = data.get("warned", _warned)
+	for path: String in data.get("aboard", []):
+		var unit := get_node_or_null(path) as Commando
+		if unit and not unit.is_dead:
+			_take_aboard(unit)
+	# Renforts déjà débarqués : recréés à leur poste.
+	if data.get("reinforced", false) and _spawned.is_empty() and reinforcements > 0:
+		_spawn_reinforcements()
+		for enemy in _spawned:
+			enemy.global_position = reinforcement_goal() + (enemy.global_position - board_point())
 
 
 func _physics_process(delta: float) -> void:
-	if model == null or away:
+	if model == null:
+		return
+	if away:
+		_count_down(delta)
 		return
 	_update_flight_body()
+	_carry_aboard()
+	_check_boarders(delta)
 	if not _path.is_empty():
 		_steer(delta)
 	elif not is_nan(_final_heading):
@@ -484,9 +557,13 @@ func _leave() -> void:
 
 
 func _on_departed() -> void:
+	var extracted := extraction and team_aboard()
 	_vanish()
 	_complete(departure_objective)
 	departed.emit()
+	if extracted:
+		_complete(extraction_objective)
+		EventBus.mission_ended.emit(true, "RÉUSSITE — équipe extraite par le Prometheus")
 
 
 func _on_arrived() -> void:
@@ -494,6 +571,8 @@ func _on_arrived() -> void:
 	arrived.emit()
 	if land_on_arrival:
 		_descend()
+		if reinforcements > 0 and _spawned.is_empty():
+			_flight.tween_callback(_spawn_reinforcements)
 
 
 ## Disparaît (parti par le bord de la carte).
@@ -534,6 +613,237 @@ func _edge_point() -> Vector3:
 			reach = maxf(far, 0.0) + EDGE_MARGIN
 	var world := global_basis.inverse() * direction
 	return Vector3(world.x, 0.0, world.z).normalized() * reach + Vector3.UP * (hover_height + EDGE_CLIMB)
+
+
+# --- Embarquement, menu de bord ---------------------------------------------
+
+## Prometheus le plus proche dont le pied de rampe est à portée de `point`
+## (monde), ou null.
+static func near_ramp(tree: SceneTree, point: Vector3, reach: float = MENU_REACH) -> Prometheus:
+	for node in tree.get_nodes_in_group(GROUP):
+		var ship := node as Prometheus
+		if ship and not ship.away and not ship.destroyed and not ship.in_flight \
+				and _flat(ship.board_point()).distance_to(_flat(point)) <= reach:
+			return ship
+	return null
+
+
+static func _flat(point: Vector3) -> Vector2:
+	return Vector2(point.x, point.z)
+
+
+## Pied de la rampe (monde).
+func board_point() -> Vector3:
+	return to_global(BOARD_POINT)
+
+
+## Opérateurs à bord.
+func passengers() -> Array[Commando]:
+	var units: Array[Commando] = []
+	for unit in _aboard:
+		if is_instance_valid(unit):
+			units.append(unit)
+	return units
+
+
+func is_aboard(unit: Commando) -> bool:
+	return _aboard.has(unit)
+
+
+## Vrai si toute l'équipe en vie est à bord (et au moins un opérateur).
+func team_aboard() -> bool:
+	for node in get_tree().get_nodes_in_group(&"commandos"):
+		var unit := node as Commando
+		if unit and not unit.is_dead and not _aboard.has(unit):
+			return false
+	return not passengers().is_empty()
+
+
+## Raison pour laquelle on ne peut pas monter à bord ("" : possible).
+func board_problem() -> String:
+	if destroyed:
+		return "vaisseau détruit"
+	if away or in_flight or is_moving():
+		return "il doit être posé"
+	return ""
+
+
+## `unit` va au pied de la rampe (en courant si `run`) et monte à bord.
+func request_board(unit: Commando, run: bool) -> bool:
+	if board_problem() != "" or unit == null or unit.is_dead or _aboard.has(unit):
+		return false
+	var index := _boarders.size()
+	unit.move_to(board_point() + global_basis * Vector3(0.0, 0.0, (index % 4 - 1.5) * 1.2), run)
+	_boarders[unit] = BOARD_TIMEOUT
+	return true
+
+
+## Toute l'équipe en vie monte à bord. Renvoie le nombre d'ordres donnés.
+func request_team_board(run: bool) -> int:
+	var count := 0
+	for node in get_tree().get_nodes_in_group(&"commandos"):
+		var unit := node as Commando
+		if unit and not unit.is_dead and unit.riding == null and request_board(unit, run):
+			count += 1
+	return count
+
+
+## Raison pour laquelle on ne peut pas débarquer ("" : possible).
+func disembark_problem() -> String:
+	if passengers().is_empty():
+		return "personne à bord"
+	if in_flight or is_moving():
+		return "il doit être posé"
+	return ""
+
+
+## Tout le monde descend au pied de la rampe, en rang.
+func disembark() -> bool:
+	if disembark_problem() != "":
+		return false
+	var units := passengers()
+	for i in units.size():
+		var row := float(i / 4)
+		_release(units[i], to_global(BOARD_POINT + Vector3(-1.5 - row * 1.5, 0.0, (i % 4 - 1.5) * 1.5)))
+	_aboard.clear()
+	return true
+
+
+## Raison pour laquelle on ne peut pas le piloter ("" : possible).
+func pilot_problem() -> String:
+	if destroyed:
+		return "vaisseau détruit"
+	if passengers().is_empty():
+		return "personne aux commandes"
+	if is_moving():
+		return "manœuvre en cours"
+	if away:
+		return "parti"
+	return ""
+
+
+## Tour de piste au-dessus de son point (en vol).
+func fly_tour() -> bool:
+	if not in_flight or is_moving() or away or destroyed:
+		return false
+	_tour()
+	return true
+
+
+## Raison pour laquelle l'extraction n'est pas possible ("" : possible).
+func extract_problem() -> String:
+	if not extraction:
+		return "pas d'extraction prévue"
+	var problem := pilot_problem()
+	if problem != "":
+		return problem
+	if not team_aboard():
+		return "toute l'équipe doit être à bord"
+	var objectives := get_tree().get_first_node_in_group(Objectives.GROUP) as Objectives
+	if objectives and not objectives.done_except(String(extraction_objective)):
+		return "objectifs en cours"
+	return ""
+
+
+## Extraction : part par le bord de la carte avec l'équipe ; la mission est
+## réussie à la sortie.
+func extract() -> bool:
+	if extract_problem() != "":
+		return false
+	return depart()
+
+
+func _check_boarders(delta: float) -> void:
+	if _boarders.is_empty():
+		return
+	var ready := board_problem() == ""
+	for unit: Commando in _boarders.keys():
+		_boarders[unit] = float(_boarders[unit]) - delta
+		if not is_instance_valid(unit) or unit.is_dead or float(_boarders[unit]) <= 0.0:
+			_boarders.erase(unit)
+			continue
+		if ready and _flat(unit.global_position).distance_to(_flat(board_point())) <= BOARD_REACH:
+			_boarders.erase(unit)
+			_take_aboard(unit)
+
+
+## Monte à bord : caché dans la soute, figé, sans collision, porté avec le
+## vaisseau.
+func _take_aboard(unit: Commando) -> void:
+	unit.stop()
+	SelectionManager.remove(unit)
+	_layers[unit] = unit.collision_layer
+	unit.collision_layer = 0
+	unit.visible = false
+	unit.process_mode = Node.PROCESS_MODE_DISABLED
+	_aboard.append(unit)
+	unit.global_position = model.to_global(HOLD_POINT)
+
+
+func _release(unit: Commando, at: Vector3) -> void:
+	unit.process_mode = Node.PROCESS_MODE_INHERIT
+	unit.visible = true
+	unit.collision_layer = int(_layers.get(unit, unit.collision_layer))
+	_layers.erase(unit)
+	unit.global_position = at
+	unit.global_rotation.y = global_rotation.y + PI * 0.5
+	unit.stop()
+
+
+func _carry_aboard() -> void:
+	for unit in _aboard:
+		if is_instance_valid(unit):
+			unit.global_position = model.to_global(HOLD_POINT)
+
+
+# --- Renforts ---------------------------------------------------------------
+
+func _count_down(delta: float) -> void:
+	if arrival_left < 0.0 or destroyed:
+		return
+	arrival_left -= delta
+	if not _warned and arrival_left <= ARRIVAL_WARNING and reinforcements > 0:
+		_warned = true
+		EventBus.radio_message.emit("(ennemie) un vaisseau arrive avec des renforts dans %d secondes." % ceili(maxf(arrival_left, 0.0)))
+	if arrival_left <= 0.0:
+		arrival_left = -1.0
+		arrive()
+
+
+func _on_alert_changed(level: GameState.AlertLevel) -> void:
+	if level == GameState.AlertLevel.ALARM and away and (arrival_left < 0.0 or arrival_left > ALARM_DELAY):
+		arrival_left = ALARM_DELAY
+		_warned = true
+		EventBus.radio_message.emit("(ennemie) alerte : un vaisseau décolle avec des renforts, arrivée dans %d secondes." % int(ALARM_DELAY))
+
+
+## Point autour duquel les renforts prennent position.
+func reinforcement_goal() -> Vector3:
+	var target := get_node_or_null(reinforcement_target) as Node3D if not reinforcement_target.is_empty() else null
+	return target.global_position if target else to_global(Vector3(-75.0, 0.0, 0.0))
+
+
+## Posé : les renforts descendent la rampe l'un après l'autre et vont à
+## leur poste (ou vers l'alerte).
+func _spawn_reinforcements() -> void:
+	var scene := load(ENEMY_SCENE) as PackedScene
+	var root := get_tree().current_scene
+	var parent: Node = root.get_node_or_null(^"Enemies") if root else null
+	if parent == null:
+		parent = get_parent()
+	var goal := reinforcement_goal()
+	for i in reinforcements:
+		var enemy := scene.instantiate() as Enemy
+		enemy.stationary = true
+		enemy.name = "%sTrooper%d" % [name, i + 1]
+		parent.add_child(enemy)
+		enemy.global_position = to_global(BOARD_POINT + Vector3(-float(i / 3) * 1.4, 0.0, (i % 3 - 1) * 1.4))
+		enemy.global_rotation.y = global_rotation.y + PI * 0.5
+		_spawned.append(enemy)
+		var angle := TAU * float(i) / maxf(1.0, float(reinforcements))
+		var out := Vector3(cos(angle), 0, sin(angle))
+		get_tree().create_timer(UNLOAD_DELAY + UNLOAD_STAGGER * i, false).timeout.connect(Mantis._send_trooper.bind(enemy, goal + out * POST_SPREAD, atan2(-out.x, -out.z)))
+	EventBus.radio_message.emit("(ennemie) le vaisseau s'est posé : %d hommes débarquent." % reinforcements)
 
 
 # --- Dégâts --------------------------------------------------------------
@@ -627,6 +937,10 @@ func _destroy() -> void:
 	_final_heading = NAN
 	_then = Callable()
 	_show_damage()
+	_boarders.clear()
+	if extraction:
+		get_tree().create_timer(3.0, false).timeout.connect(func() -> void:
+			EventBus.mission_ended.emit(false, "ÉCHEC — vaisseau d'extraction détruit"))
 	if _pos.y > 1.0:
 		_flight = create_tween()
 		var fall := _flight
@@ -656,6 +970,13 @@ func _wreck(explode: bool = true) -> void:
 		_pos.y = -4.8
 	_apply()
 	model.set_wrecked()
+	# Ceux qui étaient à bord ne s'en sortent pas.
+	for unit in _aboard.duplicate():
+		if is_instance_valid(unit):
+			_release(unit, to_global(BOARD_POINT + Vector3(0.0, 0.0, 6.0 * (randf() - 0.5))))
+			if unit.health and not unit.is_dead:
+				unit.health.take_damage(10000.0)
+	_aboard.clear()
 	_set_solid(not crashed)
 	if crashed and _flight_body:
 		for i in _pod_shapes.size():

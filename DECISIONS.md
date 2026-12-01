@@ -335,6 +335,14 @@
     - **Résistance.** Le vaisseau est blindé : une balle n'enlève que le dixième de ses dégâts, sur une structure de 2400. Il faut des explosions (grenades, charges, roquettes, jusqu'à 500 au contact) pour en venir à bout.
     - **Signes visibles.** Il fume à 60 %, prend feu à 30 %.
     - **Destruction.** Détruit en vol, il tombe sur place et devient une épave noircie, ventre au sol. Ses explosions blessent alentour. Le nœud vient là où gît l'épave, pour que les collisions la suivent.
+  - **Embarquement.** On monte à bord au pied de la rampe, devant la plateforme ventrale.
+    - **Soute.** Elle reste abstraite : ceux qui montent y sont cachés, figés et sans collision, portés avec le vaisseau. Un intérieur visitable de cette taille aurait demandé une coupe comme celle du Mantis.
+    - **Menu de bord.** Il s'ouvre au clic milieu, sur un opérateur près de la rampe ou sur la coque. La coque est cliquable même en vol, puisque ceux qui sont à bord ne se voient pas.
+    - **Pilotage.** Il faut quelqu'un à bord pour piloter.
+    - **Destruction.** Si le vaisseau est détruit, ceux qui sont à bord meurent.
+  - **Rôles en mission.**
+    - **Extraction.** Elle reprend les règles du convertible : toute l'équipe à bord et les autres objectifs remplis. La mission est réussie à la sortie de la carte.
+    - **Renforts.** Ils reprennent ceux du Mantis : arrivée au bout d'un délai ou à l'alarme, annonce à la radio, soldats qui descendent la rampe l'un après l'autre. Ils attendent 3 s que la navigation se recalcule après l'atterrissage.
   - **Commande par zone.** Une zone de déclenchement choisit l'action par une métadonnée (`prometheus_action`) plutôt que par un nouveau type d'événement. Une manœuvre ne s'interrompt pas : pendant qu'elle dure, la zone ne fait rien.
 - **Version de build.**
   - **Numéro de build.** C'est le nombre de commits : il croît à chaque commit sans rien tenir à jour à la main. Le commit abrégé et sa date l'accompagnent, pour retrouver l'état exact du code.
