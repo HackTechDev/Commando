@@ -31,6 +31,9 @@ const LIFT_PIVOT := Vector3(10.0, 8.6, 0.0)
 ## arrière vers le haut) ; montée de la
 ## plateforme (m) ; durée par défaut (s).
 const ARM_ROLL := 32.0
+## Bras télescopiques : allongement en vol (m), pour décaler les nacelles en
+## hauteur comme sur les photos (la lame de la maquette est courte).
+const ARM_EXTEND := 9.0
 ## Jambes repliées (degrés) : la cuisse se relève vers l'extérieur jusqu'à
 ## l'horizontale, la jambe se replie dessous vers la tuyère.
 const HIP_FOLD := 55.0
@@ -105,6 +108,7 @@ var flight: float = 0.0:
 
 var _arms: Array[Node3D] = []
 var _mounts: Array[Node3D] = []
+var _slides: Array[Node3D] = []
 var _tilts: Array[Node3D] = []
 var _hips: Array[Node3D] = []
 var _knees: Array[Node3D] = []
@@ -154,6 +158,7 @@ func _build() -> void:
 			child.queue_free()
 	_arms.clear()
 	_mounts.clear()
+	_slides.clear()
 	_tilts.clear()
 	_hips.clear()
 	_knees.clear()
@@ -189,7 +194,12 @@ func _build() -> void:
 		var arm := _pivot(self, "Arm%d" % i, Vector3(pod.x, pod.y, side * ARM_ROOT) * UNIT)
 		_build_arm(side)
 		_commit("Mesh", arm)
-		var mount := _pivot(arm, "PodMount", Vector3(0.0, 0.0, side * (POD_Y - ARM_ROOT) * UNIT))
+		# Coulisse du bras (allongée en vol), puis la rotule, qui garde la
+		# nacelle d'aplomb.
+		var slide := _pivot(arm, "Slide", Vector3(0.0, 0.0, side * (POD_Y - ARM_ROOT) * UNIT))
+		_build_slide(side)
+		_commit("Mesh", slide)
+		var mount := _pivot(slide, "PodMount", Vector3.ZERO)
 		var tilt := _pivot(mount, "Tilt", Vector3.ZERO)
 		var center := Vector3(-1.0, 0.0, -side * POD_INWARD)
 		_build_pod(center, side)
@@ -211,6 +221,7 @@ func _build() -> void:
 		tilt.add_child(glow)
 		_arms.append(arm)
 		_mounts.append(mount)
+		_slides.append(slide)
 		_tilts.append(tilt)
 		_glows.append(glow)
 
@@ -332,14 +343,23 @@ func _build_arm(side: float) -> void:
 	_box(&"dark", Vector3(0.0, 2.55, side * length * 0.45), Vector3(6.0, 0.15, length * 0.8))
 	# Contrefiche sous la lame.
 	_cylinder(&"steel", Vector3(0.0, -3.0, side * 1.0), Vector3(0.0, 0.0, side * length * 0.8), 0.9, 8)
-	# Rotule.
-	_cylinder(&"grey", Vector3(-4.2, 0.0, side * length), Vector3(4.2, 0.0, side * length), 3.0, 12)
-	_cylinder(&"dark", Vector3(-4.5, 0.0, side * length), Vector3(4.5, 0.0, side * length), 1.6, 8)
+	# Bout de la lame : collier de la coulisse.
+	_box(&"grey", Vector3(0.0, 0.4, side * length * 0.9), Vector3(9.6, 3.8, 1.6))
 	# Vérins jumeaux sur la lame, gaines dessous.
 	for x in [-2.6, 2.6]:
 		_cylinder(&"steel", Vector3(x, 3.0, side * 1.5), Vector3(x, 3.0, side * (length - 4.5)), 0.5, 6)
 		_cylinder(&"grey", Vector3(x, 3.0, side * 1.5), Vector3(x, 3.0, side * length * 0.45), 0.8, 6)
 	_cylinder(&"dark", Vector3(-3.6, -0.8, side * 2.0), Vector3(-3.6, -0.8, side * (length - 4.0)), 0.35, 6)
+
+
+## Coulisse du bras (repère de son bout, à la rotule) : poutre plus mince
+## qui rentre dans la lame, rotule au bout.
+func _build_slide(side: float) -> void:
+	var back := ARM_EXTEND + 4.0
+	_box(&"steel", Vector3(0.0, 0.6, -side * back * 0.5), Vector3(6.4, 2.2, back))
+	_box(&"yellow", Vector3(0.0, 1.75, -side * 1.6), Vector3(6.0, 0.1, 1.2))
+	_cylinder(&"grey", Vector3(-4.2, 0.0, 0.0), Vector3(4.2, 0.0, 0.0), 3.0, 12)
+	_cylinder(&"dark", Vector3(-4.5, 0.0, 0.0), Vector3(4.5, 0.0, 0.0), 1.6, 8)
 
 
 ## Nacelle posée (repère de la rotule) : fût à facettes, capot clair, dôme
@@ -562,6 +582,7 @@ func _pose() -> void:
 		# on tourne dans le sens positif autour de X.
 		var roll := deg_to_rad(ARM_ROLL) * arms * (1.0 if rear else -1.0) * -side
 		_arms[i].rotation.x = roll
+		_slides[i].position.z = side * ((POD_Y - ARM_ROOT) * UNIT + ARM_EXTEND * arms)
 		# La nacelle reste d'aplomb sur son bras incliné.
 		_mounts[i].rotation.x = -roll
 		# Entrée d'air (le haut) vers l'avant (-X).

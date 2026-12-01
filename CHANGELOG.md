@@ -2126,3 +2126,7 @@
 - **Mantis.** Ses turbines et ses panneaux-moteurs soulèvent la poussière au décollage et à l'approche :
   - elle monte avec les moteurs et retombe une fois l'appareil posé ;
   - elle s'efface au-delà de 32 m de haut.
+
+## Prometheus, bras télescopiques
+
+- Les bras des nacelles s'allongent de 9 m en vol : une coulisse plus mince sort de la lame pendant l'inclinaison, avec la rotule au bout. Les nacelles avant et arrière sont ainsi nettement décalées en hauteur, comme sur les photos en vol.
