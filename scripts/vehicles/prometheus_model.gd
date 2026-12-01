@@ -109,6 +109,8 @@ var flight: float = 0.0:
 var _arms: Array[Node3D] = []
 var _mounts: Array[Node3D] = []
 var _slides: Array[Node3D] = []
+## Centre de chaque nacelle (repère de sa bascule).
+var _centers: Array[Vector3] = []
 var _tilts: Array[Node3D] = []
 var _hips: Array[Node3D] = []
 var _knees: Array[Node3D] = []
@@ -123,6 +125,21 @@ var _tween: Tween
 func _ready() -> void:
 	_build()
 	_pose()
+
+
+## Centre de la nacelle `index` (monde), pour les collisions en vol.
+func pod_center(index: int) -> Vector3:
+	return _tilts[index].to_global(_centers[index])
+
+
+## Épave : couleurs assombries et noircies, tuyères éteintes.
+func set_wrecked() -> void:
+	for key: StringName in _materials:
+		var material := _materials[key] as StandardMaterial3D
+		material.albedo_color = material.albedo_color.darkened(0.6).lerp(Color(0.08, 0.07, 0.06), 0.3)
+		material.emission_enabled = false
+	for glow in _glows:
+		glow.visible = false
 
 
 ## Bascule vers la configuration en vol (`to_flight`) ou posée en
@@ -159,6 +176,7 @@ func _build() -> void:
 	_arms.clear()
 	_mounts.clear()
 	_slides.clear()
+	_centers.clear()
 	_tilts.clear()
 	_hips.clear()
 	_knees.clear()
@@ -221,6 +239,7 @@ func _build() -> void:
 		tilt.add_child(glow)
 		_arms.append(arm)
 		_mounts.append(mount)
+		_centers.append(center + Vector3.UP * 3.0)
 		_slides.append(slide)
 		_tilts.append(tilt)
 		_glows.append(glow)

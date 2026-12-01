@@ -328,6 +328,13 @@
   - **Navigation et atterrissage.** La navigation est recalculée quand le vaisseau devient solide ou fantôme, comme pour le Mantis. Le train qui se déploie ne se pose pas sur quelqu'un :
     - à 6 m du sol, puis une fois le train sorti, les opérateurs sous un pied, une nacelle ou la plateforme s'écartent en courant vers le bord le plus proche ;
     - au contact, ceux qui y sont encore, ennemis et VIP compris, sont posés juste à côté plutôt qu'écrasés.
+  - **Collisions.**
+    - **Posé.** Des boîtes au plus près des sections de la coque, un cylindre par nacelle, une boîte pour les jambes de chaque nacelle et une pour la plateforme, sur la couche des obstacles. C'est ce qui sert à la navigation.
+    - **En vol.** Un second corps suit le modèle, avec son cap et son assiette : les mêmes boîtes de coque, et une sphère par nacelle replacée à chaque image. Il est sur la couche des objets, pour qu'on puisse le viser et cliquer dessus sans que la navigation le voie. Il ne prend le relais qu'au-dessus de 10 m.
+  - **Dégâts.**
+    - **Résistance.** Le vaisseau est blindé : une balle n'enlève que le dixième de ses dégâts, sur une structure de 2400. Il faut des explosions (grenades, charges, roquettes, jusqu'à 500 au contact) pour en venir à bout.
+    - **Signes visibles.** Il fume à 60 %, prend feu à 30 %.
+    - **Destruction.** Détruit en vol, il tombe sur place et devient une épave noircie, ventre au sol. Ses explosions blessent alentour. Le nœud vient là où gît l'épave, pour que les collisions la suivent.
   - **Commande par zone.** Une zone de déclenchement choisit l'action par une métadonnée (`prometheus_action`) plutôt que par un nouveau type d'événement. Une manœuvre ne s'interrompt pas : pendant qu'elle dure, la zone ne fait rien.
 - **Version de build.**
   - **Numéro de build.** C'est le nombre de commits : il croît à chaque commit sans rien tenir à jour à la main. Le commit abrégé et sa date l'accompagnent, pour retrouver l'état exact du code.

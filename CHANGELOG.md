@@ -2137,3 +2137,13 @@
 - **Atterrissage.** Le vaisseau ne se pose sur personne :
   - les opérateurs sous un pied ou la plateforme s'écartent en courant pendant la descente ;
   - au contact, ceux qui y sont encore, ennemis compris, sont posés à côté.
+
+## Prometheus, collisions et dégâts
+
+- **Collisions posé.** Elles serrent mieux la forme : nez, quille, corps, queue, bas-flancs, un cylindre par nacelle, les jambes et la plateforme.
+- **Collisions en vol.** Le vaisseau a maintenant des collisions qui suivent son cap et son assiette. On peut tirer dessus et cliquer dessus.
+- **Dégâts.**
+  - Les balles en tir libre et les explosions (grenades, charges, roquettes) l'abîment, et une jauge de structure apparaît au premier dégât. Il est blindé : les balles l'égratignent à peine.
+  - Il fume à 60 %, puis prend feu à 30 %.
+  - Détruit, il explose et devient une épave noircie et en feu. En vol, il tombe et s'écrase sur place.
+  - Nouvel objectif `destroyed_objective`. La sauvegarde rapide garde la structure et l'épave.

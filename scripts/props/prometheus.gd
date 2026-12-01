@@ -30,21 +30,38 @@ extends Node3D
 signal departed
 signal arrived
 
-## Collisions (couche des obstacles, comme les murs) : boîtes posées (m,
-## repère du modèle).
+## Collisions posé (couche des obstacles, comme les murs) et en vol
+## (couche des objets : on peut tirer dessus et cliquer, la navigation ne
+## les voit pas). Boîtes de la coque (m, repère du modèle), au plus près des
+## sections du modèle.
 const LAYER_OBSTACLE := 0b10
-const BOXES: Array[AABB] = [
-	# Nez, corps (noyau), bas-flancs entre les nacelles, queue.
-	AABB(Vector3(-55.7, 9.2, -12.0), Vector3(31.7, 21.0, 24.0)),
-	AABB(Vector3(-24.0, 9.2, -15.0), Vector3(72.0, 21.0, 30.0)),
-	AABB(Vector3(4.0, 9.2, -24.4), Vector3(20.0, 17.0, 48.8)),
-	AABB(Vector3(48.0, 9.2, -10.0), Vector3(7.7, 14.0, 20.0)),
-	# Plateforme ventrale descendue.
-	AABB(Vector3(-1.0, 0.0, -8.8), Vector3(22.0, 9.2, 17.6)),
+const LAYER_FLYING := 0b10000
+const HULL_BOXES: Array[AABB] = [
+	# Bout du nez, plateau du nez, quille du nez, col.
+	AABB(Vector3(-55.7, 17.0, -8.0), Vector3(13.7, 9.0, 16.0)),
+	AABB(Vector3(-42.0, 19.0, -12.4), Vector3(15.5, 12.0, 24.8)),
+	AABB(Vector3(-50.0, 11.5, -5.2), Vector3(24.0, 9.5, 10.4)),
+	AABB(Vector3(-27.0, 13.5, -9.5), Vector3(3.0, 15.0, 19.0)),
+	# Corps avant, corps arrière, quille arrière.
+	AABB(Vector3(-24.5, 6.0, -15.5), Vector3(26.5, 24.5, 31.0)),
+	AABB(Vector3(2.0, 8.6, -15.2), Vector3(38.0, 20.4, 30.4)),
+	AABB(Vector3(21.0, 4.8, -8.0), Vector3(19.0, 4.0, 16.0)),
+	# Queue.
+	AABB(Vector3(40.0, 6.0, -12.0), Vector3(8.0, 18.0, 24.0)),
+	AABB(Vector3(48.0, 7.0, -8.0), Vector3(7.7, 16.0, 16.0)),
+	# Bas-flancs entre les nacelles.
+	AABB(Vector3(2.0, 15.0, -24.4), Vector3(23.0, 10.0, 11.2)),
+	AABB(Vector3(2.0, 15.0, 13.2), Vector3(23.0, 10.0, 11.2)),
 ]
-## Nacelles posées (avec leurs jambes) : centre (x, z) et demi-côtés.
-const POD_FEET: Array[Vector2] = [Vector2(-9.8, -33.2), Vector2(-9.8, 33.2), Vector2(36.2, -33.2), Vector2(36.2, 33.2)]
-const POD_HALF := Vector3(12.0, 17.5, 9.0)
+## Plateforme ventrale descendue (posé).
+const LIFT_BOX := AABB(Vector3(-1.0, 0.0, -8.8), Vector3(22.0, 9.2, 17.6))
+## Nacelle (cylindre, posé ; sphère en vol) : rayon, bas et haut (m) ;
+## jambes : demi-côté du carré qu'elles couvrent au sol, hauteur.
+const POD_RADIUS := 9.5
+const POD_BOTTOM := 11.6
+const POD_TOP := 34.7
+const LEGS_HALF := 10.5
+const LEGS_HEIGHT := 12.4
 ## Montée ou descente entre le sol et `hover_height` (m/s).
 const CLIMB_SPEED := 4.0
 ## Atterrissage : marge autour des pieds et de la plateforme où personne ne
@@ -73,6 +90,21 @@ const ATTITUDE_PIVOT := Vector3(0.0, 20.0, 0.0)
 const EDGE_MARGIN := 220.0
 const EDGE_FALLBACK := 500.0
 const EDGE_CLIMB := 80.0
+## Dégâts : structure, part des dégâts d'une balle (blindage), dégâts
+## d'une explosion au contact (moins avec la distance), seuils de fumée et
+## de feu (part de la structure), chute de l'épave (s).
+const STRUCTURE := 2400.0
+const BULLET_SHARE := 0.1
+const BLAST_DAMAGE := 500.0
+const SMOKE_SHARE := 0.6
+const FIRE_SHARE := 0.3
+const FALL_TIME := 4.5
+## Explosions de l'épave : rayon, dégâts, bruit.
+const WRECK_BLAST := 14.0
+const WRECK_DAMAGE := 160.0
+const WRECK_NOISE := 150.0
+## Hauteur au-dessus de laquelle les collisions en vol prennent le relais.
+const FLYING_BODY_FROM := 10.0
 ## Tour de piste (action "tour") : points autour du point du nœud (m).
 const TOUR: Array[Vector2] = [Vector2(-80.0, 70.0), Vector2(80.0, 70.0), Vector2(80.0, -70.0), Vector2(-80.0, -70.0)]
 
@@ -95,6 +127,8 @@ const TOUR: Array[Vector2] = [Vector2(-80.0, 70.0), Vector2(80.0, 70.0), Vector2
 @export var landing_objective: StringName = &""
 @export var departure_objective: StringName = &""
 @export var arrival_objective: StringName = &""
+## Objectif rempli quand il est détruit ("" : aucun).
+@export var destroyed_objective: StringName = &""
 ## Hauteur du vol stationnaire au-dessus de son point (m).
 @export_range(20.0, 200.0, 1.0) var hover_height: float = 40.0:
 	set(value):
@@ -105,7 +139,16 @@ const TOUR: Array[Vector2] = [Vector2(-80.0, 70.0), Vector2(80.0, 70.0), Vector2
 var model: PrometheusModel
 ## Parti par le bord de la carte (invisible).
 var away: bool = false
+## Structure restante (`STRUCTURE` neuf) ; détruit (épave).
+var structure: float = STRUCTURE
+var destroyed: bool = false
+## Corps posé (repère du nœud) et corps en vol (suit le modèle ; sert
+## d'épave).
 var _body: StaticBody3D
+var _flight_body: StaticBody3D
+var _pod_shapes: Array[CollisionShape3D] = []
+var _gauge: Label3D
+var _fires: Array[Node3D] = []
 var _flight: Tween
 ## Manœuvre en cours de lancement : `in_flight` ne replace pas le modèle.
 var _steering: bool = false
@@ -127,6 +170,7 @@ var _then: Callable = Callable()
 func _enter_tree() -> void:
 	if not Engine.is_editor_hint():
 		add_to_group(QuickSave.GROUP)
+		add_to_group(Explosion.VEHICLES_GROUP)
 
 
 func _ready() -> void:
@@ -150,7 +194,7 @@ func is_moving() -> bool:
 ## puis montée à `hover_height`. Renvoie faux s'il vole déjà, manœuvre ou
 ## est parti.
 func take_off() -> bool:
-	if in_flight or is_moving() or away:
+	if in_flight or is_moving() or away or destroyed:
 		return false
 	_steering = true
 	in_flight = true
@@ -172,7 +216,7 @@ func take_off() -> bool:
 ## (nacelles dressées, pieds déployés), puis posé. Renvoie faux s'il est
 ## déjà posé, manœuvre ou est parti.
 func land() -> bool:
-	if not in_flight or is_moving() or away:
+	if not in_flight or is_moving() or away or destroyed:
 		return false
 	_fly([Vector3(0.0, hover_height, 0.0)], 0.0, _descend)
 	return true
@@ -187,7 +231,7 @@ func fly_to(target: Vector3) -> bool:
 
 ## Vol par les points `points` (repère du nœud), arrêt au dernier.
 func fly_path(points: Array[Vector3]) -> bool:
-	if not in_flight or is_moving() or away:
+	if not in_flight or is_moving() or away or destroyed:
 		return false
 	var safe: Array[Vector3] = []
 	for p in points:
@@ -200,7 +244,7 @@ func fly_path(points: Array[Vector3]) -> bool:
 ## prenant de l'altitude et disparaît (`departed`). Renvoie faux s'il
 ## manœuvre ou est déjà parti.
 func depart() -> bool:
-	if is_moving() or away:
+	if is_moving() or away or destroyed:
 		return false
 	if not in_flight:
 		take_off()
@@ -236,7 +280,7 @@ func arrive() -> bool:
 ## `prometheus_action` de la zone (voir l'en-tête). Rien pendant une
 ## manœuvre.
 func trigger(zone: Node) -> void:
-	if is_moving():
+	if is_moving() or destroyed:
 		return
 	var action := String(zone.get_meta(&"prometheus_action", "toggle")) if zone else "toggle"
 	match action:
@@ -262,12 +306,22 @@ func trigger(zone: Node) -> void:
 ## en cours est rendue achevée ; un trajet en vol revient au-dessus du
 ## point).
 func save_state() -> Dictionary:
-	return {"in_flight": in_flight, "away": away}
+	return {"in_flight": in_flight, "away": away, "structure": structure, "destroyed": destroyed,
+		"where": global_transform}
 
 
 func load_state(data: Dictionary) -> void:
 	in_flight = data.get("in_flight", in_flight)
 	_place(in_flight)
+	structure = data.get("structure", structure)
+	if data.get("destroyed", false) and not destroyed:
+		# Épave rechargée là où elle gît, sans nouvelles explosions.
+		global_transform = data.get("where", global_transform)
+		destroyed = true
+		_wreck(false)
+		_show_damage()
+	elif structure < STRUCTURE:
+		_show_damage()
 	if data.get("away", false):
 		_vanish()
 
@@ -275,6 +329,7 @@ func load_state(data: Dictionary) -> void:
 func _physics_process(delta: float) -> void:
 	if model == null or away:
 		return
+	_update_flight_body()
 	if not _path.is_empty():
 		_steer(delta)
 	elif not is_nan(_final_heading):
@@ -481,6 +536,190 @@ func _edge_point() -> Vector3:
 	return Vector3(world.x, 0.0, world.z).normalized() * reach + Vector3.UP * (hover_height + EDGE_CLIMB)
 
 
+# --- Dégâts --------------------------------------------------------------
+
+## Balle qui frappe la coque (tir libre) : éclat, ricochet, un peu de
+## structure (blindé).
+func take_shot(damage: float, at: Vector3, from: Vector3) -> void:
+	if destroyed or away:
+		return
+	ShotImpact.spark(get_parent() as Node3D, at, from)
+	Sfx.play_at(&"ricochet", at, -4.0)
+	_damage(damage * BULLET_SHARE)
+
+
+## Explosion (grenade, charge, roquette) : dégâts selon la distance à la
+## coque.
+func blast(at: Vector3, radius: float) -> void:
+	if destroyed or away:
+		return
+	var distance := distance_to_hull(at)
+	if distance <= radius:
+		_damage(BLAST_DAMAGE * (1.0 - distance / maxf(radius, 0.1)))
+
+
+## Distance (m) de `point` (monde) aux boîtes de la coque et aux nacelles,
+## dans la configuration actuelle.
+func distance_to_hull(point: Vector3) -> float:
+	var local := model.to_local(point)
+	var best := INF
+	for box: AABB in HULL_BOXES:
+		var closest := local.clamp(box.position, box.end)
+		best = minf(best, closest.distance_to(local))
+	for i in 4:
+		best = minf(best, maxf(model.pod_center(i).distance_to(point) - POD_RADIUS, 0.0))
+	return best
+
+
+func _damage(amount: float) -> void:
+	structure = maxf(structure - amount, 0.0)
+	_show_damage()
+	if structure <= 0.0:
+		_destroy()
+
+
+## Jauge dès le premier dégât ; fumée puis feu aux nacelles.
+func _show_damage() -> void:
+	if _gauge == null:
+		_gauge = Label3D.new()
+		_gauge.name = "Structure"
+		_gauge.fixed_size = true
+		_gauge.font_size = 26
+		_gauge.outline_size = 8
+		_gauge.pixel_size = 0.0012
+		_gauge.outline_modulate = Color(0.0, 0.0, 0.0, 0.8)
+		_gauge.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+		_gauge.no_depth_test = true
+		_gauge.shaded = false
+		_gauge.position = Vector3(0.0, 40.0, 0.0)
+		model.add_child(_gauge)
+	var share := structure / STRUCTURE
+	_gauge.text = "Détruit" if destroyed else "Structure %d %%" % ceili(share * 100.0)
+	_gauge.modulate = Color(1.0, 0.35, 0.25) if share <= SMOKE_SHARE else Color(1.0, 0.85, 0.4)
+	# Fumée sur deux nacelles, puis feu sur une, puis partout (épave).
+	var wanted := 0
+	if destroyed:
+		wanted = 6
+	elif share <= FIRE_SHARE:
+		wanted = 3
+	elif share <= SMOKE_SHARE:
+		wanted = 2
+	while _fires.size() < wanted:
+		var k := _fires.size()
+		var fire := _make_fire(k >= 2, 2.5 if k < 4 else 4.0)
+		var spots := [_pod_landed(0) + Vector3(0, 22, 0), _pod_landed(3) + Vector3(0, 22, 0), _pod_landed(1) + Vector3(0, 22, 0),
+			Vector3(10, 28, 0), Vector3(-30, 26, 0), Vector3(36, 24, 0)]
+		model.add_child(fire)
+		fire.position = spots[k]
+		_fires.append(fire)
+
+
+## Détruit : en vol, il tombe et s'écrase ; explosions, épave en feu
+## (noircie, solide là où elle gît), objectif rempli.
+func _destroy() -> void:
+	if destroyed:
+		return
+	destroyed = true
+	if _flight:
+		_flight.kill()
+		_flight = null
+	_path.clear()
+	_final_heading = NAN
+	_then = Callable()
+	_show_damage()
+	if _pos.y > 1.0:
+		_flight = create_tween()
+		var fall := _flight
+		fall.tween_method(func(y: float) -> void:
+			_pos.y = y
+			_pitch = lerpf(_pitch, deg_to_rad(10.0), 0.02)
+			_apply(), _pos.y, 0.0, FALL_TIME * sqrt(clampf(_pos.y / 40.0, 0.2, 2.0))).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+		fall.tween_callback(_wreck)
+	else:
+		_wreck()
+
+
+## L'épave au sol : là où elle est tombée, ventre au sol, à plat ;
+## explosions sauf au rechargement (`explode` faux).
+func _wreck(explode: bool = true) -> void:
+	# Le nœud vient là où l'épave est tombée (les collisions la suivent).
+	global_position = to_global(Vector3(_pos.x, 0.0, _pos.z))
+	rotation.y += _heading
+	var crashed := in_flight
+	_pos = Vector3.ZERO
+	_vel = Vector3.ZERO
+	_heading = 0.0
+	_pitch = 0.0
+	_bank = 0.0
+	if crashed:
+		# Train replié : la quille touche le sol.
+		_pos.y = -4.8
+	_apply()
+	model.set_wrecked()
+	_set_solid(not crashed)
+	if crashed and _flight_body:
+		for i in _pod_shapes.size():
+			_pod_shapes[i].position = model.to_local(model.pod_center(i))
+		_flight_body.collision_layer = LAYER_OBSTACLE
+		EventBus.navigation_obstacle_moved.emit()
+		EventBus.sight_blockers_changed.emit()
+	if not explode:
+		return
+	var scene := get_parent()
+	for spot: Vector3 in [Vector3(-30, 20, 0), Vector3(10, 18, 0), Vector3(40, 16, 0)]:
+		Explosion.detonate(scene, model.to_global(spot), WRECK_BLAST, WRECK_DAMAGE, WRECK_NOISE)
+	_complete(destroyed_objective)
+
+
+## Feu (flammes, fumée, lueur) ou fumée seule, à l'échelle `size`.
+func _make_fire(flames_too: bool, size: float) -> Node3D:
+	var fire := Node3D.new()
+	fire.name = "Fire"
+	var material := StandardMaterial3D.new()
+	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	material.vertex_color_use_as_albedo = true
+	material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	if flames_too:
+		var flames := _puffs(material, 40, 0.9, 1.0 * size, Vector3(0, 2.5, 0), Color(1.0, 0.55, 0.12, 0.95), Color(0.9, 0.2, 0.05, 0.0))
+		fire.add_child(flames)
+		var light := OmniLight3D.new()
+		light.light_color = Color(1.0, 0.55, 0.2)
+		light.light_energy = 3.0
+		light.omni_range = 6.0 * size
+		fire.add_child(light)
+	var smoke := _puffs(material, 36, 6.0, 1.8 * size, Vector3(0.6, 1.4, 0), Color(0.12, 0.11, 0.1, 0.75), Color(0.3, 0.3, 0.3, 0.0))
+	smoke.position.y = 1.5
+	fire.add_child(smoke)
+	return fire
+
+
+static func _puffs(material: Material, count: int, life: float, size: float, lift: Vector3, from: Color, to: Color) -> CPUParticles3D:
+	var puffs := CPUParticles3D.new()
+	puffs.amount = count
+	puffs.lifetime = life
+	puffs.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
+	puffs.emission_sphere_radius = size
+	puffs.direction = Vector3.UP
+	puffs.spread = 15.0
+	puffs.gravity = lift
+	puffs.initial_velocity_min = 0.8 * size
+	puffs.initial_velocity_max = 1.8 * size
+	puffs.scale_amount_min = 0.8 * size
+	puffs.scale_amount_max = 1.6 * size
+	var ball := SphereMesh.new()
+	ball.radius = 0.4
+	ball.height = 0.8
+	ball.radial_segments = 8
+	ball.rings = 4
+	ball.material = material
+	puffs.mesh = ball
+	var ramp := Gradient.new()
+	ramp.set_color(0, from)
+	ramp.set_color(1, to)
+	puffs.color_ramp = ramp
+	return puffs
+
+
 func _complete(id: StringName) -> void:
 	if id != &"":
 		EventBus.objective_completed.emit(id)
@@ -508,21 +747,71 @@ func _place(flying: bool) -> void:
 
 
 func _build_body() -> void:
-	_body = StaticBody3D.new()
-	_body.name = "Body"
+	_body = _hull_body("Body", self)
 	_body.collision_layer = LAYER_OBSTACLE
-	_body.collision_mask = 0
-	add_child(_body)
-	var boxes := BOXES.duplicate()
-	for foot in POD_FEET:
-		boxes.append(AABB(Vector3(foot.x - POD_HALF.x, 0.0, foot.y - POD_HALF.z), Vector3(POD_HALF.x * 2.0, POD_HALF.y * 2.0, POD_HALF.z * 2.0)))
-	for box: AABB in boxes:
+	for box: AABB in HULL_BOXES:
+		_add_box(_body, box)
+	_add_box(_body, LIFT_BOX)
+	for i in 4:
+		var center := _pod_landed(i)
+		_add_box(_body, AABB(Vector3(center.x - LEGS_HALF, 0.0, center.z - LEGS_HALF), Vector3(LEGS_HALF * 2.0, LEGS_HEIGHT, LEGS_HALF * 2.0)))
 		var shape := CollisionShape3D.new()
-		var cube := BoxShape3D.new()
-		cube.size = box.size
-		shape.shape = cube
-		shape.position = box.get_center()
+		var tube := CylinderShape3D.new()
+		tube.radius = POD_RADIUS
+		tube.height = POD_TOP - POD_BOTTOM
+		shape.shape = tube
+		shape.position = Vector3(center.x, (POD_BOTTOM + POD_TOP) * 0.5, center.z)
 		_body.add_child(shape)
+	# En vol : la coque suit le modèle (cap, assiette) ; une sphère par
+	# nacelle, replacée à chaque image.
+	_flight_body = _hull_body("FlightBody", model)
+	for box: AABB in HULL_BOXES:
+		_add_box(_flight_body, box)
+	for i in 4:
+		var shape := CollisionShape3D.new()
+		var ball := SphereShape3D.new()
+		ball.radius = POD_RADIUS + 0.5
+		shape.shape = ball
+		_flight_body.add_child(shape)
+		_pod_shapes.append(shape)
+
+
+func _hull_body(body_name: String, parent: Node3D) -> StaticBody3D:
+	var body := PrometheusHull.new()
+	body.name = body_name
+	body.ship = self
+	body.collision_layer = 0
+	body.collision_mask = 0
+	parent.add_child(body)
+	return body
+
+
+static func _add_box(body: StaticBody3D, box: AABB) -> void:
+	var shape := CollisionShape3D.new()
+	var cube := BoxShape3D.new()
+	cube.size = box.size
+	shape.shape = cube
+	shape.position = box.get_center()
+	body.add_child(shape)
+
+
+## Centre de la nacelle `index` posée (x, z ; repère du modèle).
+static func _pod_landed(index: int) -> Vector3:
+	var pod: Vector2 = PrometheusModel.PODS[index / 2]
+	var side := -1.0 if index % 2 == 0 else 1.0
+	return Vector3(pod.x * PrometheusModel.UNIT - 1.0, 0.0, side * (PrometheusModel.POD_Y * PrometheusModel.UNIT - PrometheusModel.POD_INWARD))
+
+
+## Collisions en vol : actives assez haut (en dessous, les collisions
+## posées ou rien) ; sphères des nacelles sur les nacelles.
+func _update_flight_body() -> void:
+	if _flight_body == null or destroyed:
+		return
+	var flying := in_flight and not away and _pos.y > FLYING_BODY_FROM
+	_flight_body.collision_layer = LAYER_FLYING if flying else 0
+	if flying:
+		for i in _pod_shapes.size():
+			_pod_shapes[i].position = model.to_local(model.pod_center(i))
 
 
 ## Corps solides (posé) ou fantômes (en vol, parti) : au changement, la
@@ -540,14 +829,12 @@ func _set_solid(solid: bool) -> void:
 		EventBus.sight_blockers_changed.emit()
 
 
-## Emprise au sol posé (boîtes de collision), élargie de `margin`, repère
-## du nœud.
+## Emprise au sol posé (plateforme et jambes), repère du nœud.
 func _footprint() -> Array[AABB]:
-	var boxes: Array[AABB] = []
-	for box: AABB in BOXES:
-		boxes.append(box)
-	for foot in POD_FEET:
-		boxes.append(AABB(Vector3(foot.x - POD_HALF.x, 0.0, foot.y - POD_HALF.z), Vector3(POD_HALF.x * 2.0, POD_HALF.y * 2.0, POD_HALF.z * 2.0)))
+	var boxes: Array[AABB] = [LIFT_BOX]
+	for i in 4:
+		var center := _pod_landed(i)
+		boxes.append(AABB(Vector3(center.x - LEGS_HALF, 0.0, center.z - LEGS_HALF), Vector3(LEGS_HALF * 2.0, LEGS_HEIGHT, LEGS_HALF * 2.0)))
 	return boxes
 
 
