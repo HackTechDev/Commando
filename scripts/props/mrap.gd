@@ -30,6 +30,8 @@ const MRAP_SEAT_ORDER: Array[int] = [0, 2, 9, 8, 7, 6, 5, 4, 3, 1]
 const MRAP_VIP_SEAT_ORDER: Array[int] = [9, 8, 7, 6, 5, 4, 3]
 
 var _door_hold: float = 0.0
+## Suspension posée (à l'arrêt, plus besoin de la recalculer).
+var _settled: bool = false
 
 const MRAP_SPEED := 6.5
 const MRAP_TURN := 1.1
@@ -239,6 +241,23 @@ func _physics_process(delta: float) -> void:
 	if not is_driving:
 		_carry_crew()
 	_update_door(delta)
+	if is_driving or not _settled:
+		_update_suspension(delta)
+
+
+## Suspension : sol sous chaque roue (rayon vers le bas), transmis au
+## modèle qui incline la caisse et fait débattre les roues. À l'arrêt, une
+## fois posé, on ne recalcule plus.
+func _update_suspension(delta: float) -> void:
+	var space := get_world_3d().direct_space_state
+	var heights := PackedFloat32Array()
+	for wheel in MrapModel.WHEELS_6:
+		var from := to_global(Vector3(wheel.x, 2.0, wheel.y))
+		var query := PhysicsRayQueryParameters3D.create(from, from + Vector3.DOWN * 4.0, 1, body_rids())
+		var hit := space.intersect_ray(query)
+		heights.append(to_local(hit["position"]).y if not hit.is_empty() else 0.0)
+	(model as MrapModel).settle(heights, delta if is_driving else 1.0)
+	_settled = not is_driving
 
 
 ## Porte arrière : ouverte à l'arrêt tant que quelqu'un monte ou descend
@@ -343,6 +362,18 @@ func _wreck() -> void:
 	for unit in crew():
 		unit.visible = true
 	super()
+
+
+## Épave : noircie (comme le Sabre), roue arrachée, caisse affaissée,
+## tourelle basculée (`MrapModel.wreck`).
+func _set_wreck_look() -> void:
+	super()
+	(model as MrapModel).wreck()
+
+
+func load_state(data: Dictionary) -> void:
+	super(data)
+	_settled = false
 
 
 func max_structure() -> float:

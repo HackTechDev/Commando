@@ -2238,3 +2238,8 @@
 - Le MRAP a été essayé sur l'ascenseur du Mantis : il est recentré, hissé, se gare dans la soute, et le Mantis l'emporte en vol.
 - Il a aussi été essayé sur la plateforme du Prometheus, à côté du Sabre : hissé, emporté, redescendu, il repart.
 - Nouvelle mission « Passage en force » : la vallée de l'embuscade, traversée en MRAP jusqu'au point de ralliement.
+
+## MRAP, suspension et épave
+
+- **Suspension.** La caisse du MRAP suit le terrain : elle s'incline en tangage et en roulis, et chaque roue débat sur les bosses.
+- **Épave.** La roue avant droite est arrachée et gît à côté, la roue arrière gauche est faussée, la caisse s'affaisse. La tourelle bascule, l'arme pique du nez, la porte reste entrouverte et une antenne est tordue.

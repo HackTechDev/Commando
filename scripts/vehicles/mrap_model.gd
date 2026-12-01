@@ -61,6 +61,10 @@ const DOOR_SWING := 1.75
 const DOOR_SPEED := 1.4
 const STEP_PIVOT := Vector3(0.0, 1.05, HULL_BACK + 0.06)
 const STEP_STOW := 1.65
+## Suspension : débattement d'une roue (m, de part et d'autre du repos),
+## vitesse à laquelle la caisse suit le terrain (par seconde).
+const WHEEL_TRAVEL := 0.22
+const SETTLE_RATE := 6.0
 ## Bouche de la 12,7 dans le repère de son pivot.
 const MRAP_MUZZLE := Vector3(0.0, 0.05, -1.6)
 ## Phares (centre des optiques rondes, au bout des ailes).
@@ -73,6 +77,10 @@ var door: Node3D
 var step: Node3D
 var door_amount: float = 0.0
 var _door_target: float = 0.0
+## Pivots des roues (repère du modèle), dans l'ordre de `WHEELS_6`.
+var wheel_pivots: Array[Node3D] = []
+## Épave : roue arrachée, caisse affaissée, plus de suspension.
+var wrecked: bool = false
 
 
 func _ready() -> void:
@@ -91,11 +99,78 @@ func fold(_folded: bool) -> void:
 	is_folded = false
 
 
+## Suspension : `heights` est la hauteur du sol sous chaque roue (repère du
+## véhicule, dans l'ordre de `WHEELS_6`). La caisse prend le plan moyen
+## (tangage sur les trois essieux, roulis d'un flanc à l'autre), chaque
+## roue débat de l'écart restant (`WHEEL_TRAVEL` au plus). Lissé.
+func settle(heights: PackedFloat32Array, delta: float) -> void:
+	if wrecked or heights.size() != WHEELS_6.size():
+		return
+	var mean_z := 0.0
+	var mean_h := 0.0
+	for i in WHEELS_6.size():
+		mean_z += WHEELS_6[i].y
+		mean_h += heights[i]
+	mean_z /= WHEELS_6.size()
+	mean_h /= WHEELS_6.size()
+	var num := 0.0
+	var den := 0.0
+	var left := 0.0
+	var right := 0.0
+	for i in WHEELS_6.size():
+		var dz := WHEELS_6[i].y - mean_z
+		num += dz * (heights[i] - mean_h)
+		den += dz * dz
+		if WHEELS_6[i].x < 0.0:
+			left += heights[i]
+		else:
+			right += heights[i]
+	var slope_z := num / maxf(den, 0.001)
+	var half := WHEELS_6.size() / 2
+	var slope_x := (right / half - left / half) / (2.0 * absf(WHEELS_6[0].x))
+	var base := mean_h - slope_z * mean_z
+	var blend := minf(1.0, delta * SETTLE_RATE)
+	rotation.x = lerpf(rotation.x, -atan(slope_z), blend)
+	rotation.z = lerpf(rotation.z, atan(slope_x), blend)
+	position.y = lerpf(position.y, base, blend)
+	for i in WHEELS_6.size():
+		var plane := base + slope_z * WHEELS_6[i].y + slope_x * WHEELS_6[i].x
+		var offset := clampf(heights[i] - plane, -WHEEL_TRAVEL, WHEEL_TRAVEL)
+		var pivot := wheel_pivots[i]
+		pivot.position.y = lerpf(pivot.position.y, TYRE_RADIUS + offset, blend)
+
+
+## Épave : la roue avant droite arrachée gît à côté, la roue arrière gauche
+## est faussée, la caisse s'affaisse vers l'avant droit, la tourelle
+## bascule et l'arme pique du nez, la porte reste entrouverte, une antenne
+## est tordue.
+func wreck() -> void:
+	wrecked = true
+	var torn := wheel_pivots[1]
+	torn.position = Vector3(2.3, TYRE_WIDTH * 0.5, -3.6)
+	torn.rotation = Vector3(0.0, 0.5, PI * 0.5)
+	var bent := wheel_pivots[4]
+	bent.position.y = TYRE_RADIUS - 0.12
+	bent.rotation = Vector3(0.0, 0.25, 0.35)
+	rotation = Vector3(0.05, 0.0, -0.07)
+	position.y = -0.18
+	if shield:
+		shield.rotation = Vector3(0.22, shield.rotation.y, 0.3)
+		shield.position.y -= 0.12
+	if gun_pivot:
+		gun_pivot.rotation = Vector3(-0.5, gun_pivot.rotation.y, 0.2)
+	door_amount = 0.3
+	_door_target = 0.3
+	_pose_door()
+	if antennas:
+		antennas.rotation = Vector3(0.9, 0.0, 0.3)
+
+
 func _process(delta: float) -> void:
 	if not is_equal_approx(door_amount, _door_target):
 		door_amount = move_toward(door_amount, _door_target, DOOR_SPEED * delta)
 		_pose_door()
-	if shield and gun_pivot:
+	if shield and gun_pivot and not wrecked:
 		var forward := -gun_pivot.basis.z
 		shield.rotation.y = atan2(-forward.x, -forward.z)
 
@@ -436,6 +511,7 @@ func _build_road_wheel(index: int) -> void:
 	steer.name = "Steer%d" % index
 	steer.position = Vector3(at.x, TYRE_RADIUS, at.y)
 	add_child(steer)
+	wheel_pivots.append(steer)
 	if at.y < 0.0:
 		steer_pivots.append(steer)
 	var wheel := Node3D.new()
