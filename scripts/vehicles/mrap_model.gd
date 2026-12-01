@@ -6,7 +6,8 @@ extends SabreModel
 ## chanfreiné, coque basse en V entre les roues, poste de conduite vitré à
 ## l'avant, capot à calandre à lames, ailes avant anguleuses, filtre à air et
 ## tuyauterie le long du montant et du toit, coffres latéraux, réservoir,
-## porte arrière vitrée avec marchepied, six roues (deux essieux arrière
+## porte arrière vitrée qui s'ouvre (`set_door_open`) et marchepied qui se
+## déplie avec elle, six roues (deux essieux arrière
 ## rapprochés). Sur le toit, une tourelle à boucliers (`shield`) qui suit
 ## la mitrailleuse de 12,7 (`gun_pivot`).
 ##
@@ -52,6 +53,14 @@ const CREW_SEATS: Array[Vector3] = [
 	Vector3(-0.75, CREW_FLOOR, 1.7), Vector3(0.75, CREW_FLOOR, 2.5),
 	Vector3(-0.75, CREW_FLOOR, 2.5),
 ]
+## Porte arrière : demi-largeur, ouverture (rad, vers l'extérieur),
+## vitesse (fraction par seconde). Marchepied : pivot (haut des limons) et
+## repli (rad, sous la caisse).
+const DOOR_HALF := 0.6
+const DOOR_SWING := 1.75
+const DOOR_SPEED := 1.4
+const STEP_PIVOT := Vector3(0.0, 1.05, HULL_BACK + 0.06)
+const STEP_STOW := 1.65
 ## Bouche de la 12,7 dans le repère de son pivot.
 const MRAP_MUZZLE := Vector3(0.0, 0.05, -1.6)
 ## Phares (centre des optiques rondes, au bout des ailes).
@@ -59,6 +68,11 @@ const HEADLIGHTS: Array[Vector3] = [Vector3(-1.0, 1.28, -3.47), Vector3(1.0, 1.2
 
 ## Boucliers de la tourelle (tournent avec la mitrailleuse, en cap seul).
 var shield: Node3D
+## Porte arrière et marchepied (pivots), ouverture courante (0 à 1).
+var door: Node3D
+var step: Node3D
+var door_amount: float = 0.0
+var _door_target: float = 0.0
 
 
 func _ready() -> void:
@@ -77,7 +91,10 @@ func fold(_folded: bool) -> void:
 	is_folded = false
 
 
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
+	if not is_equal_approx(door_amount, _door_target):
+		door_amount = move_toward(door_amount, _door_target, DOOR_SPEED * delta)
+		_pose_door()
 	if shield and gun_pivot:
 		var forward := -gun_pivot.basis.z
 		shield.rotation.y = atan2(-forward.x, -forward.z)
@@ -112,6 +129,9 @@ func _build_mrap() -> void:
 	_build_rear()
 	_build_roof()
 	_commit("Body")
+	_build_door()
+	_build_step()
+	_pose_door()
 	cage = Node3D.new()
 	cage.name = "Turret"
 	add_child(cage)
@@ -266,31 +286,74 @@ func _build_sides() -> void:
 		_cylinder(&"metal", Vector3(side * 1.36, 1.6, -1.72), Vector3(side * 1.36, 2.3, -1.72), 0.02, 6)
 
 
-## Arrière : porte blindée à deux glaces, marchepied rabattu, feux, bavettes,
-## crochets.
+## Arrière : encadrement de la porte, feux, bavettes, pare-chocs (la porte
+## et le marchepied, mobiles, sont à part).
 func _build_rear() -> void:
 	var back := HULL_BACK
-	_box(&"panel", Vector3(0.0, 1.9, back + 0.03), Vector3(1.2, 1.6, 0.06))
-	_box(&"dark", Vector3(0.0, 1.9, back + 0.065), Vector3(0.02, 1.5, 0.01))
+	_box(&"dark", Vector3(0.0, 1.9, back + 0.005), Vector3(1.26, 1.66, 0.02))
 	for side: float in [-1.0, 1.0]:
-		_box(&"edge", Vector3(side * 0.3, 2.35, back + 0.15), Vector3(0.38, 0.42, 0.22))
-		_box(&"glass", Vector3(side * 0.3, 2.35, back + 0.265), Vector3(0.26, 0.3, 0.02))
-		# Poignées en U, charnières.
-		for y: float in [1.4, 1.75]:
-			_box(&"metal", Vector3(side * 0.75, y, back + 0.08), Vector3(0.22, 0.03, 0.05))
-		_box(&"dark", Vector3(side * 0.62, 1.4, back + 0.07), Vector3(0.05, 0.1, 0.03))
-		_box(&"dark", Vector3(side * 0.62, 2.4, back + 0.07), Vector3(0.05, 0.1, 0.03))
 		# Feux ronds rouges, bavettes derrière les roues arrière.
 		_cylinder(&"red", Vector3(side * 1.05, 1.15, back + 0.02), Vector3(side * 1.05, 1.15, back + 0.05), 0.1, 10)
 		_box(&"rubber", Vector3(side * 1.08, 0.55, back + 0.08), Vector3(0.5, 0.72, 0.04))
-	# Marchepied sous la porte : limons et trois marches.
+		# Charnières sur le montant gauche, gâche à droite.
+	for y: float in [1.4, 2.4]:
+		_box(&"dark", Vector3(-DOOR_HALF - 0.03, y, back + 0.05), Vector3(0.06, 0.12, 0.06))
+	_box(&"dark", Vector3(0.0, 0.95, back + 0.06), Vector3(2.2, 0.12, 0.12))
+	# Supports du marchepied.
 	for side: float in [-1.0, 1.0]:
-		_cylinder(&"metal", Vector3(side * 0.42, 1.05, back + 0.06), Vector3(side * 0.42, 0.3, back + 0.55), 0.025, 6)
+		_box(&"dark", Vector3(side * 0.45, STEP_PIVOT.y, back + 0.04), Vector3(0.06, 0.1, 0.08))
+
+
+## Porte arrière blindée sur ses charnières (montant gauche) : panneau, deux
+## glaces en caissons, poignées en U. Elle s'ouvre vers l'extérieur.
+func _build_door() -> void:
+	door = Node3D.new()
+	door.name = "RearDoor"
+	door.position = Vector3(-DOOR_HALF, 1.9, HULL_BACK + 0.03)
+	add_child(door)
+	var w := DOOR_HALF * 2.0
+	_box(&"panel", Vector3(DOOR_HALF, 0.0, 0.0), Vector3(w, 1.6, 0.06))
+	_box(&"dark", Vector3(DOOR_HALF, 0.0, 0.035), Vector3(0.02, 1.5, 0.01))
+	for side: float in [-1.0, 1.0]:
+		_box(&"edge", Vector3(DOOR_HALF + side * 0.3, 0.45, 0.12), Vector3(0.38, 0.42, 0.22))
+		_box(&"glass", Vector3(DOOR_HALF + side * 0.3, 0.45, 0.235), Vector3(0.26, 0.3, 0.02))
+		for y: float in [-0.5, -0.15]:
+			_box(&"metal", Vector3(DOOR_HALF + side * 0.45, y, 0.05), Vector3(0.18, 0.03, 0.05))
+	_box(&"dark", Vector3(w - 0.12, -0.1, 0.05), Vector3(0.05, 0.22, 0.04))
+	_commit("Door", door)
+
+
+## Marchepied sous la porte : limons et trois marches, sur un pivot en haut
+## (déplié porte ouverte, replié sous la caisse sinon).
+func _build_step() -> void:
+	step = Node3D.new()
+	step.name = "RearStep"
+	step.position = STEP_PIVOT
+	add_child(step)
+	var foot := Vector3(0.0, -0.75, 0.49)
+	for side: float in [-1.0, 1.0]:
+		_cylinder(&"metal", Vector3(side * 0.42, 0.0, 0.0), foot + Vector3(side * 0.42, 0.0, 0.0), 0.025, 6)
 	for i in 3:
 		var t := (i + 1) / 3.0
-		_box(&"metal", Vector3(0.0, lerpf(1.05, 0.3, t), back + lerpf(0.06, 0.55, t)), Vector3(0.84, 0.03, 0.2))
-	# Pare-chocs arrière et crochets.
-	_box(&"dark", Vector3(0.0, 0.95, back + 0.06), Vector3(2.2, 0.12, 0.12))
+		_box(&"metal", foot * t, Vector3(0.84, 0.03, 0.2))
+	_commit("Step", step)
+
+
+## Porte arrière : ouverture visée (0 fermée, 1 ouverte) ; la porte et le
+## marchepied y vont à `DOOR_SPEED` (fraction par seconde).
+func set_door_open(open: bool) -> void:
+	_door_target = 1.0 if open else 0.0
+
+
+func is_door_open() -> bool:
+	return door_amount > 0.95
+
+
+func _pose_door() -> void:
+	if door:
+		door.rotation.y = -DOOR_SWING * door_amount
+	if step:
+		step.rotation.x = STEP_STOW * clampf(1.0 - door_amount * 1.6, 0.0, 1.0)
 
 
 ## Toit : rambarde et galerie à l'arrière, anneaux de levage, projecteur.

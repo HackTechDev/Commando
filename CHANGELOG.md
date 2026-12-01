@@ -2226,3 +2226,9 @@
 - Le MRAP a maintenant dix places, comme le Cougar 6×6 : conducteur, tireur de la tourelle, chef de bord, et sept passagers sur les banquettes de l'arrière.
 - Les places se remplissent de la porte vers l'avant, la tourelle en dernier ; les VIP prennent les banquettes.
 - À la descente, l'équipe se range en trois colonnes derrière la porte.
+
+## MRAP, porte arrière et marchepied
+
+- La porte arrière s'ouvre vers l'extérieur, sur ses charnières, quand l'équipe approche pour monter, et à chaque montée ou descente ; elle se referme d'elle-même et reste fermée en route.
+- Le marchepied se déplie sous la porte ouverte et se replie sous la caisse.
+- Ceux qui descendent se rangent à droite de la porte ouverte.

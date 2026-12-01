@@ -15,7 +15,9 @@ extends Sabre
 ##   visant un passager frappent le blindage) ; seul le tireur dépasse de la
 ##   tourelle, derrière ses boucliers ; les sentinelles repèrent le véhicule
 ##   lui-même (`sight_zone`) ;
-## - on monte et on descend par la porte arrière (`REAR_EXIT`) ;
+## - on monte et on descend par la porte arrière (`REAR_EXIT`), qui s'ouvre
+##   (marchepied déplié) à l'approche de ceux qui montent, à chaque montée
+##   ou descente, puis se referme ; fermée en route ;
 ## - le blindage (`ARMOR`) : les balles ne font qu'une part de leurs dégâts,
 ##   la structure est plus haute (`MRAP_STRUCTURE`) ; une mine ou une
 ##   explosion l'abîme moins (coque en V) ;
@@ -27,6 +29,8 @@ extends Sabre
 const MRAP_SEAT_ORDER: Array[int] = [0, 2, 9, 8, 7, 6, 5, 4, 3, 1]
 const MRAP_VIP_SEAT_ORDER: Array[int] = [9, 8, 7, 6, 5, 4, 3]
 
+var _door_hold: float = 0.0
+
 const MRAP_SPEED := 6.5
 const MRAP_TURN := 1.1
 const ARMOR := 0.3
@@ -37,6 +41,11 @@ const BLAST_SHARE := 0.45
 const SIGHT_FACTOR := 1.25
 ## Porte arrière : point au sol derrière le marchepied.
 const REAR_EXIT := Vector3(0.0, 0.0, 4.4)
+## Porte arrière : reste ouverte ce temps (s) après une montée ou une
+## descente ; s'ouvre quand quelqu'un qui monte arrive à cette distance (m)
+## du point de montée.
+const DOOR_HOLD := 2.0
+const DOOR_REACH := 5.0
 ## Repérage du véhicule par les sentinelles : centre visé.
 const SIGHT_HEIGHT := 1.9
 
@@ -159,9 +168,10 @@ func _carry_crew() -> void:
 			vip.global_rotation = Vector3(0.0, global_rotation.y, 0.0)
 
 
-## Point de sortie, derrière la porte arrière, décalé selon la place.
+## Point de sortie, derrière la porte arrière, décalé selon la place : en
+## trois colonnes à droite de la porte ouverte (elle se rabat à gauche).
 func _exit_point(index: int) -> Vector3:
-	var offset := Vector3((index % 3 - 1) * 0.8, 0.0, (index / 3) * 0.7)
+	var offset := Vector3(-0.1 + (index % 3) * 0.8, 0.0, (index / 3) * 0.7)
 	return _on_navmesh(to_global(REAR_EXIT + offset))
 
 
@@ -169,10 +179,25 @@ func boarding_point(_from: Vector3) -> Vector3:
 	return _on_navmesh(to_global(REAR_EXIT))
 
 
+func seat(unit: Commando, index: int = -1) -> bool:
+	if not super(unit, index):
+		return false
+	_door_hold = DOOR_HOLD
+	return true
+
+
+func seat_vip(vip: Vip) -> bool:
+	if not super(vip):
+		return false
+	_door_hold = DOOR_HOLD
+	return true
+
+
 func dismount(unit: Commando) -> bool:
 	var index := seat_of(unit)
 	if index < 0 or is_driving:
 		return false
+	_door_hold = DOOR_HOLD
 	seats[index] = null
 	if index == GUNNER_SEAT:
 		set_gun_firing(false)
@@ -189,6 +214,7 @@ func dismount_vip(vip: Vip) -> bool:
 	var index := vip_seats.find(vip)
 	if index < 0 or is_driving:
 		return false
+	_door_hold = DOOR_HOLD
 	vip_seats[index] = null
 	vip.riding = null
 	vip.remove_collision_exception_with(self)
@@ -212,6 +238,26 @@ func _physics_process(delta: float) -> void:
 	# À l'arrêt aussi, chacun reste à sa place (la caisse est pleine).
 	if not is_driving:
 		_carry_crew()
+	_update_door(delta)
+
+
+## Porte arrière : ouverte à l'arrêt tant que quelqu'un monte ou descend
+## (ou s'approche pour monter), fermée en route et sur une épave.
+func _update_door(delta: float) -> void:
+	_door_hold = maxf(_door_hold - delta, 0.0)
+	var want := _door_hold > 0.0
+	if not want:
+		var entry := to_global(REAR_EXIT)
+		for unit: Commando in _boarders:
+			if is_instance_valid(unit) and unit.global_position.distance_to(entry) <= DOOR_REACH:
+				want = true
+				break
+	if is_driving or is_wrecked:
+		want = false
+	var mrap := model as MrapModel
+	if want != (mrap._door_target > 0.5):
+		mrap.set_door_open(want)
+		Sfx.play_at(&"clink", to_global(Vector3(0.0, 1.5, MrapModel.HULL_BACK)), -4.0)
 
 
 # --- Ravitaillement et réparation ------------------------------------------------
