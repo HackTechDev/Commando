@@ -325,6 +325,9 @@
   - **Livrée.** En aplats par pièce, d'après les photos : coque blanc cassé, dessus du nez et dos noirs, chevron, repères et bandes de dôme jaunes.
   - **Vol.** Le vaisseau suit un pilote simple et non un trajet animé : il accélère et freine à 3 m/s², croise à 30 m/s et vire à 18°/s, le nez dans le sens de la marche. Son assiette se déduit du mouvement, comme celle de l'Osprey et du DAP : nez en avant à l'accélération et un peu en croisière, cabré au freinage, incliné dans les virages, au plus 9° et 14°. Il ne se pose qu'à son point et dans son axe d'origine, parce que ses collisions au sol sont calées sur ce point : avant de descendre, il revient au-dessus du point et se remet dans l'axe.
   - **Bord de la carte.** Il part et arrive au-delà des limites de la caméra (220 m plus loin), sur un seul cap (`approach_heading`), en prenant ou en perdant 80 m d'altitude. Une fois parti, il disparaît et n'existe plus pour la carte jusqu'à son retour.
+  - **Navigation et atterrissage.** La navigation est recalculée quand le vaisseau devient solide ou fantôme, comme pour le Mantis. Le train qui se déploie ne se pose pas sur quelqu'un :
+    - à 6 m du sol, puis une fois le train sorti, les opérateurs sous un pied, une nacelle ou la plateforme s'écartent en courant vers le bord le plus proche ;
+    - au contact, ceux qui y sont encore, ennemis et VIP compris, sont posés juste à côté plutôt qu'écrasés.
   - **Commande par zone.** Une zone de déclenchement choisit l'action par une métadonnée (`prometheus_action`) plutôt que par un nouveau type d'événement. Une manœuvre ne s'interrompt pas : pendant qu'elle dure, la zone ne fait rien.
 - **Version de build.**
   - **Numéro de build.** C'est le nombre de commits : il croît à chaque commit sans rien tenir à jour à la main. Le commit abrégé et sa date l'accompagnent, pour retrouver l'état exact du code.

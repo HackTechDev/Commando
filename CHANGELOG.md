@@ -2130,3 +2130,10 @@
 ## Prometheus, bras télescopiques
 
 - Les bras des nacelles s'allongent de 9 m en vol : une coulisse plus mince sort de la lame pendant l'inclinaison, avec la rotule au bout. Les nacelles avant et arrière sont ainsi nettement décalées en hauteur, comme sur les photos en vol.
+
+## Prometheus, navigation et atterrissage
+
+- **Navigation.** Elle est recalculée au décollage et à l'atterrissage : en vol, la place des pieds, des nacelles et de la plateforme redevient praticable ; une fois posé, elle est de nouveau contournée. Les lignes de vue sont mises à jour en même temps.
+- **Atterrissage.** Le vaisseau ne se pose sur personne :
+  - les opérateurs sous un pied ou la plateforme s'écartent en courant pendant la descente ;
+  - au contact, ceux qui y sont encore, ennemis compris, sont posés à côté.

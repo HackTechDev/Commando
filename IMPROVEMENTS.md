@@ -141,7 +141,6 @@ Greffon `addons/mission_editor`, première version décrite dans `MISSION_EDITOR
   - **c)** les pilotes et chefs de bord sont des figurants immobiles : ni mouvements de tête, ni blessures sous les tirs, ni évacuation de l'épave ;
   - **d)** le battement des pales et l'inclinaison du disque n'existent que pour le DAP et le quadrirotor : les proprotors de l'Osprey restent rigides.
 - **10.12 Vaisseau Prometheus, suite** :
-  - **c)** le maillage de navigation n'est pas recalculé au décollage ni à l'atterrissage : en vol, la place des pieds et de la plateforme reste bloquée ; à l'atterrissage, rien n'écarte un opérateur ou un garde qui se tient sous un pied ;
   - **d)** décor seulement : ni intérieur ni soute, la plateforme ventrale ne monte personne, pas d'embarquement ni de pilotage (commande par menu au clic milieu, comme le convertible), pas de rôle en mission (extraction, arrivée de renforts) ;
   - **e)** collisions en grosses boîtes (le nez et les flancs débordent de la coque) et aucune en vol : les tirs le traversent, on ne peut ni le viser ni l'abîmer ;
   - **f)** modèle en formes simples : grilles, tuyauteries et trappes restent esquissées (pavés, cylindres) ; le ventilateur des nacelles ne tourne pas ;

@@ -47,6 +47,9 @@ const POD_FEET: Array[Vector2] = [Vector2(-9.8, -33.2), Vector2(-9.8, 33.2), Vec
 const POD_HALF := Vector3(12.0, 17.5, 9.0)
 ## Montée ou descente entre le sol et `hover_height` (m/s).
 const CLIMB_SPEED := 4.0
+## Atterrissage : marge autour des pieds et de la plateforme où personne ne
+## doit rester (m).
+const CLEAR_MARGIN := 1.0
 ## Vol : vitesse de croisière (m/s), accélération (m/s²), virage (degrés/s).
 const CRUISE_SPEED := 30.0
 const ACCEL := 3.0
@@ -399,8 +402,12 @@ func _descend() -> void:
 	model.flight = 1.0
 	_flight = create_tween()
 	_flight.tween_method(_set_height, _pos.y, 6.0, maxf(_pos.y - 6.0, 0.0) / CLIMB_SPEED).set_trans(Tween.TRANS_SINE)
+	# Train qui se déploie : ceux qui sont dessous s'écartent.
+	_flight.tween_callback(_clear_footprint.bind(false))
 	_flight.tween_property(model, "flight", 0.0, PrometheusModel.TRANSITION_TIME)
+	_flight.tween_callback(_clear_footprint.bind(false))
 	_flight.tween_method(_set_height, 6.0, 0.0, 2.5).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
+	_flight.tween_callback(_clear_footprint.bind(true))
 	_flight.tween_callback(_set_solid.bind(true))
 	_flight.tween_callback(_complete.bind(landing_objective))
 
@@ -518,6 +525,81 @@ func _build_body() -> void:
 		_body.add_child(shape)
 
 
+## Corps solides (posé) ou fantômes (en vol, parti) : au changement, la
+## navigation est recalculée (la place des pieds et de la plateforme se
+## libère ou se bloque) et les lignes de vue aussi.
 func _set_solid(solid: bool) -> void:
-	if _body:
-		_body.collision_layer = LAYER_OBSTACLE if solid else 0
+	if _body == null:
+		return
+	var layer := LAYER_OBSTACLE if solid else 0
+	if _body.collision_layer == layer:
+		return
+	_body.collision_layer = layer
+	if is_inside_tree() and not Engine.is_editor_hint():
+		EventBus.navigation_obstacle_moved.emit()
+		EventBus.sight_blockers_changed.emit()
+
+
+## Emprise au sol posé (boîtes de collision), élargie de `margin`, repère
+## du nœud.
+func _footprint() -> Array[AABB]:
+	var boxes: Array[AABB] = []
+	for box: AABB in BOXES:
+		boxes.append(box)
+	for foot in POD_FEET:
+		boxes.append(AABB(Vector3(foot.x - POD_HALF.x, 0.0, foot.y - POD_HALF.z), Vector3(POD_HALF.x * 2.0, POD_HALF.y * 2.0, POD_HALF.z * 2.0)))
+	return boxes
+
+
+## Vrai si `point` (monde) est sous une partie qui touche le sol une fois
+## posé (pieds, nacelles, plateforme : boîte qui part du sol).
+func footprint_has(point: Vector3) -> bool:
+	return _box_under(to_local(point)) != null
+
+
+func _box_under(local: Vector3) -> Variant:
+	for box: AABB in _footprint():
+		if box.position.y > 0.5:
+			continue
+		if local.x > box.position.x - CLEAR_MARGIN and local.x < box.end.x + CLEAR_MARGIN \
+				and local.z > box.position.z - CLEAR_MARGIN and local.z < box.end.z + CLEAR_MARGIN:
+			return box
+	return null
+
+
+## Point libre le plus proche de `point` (monde) hors de l'emprise au sol.
+func clear_point(point: Vector3) -> Vector3:
+	var local := to_local(point)
+	for attempt in 4:
+		var box: Variant = _box_under(local)
+		if box == null:
+			break
+		var b: AABB = box
+		var exits := [
+			Vector3(b.position.x - CLEAR_MARGIN - 0.5, local.y, local.z),
+			Vector3(b.end.x + CLEAR_MARGIN + 0.5, local.y, local.z),
+			Vector3(local.x, local.y, b.position.z - CLEAR_MARGIN - 0.5),
+			Vector3(local.x, local.y, b.end.z + CLEAR_MARGIN + 0.5),
+		]
+		var best: Vector3 = exits[0]
+		for exit: Vector3 in exits:
+			if exit.distance_to(local) < best.distance_to(local):
+				best = exit
+		local = best
+	return to_global(local)
+
+
+## Avant de se poser : les opérateurs sous un pied ou la plateforme
+## s'écartent en courant ; au contact (`force`), ceux qui y sont encore, et
+## les ennemis, sont posés à côté.
+func _clear_footprint(force: bool) -> void:
+	for group: StringName in [&"commandos", Enemy.ALL_GROUP, &"vips"]:
+		for node in get_tree().get_nodes_in_group(group):
+			var unit := node as Node3D
+			if unit == null or not unit.visible or not footprint_has(unit.global_position):
+				continue
+			var exit := clear_point(unit.global_position)
+			if not force and unit is Commando and not (unit as Commando).is_dead:
+				(unit as Commando).move_to(exit, true)
+			elif force:
+				unit.global_position = exit
