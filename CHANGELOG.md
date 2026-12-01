@@ -2171,3 +2171,9 @@
 - **Livrée.** Immatriculation « PR-07 » sur les bas-flancs, bandes de danger jaunes et noires au bord de la plateforme et au pied de la rampe, pictogrammes de danger, suie derrière les capots et les tuyères, crasse au bas des flancs et sur la rampe.
 - **Feux.** Les feux anticollision rouges clignotent et les flashs blancs des nacelles éclatent par deux, moteurs en marche.
 - **Projecteurs d'atterrissage.** Trois projecteurs éclairent le sol au décollage, à l'atterrissage et en vol bas.
+
+## Prometheus, tuyères, poussière et son
+
+- **Tuyères.** Elles crachent une flamme orange qui vacille et s'allonge avec le régime, et projettent une lueur chaude dessous.
+- **Poussière.** Au décollage et à l'atterrissage, le souffle soulève la poussière du sol (composant `Downwash`, couleur selon le sol de la carte). Elle cesse au-delà d'environ 60 m.
+- **Son.** Le grondement des moteurs (nouveau son « thruster ») monte en volume et en hauteur avec le régime, et se tait une fois posé ou parti.

@@ -252,6 +252,16 @@ func _build_library() -> void:
 		_tone([640.0, 640.0], loop, 0.07, 0.001, 1.0e6),
 		_tone([1290.0, 1290.0], loop, 0.04, 0.001, 1.0e6),
 	]), int(ENGINE_CROSSFADE * MIX_RATE))
+	# Tuyères du Prometheus, en boucle : grondement profond et soufflé,
+	# battement lent, sifflement des ventilateurs des entrées d'air.
+	_streams[&"thruster"] = _wav_loop(_mix([
+		_noise(loop, 0.001, 1.0e6, 0.04, 1.0),
+		_noise(loop, 0.001, 1.0e6, 0.25, 0.22),
+		_throb(loop, 36.0, 2.0, 0.4),
+		_throb(loop, 72.0, 2.0, 0.15),
+		_tone([920.0, 920.0], loop, 0.05, 0.001, 1.0e6),
+		_tone([1840.0, 1840.0], loop, 0.025, 0.001, 1.0e6),
+	]), int(ENGINE_CROSSFADE * MIX_RATE))
 	# Proprotors de l'Osprey, en boucle : claquement des pales (trois pales à
 	# près de 6,7 tours/s, soit 20 Hz), souffle et sifflement des turbines.
 	_streams[&"proprotor"] = _wav_loop(_mix([

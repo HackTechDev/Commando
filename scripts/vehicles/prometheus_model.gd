@@ -89,6 +89,11 @@ const FAN_SPEED := 9.0
 ## Tuyère (repère de la nacelle, sous la rotule) : centre, rayon (m).
 const NOZZLE := Vector3(0.0, -16.6, 0.0)
 const NOZZLE_RADIUS := 3.0
+## Flamme des tuyères : longueur au ralenti et à plein régime (m), lueur
+## (énergie, portée).
+const FLAME_LENGTH := Vector2(3.0, 11.0)
+const FLAME_LIGHT := 3.0
+const FLAME_LIGHT_RANGE := 22.0
 
 ## Livrée : immatriculation peinte sur les flancs.
 const REGISTRATION := "PR-07"
@@ -140,6 +145,9 @@ var _leg_axes: Array[Vector3] = []
 var _glows: Array[MeshInstance3D] = []
 ## Ventilateurs des entrées d'air, qui tournent avec le régime.
 var _fans: Array[Node3D] = []
+## Flammes des tuyères et leur lueur.
+var _flames: Array[MeshInstance3D] = []
+var _heats: Array[OmniLight3D] = []
 ## Feux anticollision rouges, flashs blancs, projecteurs d'atterrissage.
 var _beacons: Array[Node3D] = []
 var _strobes: Array[Node3D] = []
@@ -174,6 +182,7 @@ func set_wrecked() -> void:
 	_wrecked = true
 	for light in _searchlights:
 		light.visible = false
+	_update_flames()
 
 
 ## Bascule vers la configuration en vol (`to_flight`) ou posée en
@@ -217,6 +226,8 @@ func _build() -> void:
 	_leg_axes.clear()
 	_glows.clear()
 	_fans.clear()
+	_flames.clear()
+	_heats.clear()
 	_beacons.clear()
 	_strobes.clear()
 	_searchlights.clear()
@@ -288,6 +299,7 @@ func _build() -> void:
 		glow.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		glow.position = center + NOZZLE + Vector3.DOWN * 0.3
 		tilt.add_child(glow)
+		_build_flame(tilt, center + NOZZLE)
 		_arms.append(arm)
 		_mounts.append(mount)
 		_centers.append(center + Vector3.UP * 3.0)
@@ -303,6 +315,7 @@ func _process(delta: float) -> void:
 	if power > 0.0:
 		for fan in _fans:
 			fan.rotate_y(FAN_SPEED * power * delta)
+	_update_flames()
 	# Feux anticollision et flashs, moteurs en marche ; projecteurs.
 	var lit := power > 0.02 and not _wrecked
 	for k in _beacons.size():
@@ -813,6 +826,62 @@ func _build_lights() -> void:
 		light.set_meta(&"built", true)
 		add_child(light)
 		_searchlights.append(light)
+
+
+## Flamme de tuyère (cône orange additif, pointe vers le bas du repère de
+## la nacelle) et sa lueur, sous `at`.
+func _build_flame(tilt: Node3D, at: Vector3) -> void:
+	var flame := MeshInstance3D.new()
+	flame.name = "Flame"
+	var cone := CylinderMesh.new()
+	# Hauteur 1 : l'échelle en Y donne la longueur.
+	cone.top_radius = NOZZLE_RADIUS * 0.85
+	cone.bottom_radius = 0.2
+	cone.height = 1.0
+	cone.radial_segments = 16
+	cone.rings = 1
+	cone.cap_top = false
+	cone.cap_bottom = false
+	flame.mesh = cone
+	var material := StandardMaterial3D.new()
+	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	material.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	material.cull_mode = BaseMaterial3D.CULL_DISABLED
+	material.albedo_color = Color(1.0, 0.5, 0.15, 0.8)
+	material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	flame.material_override = material
+	flame.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	flame.position = at
+	flame.visible = false
+	flame.set_meta(&"built", true)
+	tilt.add_child(flame)
+	_flames.append(flame)
+	var heat := OmniLight3D.new()
+	heat.name = "Heat"
+	heat.light_color = Color(1.0, 0.55, 0.2)
+	heat.omni_range = FLAME_LIGHT_RANGE
+	heat.shadow_enabled = false
+	heat.position = at + Vector3.DOWN * 3.0
+	heat.visible = false
+	heat.set_meta(&"built", true)
+	tilt.add_child(heat)
+	_heats.append(heat)
+
+
+## Flammes selon le régime, qui vacillent ; éteintes à l'arrêt ou en épave.
+func _update_flames() -> void:
+	var lit := power > 0.05 and not _wrecked
+	for k in _flames.size():
+		var flame := _flames[k]
+		flame.visible = lit
+		_heats[k].visible = lit
+		if not lit:
+			continue
+		var flicker := 1.0 + 0.12 * sin(_clock * 31.0 + k * 1.7) + 0.08 * sin(_clock * 57.0 + k)
+		var length := lerpf(FLAME_LENGTH.x, FLAME_LENGTH.y, power) * flicker
+		flame.scale = Vector3(1.0, length, 1.0)
+		flame.position.y = NOZZLE.y - length * 0.5
+		_heats[k].light_energy = FLAME_LIGHT * power * flicker
 
 
 ## Petit feu (pavé lumineux), caché au départ.

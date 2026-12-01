@@ -128,6 +128,15 @@ const SPOOL_RATE := 0.4
 ## Projecteurs d'atterrissage allumés en manœuvre et en vol sous cette
 ## hauteur (m).
 const LANDING_LIGHTS_BELOW := 80.0
+## Souffle au sol : rayon, hauteur au-delà de laquelle il ne soulève plus
+## rien (m, depuis les tuyères). Son des moteurs : portée (m), volume et
+## hauteur au ralenti puis à plein régime.
+const DUST_RADIUS := 65.0
+const DUST_HEIGHT := 60.0
+const DUST_SOURCE := 12.0
+const ENGINE_RANGE := 400.0
+const ENGINE_VOLUME := Vector2(-24.0, 4.0)
+const ENGINE_PITCH := Vector2(0.55, 1.0)
 ## Hauteur au-dessus de laquelle les collisions en vol prennent le relais.
 const FLYING_BODY_FROM := 10.0
 ## Tour de piste (action "tour") : points autour du point du nœud (m).
@@ -190,6 +199,8 @@ var _body: StaticBody3D
 var _flight_body: StaticBody3D
 var _pod_shapes: Array[CollisionShape3D] = []
 var _gauge: Label3D
+var _dust: Downwash
+var _engine: AudioStreamPlayer3D
 var _fires: Array[Node3D] = []
 ## À bord (cachés dans la soute) ; montées demandées (opérateur → temps
 ## restant) ; couches de collision mises de côté.
@@ -231,6 +242,9 @@ func _ready() -> void:
 	add_child(model)
 	if not Engine.is_editor_hint():
 		_build_body()
+		_dust = Downwash.make(DUST_RADIUS, DUST_HEIGHT)
+		add_child(_dust)
+		_build_engine_sound()
 	_place(in_flight)
 	if start_away and not Engine.is_editor_hint():
 		_vanish()
@@ -404,6 +418,7 @@ func _physics_process(delta: float) -> void:
 	if model == null:
 		return
 	if away:
+		_quiet()
 		_count_down(delta)
 		return
 	_update_flight_body()
@@ -1136,6 +1151,43 @@ func _update_engines(delta: float) -> void:
 	var target := 1.0 if (in_flight or is_moving()) and not destroyed else 0.0
 	model.power = move_toward(model.power, target, SPOOL_RATE * delta)
 	model.landing_lights = not destroyed and (is_moving() or in_flight) and _pos.y < LANDING_LIGHTS_BELOW
+	var power := model.power
+	if _dust:
+		if power > 0.0:
+			_dust.update_blow(model.global_position + Vector3.UP * DUST_SOURCE, power, delta)
+		elif _dust.emitting:
+			_dust.stop()
+	if _engine:
+		if power > 0.0:
+			_engine.volume_db = lerpf(ENGINE_VOLUME.x, ENGINE_VOLUME.y, power)
+			_engine.pitch_scale = lerpf(ENGINE_PITCH.x, ENGINE_PITCH.y, power)
+			if not _engine.playing:
+				_engine.play()
+		elif _engine.playing:
+			_engine.stop()
+
+
+## Parti : ni souffle ni son.
+func _quiet() -> void:
+	if _dust and _dust.emitting:
+		_dust.stop()
+	if _engine and _engine.playing:
+		_engine.stop()
+
+
+func _build_engine_sound() -> void:
+	var sfx := get_node_or_null(^"/root/Sfx")
+	if sfx == null:
+		return
+	_engine = AudioStreamPlayer3D.new()
+	_engine.name = "EngineSound"
+	_engine.stream = sfx.stream(&"thruster")
+	_engine.bus = &"SFX"
+	_engine.position = Vector3(5.0, 20.0, 0.0)
+	_engine.unit_size = 40.0
+	_engine.max_distance = ENGINE_RANGE
+	_engine.attenuation_model = AudioStreamPlayer3D.ATTENUATION_INVERSE_DISTANCE
+	model.add_child(_engine)
 
 
 ## Collisions en vol : actives assez haut (en dessous, les collisions
