@@ -2204,3 +2204,19 @@
 - **Hexapode.** Il a été essayé sur la plateforme : il y monte, il est hissé, emporté en vol, puis il redescend et repart.
 - **Sauvegarde rapide.** Elle garde aussi ceux qui marchent dans la soute en vol stationnaire.
 - **Galerie.** Son garde-corps va jusqu'au pied, et l'on ne s'y coince plus de côté.
+
+## MRAP (Cougar 6×6) et carte d'essai
+
+- **Modèle `MrapModel`.** Construit en code d'après la maquette et les images de référence (`CommandoAsset/vehicles/mrap`) :
+  - caisse blindée avec glaces en caissons, coffres, réservoir, et coque en V entre les roues ;
+  - poste de conduite à pare-brise en deux glaces ;
+  - capot à calandre, ailes anguleuses, phares ronds, filtre à air et tuyauterie sur le toit ;
+  - porte arrière vitrée avec marchepied ;
+  - six roues à crampons, celles de devant braquent ;
+  - tourelle à boucliers qui suit la 12,7.
+- **Véhicule `Mrap`.** Il a cinq places et son équipage est enfermé : seul le tireur dépasse de la tourelle. On monte et l'on descend par la porte arrière.
+  - Il roule plus lentement que le Sabre et il est blindé, avec une coque en V contre les explosions.
+  - Il garde tout le reste du Sabre : conduite, points de passage, tourelle, roue libre, ralenti, ravitaillement, réparation, abri, sauvegarde.
+- **Carte d'essai `test_mrap`.** Elle n'a pas d'ennemis. Le MRAP et l'équipe sont à l'ouest, entre des murs et des blocs ; l'objectif est de le garer dans le cercle jaune.
+- **Éditeur de mission.** Le MRAP est dans la palette (« Extraction et véhicules »).
+- **Code commun.** Les quelques valeurs propres à chaque véhicule passent par des méthodes du `Sabre`, au lieu de tests sur l'hexapode : vitesse, braquage, structure, nom, emprise, équipage enfermé.

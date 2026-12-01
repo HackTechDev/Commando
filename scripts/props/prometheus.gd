@@ -967,7 +967,7 @@ func _squared_on_deck(vehicle: Node3D) -> Transform3D:
 	var local := _deck_frame().affine_inverse() * vehicle.global_transform
 	var forward := local.basis.z
 	var yaw := snappedf(atan2(forward.x, forward.z), PI * 0.5)
-	var half := Vector2(2.5, 2.2) if vehicle is Hexapod else Vector2(1.2, 2.65)
+	var half := (vehicle as Sabre).half_extent()
 	var along_x := is_zero_approx(fposmod(yaw, PI))
 	var extent := Vector2(half.x, half.y) if along_x else Vector2(half.y, half.x)
 	var size := PrometheusModel.SHAFT.size * 0.5

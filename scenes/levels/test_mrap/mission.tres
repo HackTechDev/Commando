@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="MissionInfo" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/mission_objective.gd" id="1_obj"]
+[ext_resource type="Script" path="res://scripts/resources/mission_info.gd" id="2_info"]
+
+[sub_resource type="Resource" id="mrap_arrive"]
+script = ExtResource("1_obj")
+id = "mrap_arrive"
+text = "Conduire le MRAP jusqu'au cercle jaune, au nord-est"
+
+[resource]
+script = ExtResource("2_info")
+title = "Essai du MRAP"
+description = "Carte d'essai du MRAP (Cougar 6×6), sans ennemis. Le véhicule blindé attend à l'ouest, l'équipe derrière lui. Clic droit sur le MRAP : les opérateurs sélectionnés montent par la porte arrière (conducteur, tireur de la tourelle, chef de bord, deux passagers). Dans la caisse, l'équipage est invisible ; seul le tireur dépasse de la tourelle. Clic droit au sol pour rouler, avec Maj pour enchaîner des points de passage ; il contourne les murs et les blocs. Menu de bord : clic milieu sur le véhicule, l'opérateur sélectionné à bord (descendre, prendre le volant ou la tourelle, feu à volonté, roue libre, ralenti). À pied, clic milieu sur le véhicule : s'abriter derrière, se ravitailler à la porte arrière, réparer. Garez-le dans le cercle jaune au nord-est."
+camo = "desert"
+time = "10:00"
+order = 29
+objectives = Array[ExtResource("1_obj")]([SubResource("mrap_arrive")])

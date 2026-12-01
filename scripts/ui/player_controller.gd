@@ -998,10 +998,10 @@ func open_sabre_menu(screen_position: Vector2) -> bool:
 	var hit := _raycast(screen_position, MASK_COMMANDOS)
 	var unit := hit.get("collider") as Commando
 	if unit == null:
-		# Équipage enfermé (hexapode) : clic sur la caisse, menu de
+		# Équipage enfermé (hexapode, MRAP) : clic sur la caisse, menu de
 		# l'opérateur sélectionné à bord.
-		var walker := _raycast(screen_position, MASK_GROUND).get("collider") as Hexapod
-		if walker:
+		var walker := _raycast(screen_position, MASK_GROUND).get("collider") as Sabre
+		if walker and walker.crew_enclosed():
 			for selected: Commando in SelectionManager.selected:
 				if is_instance_valid(selected) and selected.riding == walker:
 					unit = selected
@@ -1026,7 +1026,7 @@ func open_vehicle_menu(screen_position: Vector2) -> bool:
 	cancel_pending_action()
 	_menu_vehicle = sabre
 	_menu_walkers = walkers()
-	_radial.open(screen_position, vehicle_options(sabre, _menu_walkers), "Hexapode" if sabre is Hexapod else "Sabre")
+	_radial.open(screen_position, vehicle_options(sabre, _menu_walkers), sabre.vehicle_label())
 	Sfx.play_ui(&"select")
 	return true
 
@@ -1079,14 +1079,15 @@ static func vehicle_options(sabre: Sabre, units: Array[Commando]) -> Array[Dicti
 		supply = "" if not needy.is_empty() else sabre.resupply_problem(units[0])
 	if not walker:
 		options.append({"id": &"resupply", "label": "Se ravitailler (%d)" % sabre.supplies,
-			"detail": "au hayon : dotation de départ" if supply == "" else supply, "enabled": supply == ""})
+			"detail": ("à la porte arrière" if sabre is Mrap else "au hayon") + " : dotation de départ" if supply == "" else supply, "enabled": supply == ""})
 	var bed := nobody
-	if walker:
+	var bedless := walker or sabre is Mrap
+	if bedless:
 		pass
 	elif bed == "":
 		var holders := units.filter(func(unit: Commando) -> bool: return sabre.bed_problem(unit) == "")
 		bed = "" if not holders.is_empty() else sabre.bed_problem(units[0])
-	if not walker:
+	if not bedless:
 		options.append({"id": &"bed", "label": "Coucher sur le plateau",
 			"detail": "corps ou otage ligoté, depuis le hayon (%d place%s)" % [sabre.bed.count(null), "s" if sabre.bed.count(null) > 1 else ""] if bed == "" else bed,
 			"enabled": bed == ""})

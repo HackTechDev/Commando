@@ -142,3 +142,8 @@ Greffon `addons/mission_editor`, première version décrite dans `MISSION_EDITOR
   - **d)** le battement des pales et l'inclinaison du disque n'existent que pour le DAP et le quadrirotor : les proprotors de l'Osprey restent rigides.
 - **10.12 Vaisseau Prometheus, suite** :
   - **j)** échelle choisie à 1 unité = 20 m (111 m de long) : à confirmer, et aucune carte jouable n'est à sa taille en dehors de la carte d'essai.
+- **10.13 MRAP, suite** :
+  - **a)** cinq places comme le Sabre, alors que le Cougar 6×6 en compte dix : étendre les places (et les rangs de sortie) à toute l'équipe ;
+  - **b)** la porte arrière et les portières ne s'ouvrent pas : animer la porte à la montée et à la descente, abaisser le marchepied ;
+  - **c)** pas essayé sur la plateforme du Prometheus ni sur l'ascenseur du Mantis (7,5 m de long : à vérifier) ; aucune mission jouable ne l'emploie encore ;
+  - **d)** l'épave reprend celle du Sabre (caisse noircie) : ni roues arrachées ni tourelle qui bascule ; pas de suspension (la caisse ne s'incline pas sur le terrain).

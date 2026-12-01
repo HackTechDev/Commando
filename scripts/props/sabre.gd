@@ -1217,14 +1217,14 @@ func _drive(delta: float) -> void:
 		return
 	# Cap vers le point suivant : on braque, et on ralentit d'autant plus que
 	# le virage est serré (presque sur place au pied d'un point de côté).
-	var step := clampf(turn, -TURN_RATE * delta, TURN_RATE * delta)
+	var step := clampf(turn, -_turn_rate() * delta, _turn_rate() * delta)
 	if backing == 1:
 		# À reculons vers le point : c'est l'arrière qu'on y oriente.
 		var back_turn := (-forward).signed_angle_to(to_next.normalized(), Vector3.UP)
-		step = clampf(back_turn, -TURN_RATE * delta, TURN_RATE * delta)
+		step = clampf(back_turn, -_turn_rate() * delta, _turn_rate() * delta)
 		turn = -back_turn
 	var sharpness := clampf(absf(turn) / 1.2, 0.0, 1.0)
-	var speed := SPEED * lerpf(1.0, SLOW_SHARE, sharpness)
+	var speed := _top_speed() * lerpf(1.0, SLOW_SHARE, sharpness)
 	if _night and not headlights:
 		speed *= NIGHT_DARK_SHARE
 	if tire_flat:
@@ -1260,7 +1260,7 @@ func _drive(delta: float) -> void:
 			driver().flash_message("Plus d'élan : relancer le moteur")
 			stop_driving()
 			return
-	var moved := _advance(step, TURN_RATE * delta, distance, delta)
+	var moved := _advance(step, _turn_rate() * delta, distance, delta)
 	if moved < 0.0:
 		return
 	distance = moved * signf(distance)
@@ -1277,6 +1277,38 @@ func _drive(delta: float) -> void:
 	model.steer(_steer)
 	model.roll(distance)
 	_carry_crew()
+
+
+## Structure neuve (points).
+func max_structure() -> float:
+	return STRUCTURE
+
+
+## Nom du véhicule (menus, jauge).
+func vehicle_label() -> String:
+	return "Sabre"
+
+
+## Demi-emprise au sol (largeur, longueur), pour se garer dans une soute
+## ou sur une plateforme.
+func half_extent() -> Vector2:
+	return Vector2(1.2, 2.65)
+
+
+## Vrai si l'équipage est enfermé dans la caisse (invisible) : le menu de
+## bord s'ouvre alors d'un clic sur le véhicule.
+func crew_enclosed() -> bool:
+	return false
+
+
+## Vitesse de croisière (m/s) et vitesse de braquage (rad/s) : celles du
+## Sabre ; un véhicule plus lourd les réduit.
+func _top_speed() -> float:
+	return SPEED
+
+
+func _turn_rate() -> float:
+	return TURN_RATE
 
 
 ## Distance qui reste à parcourir sur le chemin (m).
@@ -1542,7 +1574,7 @@ func _set_wreck_look() -> void:
 
 ## Jauge de structure (dès le premier coup), fumée du moteur touché.
 func _show_damage() -> void:
-	var damaged := structure < STRUCTURE or tire_flat or engine_damage > 0.0
+	var damaged := structure < max_structure() or tire_flat or engine_damage > 0.0
 	if damaged and _gauge == null:
 		_gauge = Label3D.new()
 		_gauge.name = "Structure"
@@ -1558,7 +1590,7 @@ func _show_damage() -> void:
 		add_child(_gauge)
 	if _gauge:
 		_gauge.visible = damaged
-		var parts: Array[String] = ["Épave" if is_wrecked else "Sabre %d %%" % ceili(structure / STRUCTURE * 100.0)]
+		var parts: Array[String] = ["Épave" if is_wrecked else "%s %d %%" % [vehicle_label(), ceili(structure / max_structure() * 100.0)]]
 		if not is_wrecked:
 			if tire_flat:
 				parts.append("pneu crevé")
@@ -1567,7 +1599,7 @@ func _show_damage() -> void:
 			elif engine_damage >= ENGINE_SMOKE:
 				parts.append("moteur touché")
 		_gauge.text = " • ".join(parts)
-		_gauge.modulate = Color(1.0, 0.35, 0.25) if is_wrecked or engine_damage >= 1.0 or structure < STRUCTURE * 0.35 else Color(1.0, 0.85, 0.4)
+		_gauge.modulate = Color(1.0, 0.35, 0.25) if is_wrecked or engine_damage >= 1.0 or structure < max_structure() * 0.35 else Color(1.0, 0.85, 0.4)
 	var smoking := is_wrecked or engine_damage >= ENGINE_SMOKE
 	if smoking and _smoke == null:
 		_smoke = make_smoke()
@@ -1896,7 +1928,7 @@ func load_state(data: Dictionary) -> void:
 		stowed_in.cargo = self
 	model.fold(stowed_in != null)
 	_repairer = null
-	structure = data.get("structure", STRUCTURE)
+	structure = data.get("structure", max_structure())
 	tire_flat = data.get("tire_flat", false)
 	engine_damage = data.get("engine", 0.0)
 	if data.get("wrecked", false) and not is_wrecked:

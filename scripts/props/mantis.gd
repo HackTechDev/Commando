@@ -602,10 +602,8 @@ func lift_blocker() -> String:
 ## Demi-emprise au sol (largeur, longueur) : caisse d'un véhicule, ou un
 ## carré de 0,7 m pour une unité.
 func _half_size(thing: Node3D) -> Vector2:
-	if thing is Hexapod:
-		return Vector2(2.5, 2.2)
 	if thing is Sabre:
-		return Vector2(1.2, 2.65)
+		return (thing as Sabre).half_extent()
 	return Vector2(0.35, 0.35)
 
 

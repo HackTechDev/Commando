@@ -435,6 +435,18 @@ func _can_crab() -> float:
 	return 0.6
 
 
+func half_extent() -> Vector2:
+	return Vector2(2.5, 2.2)
+
+
+func vehicle_label() -> String:
+	return "Hexapode"
+
+
+func crew_enclosed() -> bool:
+	return true
+
+
 ## Rayon pour ses chemins : l'envergure des pattes.
 func nav_radius() -> float:
 	return 2.8
