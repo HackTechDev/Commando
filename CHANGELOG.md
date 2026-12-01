@@ -2177,3 +2177,21 @@
 - **Tuyères.** Elles crachent une flamme orange qui vacille et s'allonge avec le régime, et projettent une lueur chaude dessous.
 - **Poussière.** Au décollage et à l'atterrissage, le souffle soulève la poussière du sol (composant `Downwash`, couleur selon le sol de la carte). Elle cesse au-delà d'environ 60 m.
 - **Son.** Le grondement des moteurs (nouveau son « thruster ») monte en volume et en hauteur avec le régime, et se tait une fois posé ou parti.
+
+## Prometheus, soute visitable, poste de pilotage et insertion
+
+- **Plateforme-ascenseur.**
+  - La plateforme ventrale se pose au sol, bordée de rives inclinées. On y monte à pied ou en véhicule : le Sabre s'y gare.
+  - « Monter la plateforme » la hisse jusqu'au plancher de la soute, à 15 m, avec ce qu'elle porte (véhicule recentré, équipage). « Descendre la plateforme » la ramène au sol.
+  - Ses vérins s'étirent jusqu'au ventre.
+- **Soute visitable.**
+  - On y marche sur des planchers autour du puits, parmi rangements et caisses.
+  - Une galerie en pente le long du flanc bâbord monte au poste de pilotage : une mezzanine avec pupitres, écrans et sièges, face aux hublots.
+  - Dès qu'un opérateur est à bord, la coque est vue en coupe, et les clics traversent ses flancs et son toit.
+- **Pilotage.** Il faut un opérateur au poste de pilotage pour décoller, se poser ou faire un tour de piste depuis le menu de bord.
+- **En vol.** Au décollage, la plateforme remonte et tout ce qui est à bord (opérateurs, véhicules, otages) voyage avec le vaisseau jusqu'à l'atterrissage. Détruit, il tue ses passagers et ses véhicules deviennent des épaves.
+- **Insertion (`start_aboard`).** Les opérateurs et les véhicules désignés commencent la mission à bord. Avec `start_away`, ils arrivent avec le vaisseau, qui descend sa plateforme une fois posé (`unload_on_arrival`).
+- **Renforts.** Ils paraissent dans la soute et descendent avec la plateforme.
+- **Menu de bord.** Il propose : monter ou descendre la plateforme, faire monter l'équipe sur la plateforme, décoller, se poser, faire un tour de piste et partir. L'embarquement abstrait, où les passagers étaient cachés, est remplacé.
+- **Carte d'essai.** Elle a maintenant un Sabre à embarquer.
+- **Sauvegarde rapide.** Elle garde la plateforme et la cargaison emportée en vol.

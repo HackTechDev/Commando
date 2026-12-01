@@ -6,6 +6,7 @@
 [ext_resource type="PackedScene" path="res://scenes/ui/hud.tscn" id="hud"]
 [ext_resource type="Script" path="res://scripts/props/prometheus.gd" id="prometheus"]
 [ext_resource type="Script" path="res://scripts/levels/trigger_zone.gd" id="zone"]
+[ext_resource type="Script" path="res://scripts/props/sabre.gd" id="sabre"]
 
 [sub_resource type="Environment" id="env"]
 background_mode = 1
@@ -133,6 +134,10 @@ takeoff_objective = &"prometheus_up"
 landing_objective = &"prometheus_down"
 departure_objective = &"prometheus_away"
 arrival_objective = &"prometheus_back"
+
+[node name="Sabre" type="StaticBody3D" parent="NavigationRegion3D"]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, -10, 0, 60)
+script = ExtResource("sabre")
 
 [node name="Triggers" type="Node3D" parent="."]
 

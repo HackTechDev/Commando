@@ -141,5 +141,4 @@ Greffon `addons/mission_editor`, première version décrite dans `MISSION_EDITOR
   - **c)** les pilotes et chefs de bord sont des figurants immobiles : ni mouvements de tête, ni blessures sous les tirs, ni évacuation de l'épave ;
   - **d)** le battement des pales et l'inclinaison du disque n'existent que pour le DAP et le quadrirotor : les proprotors de l'Osprey restent rigides.
 - **10.12 Vaisseau Prometheus, suite** :
-  - **d)** soute abstraite : ceux qui montent à bord y sont cachés et figés ; ni intérieur visitable (poste de pilotage, soute vue en coupe comme le Mantis), ni véhicules embarqués, ni passagers au départ d'une mission (insertion) ;
   - **j)** échelle choisie à 1 unité = 20 m (111 m de long) : à confirmer, et aucune carte jouable n'est à sa taille en dehors de la carte d'essai.

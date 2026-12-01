@@ -19,7 +19,7 @@ const SECTIONS: Array = [
 		[["Clic milieu sur un opérateur à bord"], "Porte, canon, ravitaillement, monter / atterrir, altitude, déplacer, élinguer, rappel, piloter"],
 		[["Clic milieu sur un opérateur au sol"], "Radio : renvoyer l'appareil, diversion, appeler l'extraction"],
 		[["Clic milieu sur un opérateur dans la soute du Mantis ou sur son ascenseur"], "Ascenseur (sur la plateforme ou au tableau), décoller"],
-		[["Clic milieu sur un opérateur au pied de la rampe du Prometheus, ou sur sa coque"], "Monter à bord, débarquer, décoller, se poser, tour de piste, partir"],
+		[["Clic milieu sur un opérateur à bord du Prometheus ou sur sa plateforme, ou sur sa coque"], "Monter ou descendre la plateforme, faire monter l'équipe, décoller (opérateur au poste de pilotage), se poser, tour de piste, partir"],
 		[["Clic droit sur le Sabre"], "Monter à bord (cinq places)"],
 		[["Clic droit sur l'hexapode"], "Monter à bord (cinq places, dans la caisse)"],
 		[["Clic milieu sur l'hexapode, passager sélectionné"], "Descendre, commandes, tourelle et feu de la gatling"],

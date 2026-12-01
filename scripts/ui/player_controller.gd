@@ -919,14 +919,13 @@ func open_mantis_menu(screen_position: Vector2) -> bool:
 	return true
 
 
-## Ouvre le menu de bord du Prometheus : sur un opérateur à pied près du
-## pied de sa rampe (monter à bord), ou sur sa coque (posé ou en vol :
-## débarquer, piloter). Renvoie faux sinon.
+## Ouvre le menu de bord du Prometheus : sur un opérateur à bord ou sur
+## sa plateforme, ou sur sa coque (posé ou en vol). Renvoie faux sinon.
 func open_prometheus_menu(screen_position: Vector2) -> bool:
 	var ship: Prometheus = null
 	var unit := _raycast(screen_position, MASK_COMMANDOS).get("collider") as Commando
-	if unit and not unit.is_dead and unit.riding == null:
-		ship = Prometheus.near_ramp(get_tree(), unit.global_position)
+	if unit and not unit.is_dead:
+		ship = Prometheus.at(get_tree(), unit.global_position + Vector3.UP * 0.3)
 	if ship == null:
 		unit = null
 		var hull := _raycast(screen_position, MASK_GROUND | Prometheus.LAYER_FLYING).get("collider") as PrometheusHull
@@ -936,28 +935,30 @@ func open_prometheus_menu(screen_position: Vector2) -> bool:
 	cancel_pending_action()
 	_menu_prometheus = ship
 	_menu_crew = unit
-	_radial.open(screen_position, prometheus_options(ship, unit), "Prometheus")
+	_radial.open(screen_position, prometheus_options(ship), "Prometheus")
 	Sfx.play_ui(&"select")
 	return true
 
 
-## Options du menu de bord du Prometheus (`crew` : opérateur au pied de la
-## rampe, ou null).
-static func prometheus_options(ship: Prometheus, crew: Commando) -> Array[Dictionary]:
+## Options du menu de bord du Prometheus.
+static func prometheus_options(ship: Prometheus) -> Array[Dictionary]:
 	var options: Array[Dictionary] = []
-	var board := ship.board_problem()
-	if crew:
-		options.append({"id": &"board", "label": "Monter à bord", "detail": "par la rampe" if board == "" else board, "enabled": board == ""})
-	options.append({"id": &"board_team", "label": "Faire monter l'équipe", "detail": "tous les opérateurs, en courant" if board == "" else board,
-		"enabled": board == ""})
-	var out := ship.disembark_problem()
-	options.append({"id": &"disembark", "label": "Débarquer", "detail": "%d à bord" % ship.passengers().size() if out == "" else out, "enabled": out == ""})
+	var lift := ship.lift_problem()
+	if ship.lift_down:
+		options.append({"id": &"lift_up", "label": "Monter la plateforme", "detail": "jusqu'à la soute" if lift == "" else lift, "enabled": lift == ""})
+		var board := "" if not ship.in_flight and not ship.lift_moving else "plateforme en mouvement"
+		options.append({"id": &"board_team", "label": "Faire monter l'équipe", "detail": "sur la plateforme, en courant" if board == "" else board,
+			"enabled": board == ""})
+	else:
+		options.append({"id": &"lift_down", "label": "Descendre la plateforme", "detail": "jusqu'au sol" if lift == "" else lift, "enabled": lift == ""})
 	var pilot := ship.pilot_problem()
 	if ship.in_flight:
 		options.append({"id": &"land", "label": "Se poser", "detail": "au-dessus de son point" if pilot == "" else pilot, "enabled": pilot == ""})
 		options.append({"id": &"tour", "label": "Tour de piste", "detail": "au-dessus de l'aire" if pilot == "" else pilot, "enabled": pilot == ""})
 	else:
-		options.append({"id": &"take_off", "label": "Décoller", "detail": "vol stationnaire à %d m" % int(ship.hover_height) if pilot == "" else pilot, "enabled": pilot == ""})
+		var take_off := pilot if pilot != "" else ship.lift_blocker()
+		options.append({"id": &"take_off", "label": "Décoller", "detail": "plateforme remontée, vol stationnaire à %d m" % int(ship.hover_height) if take_off == "" else take_off,
+			"enabled": take_off == ""})
 	if ship.extraction:
 		var extract := ship.extract_problem()
 		options.append({"id": &"extract", "label": "Partir", "detail": "extraction de l'équipe" if extract == "" else extract, "enabled": extract == ""})
@@ -1444,18 +1445,17 @@ func _on_radial_chosen(id: StringName) -> void:
 		return
 	if _menu_prometheus:
 		var vessel := _menu_prometheus
-		var walker := _menu_crew
 		_menu_prometheus = null
 		_menu_crew = null
 		var ok := false
 		if is_instance_valid(vessel):
 			match id:
-				&"board":
-					ok = is_instance_valid(walker) and vessel.request_board(walker, true)
+				&"lift_up":
+					ok = vessel.set_lift_down(false)
+				&"lift_down":
+					ok = vessel.set_lift_down(true)
 				&"board_team":
 					ok = vessel.request_team_board(true) > 0
-				&"disembark":
-					ok = vessel.disembark()
 				&"take_off":
 					ok = vessel.pilot_problem() == "" and vessel.take_off()
 				&"land":
@@ -1801,6 +1801,7 @@ func _raycast(screen_position: Vector2, mask: int) -> Dictionary:
 			or Tower.is_revealed_body(hit["collider"], hit["position"]) \
 			or Tiltrotor.is_revealed_body(hit["collider"]) \
 			or Mantis.is_revealed_body(hit["collider"]) \
+			or Prometheus.is_revealed_body(hit["collider"]) \
 			or OcclusionFader.is_faded_body(hit["collider"])):
 		query.exclude += [hit["rid"]]
 		hit = space.intersect_ray(query)

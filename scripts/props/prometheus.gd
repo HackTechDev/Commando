@@ -18,9 +18,20 @@ extends Node3D
 ##   `arrive` : revient de ce bord et se pose. `start_away` : absent au
 ##   départ de la mission, il arrive au premier `arrive`.
 ##
-## Posé, il est solide (coque, bas-flancs, plateforme ventrale, nacelles et
-## jambes, en boîtes) : on passe sous le ventre (9 m), entre les jambes et la
-## plateforme. En vol, plus de collision : il plane au-dessus des têtes.
+## Posé, il est solide (coque, bas-flancs, nacelles et jambes, en boîtes) :
+## on passe sous le ventre (8,6 m), entre les jambes. En vol, d'autres
+## collisions suivent le modèle : on peut le viser, pas le traverser à pied.
+##
+## Soute visitable : la plateforme ventrale est un ascenseur entre le sol
+## (tablier à 0,6 m, rives inclinées tout autour) et le plancher de la soute
+## (15 m) ; ce qu'elle porte voyage avec elle (`set_lift_down`). Dans la
+## soute, une galerie le long du flanc bâbord monte au poste de pilotage
+## (mezzanine à 23 m, face aux hublots) : il faut un opérateur au poste pour
+## piloter. Un opérateur à bord fait couper la coque (vue en coupe, comme le
+## Mantis). Au décollage, la plateforme remonte et tout ce qui est à bord
+## (unités, véhicules) est emporté, figé, jusqu'à l'atterrissage.
+## Insertion (`start_aboard`) : opérateurs et véhicules à bord dès le
+## départ ; posé à l'arrivée, il descend sa plateforme.
 ##
 ## Zone de déclenchement (`trigger`) : l'action est la métadonnée
 ## `prometheus_action` de la zone : "toggle" (par défaut : décolle ou se
@@ -32,14 +43,16 @@ signal arrived
 
 const GROUP := &"prometheus"
 const ENEMY_SCENE := "res://scenes/enemies/enemy.tscn"
-## Embarquement : pied de la rampe (repère du nœud), portée autour (m) ;
-## soute où sont portés ceux qui sont à bord (repère du modèle) ; abandon
-## d'une montée à bord demandée (s).
-const BOARD_POINT := Vector3(-18.0, 0.0, 0.0)
-const BOARD_REACH := 3.0
-const MENU_REACH := 9.0
-const HOLD_POINT := Vector3(10.0, 16.0, 0.0)
-const BOARD_TIMEOUT := 90.0
+## Plateforme : course complète (s). Coupe de la coque : hauteur de
+## départ (au-dessus du toit), vitesse (m/s), intervalle des vérifications
+## (s).
+const LIFT_TIME := 8.0
+const CUT_TOP := 34.0
+const CUT_SPEED := 40.0
+const CHECK_INTERVAL := 0.1
+## Garde-corps de la galerie : commence à cette distance de son pied (m),
+## là où la marche depuis le plancher est encore franchissable.
+const RAIL_FROM_FOOT := 1.8
 ## Renforts : écart des postes autour du point visé (m), écart entre deux
 ## départs de la rampe (s) ; arrivée hâtée par l'alarme (s), annonce (s).
 const POST_SPREAD := 5.0
@@ -53,6 +66,7 @@ const ARRIVAL_WARNING := 20.0
 ## (couche des objets : on peut tirer dessus et cliquer, la navigation ne
 ## les voit pas). Boîtes de la coque (m, repère du modèle), au plus près des
 ## sections du modèle.
+const LAYER_FLOOR := 0b01
 const LAYER_OBSTACLE := 0b10
 const LAYER_FLYING := 0b10000
 const HULL_BOXES: Array[AABB] = [
@@ -72,8 +86,6 @@ const HULL_BOXES: Array[AABB] = [
 	AABB(Vector3(2.0, 15.0, -24.4), Vector3(23.0, 10.0, 11.2)),
 	AABB(Vector3(2.0, 15.0, 13.2), Vector3(23.0, 10.0, 11.2)),
 ]
-## Plateforme ventrale descendue (posé).
-const LIFT_BOX := AABB(Vector3(-1.0, 0.0, -8.8), Vector3(22.0, 9.2, 17.6))
 ## Nacelle (cylindre, posé ; sphère en vol) : rayon, bas et haut (m) ;
 ## jambes : demi-côté du carré qu'elles couvrent au sol, hauteur.
 const POD_RADIUS := 9.5
@@ -179,6 +191,11 @@ const TOUR: Array[Vector2] = [Vector2(-80.0, 70.0), Vector2(80.0, 70.0), Vector2
 ## `arrive_on_alarm`.
 @export var arrival_delay: float = -1.0
 @export var arrive_on_alarm: bool = false
+## Insertion : opérateurs et véhicules à bord au départ de la mission
+## (tablier remonté) ; posé à l'arrivée, il descend sa plateforme si
+## `unload_on_arrival`.
+@export var start_aboard: Array[NodePath] = []
+@export var unload_on_arrival: bool = true
 @export_group("")
 ## Hauteur du vol stationnaire au-dessus de son point (m).
 @export_range(20.0, 200.0, 1.0) var hover_height: float = 40.0:
@@ -202,11 +219,24 @@ var _gauge: Label3D
 var _dust: Downwash
 var _engine: AudioStreamPlayer3D
 var _fires: Array[Node3D] = []
-## À bord (cachés dans la soute) ; montées demandées (opérateur → temps
-## restant) ; couches de collision mises de côté.
-var _aboard: Array[Commando] = []
-var _boarders: Dictionary = {}
-var _layers: Dictionary = {}
+## Plateforme en bas (tablier au sol), en mouvement ; ce qu'elle porte
+## pendant la course (chose → [place de départ, mode, place visée]).
+var lift_down: bool = true
+var lift_moving: bool = false
+var _lift_from: float = 0.0
+var _lift_riders: Dictionary = {}
+## Cargaison emportée en vol (chose → [place dans le repère du modèle,
+## mode de traitement]).
+var _carried: Dictionary = {}
+## Soute vue en coupe (un opérateur y est).
+var is_cut: bool = false
+var _check_left: float = 0.0
+## Corps : enveloppe de la soute (effacée en coupe), planchers, tablier ;
+## posé (couches à `_solid`).
+var _shell: StaticBody3D
+var _floor: StaticBody3D
+var _lift_body: StaticBody3D
+var _solid: bool = true
 ## Renforts débarqués ; arrivée automatique (temps restant, annonce faite).
 var _spawned: Array[Enemy] = []
 var arrival_left: float = -1.0
@@ -246,12 +276,25 @@ func _ready() -> void:
 		add_child(_dust)
 		_build_engine_sound()
 	_place(in_flight)
+	if not Engine.is_editor_hint():
+		_set_lift(lift_down and not in_flight, false)
+		if not start_aboard.is_empty():
+			_insert_at_start.call_deferred()
 	if start_away and not Engine.is_editor_hint():
 		_vanish()
 		arrival_left = arrival_delay
 		if arrive_on_alarm:
 			GameState.alert_level_changed.connect(_on_alert_changed)
 	set_physics_process(not Engine.is_editor_hint())
+
+
+func _insert_at_start() -> void:
+	var things: Array[Node3D] = []
+	for path in start_aboard:
+		var thing := get_node_or_null(path) as Node3D
+		if thing:
+			things.append(thing)
+	insert(things)
 
 
 ## Vrai pendant un décollage, un atterrissage ou un trajet en vol.
@@ -263,15 +306,23 @@ func is_moving() -> bool:
 ## puis montée à `hover_height`. Renvoie faux s'il vole déjà, manœuvre ou
 ## est parti.
 func take_off() -> bool:
-	if in_flight or is_moving() or away or destroyed:
+	if in_flight or is_moving() or away or destroyed or lift_moving:
 		return false
-	_steering = true
-	in_flight = true
-	_steering = false
-	_set_solid(false)
+	if lift_down:
+		if lift_blocker() != "":
+			return false
+		_set_lift(false, true)
 	_pos = Vector3.ZERO
 	_heading = 0.0
 	_flight = create_tween()
+	# Plateforme remontée, la cargaison est saisie, puis il décolle.
+	_flight.tween_interval(LIFT_TIME + 0.2 if lift_moving else 0.01)
+	_flight.tween_callback(func() -> void:
+		_grab_cargo()
+		_steering = true
+		in_flight = true
+		_steering = false
+		_set_solid(false))
 	# Il décolle à peine avant de replier son train, puis monte.
 	_flight.tween_method(_set_height, 0.0, 6.0, 2.5).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
 	_flight.tween_property(model, "flight", 1.0, PrometheusModel.TRANSITION_TIME)
@@ -331,6 +382,7 @@ func arrive() -> bool:
 		return false
 	away = false
 	model.visible = true
+	_carry()
 	_steering = true
 	in_flight = true
 	_steering = false
@@ -375,21 +427,36 @@ func trigger(zone: Node) -> void:
 ## en cours est rendue achevée ; un trajet en vol revient au-dessus du
 ## point).
 func save_state() -> Dictionary:
-	var aboard: Array[String] = []
-	for unit in passengers():
-		aboard.append(String(get_path_to(unit)))
+	# Cargaison emportée : sa place dans le repère du modèle.
+	var cargo := {}
+	for thing: Node3D in _carried:
+		if is_instance_valid(thing):
+			cargo[String(get_path_to(thing))] = _carried[thing][0]
 	return {"in_flight": in_flight, "away": away, "structure": structure, "destroyed": destroyed,
-		"where": global_transform, "aboard": aboard, "left": arrival_left, "warned": _warned,
-		"reinforced": not _spawned.is_empty()}
+		"where": global_transform, "cargo": cargo, "left": arrival_left, "warned": _warned,
+		"reinforced": not _spawned.is_empty(), "lift_down": lift_down if not lift_moving else not lift_down}
 
 
 func load_state(data: Dictionary) -> void:
-	for unit in passengers():
-		_release(unit, board_point())
-	_aboard.clear()
-	_boarders.clear()
+	for thing: Node3D in _carried:
+		if is_instance_valid(thing):
+			thing.process_mode = _carried[thing][1]
+			thing.visible = true
+	_carried.clear()
+	_leave_lift()
+	lift_moving = false
 	in_flight = data.get("in_flight", in_flight)
 	_place(in_flight)
+	_set_lift(false if in_flight else bool(data.get("lift_down", lift_down)), false)
+	var cargo: Dictionary = data.get("cargo", {})
+	for path: String in cargo:
+		var thing := get_node_or_null(path) as Node3D
+		if thing:
+			thing.global_transform = model.global_transform * (cargo[path] as Transform3D)
+			if thing is Commando:
+				(thing as Commando).stop()
+			_carried[thing] = [cargo[path], Node.PROCESS_MODE_INHERIT]
+			thing.process_mode = Node.PROCESS_MODE_DISABLED
 	structure = data.get("structure", structure)
 	if data.get("destroyed", false) and not destroyed:
 		# Épave rechargée là où elle gît, sans nouvelles explosions.
@@ -403,15 +470,11 @@ func load_state(data: Dictionary) -> void:
 		_vanish()
 	arrival_left = data.get("left", arrival_left)
 	_warned = data.get("warned", _warned)
-	for path: String in data.get("aboard", []):
-		var unit := get_node_or_null(path) as Commando
-		if unit and not unit.is_dead:
-			_take_aboard(unit)
 	# Renforts déjà débarqués : recréés à leur poste.
 	if data.get("reinforced", false) and _spawned.is_empty() and reinforcements > 0:
 		_spawn_reinforcements()
 		for enemy in _spawned:
-			enemy.global_position = reinforcement_goal() + (enemy.global_position - board_point())
+			enemy.global_position = reinforcement_goal() + (enemy.global_position - _deck_frame().origin)
 
 
 func _physics_process(delta: float) -> void:
@@ -419,12 +482,13 @@ func _physics_process(delta: float) -> void:
 		return
 	if away:
 		_quiet()
+		_carry()
 		_count_down(delta)
 		return
 	_update_flight_body()
 	_update_engines(delta)
-	_carry_aboard()
-	_check_boarders(delta)
+	_carry()
+	_update_cut(delta)
 	if not _path.is_empty():
 		_steer(delta)
 	elif not is_nan(_final_heading):
@@ -550,6 +614,9 @@ func _descend() -> void:
 	_pitch = 0.0
 	_bank = 0.0
 	model.flight = 1.0
+	# Plateforme gardée dans la soute pendant que le train se déploie.
+	lift_down = false
+	model.lift_up = 1.0
 	_flight = create_tween()
 	_flight.tween_method(_set_height, _pos.y, 6.0, maxf(_pos.y - 6.0, 0.0) / CLIMB_SPEED).set_trans(Tween.TRANS_SINE)
 	# Train qui se déploie : ceux qui sont dessous s'écartent.
@@ -559,6 +626,7 @@ func _descend() -> void:
 	_flight.tween_method(_set_height, 6.0, 0.0, 2.5).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
 	_flight.tween_callback(_clear_footprint.bind(true))
 	_flight.tween_callback(_set_solid.bind(true))
+	_flight.tween_callback(_release_cargo)
 	_flight.tween_callback(_complete.bind(landing_objective))
 
 
@@ -595,6 +663,8 @@ func _on_arrived() -> void:
 		_descend()
 		if reinforcements > 0 and _spawned.is_empty():
 			_flight.tween_callback(_spawn_reinforcements)
+		elif unload_on_arrival and not start_aboard.is_empty():
+			_flight.tween_callback(_lower_after_landing)
 
 
 ## Disparaît (parti par le bord de la carte).
@@ -637,111 +707,299 @@ func _edge_point() -> Vector3:
 	return Vector3(world.x, 0.0, world.z).normalized() * reach + Vector3.UP * (hover_height + EDGE_CLIMB)
 
 
-# --- Embarquement, menu de bord ---------------------------------------------
+# --- Soute, plateforme, menu de bord ------------------------------------------
 
-## Prometheus le plus proche dont le pied de rampe est à portée de `point`
+## Prometheus dont la soute (poste compris) ou la plateforme porte `point`
 ## (monde), ou null.
-static func near_ramp(tree: SceneTree, point: Vector3, reach: float = MENU_REACH) -> Prometheus:
+static func at(tree: SceneTree, point: Vector3) -> Prometheus:
 	for node in tree.get_nodes_in_group(GROUP):
 		var ship := node as Prometheus
-		if ship and not ship.away and not ship.destroyed and not ship.in_flight \
-				and _flat(ship.board_point()).distance_to(_flat(point)) <= reach:
+		if ship and not ship.away and not ship.destroyed and (ship.contains(point) or ship.on_lift(point)):
 			return ship
 	return null
 
 
-static func _flat(point: Vector3) -> Vector2:
-	return Vector2(point.x, point.z)
+## Vrai si `collider` est une partie de la coque effacée par la coupe
+## (flancs, toit, bas-flancs) : les clics la traversent.
+static func is_revealed_body(collider: Object) -> bool:
+	var shell := collider as PrometheusHull
+	return shell != null and shell.ship != null and shell == shell.ship._shell and shell.ship.is_cut
 
 
-## Pied de la rampe (monde).
-func board_point() -> Vector3:
-	return to_global(BOARD_POINT)
+## Vrai si `point` (monde) est dans la soute ou au poste de pilotage.
+func contains(point: Vector3) -> bool:
+	if model == null or away:
+		return false
+	var local := model.to_local(point)
+	return PrometheusModel.HOLD.has_point(Vector2(local.x, local.z)) \
+			and local.y > PrometheusModel.HOLD_FLOOR - 0.8 and local.y < 29.0
 
 
-## Opérateurs à bord.
+## Vrai si `point` (monde) est au poste de pilotage.
+func in_cockpit(point: Vector3) -> bool:
+	if model == null or away:
+		return false
+	var local := model.to_local(point)
+	return PrometheusModel.COCKPIT.has_point(Vector2(local.x, local.z)) and local.y > PrometheusModel.COCKPIT_FLOOR - 0.8
+
+
+## Vrai si `point` (monde) est sur le tablier de la plateforme, où qu'il
+## soit.
+func on_lift(point: Vector3) -> bool:
+	if model == null or away:
+		return false
+	var local := model.to_local(point)
+	var top := model.deck_top()
+	return PrometheusModel.SHAFT.grow(0.2).has_point(Vector2(local.x, local.z)) and local.y > top - 0.8 and local.y < top + 3.0
+
+
+## Point du plancher de la soute (pour l'éditeur et les objectifs).
+func objective_point() -> Vector3:
+	return model.to_global(Vector3(-4.0, PrometheusModel.HOLD_FLOOR, 0.0))
+
+
+## Opérateurs en vie à bord (soute, poste, tablier remonté), à pied ou
+## dans un véhicule.
 func passengers() -> Array[Commando]:
 	var units: Array[Commando] = []
-	for unit in _aboard:
-		if is_instance_valid(unit):
+	for node in get_tree().get_nodes_in_group(&"commandos"):
+		var unit := node as Commando
+		if unit and not unit.is_dead and (_carried.has(unit) or contains(unit.global_position + Vector3.UP * 0.3)):
 			units.append(unit)
 	return units
 
 
-func is_aboard(unit: Commando) -> bool:
-	return _aboard.has(unit)
-
-
-## Vrai si toute l'équipe en vie est à bord (et au moins un opérateur).
+## Vrai si toute l'équipe en vie est à bord (et au moins un opérateur), et
+## les otages ou personnalités à évacuer aussi.
 func team_aboard() -> bool:
+	var aboard := passengers()
 	for node in get_tree().get_nodes_in_group(&"commandos"):
 		var unit := node as Commando
-		if unit and not unit.is_dead and not _aboard.has(unit):
+		if unit and not unit.is_dead and not aboard.has(unit):
 			return false
-	return not passengers().is_empty()
+	for node in get_tree().get_nodes_in_group(&"vips"):
+		var vip := node as Vip
+		if vip and not vip.is_dead and not vip.is_evacuated and not (_carried.has(vip) or contains(vip.global_position + Vector3.UP * 0.3)):
+			return false
+	return not aboard.is_empty()
 
 
-## Raison pour laquelle on ne peut pas monter à bord ("" : possible).
-func board_problem() -> String:
+## Raison pour laquelle la plateforme ne peut pas bouger ("" : possible).
+func lift_problem() -> String:
 	if destroyed:
 		return "vaisseau détruit"
 	if away or in_flight or is_moving():
 		return "il doit être posé"
-	return ""
+	if lift_moving:
+		return "plateforme en mouvement"
+	if passengers().is_empty() and _lift_crew().is_empty():
+		return "personne à bord ni sur la plateforme"
+	return lift_blocker()
 
 
-## `unit` va au pied de la rampe (en courant si `run`) et monte à bord.
-func request_board(unit: Commando, run: bool) -> bool:
-	if board_problem() != "" or unit == null or unit.is_dead or _aboard.has(unit):
-		return false
-	var index := _boarders.size()
-	unit.move_to(board_point() + global_basis * Vector3(0.0, 0.0, (index % 4 - 1.5) * 1.2), run)
-	_boarders[unit] = BOARD_TIMEOUT
-	return true
-
-
-## Toute l'équipe en vie monte à bord. Renvoie le nombre d'ordres donnés.
-func request_team_board(run: bool) -> int:
-	var count := 0
+## Opérateurs en vie sur le tablier.
+func _lift_crew() -> Array[Commando]:
+	var units: Array[Commando] = []
 	for node in get_tree().get_nodes_in_group(&"commandos"):
 		var unit := node as Commando
-		if unit and not unit.is_dead and unit.riding == null and request_board(unit, run):
-			count += 1
-	return count
+		if unit and not unit.is_dead and on_lift(unit.global_position + Vector3.UP * 0.3):
+			units.append(unit)
+	return units
 
 
-## Raison pour laquelle on ne peut pas débarquer ("" : possible).
-func disembark_problem() -> String:
-	if passengers().is_empty():
-		return "personne à bord"
-	if in_flight or is_moving():
-		return "il doit être posé"
+## Ce qui empêche la plateforme de bouger : quelqu'un dessous quand elle
+## est en haut, ou un véhicule à cheval sur son bord.
+func lift_blocker() -> String:
+	var top := model.deck_top()
+	var area := PrometheusModel.SHAFT.grow(3.5)
+	for thing in _hold_things():
+		if thing is Commando and (thing as Commando).riding != null:
+			continue
+		var local := model.to_local(thing.global_position)
+		if not area.has_point(Vector2(local.x, local.z)):
+			continue
+		if not lift_down and local.y < top - 1.0:
+			return "quelqu'un sous la plateforme"
+		if thing is Sabre and absf(local.y - top) < 1.0 and not PrometheusModel.SHAFT.has_point(Vector2(local.x, local.z)):
+			return "%s à cheval sur le bord" % thing.name
 	return ""
 
 
-## Tout le monde descend au pied de la rampe, en rang.
-func disembark() -> bool:
-	if disembark_problem() != "":
+## Fait descendre (`down`) ou monter la plateforme. Renvoie faux si rien ne
+## change ou si c'est impossible (`force` : sans condition d'équipage).
+func set_lift_down(down: bool, force: bool = false) -> bool:
+	if down == lift_down:
 		return false
-	var units := passengers()
-	for i in units.size():
-		var row := float(i / 4)
-		_release(units[i], to_global(BOARD_POINT + Vector3(-1.5 - row * 1.5, 0.0, (i % 4 - 1.5) * 1.5)))
-	_aboard.clear()
+	var problem := lift_problem()
+	if problem != "" and not (force and problem == "personne à bord ni sur la plateforme"):
+		return false
+	_set_lift(down, true)
 	return true
+
+
+func _set_lift(down: bool, animate: bool) -> void:
+	lift_down = down
+	var goal := 0.0 if down else 1.0
+	if not animate:
+		model.lift_up = goal
+		_update_lift_body()
+		_hold_changed()
+		return
+	# Pendant la course, le tablier n'est plus un sol : la navigation évite
+	# le puits et ce qui est dessus voyage avec lui.
+	lift_moving = true
+	_lift_from = model.lift_up
+	_board_lift()
+	_update_lift_body()
+	_hold_changed()
+	Sfx.play_at(&"clink", model.to_global(Vector3(PrometheusModel.SHAFT.get_center().x, model.deck_top(), 0.0)), -2.0)
+	var tween := create_tween()
+	tween.tween_method(_move_lift, model.lift_up, goal, LIFT_TIME * absf(goal - model.lift_up)).set_trans(Tween.TRANS_SINE)
+	tween.tween_callback(func() -> void:
+		lift_moving = false
+		model.lift_up = goal
+		_update_lift_body()
+		_leave_lift()
+		Sfx.play_at(&"clink", model.to_global(Vector3(PrometheusModel.SHAFT.get_center().x, model.deck_top(), 0.0)), -4.0)
+		_hold_changed())
+
+
+func _hold_changed() -> void:
+	if is_inside_tree() and not Engine.is_editor_hint():
+		EventBus.navigation_obstacle_moved.emit()
+		EventBus.sight_blockers_changed.emit()
+
+
+## Tablier à `up` ; ce qu'il porte suit, les véhicules glissant à leur
+## place (recentrés, dans l'axe) pendant le premier tiers de la course.
+func _move_lift(up: float) -> void:
+	model.lift_up = up
+	_update_lift_body()
+	var travel := absf(up - _lift_from) / maxf(absf((0.0 if lift_down else 1.0) - _lift_from), 0.001)
+	var blend := smoothstep(0.0, 0.3, travel)
+	for thing: Node3D in _lift_riders:
+		if is_instance_valid(thing):
+			var entry: Array = _lift_riders[thing]
+			var place := (entry[0] as Transform3D).interpolate_with(entry[2] as Transform3D, blend)
+			thing.global_transform = _deck_frame() * place
+
+
+## Repère du tablier (monde) : dessus, au centre du puits.
+func _deck_frame() -> Transform3D:
+	return model.global_transform * Transform3D(Basis.IDENTITY, Vector3(PrometheusModel.SHAFT.get_center().x, model.deck_top(), 0.0))
+
+
+## Ce qui est sur le tablier au départ : figé, emporté avec lui. Un
+## véhicule y est recentré et mis dans l'axe, son équipage avec lui.
+func _board_lift() -> void:
+	_lift_riders.clear()
+	var to_deck := _deck_frame().affine_inverse()
+	var goals := {}
+	for thing in _hold_things():
+		if thing is Sabre and on_lift(thing.global_position + Vector3.UP * 0.3):
+			goals[thing] = _squared_on_deck(thing)
+	for thing in _hold_things():
+		var start := to_deck * thing.global_transform
+		var goal := start
+		if goals.has(thing):
+			goal = goals[thing]
+		elif thing is Commando and goals.has((thing as Commando).riding):
+			var vehicle := (thing as Commando).riding
+			goal = (goals[vehicle] as Transform3D) * (vehicle.global_transform.affine_inverse() * thing.global_transform)
+		elif not on_lift(thing.global_position + Vector3.UP * 0.3):
+			continue
+		if thing is Commando:
+			(thing as Commando).stop()
+		_lift_riders[thing] = [start, thing.process_mode, goal]
+		thing.process_mode = Node.PROCESS_MODE_DISABLED
+
+
+## Place de `vehicle` sur le tablier (repère du tablier) : cap au quart de
+## tour le plus proche, caisse entièrement dessus.
+func _squared_on_deck(vehicle: Node3D) -> Transform3D:
+	var local := _deck_frame().affine_inverse() * vehicle.global_transform
+	var forward := local.basis.z
+	var yaw := snappedf(atan2(forward.x, forward.z), PI * 0.5)
+	var half := Vector2(2.5, 2.2) if vehicle is Hexapod else Vector2(1.2, 2.65)
+	var along_x := is_zero_approx(fposmod(yaw, PI))
+	var extent := Vector2(half.x, half.y) if along_x else Vector2(half.y, half.x)
+	var size := PrometheusModel.SHAFT.size * 0.5
+	var center := Vector2(clampf(local.origin.x, -size.x + extent.x + 0.2, size.x - extent.x - 0.2),
+		clampf(local.origin.z, -size.y + extent.y + 0.2, size.y - extent.y - 0.2))
+	return Transform3D(Basis(Vector3.UP, yaw), Vector3(center.x, 0.0, center.y))
+
+
+func _leave_lift() -> void:
+	for thing: Node3D in _lift_riders:
+		if is_instance_valid(thing):
+			thing.process_mode = _lift_riders[thing][1]
+	_lift_riders.clear()
+
+
+## Unités, corps et véhicules qui peuvent être à bord ou sur le tablier.
+func _hold_things() -> Array[Node3D]:
+	var things: Array[Node3D] = []
+	for group: StringName in [&"commandos", &"vips", Enemy.ALL_GROUP, Sabre.GROUP]:
+		for node in get_tree().get_nodes_in_group(group):
+			var thing := node as Node3D
+			if thing and not things.has(thing):
+				things.append(thing)
+	return things
+
+
+## Collisions du tablier : sol à l'arrêt, obstacle pendant la course,
+## rien en vol.
+func _update_lift_body() -> void:
+	if _lift_body == null:
+		return
+	_lift_body.position = Vector3(0.0, model.deck_top() - PrometheusModel.DECK_LOW, 0.0)
+	_lift_body.collision_layer = 0 if not _solid else (LAYER_OBSTACLE if lift_moving else LAYER_FLOOR)
+
+
+## Embarque la cargaison (soute et tablier) : figée, portée avec le
+## vaisseau jusqu'à ce qu'il se pose.
+func _grab_cargo() -> void:
+	_carried.clear()
+	for thing in _hold_things():
+		if not contains(thing.global_position + Vector3.UP * 0.3) and not on_lift(thing.global_position + Vector3.UP * 0.3):
+			continue
+		if thing is Commando:
+			(thing as Commando).stop()
+		_carried[thing] = [model.global_transform.affine_inverse() * thing.global_transform, thing.process_mode]
+		thing.process_mode = Node.PROCESS_MODE_DISABLED
+
+
+func _carry() -> void:
+	for thing: Node3D in _carried:
+		if is_instance_valid(thing):
+			thing.global_transform = model.global_transform * (_carried[thing][0] as Transform3D)
+			thing.visible = not away
+
+
+## Posé : la cargaison reprend vie là où elle est.
+func _release_cargo() -> void:
+	_carry()
+	for thing: Node3D in _carried:
+		if is_instance_valid(thing):
+			thing.visible = true
+			thing.process_mode = _carried[thing][1]
+	_carried.clear()
 
 
 ## Raison pour laquelle on ne peut pas le piloter ("" : possible).
 func pilot_problem() -> String:
 	if destroyed:
 		return "vaisseau détruit"
-	if passengers().is_empty():
-		return "personne aux commandes"
-	if is_moving():
-		return "manœuvre en cours"
 	if away:
 		return "parti"
-	return ""
+	if is_moving():
+		return "manœuvre en cours"
+	if lift_moving:
+		return "plateforme en mouvement"
+	for unit in passengers():
+		if in_cockpit(unit.global_position + Vector3.UP * 0.3):
+			return ""
+	return "personne au poste de pilotage"
 
 
 ## Tour de piste au-dessus de son point (en vol).
@@ -775,47 +1033,84 @@ func extract() -> bool:
 	return depart()
 
 
-func _check_boarders(delta: float) -> void:
-	if _boarders.is_empty():
-		return
-	var ready := board_problem() == ""
-	for unit: Commando in _boarders.keys():
-		_boarders[unit] = float(_boarders[unit]) - delta
-		if not is_instance_valid(unit) or unit.is_dead or float(_boarders[unit]) <= 0.0:
-			_boarders.erase(unit)
+## Toute l'équipe en vie pas encore à bord va sur le tablier descendu (en
+## courant), en rangs. Renvoie le nombre d'ordres donnés.
+func request_team_board(run: bool) -> int:
+	if lift_down == false or lift_moving or in_flight or away or destroyed:
+		return 0
+	var aboard := passengers()
+	var count := 0
+	for node in get_tree().get_nodes_in_group(&"commandos"):
+		var unit := node as Commando
+		if unit == null or unit.is_dead or unit.riding != null or aboard.has(unit) or on_lift(unit.global_position + Vector3.UP * 0.3):
 			continue
-		if ready and _flat(unit.global_position).distance_to(_flat(board_point())) <= BOARD_REACH:
-			_boarders.erase(unit)
-			_take_aboard(unit)
+		var spot := Vector3(PrometheusModel.SHAFT.position.x + 4.0 + float(count / 5) * 1.6, PrometheusModel.DECK_LOW, (count % 5 - 2) * 1.6)
+		unit.move_to(model.to_global(spot), run)
+		count += 1
+	return count
 
 
-## Monte à bord : caché dans la soute, figé, sans collision, porté avec le
-## vaisseau.
-func _take_aboard(unit: Commando) -> void:
-	unit.stop()
-	SelectionManager.remove(unit)
-	_layers[unit] = unit.collision_layer
-	unit.collision_layer = 0
-	unit.visible = false
-	unit.process_mode = Node.PROCESS_MODE_DISABLED
-	_aboard.append(unit)
-	unit.global_position = model.to_global(HOLD_POINT)
+## Coupe de la coque : un opérateur dans la soute la fait apparaître ; la
+## coupe descend (ou remonte) en douceur.
+func _update_cut(delta: float) -> void:
+	_check_left -= delta
+	if _check_left <= 0.0:
+		_check_left = CHECK_INTERVAL
+		var occupied := false
+		for node in get_tree().get_nodes_in_group(&"commandos"):
+			var unit := node as Commando
+			if unit and not unit.is_dead and contains(unit.global_position + Vector3.UP * 0.3):
+				occupied = true
+				break
+		is_cut = occupied and not destroyed and not away
+	var goal := PrometheusModel.HOLD_FLOOR + PrometheusModel.CUT_ABOVE if is_cut else CUT_TOP
+	var current := model.cut_height if is_finite(model.cut_height) else CUT_TOP
+	if not is_equal_approx(current, goal):
+		current = move_toward(current, goal, CUT_SPEED * delta)
+		model.cut_height = INF if current >= CUT_TOP else current
 
 
-func _release(unit: Commando, at: Vector3) -> void:
-	unit.process_mode = Node.PROCESS_MODE_INHERIT
-	unit.visible = true
-	unit.collision_layer = int(_layers.get(unit, unit.collision_layer))
-	_layers.erase(unit)
-	unit.global_position = at
-	unit.global_rotation.y = global_rotation.y + PI * 0.5
-	unit.stop()
-
-
-func _carry_aboard() -> void:
-	for unit in _aboard:
-		if is_instance_valid(unit):
-			unit.global_position = model.to_global(HOLD_POINT)
+## Insertion : `things` (opérateurs, véhicules) sont placés à bord, sur le
+## tablier remonté (véhicules au milieu, opérateurs en rangs devant) ; s'il
+## vole ou est parti, ils sont emportés.
+func insert(things: Array[Node3D]) -> void:
+	_set_lift(false, false)
+	var vehicles: Array[Node3D] = []
+	var units: Array[Node3D] = []
+	for thing in things:
+		if thing is Sabre:
+			vehicles.append(thing)
+		elif thing is Commando and (thing as Commando).riding == null:
+			units.append(thing)
+		elif thing and not thing is Commando:
+			units.append(thing)
+	var deck := _deck_frame()
+	var placed: Array[Node3D] = []
+	for i in vehicles.size():
+		var vehicle := vehicles[i]
+		var crew: Dictionary = {}
+		for node in get_tree().get_nodes_in_group(&"commandos"):
+			var unit := node as Commando
+			if unit and unit.riding == vehicle:
+				crew[unit] = vehicle.global_transform.affine_inverse() * unit.global_transform
+		# Dans l'axe, nez vers l'avant du vaisseau (-X).
+		var offset := (float(i) - (vehicles.size() - 1) * 0.5) * 6.5
+		vehicle.global_transform = deck * Transform3D(Basis(Vector3.UP, PI * 0.5), Vector3(2.0, 0.0, offset))
+		for unit: Commando in crew:
+			unit.global_transform = vehicle.global_transform * (crew[unit] as Transform3D)
+			placed.append(unit)
+		placed.append(vehicle)
+	for i in units.size():
+		var spot := Vector3(-8.5 - float(i / 6) * 1.6, 0.0, (i % 6 - 2.5) * 1.5)
+		units[i].global_transform = deck * Transform3D(Basis(Vector3.UP, PI * 0.5), spot)
+		if units[i] is Commando:
+			(units[i] as Commando).stop()
+		placed.append(units[i])
+	if in_flight or away:
+		for thing in placed:
+			_carried[thing] = [model.global_transform.affine_inverse() * thing.global_transform, thing.process_mode]
+			thing.process_mode = Node.PROCESS_MODE_DISABLED
+		_carry()
 
 
 # --- Renforts ---------------------------------------------------------------
@@ -845,8 +1140,16 @@ func reinforcement_goal() -> Vector3:
 	return target.global_position if target else to_global(Vector3(-75.0, 0.0, 0.0))
 
 
-## Posé : les renforts descendent la rampe l'un après l'autre et vont à
-## leur poste (ou vers l'alerte).
+## Descend la plateforme dès la fin de l'atterrissage (pendant sa dernière
+## étape, la manœuvre est encore en cours).
+func _lower_after_landing() -> void:
+	get_tree().create_timer(0.2, false).timeout.connect(func() -> void:
+		if not set_lift_down(true, true):
+			push_warning("Prometheus : plateforme non descendue (%s)" % lift_problem()))
+
+
+## Posé : les renforts paraissent sur le tablier, descendent avec la
+## plateforme et vont l'un après l'autre à leur poste (ou vers l'alerte).
 func _spawn_reinforcements() -> void:
 	var scene := load(ENEMY_SCENE) as PackedScene
 	var root := get_tree().current_scene
@@ -859,12 +1162,14 @@ func _spawn_reinforcements() -> void:
 		enemy.stationary = true
 		enemy.name = "%sTrooper%d" % [name, i + 1]
 		parent.add_child(enemy)
-		enemy.global_position = to_global(BOARD_POINT + Vector3(-float(i / 3) * 1.4, 0.0, (i % 3 - 1) * 1.4))
-		enemy.global_rotation.y = global_rotation.y + PI * 0.5
+		var spot := Vector3(-8.0 + float(i / 4) * 1.8, 0.0, (i % 4 - 1.5) * 1.8)
+		enemy.global_transform = _deck_frame() * Transform3D(Basis(Vector3.UP, PI * 0.5), spot)
 		_spawned.append(enemy)
 		var angle := TAU * float(i) / maxf(1.0, float(reinforcements))
 		var out := Vector3(cos(angle), 0, sin(angle))
-		get_tree().create_timer(UNLOAD_DELAY + UNLOAD_STAGGER * i, false).timeout.connect(Mantis._send_trooper.bind(enemy, goal + out * POST_SPREAD, atan2(-out.x, -out.z)))
+		get_tree().create_timer(LIFT_TIME + UNLOAD_DELAY + UNLOAD_STAGGER * i, false).timeout.connect(Mantis._send_trooper.bind(enemy, goal + out * POST_SPREAD, atan2(-out.x, -out.z)))
+	# Ils descendent avec la plateforme.
+	_lower_after_landing()
 	EventBus.radio_message.emit("(ennemie) le vaisseau s'est posé : %d hommes débarquent." % reinforcements)
 
 
@@ -959,7 +1264,6 @@ func _destroy() -> void:
 	_final_heading = NAN
 	_then = Callable()
 	_show_damage()
-	_boarders.clear()
 	if extraction:
 		get_tree().create_timer(3.0, false).timeout.connect(func() -> void:
 			EventBus.mission_ended.emit(false, "ÉCHEC — vaisseau d'extraction détruit"))
@@ -992,13 +1296,28 @@ func _wreck(explode: bool = true) -> void:
 		_pos.y = -4.8
 	_apply()
 	model.set_wrecked()
-	# Ceux qui étaient à bord ne s'en sortent pas.
-	for unit in _aboard.duplicate():
-		if is_instance_valid(unit):
-			_release(unit, to_global(BOARD_POINT + Vector3(0.0, 0.0, 6.0 * (randf() - 0.5))))
-			if unit.health and not unit.is_dead:
-				unit.health.take_damage(10000.0)
-	_aboard.clear()
+	# Ce qui était à bord ne s'en sort pas : posé au sol sous sa place,
+	# tué ou en épave.
+	var inside: Array[Node3D] = []
+	for thing in _hold_things():
+		if _carried.has(thing) or contains(thing.global_position + Vector3.UP * 0.3) or on_lift(thing.global_position + Vector3.UP * 0.3):
+			inside.append(thing)
+	for thing in inside:
+		if _carried.has(thing):
+			thing.process_mode = _carried[thing][1]
+			thing.visible = true
+			if crashed:
+				thing.global_position.y = global_position.y
+	_carried.clear()
+	_leave_lift()
+	for thing in inside:
+		if thing is Unit and not (thing as Unit).is_dead and (thing as Unit).health:
+			(thing as Unit).health.take_damage(10000.0)
+		elif thing is Sabre and not (thing as Sabre).is_wrecked:
+			(thing as Sabre)._wreck()
+	if _floor:
+		_floor.collision_layer = 0
+		_lift_body.collision_layer = 0
 	_set_solid(not crashed)
 	if crashed and _flight_body:
 		for i in _pod_shapes.size():
@@ -1091,11 +1410,21 @@ func _place(flying: bool) -> void:
 
 
 func _build_body() -> void:
+	# Coque extérieure posée (nez, col, quille, queue), dessous des
+	# planchers creusé du puits de la plateforme, nacelles et jambes,
+	# mobilier de la soute, garde-corps du poste.
 	_body = _hull_body("Body", self)
-	_body.collision_layer = LAYER_OBSTACLE
-	for box: AABB in HULL_BOXES:
-		_add_box(_body, box)
-	_add_box(_body, LIFT_BOX)
+	for index in [0, 1, 2, 3, 6, 7, 8]:
+		_add_box(_body, HULL_BOXES[index])
+	var under := PrometheusModel.HOLD_FLOOR - 0.4
+	_add_box(_body, AABB(Vector3(-24.5, 6.0, -15.5), Vector3(PrometheusModel.SHAFT.position.x + 24.5, under - 6.0, 31.0)))
+	_add_box(_body, AABB(Vector3(PrometheusModel.SHAFT.end.x, PrometheusModel.BELLY, -15.2), Vector3(40.0 - PrometheusModel.SHAFT.end.x, under - PrometheusModel.BELLY, 30.4)))
+	for s: float in [-1.0, 1.0]:
+		var z0 := PrometheusModel.SHAFT.end.y if s > 0.0 else -15.2
+		_add_box(_body, AABB(Vector3(PrometheusModel.SHAFT.position.x, PrometheusModel.BELLY, z0), Vector3(PrometheusModel.SHAFT.size.x, under - PrometheusModel.BELLY, 15.2 - PrometheusModel.SHAFT.end.y)))
+	for prop: AABB in PrometheusModel.INTERIOR_PROPS:
+		_add_box(_body, prop)
+	_add_box(_body, AABB(Vector3(PrometheusModel.COCKPIT.end.x - 0.25, PrometheusModel.COCKPIT_FLOOR, PrometheusModel.COCKPIT.position.y), Vector3(0.2, 1.1, PrometheusModel.GALLERY.z - PrometheusModel.COCKPIT.position.y)))
 	for i in 4:
 		var center := _pod_landed(i)
 		_add_box(_body, AABB(Vector3(center.x - LEGS_HALF, 0.0, center.z - LEGS_HALF), Vector3(LEGS_HALF * 2.0, LEGS_HEIGHT, LEGS_HALF * 2.0)))
@@ -1106,6 +1435,77 @@ func _build_body() -> void:
 		shape.shape = tube
 		shape.position = Vector3(center.x, (POD_BOTTOM + POD_TOP) * 0.5, center.z)
 		_body.add_child(shape)
+	# Enveloppe de la soute (flancs, toit, cloisons) et bas-flancs : effacés
+	# par la coupe, les clics les traversent.
+	_shell = _hull_body("Shell", self)
+	var hold := PrometheusModel.HOLD
+	for s: float in [-1.0, 1.0]:
+		var z0 := hold.end.y if s > 0.0 else -15.6
+		_add_box(_shell, AABB(Vector3(hold.position.x, under, z0), Vector3(hold.size.x, 31.0 - under, 15.6 - hold.end.y)))
+	_add_box(_shell, AABB(Vector3(hold.position.x, 28.6, hold.position.y), Vector3(hold.size.x, 2.4, hold.size.y)))
+	_add_box(_shell, AABB(Vector3(-24.5, under, -15.5), Vector3(hold.position.x + 24.5, 31.0 - under, 31.0)))
+	_add_box(_shell, AABB(Vector3(hold.end.x, under, -15.2), Vector3(40.0 - hold.end.x, 29.0 - under, 30.4)))
+	_add_box(_shell, HULL_BOXES[9])
+	_add_box(_shell, HULL_BOXES[10])
+	# Planchers (couche du sol : navigation, véhicules) : soute autour du
+	# puits, poste de pilotage, galerie.
+	_floor = StaticBody3D.new()
+	_floor.name = "Floor"
+	_floor.collision_mask = 0
+	add_child(_floor)
+	var front := Rect2(hold.position.x, hold.position.y, PrometheusModel.SHAFT.position.x - hold.position.x, hold.size.y)
+	var rear := Rect2(PrometheusModel.SHAFT.end.x, hold.position.y, hold.end.x - PrometheusModel.SHAFT.end.x, hold.size.y)
+	var slabs: Array[Rect2] = [front, rear,
+		Rect2(PrometheusModel.SHAFT.position.x, PrometheusModel.SHAFT.end.y, PrometheusModel.SHAFT.size.x, hold.end.y - PrometheusModel.SHAFT.end.y),
+		Rect2(PrometheusModel.SHAFT.position.x, hold.position.y, PrometheusModel.SHAFT.size.x, PrometheusModel.SHAFT.position.y - hold.position.y)]
+	for r in slabs:
+		_add_box(_floor, AABB(Vector3(r.position.x, under, r.position.y), Vector3(r.size.x, 0.4, r.size.y)))
+	_add_box(_floor, AABB(Vector3(PrometheusModel.COCKPIT.position.x, PrometheusModel.COCKPIT_FLOOR - 0.4, PrometheusModel.COCKPIT.position.y), Vector3(PrometheusModel.COCKPIT.size.x, 0.4, PrometheusModel.COCKPIT.size.y)))
+	var a := Vector3(PrometheusModel.GALLERY.x, PrometheusModel.HOLD_FLOOR, PrometheusModel.GALLERY.z + PrometheusModel.GALLERY.w * 0.5)
+	var b := Vector3(PrometheusModel.GALLERY.y, PrometheusModel.COCKPIT_FLOOR, PrometheusModel.GALLERY.z + PrometheusModel.GALLERY.w * 0.5)
+	var along := b - a
+	var ramp := CollisionShape3D.new()
+	var plank := BoxShape3D.new()
+	plank.size = Vector3(along.length(), 0.4, PrometheusModel.GALLERY.w)
+	ramp.shape = plank
+	var tilt := Basis(Vector3.BACK, -atan2(along.y, -along.x))
+	ramp.transform = Transform3D(tilt, (a + b) * 0.5 - tilt.y * 0.2)
+	_floor.add_child(ramp)
+	# Garde-corps de la galerie côté soute (juste à l'extérieur de son bord) :
+	# on n'y monte que par son pied, le bas restant libre (marche franchie).
+	var rail := CollisionShape3D.new()
+	var bar := BoxShape3D.new()
+	var skip := RAIL_FROM_FOOT / along.length()
+	bar.size = Vector3(along.length() * (1.0 - skip), 1.0, 0.1)
+	rail.shape = bar
+	var rail_mid := a.lerp(b, (1.0 + skip) * 0.5)
+	rail.transform = Transform3D(tilt, rail_mid + tilt.y * 0.5 + Vector3(0.0, 0.0, -PrometheusModel.GALLERY.w * 0.5 - 0.05))
+	_body.add_child(rail)
+	# Tablier de la plateforme et ses rives (repère du tablier posé).
+	_lift_body = StaticBody3D.new()
+	_lift_body.name = "LiftDeck"
+	_lift_body.collision_mask = 0
+	add_child(_lift_body)
+	var deck := PrometheusModel.SHAFT
+	_add_box(_lift_body, AABB(Vector3(deck.position.x, PrometheusModel.DECK_LOW - 1.2, deck.position.y), Vector3(deck.size.x, 1.2, deck.size.y)))
+	# Rives tout autour : planches inclinées du bord du tablier au sol.
+	var center := Vector3(deck.get_center().x, 0.0, 0.0)
+	var lip := PrometheusModel.LIP
+	var angle := atan2(PrometheusModel.DECK_LOW, lip)
+	for side in 4:
+		var yaw := PI * 0.5 * side
+		var out := Vector3(cos(yaw), 0.0, -sin(yaw))
+		var half_out := deck.size.x * 0.5 if side % 2 == 0 else deck.size.y * 0.5
+		var length := deck.size.y if side % 2 == 0 else deck.size.x
+		var shape := CollisionShape3D.new()
+		var board := BoxShape3D.new()
+		board.size = Vector3(Vector2(lip, PrometheusModel.DECK_LOW).length(), 0.3, length + 2.0 * lip)
+		shape.shape = board
+		# Repère de la planche : X vers l'extérieur (pente descendante).
+		var basis := Basis(Vector3.UP, yaw) * Basis(Vector3.BACK, -angle)
+		var mid := center + out * (half_out + lip * 0.5) + Vector3.UP * PrometheusModel.DECK_LOW * 0.5
+		shape.transform = Transform3D(basis, mid - basis.y * 0.15)
+		_lift_body.add_child(shape)
 	# En vol : la coque suit le modèle (cap, assiette) ; une sphère par
 	# nacelle, replacée à chaque image.
 	_flight_body = _hull_body("FlightBody", model)
@@ -1211,15 +1611,20 @@ func _set_solid(solid: bool) -> void:
 	var layer := LAYER_OBSTACLE if solid else 0
 	if _body.collision_layer == layer:
 		return
+	_solid = solid
 	_body.collision_layer = layer
+	_shell.collision_layer = layer
+	_floor.collision_layer = LAYER_FLOOR if solid else 0
+	_update_lift_body()
 	if is_inside_tree() and not Engine.is_editor_hint():
 		EventBus.navigation_obstacle_moved.emit()
 		EventBus.sight_blockers_changed.emit()
 
 
-## Emprise au sol posé (plateforme et jambes), repère du nœud.
+## Emprise au sol posé (jambes ; la plateforme est dans la soute à
+## l'atterrissage), repère du nœud.
 func _footprint() -> Array[AABB]:
-	var boxes: Array[AABB] = [LIFT_BOX]
+	var boxes: Array[AABB] = []
 	for i in 4:
 		var center := _pod_landed(i)
 		boxes.append(AABB(Vector3(center.x - LEGS_HALF, 0.0, center.z - LEGS_HALF), Vector3(LEGS_HALF * 2.0, LEGS_HEIGHT, LEGS_HALF * 2.0)))

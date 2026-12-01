@@ -25,7 +25,9 @@ const PODS := [Vector2(-0.45, 1.02), Vector2(1.76, 1.03)]
 const POD_Y := 1.66
 const ARM_ROOT := 0.78
 const LEG_TOP := 0.62
-const LIFT_PIVOT := Vector3(10.0, 8.6, 0.0)
+## Pivot de la plateforme posée : tablier au ras du sol (dessus à
+## `DECK_LOW`), qui remonte de `LIFT_RISE` jusqu'au plancher de la soute.
+const LIFT_PIVOT := Vector3(10.0, 2.4, 0.0)
 
 ## Bascule : inclinaison des bras en vol (degrés, avant vers le bas,
 ## arrière vers le haut) ; montée de la
@@ -38,7 +40,7 @@ const ARM_EXTEND := 9.0
 ## l'horizontale, la jambe se replie dessous vers la tuyère.
 const HIP_FOLD := 55.0
 const KNEE_FOLD := -130.0
-const LIFT_RISE := 8.2
+const LIFT_RISE := 14.4
 const TRANSITION_TIME := 9.0
 ## Étapes de la bascule (début, fin, en part de `flight`) : plateforme et
 ## jambes, nacelles, bras, tuyères.
@@ -46,6 +48,38 @@ const STAGE_GEAR := Vector2(0.0, 0.3)
 const STAGE_PODS := Vector2(0.25, 0.75)
 const STAGE_ARMS := Vector2(0.6, 1.0)
 const STAGE_GLOW := Vector2(0.7, 1.0)
+
+## Intérieur (m, repère du modèle) : dessus du tablier en bas, plancher
+## de la soute (tablier en haut), soute (x, z), puits de la plateforme,
+## plancher du poste de pilotage (mezzanine) et son emprise, galerie qui y
+## monte le long du flanc bâbord (début, fin en x ; z de son bord intérieur
+## et largeur), ventre de la coque au-dessus des vérins.
+const DECK_LOW := 0.6
+## Largeur des rives inclinées du tablier (m).
+const LIP := 3.0
+const HOLD_FLOOR := 15.0
+const HOLD := Rect2(-20.0, -12.0, 58.0, 24.0)
+const SHAFT := Rect2(-1.5, -8.5, 23.0, 17.0)
+const COCKPIT_FLOOR := 23.0
+const COCKPIT := Rect2(-20.0, -12.0, 12.0, 24.0)
+const GALLERY := Vector4(35.0, -8.0, 9.0, 3.0)
+const BELLY := 8.6
+## Mobilier (boîtes, repère du modèle ; aussi des obstacles) : pupitres
+## du poste face aux hublots, rangements et caisses de la soute.
+const INTERIOR_PROPS: Array[AABB] = [
+	AABB(Vector3(-19.8, 23.0, -9.0), Vector3(1.4, 1.1, 18.0)),
+	AABB(Vector3(-17.0, 23.0, 7.6), Vector3(7.0, 1.1, 1.4)),
+	AABB(Vector3(-17.0, 23.0, -11.8), Vector3(7.0, 1.1, 1.4)),
+	AABB(Vector3(-18.5, 15.0, -11.8), Vector3(14.0, 2.4, 1.2)),
+	AABB(Vector3(30.0, 15.0, -11.8), Vector3(7.5, 2.0, 1.6)),
+	AABB(Vector3(33.0, 15.0, 2.0), Vector3(4.0, 2.2, 4.0)),
+	AABB(Vector3(34.5, 15.0, -5.0), Vector3(3.0, 1.6, 4.0)),
+]
+## Coupe de la coque (soute occupée) : hauteur au-dessus du plancher ;
+## volume coupé (x de début et de fin, demi-largeur).
+const CUT_ABOVE := 2.6
+const CUT_REGION := Vector3(-24.6, 40.5, 15.65)
+const INTERIOR := Color(0.42, 0.43, 0.41)
 
 ## Coque : sections octogonales (x, demi-largeur, bas, haut, chanfrein du
 ## haut, chanfrein du bas), en m. Le nez est un plateau large posé sur une
@@ -157,6 +191,22 @@ var _wrecked: bool = false
 ## Projecteurs d'atterrissage allumés (piloté par le Prometheus).
 var landing_lights: bool = false
 var _lift: Node3D
+## Rampe d'accès (tablier en bas) et vérins entre tablier et ventre.
+var _jacks: Array[MeshInstance3D] = []
+## Plateforme montée hors vol (0 au sol, 1 au plancher de la soute) ; la
+## bascule en vol la monte aussi.
+var lift_up: float = 0.0:
+	set(value):
+		lift_up = clampf(value, 0.0, 1.0)
+		_pose()
+## Coque coupée au-dessus de cette hauteur (m, repère du modèle ; INF :
+## entière), dans `CUT_REGION`.
+var cut_height: float = INF:
+	set(value):
+		cut_height = value
+		_apply_cut()
+var _hull_mesh: MeshInstance3D
+var _cut_materials: Array[ShaderMaterial] = []
 var _glow_material: StandardMaterial3D
 var _tween: Tween
 
@@ -180,6 +230,7 @@ func set_wrecked() -> void:
 	for glow in _glows:
 		glow.visible = false
 	_wrecked = true
+	_sync_cut_materials()
 	for light in _searchlights:
 		light.visible = false
 	_update_flames()
@@ -226,6 +277,8 @@ func _build() -> void:
 	_leg_axes.clear()
 	_glows.clear()
 	_fans.clear()
+	_jacks.clear()
+	_cut_materials.clear()
 	_flames.clear()
 	_heats.clear()
 	_beacons.clear()
@@ -243,6 +296,8 @@ func _build() -> void:
 		&"red": _glow(Color(1.0, 0.15, 0.1)),
 		&"green": _glow(Color(0.2, 1.0, 0.3)),
 		&"lamp": _glow(Color(1.0, 0.97, 0.88)),
+		&"floor": _plain(INTERIOR, 0.85, 0.2),
+		&"screen": _glow(Color(0.35, 0.8, 1.0)),
 		&"soot": _stain(Color(0.06, 0.055, 0.05, 0.55)),
 		&"grime": _stain(Color(0.32, 0.27, 0.2, 0.32)),
 	}
@@ -254,7 +309,12 @@ func _build() -> void:
 	_build_hull()
 	_detail_hull()
 	_livery_hull()
-	_commit("Hull").set_meta(&"built", true)
+	_hull_mesh = _commit("Hull")
+	_hull_mesh.set_meta(&"built", true)
+	_make_cuttable(_hull_mesh)
+	_build_interior()
+	_commit("Interior").set_meta(&"built", true)
+	_build_jacks()
 	_build_lights()
 	_lift = _pivot(self, "Lift", LIFT_PIVOT)
 	_build_lift()
@@ -319,7 +379,7 @@ func _process(delta: float) -> void:
 	# Feux anticollision et flashs, moteurs en marche ; projecteurs.
 	var lit := power > 0.02 and not _wrecked
 	for k in _beacons.size():
-		_beacons[k].visible = lit and fmod(_clock + k * BEACON_PERIOD * 0.5, BEACON_PERIOD) < BEACON_FLASH
+		_beacons[k].visible = lit and not _beacons[k].get_meta(&"cut", false) and fmod(_clock + k * BEACON_PERIOD * 0.5, BEACON_PERIOD) < BEACON_FLASH
 	var phase := fmod(_clock, STROBE_PERIOD)
 	for strobe in _strobes:
 		strobe.visible = lit and (phase < STROBE_FLASH or (phase > 0.2 and phase < 0.2 + STROBE_FLASH))
@@ -411,30 +471,96 @@ func _build_hull() -> void:
 ## Plateforme ventrale (repère de son pivot, descendue) : tablier, garde-
 ## corps, vérins qui la relient au ventre.
 func _build_lift() -> void:
-	var deck := Vector3(0.0, -2.6, 0.0)
-	_box(&"grey", deck, Vector3(23.0, 1.6, 17.0))
-	_box(&"dark", deck + Vector3(0.0, 0.85, 0.0), Vector3(19.0, 0.1, 13.0))
-	# Pieds jusqu'au sol (le pivot est à 8,6 m).
-	for x in [-10.0, 10.0]:
-		for z in [-7.5, 7.5]:
-			_box(&"steel", Vector3(x, -6.0, z), Vector3(1.0, 5.2, 1.0))
-	# Vérins vers le ventre et garde-corps.
-	for x in [-6.0, 6.0]:
-		for z in [-5.0, 5.0]:
-			_cylinder(&"steel", deck + Vector3(x, 0.8, z), Vector3(x, 3.0, z), 0.7, 8)
-	for z in [-8.2, 8.2]:
-		_box(&"steel", deck + Vector3(0.0, 1.8, z), Vector3(21.0, 0.25, 0.25))
-		for x in [-10.0, -5.0, 0.0, 5.0, 10.0]:
-			_box(&"steel", deck + Vector3(x, 1.3, z), Vector3(0.25, 1.0, 0.25))
-	# Rampe d'accès à l'avant, caissons de matériel sur le tablier.
-	_quad(&"grey", deck + Vector3(-11.5, 0.8, -4.0), deck + Vector3(-11.5, 0.8, 4.0), Vector3(-26.0, -8.55, 4.0), Vector3(-26.0, -8.55, -4.0), Vector3(-15.0, -20.0, 0.0))
-	_quad(&"grey", deck + Vector3(-11.5, 0.8, -4.0), deck + Vector3(-11.5, 0.8, 4.0), Vector3(-26.0, -8.55, 4.0), Vector3(-26.0, -8.55, -4.0), Vector3(-15.0, 20.0, 0.0))
-	# Bords jaunes de la rampe, dans sa pente.
-	var slope := atan2(9.35, 14.5)
-	for z in [-4.0, 4.0]:
-		_obox(&"yellow", Vector3(-18.75, -3.85, z), Basis(Vector3.BACK, slope), Vector3(17.2, 0.3, 0.3))
-	_box(&"hull", deck + Vector3(6.0, 1.7, -5.0), Vector3(4.0, 1.8, 3.0))
-	_box(&"hull", deck + Vector3(7.0, 1.4, 4.5), Vector3(3.0, 1.2, 2.5))
+	# Tablier (repère du pivot : dessus à `DECK_LOW` posé).
+	var top := DECK_LOW - LIFT_PIVOT.y
+	var size := Vector3(SHAFT.size.x, 1.2, SHAFT.size.y)
+	_box(&"grey", Vector3(0.0, top - 0.6, 0.0), size)
+	_box(&"dark", Vector3(0.0, top + 0.02, 0.0), Vector3(size.x - 4.0, 0.06, size.z - 4.0))
+	# Rives inclinées tout autour, pour monter du sol de tous côtés.
+	var ground := top - DECK_LOW
+	var hx := size.x * 0.5
+	var hz := size.z * 0.5
+	var lip := LIP
+	for s: float in [-1.0, 1.0]:
+		_quad(&"grey", Vector3(s * hx, top, -hz), Vector3(s * hx, top, hz), Vector3(s * (hx + lip), ground, hz + lip), Vector3(s * (hx + lip), ground, -hz - lip), Vector3(0, ground - 2.0, 0))
+		_quad(&"grey", Vector3(-hx, top, s * hz), Vector3(hx, top, s * hz), Vector3(hx + lip, ground, s * (hz + lip)), Vector3(-hx - lip, ground, s * (hz + lip)), Vector3(0, ground - 2.0, 0))
+	# Anneaux d'arrimage sur le tablier.
+	for x: float in [-7.0, 0.0, 7.0]:
+		for z: float in [-5.5, 5.5]:
+			_box(&"steel", Vector3(x, top + 0.08, z), Vector3(0.6, 0.12, 0.6))
+
+
+## Vérins entre le tablier et le ventre (étirés selon la hauteur du
+## tablier, cachés quand il est dans la soute).
+func _build_jacks() -> void:
+	for x: float in [-6.0, 6.0]:
+		for z: float in [-5.0, 5.0]:
+			var jack := MeshInstance3D.new()
+			jack.name = "Jack"
+			var tube := CylinderMesh.new()
+			tube.top_radius = 0.7
+			tube.bottom_radius = 0.7
+			tube.height = 1.0
+			tube.radial_segments = 8
+			tube.rings = 1
+			tube.material = _materials[&"steel"]
+			jack.mesh = tube
+			jack.position = Vector3(LIFT_PIVOT.x + x, 0.0, z)
+			jack.set_meta(&"built", true)
+			add_child(jack)
+			_jacks.append(jack)
+
+
+## Intérieur (non coupé) : planchers de la soute autour du puits, galerie
+## et poste de pilotage (pupitres, sièges), mobilier, lampes murales.
+func _build_interior() -> void:
+	var slab := 0.4
+	var front := Rect2(HOLD.position.x, HOLD.position.y, SHAFT.position.x - HOLD.position.x, HOLD.size.y)
+	var rear := Rect2(SHAFT.end.x, HOLD.position.y, HOLD.end.x - SHAFT.end.x, HOLD.size.y)
+	for r: Rect2 in [front, rear]:
+		_box(&"floor", Vector3(r.get_center().x, HOLD_FLOOR - slab * 0.5, r.get_center().y), Vector3(r.size.x, slab, r.size.y))
+	var width := HOLD.end.y - SHAFT.end.y
+	for s: float in [-1.0, 1.0]:
+		_box(&"floor", Vector3(SHAFT.get_center().x, HOLD_FLOOR - slab * 0.5, s * (SHAFT.end.y + width * 0.5)), Vector3(SHAFT.size.x, slab, width))
+		# Bandes de danger au bord du puits.
+		_hazard(Vector3(SHAFT.get_center().x, HOLD_FLOOR, s * (SHAFT.end.y + 0.5)), Vector3.RIGHT, Vector3(0, 0, s), Vector3.UP, SHAFT.size.x, 1.0)
+	for x: float in [SHAFT.position.x - 0.5, SHAFT.end.x + 0.5]:
+		_hazard(Vector3(x, HOLD_FLOOR, 0.0), Vector3.BACK, Vector3.RIGHT if x > 0.0 else Vector3.LEFT, Vector3.UP, SHAFT.size.y, 1.0)
+	# Poste de pilotage : plancher, garde-corps au bord (ouvert sur la
+	# galerie), pupitres face aux hublots, sièges.
+	_box(&"floor", Vector3(COCKPIT.get_center().x, COCKPIT_FLOOR - slab * 0.5, COCKPIT.get_center().y), Vector3(COCKPIT.size.x, slab, COCKPIT.size.y))
+	var rail_x := COCKPIT.end.x - 0.15
+	var rail_to := GALLERY.z
+	_box(&"steel", Vector3(rail_x, COCKPIT_FLOOR + 1.0, (COCKPIT.position.y + rail_to) * 0.5), Vector3(0.12, 0.12, rail_to - COCKPIT.position.y))
+	var post := COCKPIT.position.y
+	while post <= rail_to:
+		_box(&"steel", Vector3(rail_x, COCKPIT_FLOOR + 0.5, post), Vector3(0.12, 1.0, 0.12))
+		post += 3.0
+	for prop: AABB in INTERIOR_PROPS:
+		_box(&"dark" if prop.size.y < 1.5 else &"grey", prop.get_center(), prop.size)
+		if prop.position.y >= COCKPIT_FLOOR - 0.1:
+			# Écrans sur le dessus des pupitres.
+			_box(&"screen", prop.get_center() + Vector3(0, prop.size.y * 0.5 + 0.03, 0), Vector3(prop.size.x * 0.7, 0.04, prop.size.z * 0.8))
+	for z: float in [-3.0, 0.0, 3.0]:
+		var seat := Vector3(-15.5 if z != 0.0 else -12.0, COCKPIT_FLOOR, z)
+		_box(&"dark", seat + Vector3(0, 0.45, 0), Vector3(0.9, 0.2, 0.9))
+		_box(&"dark", seat + Vector3(0.4, 1.0, 0), Vector3(0.15, 1.1, 0.9))
+		_cylinder(&"steel", seat, seat + Vector3(0, 0.4, 0), 0.12, 6)
+	# Galerie : pente le long du flanc bâbord, garde-corps côté soute.
+	var a := Vector3(GALLERY.x, HOLD_FLOOR, GALLERY.z + GALLERY.w * 0.5)
+	var b := Vector3(GALLERY.y, COCKPIT_FLOOR, GALLERY.z + GALLERY.w * 0.5)
+	var along := b - a
+	var tilt := Basis(Vector3.BACK, -atan2(along.y, -along.x))
+	_obox(&"floor", (a + b) * 0.5 - tilt.y * 0.2, tilt, Vector3(along.length(), 0.4, GALLERY.w))
+	var inner := Vector3(0, 0, -GALLERY.w * 0.5)
+	_cylinder(&"steel", a + inner + Vector3.UP, b + inner + Vector3.UP, 0.07, 6)
+	for k in 9:
+		var p := a.lerp(b, float(k) / 8.0) + inner
+		_cylinder(&"steel", p, p + Vector3.UP, 0.06, 6)
+	# Lampes murales, sous la coupe.
+	for x: float in [-4.0, 10.0, 24.0, 34.0]:
+		for s: float in [-1.0, 1.0]:
+			_box(&"lamp", Vector3(x, HOLD_FLOOR + 2.2, s * (HOLD.end.y - 0.05)), Vector3(1.2, 0.3, 0.1))
 
 
 ## Bras en lame (repère de son emplanture) jusqu'à la rotule de la nacelle.
@@ -641,6 +767,9 @@ func _detail_hull() -> void:
 	for z in [-4.5, -1.5, 1.5, 4.5]:
 		_cylinder(&"steel", Vector3(38.0, 6.6, z), Vector3(46.5, 6.6, z), 1.35, 8)
 		_cylinder(&"hole", Vector3(46.5, 6.6, z), Vector3(46.7, 6.6, z), 0.9, 8)
+	# Cloisons de la soute (intérieures, vues en coupe).
+	for x in [HOLD.position.x - 0.1, HOLD.end.x + 0.1]:
+		_box(&"floor", Vector3(x, 22.0, 0.0), Vector3(0.2, 14.0, HOLD.size.y + 2.0))
 	# Feu blanc de queue.
 	_box(&"lamp", Vector3(55.9, 18.0, 0.0), Vector3(0.4, 0.5, 1.2))
 
@@ -686,6 +815,89 @@ func _detail_pod(center: Vector3, side: float) -> void:
 		var d := Vector3(cos(a), 0.0, sin(a))
 		_cylinder(&"steel", center + d * 6.2 + Vector3.UP * -8.0, center + d * 4.2 + Vector3.UP * -13.5, 0.4, 6)
 	_annulus(&"grey", center, -13.0, -12.2, 3.7, 4.6, 10)
+
+
+## Dessus du tablier (m, repère du modèle).
+func deck_top() -> float:
+	return _lift.position.y - LIFT_PIVOT.y + DECK_LOW if _lift else DECK_LOW
+
+
+## Remplace les matériaux de la coque par leur version coupable (même
+## rendu, faces intérieures visibles quand on coupe).
+func _make_cuttable(mesh_instance: MeshInstance3D) -> void:
+	var mesh := mesh_instance.mesh
+	for i in mesh.get_surface_count():
+		var source := mesh.surface_get_material(i) as StandardMaterial3D
+		if source == null:
+			continue
+		var material := ShaderMaterial.new()
+		material.shader = _cut_shader(source.transparency != BaseMaterial3D.TRANSPARENCY_DISABLED)
+		material.set_meta(&"source", source)
+		mesh_instance.set_surface_override_material(i, material)
+		_cut_materials.append(material)
+	_sync_cut_materials()
+	_apply_cut()
+
+
+func _sync_cut_materials() -> void:
+	for material in _cut_materials:
+		var source := material.get_meta(&"source") as StandardMaterial3D
+		material.set_shader_parameter(&"albedo", source.albedo_color)
+		material.set_shader_parameter(&"roughness", source.roughness)
+		material.set_shader_parameter(&"metallic", source.metallic)
+		material.set_shader_parameter(&"emission", source.emission if source.emission_enabled else Color.BLACK)
+		material.set_shader_parameter(&"emission_energy", source.emission_energy_multiplier)
+		material.set_shader_parameter(&"inside", Color(0.05, 0.05, 0.05) if _wrecked else INTERIOR.darkened(0.35))
+		material.set_shader_parameter(&"region", CUT_REGION)
+
+
+func _apply_cut() -> void:
+	for material in _cut_materials:
+		material.set_shader_parameter(&"cut_y", cut_height if is_finite(cut_height) else 1.0e9)
+	# Feu du dos (sur la bosse du poste) caché en coupe.
+	if not _beacons.is_empty():
+		_beacons[0].set_meta(&"cut", is_finite(cut_height))
+
+
+static var _shaders: Dictionary = {}
+
+
+## Matériau de coque coupable : faces intérieures teintées, fragments
+## au-dessus de `cut_y` dans `region` (x de début, x de fin, demi-largeur)
+## écartés.
+static func _cut_shader(alpha: bool) -> Shader:
+	if _shaders.has(alpha):
+		return _shaders[alpha]
+	var shader := Shader.new()
+	var code := PackedStringArray([
+		"shader_type spatial;",
+		"render_mode cull_disabled%s;" % (", depth_draw_opaque" if alpha else ""),
+		"uniform vec4 albedo : source_color = vec4(1.0);",
+		"uniform float roughness = 0.7;",
+		"uniform float metallic = 0.0;",
+		"uniform vec4 emission : source_color = vec4(0.0, 0.0, 0.0, 1.0);",
+		"uniform float emission_energy = 1.0;",
+		"uniform vec4 inside : source_color = vec4(0.3, 0.3, 0.3, 1.0);",
+		"uniform float cut_y = 1.0e9;",
+		"uniform vec3 region = vec3(0.0);",
+		"varying vec3 local_position;",
+		"void vertex() {",
+		"	local_position = VERTEX;",
+		"}",
+		"void fragment() {",
+		"	if (local_position.y > cut_y && local_position.x > region.x && local_position.x < region.y && abs(local_position.z) < region.z) {",
+		"		discard;",
+		"	}",
+		"	ALBEDO = FRONT_FACING ? albedo.rgb : inside.rgb;",
+		"	ROUGHNESS = roughness;",
+		"	METALLIC = metallic;",
+		"	EMISSION = FRONT_FACING ? emission.rgb * emission_energy : vec3(0.0);",
+		"	ALPHA = albedo.a;" if alpha else "",
+		"}",
+	])
+	shader.code = "\n".join(code)
+	_shaders[alpha] = shader
+	return shader
 
 
 ## Matériau de salissure : couleur translucide, sans ombre portée.
@@ -784,18 +996,10 @@ func _livery_hull() -> void:
 ## Livrée de la plateforme : bandes de danger sur le bord avant du tablier
 ## et au pied de la rampe, crasse sur la rampe.
 func _livery_lift() -> void:
-	var deck := Vector3(0.0, -2.6, 0.0)
-	_hazard(deck + Vector3(-10.4, 0.85, 0.0), Vector3.BACK, Vector3.LEFT, Vector3.UP, 17.0, 1.4)
-	var top := deck + Vector3(-11.5, 0.8, 0.0)
-	var foot := Vector3(-26.0, -8.55, 0.0)
-	var down := (foot - top).normalized()
-	var normal := down.cross(Vector3.BACK).normalized()
-	if normal.y < 0.0:
-		normal = -normal
-	_hazard(foot - down * 1.2, Vector3.BACK, -down, normal, 8.0, 1.6)
-	var a := top + down * 2.0 + normal * 0.02
-	var b := foot - down * 2.6 + normal * 0.02
-	_quad(&"grime", a + Vector3(0, 0, -2.5), a + Vector3(0, 0, 2.5), b + Vector3(0, 0, 3.0), b + Vector3(0, 0, -3.0), a - normal * 5.0)
+	var top := DECK_LOW - LIFT_PIVOT.y
+	for x in [-1.0, 1.0]:
+		_hazard(Vector3(x * (SHAFT.size.x * 0.5 - 0.8), top, 0.0), Vector3.BACK, Vector3(-x, 0, 0), Vector3.UP, SHAFT.size.y, 1.4)
+	_quad(&"grime", Vector3(-9.0, top + 0.05, -3.0), Vector3(-9.0, top + 0.05, 3.0), Vector3(9.0, top + 0.05, 3.0), Vector3(9.0, top + 0.05, -3.0), Vector3(0, top - 5.0, 0))
 
 
 ## Livrée d'une nacelle : pictogramme sur le capot noir, suie autour de la
@@ -921,7 +1125,14 @@ func _pose() -> void:
 	var pods := _stage(STAGE_PODS)
 	var arms := _stage(STAGE_ARMS)
 	var glow := _stage(STAGE_GLOW)
-	_lift.position = LIFT_PIVOT + Vector3.UP * LIFT_RISE * gear
+	var deck := maxf(gear, lift_up)
+	_lift.position = LIFT_PIVOT + Vector3.UP * LIFT_RISE * deck
+	var deck_top := DECK_LOW + LIFT_RISE * deck
+	for jack in _jacks:
+		var length := BELLY - deck_top
+		jack.visible = length > 0.3
+		jack.scale = Vector3(1.0, maxf(length, 0.01), 1.0)
+		jack.position.y = deck_top + length * 0.5
 	# La jambe se replie au genou un peu après que la cuisse s'est relevée.
 	var hip_fold := deg_to_rad(HIP_FOLD) * smoothstep(0.0, 0.8, gear)
 	var knee_fold := deg_to_rad(KNEE_FOLD) * smoothstep(0.15, 1.0, gear)

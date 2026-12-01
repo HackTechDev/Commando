@@ -335,14 +335,18 @@
     - **Résistance.** Le vaisseau est blindé : une balle n'enlève que le dixième de ses dégâts, sur une structure de 2400. Il faut des explosions (grenades, charges, roquettes, jusqu'à 500 au contact) pour en venir à bout.
     - **Signes visibles.** Il fume à 60 %, prend feu à 30 %.
     - **Destruction.** Détruit en vol, il tombe sur place et devient une épave noircie, ventre au sol. Ses explosions blessent alentour. Le nœud vient là où gît l'épave, pour que les collisions la suivent.
-  - **Embarquement.** On monte à bord au pied de la rampe, devant la plateforme ventrale.
-    - **Soute.** Elle reste abstraite : ceux qui montent y sont cachés, figés et sans collision, portés avec le vaisseau. Un intérieur visitable de cette taille aurait demandé une coupe comme celle du Mantis.
-    - **Menu de bord.** Il s'ouvre au clic milieu, sur un opérateur près de la rampe ou sur la coque. La coque est cliquable même en vol, puisque ceux qui sont à bord ne se voient pas.
-    - **Pilotage.** Il faut quelqu'un à bord pour piloter.
-    - **Destruction.** Si le vaisseau est détruit, ceux qui sont à bord meurent.
+  - **Soute.** Elle se visite et s'inspire du Mantis.
+    - **Plateforme.** La plateforme ventrale sert d'ascenseur. Posée au sol, elle a des rives inclinées tout autour : on y monte de tous côtés, à pied ou en véhicule. Remontée, son tablier complète le plancher de la soute, à 15 m. La rampe avant de la première version a disparu : à 33°, elle passait sous le ventre sans laisser assez de hauteur pour marcher.
+    - **Poste de pilotage.** Il est sur une mezzanine à 23 m, sous la bosse du dos, face aux hublots. On y monte par une galerie en pente douce, le long du flanc bâbord. Elle ne s'aborde que par son pied, le garde-corps fermant son flanc : la navigation croyait sinon pouvoir y monter de côté, où la marche est trop haute.
+    - **Pilotage.** Il faut un opérateur au poste pour piloter depuis le menu. Les zones de déclenchement le commandent sans équipage.
+    - **Coupe.** Elle passe par un matériau qui écarte, au-dessus d'une hauteur, ce qui est dans le volume de la soute ; les faces intérieures apparaissent teintées. Ainsi la coque, construite en code, n'a pas à être découpée en morceaux. L'enveloppe de la soute est un corps de collision à part, que les clics traversent en coupe.
+    - **Vol.** Au décollage, la plateforme remonte, puis tout ce qui est à bord est figé et porté avec le modèle, cap et assiette compris, jusqu'à l'atterrissage. Les planchers n'ont pas de collision en vol.
+    - **Destruction.** Si le vaisseau est détruit, ceux qui sont à bord meurent et les véhicules deviennent des épaves.
+    - **Menu de bord.** Il s'ouvre au clic milieu, sur un opérateur à bord ou sur la plateforme, ou sur la coque, même en vol.
   - **Rôles en mission.**
     - **Extraction.** Elle reprend les règles du convertible : toute l'équipe à bord et les autres objectifs remplis. La mission est réussie à la sortie de la carte.
-    - **Renforts.** Ils reprennent ceux du Mantis : arrivée au bout d'un délai ou à l'alarme, annonce à la radio, soldats qui descendent la rampe l'un après l'autre. Ils attendent 3 s que la navigation se recalcule après l'atterrissage.
+    - **Renforts.** Ils reprennent ceux du Mantis : arrivée au bout d'un délai ou à l'alarme, annonce à la radio. Les soldats paraissent sur le tablier dans la soute et descendent avec la plateforme, puis partent l'un après l'autre.
+    - **Insertion.** Ce qui est dans `start_aboard` est placé sur le tablier remonté : véhicules au milieu, opérateurs en rangs devant. Posé à l'arrivée, le vaisseau descend sa plateforme. La descente attend la fin de l'atterrissage, qui sinon la refuserait.
   - **Livrée et feux.**
     - **Peinture.** L'immatriculation est peinte sur le dessus des bas-flancs, la face qu'on voit le plus en vue isométrique. Les bandes de danger bordent la plateforme et le pied de la rampe. Les pictogrammes sont près des grilles et sur les capots des nacelles. Les salissures sont des aplats translucides.
     - **Feux.** Les feux de position restent fixes. Les feux anticollision rouges et les flashs blancs ne clignotent que moteurs en marche.
