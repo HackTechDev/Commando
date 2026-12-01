@@ -2119,3 +2119,10 @@
 - **Ligne de version.** En bas à droite du menu, une ligne discrète affiche la version, le numéro de build, le commit et sa date, par exemple « Version 0.1 · build 382 (e7598cb) du 30/11/2026 à 22:06 ». Elle ajoute « avec modifications locales » si l'arbre de travail est modifié.
 - **Version du projet.** Nouveau réglage `application/config/version`, à 0.1.
 - **Sources.** Le jeu lance git pour lire ces informations (`BuildInfo`). Le nouveau greffon `addons/build_info` les joint à chaque export, pour le jeu web.
+
+## Poussière soulevée par le Mantis
+
+- **Composant `Downwash`.** Il reprend le rendu du souffle des rotors du convertible : la couleur dépend du sol de la carte, et le sable ou la neige épais coupent la vue. Il est réutilisable par tout appareil, à la taille voulue.
+- **Mantis.** Ses turbines et ses panneaux-moteurs soulèvent la poussière au décollage et à l'approche :
+  - elle monte avec les moteurs et retombe une fois l'appareil posé ;
+  - elle s'efface au-delà de 32 m de haut.

@@ -130,7 +130,6 @@ Greffon `addons/mission_editor`, première version décrite dans `MISSION_EDITOR
   - **d)** un véhicule large (hexapode) ne passe pas dans la soute à côté d'un autre garé au milieu : garer l'hexapode d'abord, à l'avant de la soute, puis le Sabre sur un côté, sans empiéter sur le puits de l'ascenseur. Montrer les places de parking dans la soute, ou ranger le véhicule de lui-même ;
   - **e)** vol du Mantis : l'appareil ennemi ne réagit pas aux tirs ; le décollage des renforts vides (repartir après les avoir déposés) n'existe pas ;
   - **f)** sauvegarde rapide : les renforts débarqués sont recréés à leur poste au chargement (vivants, même s'ils étaient tombés).
-  - **g)** ni poussière au sol ni souffle sous les turbines et les panneaux-moteurs au décollage et à l'atterrissage (l'Osprey et le DAP en ont : `Tiltrotor._build_downwash` pourrait servir) ;
   - **h)** l'appareil reste à plat en vol : pas d'assiette au départ nez en avant ni à l'arrondi de l'arrivée, comme celles déduites du mouvement pour l'Osprey et le DAP (`update_flight`).
 - **10.10 Convertible quadrirotor, suite** :
   - **a)** nacelles fixes : pas de vraie conversion (nacelles qui basculent avec la vitesse) ni de vol rapide comme l'Osprey ;

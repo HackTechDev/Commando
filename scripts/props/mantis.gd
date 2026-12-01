@@ -107,6 +107,12 @@ const ENGINE_RANGE := 160.0
 const ENGINE_VOLUME := 6.0
 const ENGINE_IDLE_VOLUME := -30.0
 const ENGINE_IDLE_PITCH := 0.55
+## Poussière soulevée au sol par les turbines et les panneaux-moteurs
+## (`Downwash`) : rayon, hauteur au-delà de laquelle elle cesse (m), mise
+## en route et arrêt du souffle (s).
+const DUST_RADIUS := 26.0
+const DUST_HEIGHT := 32.0
+const DUST_SPOOL := 2.5
 ## Emprise au sol où il ne se pose pas sur quelqu'un : du nez au bout de la
 ## coque, demi-largeur jusqu'au-delà des nacelles.
 const NOSE_TIP := -30.5
@@ -217,6 +223,9 @@ var _warned: bool = false
 var _solid: bool = true
 var _landing := Transform3D.IDENTITY
 var _exhausts: Array[MeshInstance3D] = []
+## Poussière au sol et régime du souffle (0 à 1).
+var _dust: Downwash
+var _blow: float = 0.0
 ## Pivot des panneaux-moteurs : 0 pour le vol et au sol, 1 pour monter ou
 ## descendre à la verticale.
 var panel_tilt: float = 0.0:
@@ -318,6 +327,8 @@ func _ready() -> void:
 	if Engine.is_editor_hint():
 		return
 	_landing = global_transform
+	_dust = Downwash.make(DUST_RADIUS, DUST_HEIGHT)
+	add_child(_dust)
 	if arrives:
 		is_away = true
 		arrival_left = arrival_time
@@ -350,6 +361,7 @@ func _rebuild() -> void:
 func _physics_process(delta: float) -> void:
 	if Engine.is_editor_hint():
 		return
+	_update_dust(delta)
 	if is_away:
 		_count_down(delta)
 		return
@@ -375,6 +387,21 @@ func _physics_process(delta: float) -> void:
 		for mesh in _cut_meshes:
 			MeshFade.apply(mesh, _fade)
 			mesh.visible = _fade < 0.999
+
+
+## Souffle des turbines et des panneaux-moteurs : il monte avec les
+## moteurs (décollage, approche), retombe une fois posé ; la poussière
+## dépend de la hauteur au-dessus du sol.
+func _update_dust(delta: float) -> void:
+	if _dust == null:
+		return
+	var goal := 1.0 if (is_flying or is_inbound) and visible else 0.0
+	_blow = move_toward(_blow, goal, delta / DUST_SPOOL)
+	if _blow <= 0.0 or not visible:
+		if _dust.emitting:
+			_dust.stop()
+		return
+	_dust.update_blow(global_position + Vector3.UP * 0.2, _blow, delta)
 
 
 # --- Ascenseur ------------------------------------------------------------------
