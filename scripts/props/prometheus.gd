@@ -122,6 +122,9 @@ const FALL_TIME := 4.5
 const WRECK_BLAST := 14.0
 const WRECK_DAMAGE := 160.0
 const WRECK_NOISE := 150.0
+## Régime des moteurs : montée et baisse (par seconde), ralenti posé
+## moteurs tournants (pendant une manœuvre au sol).
+const SPOOL_RATE := 0.4
 ## Hauteur au-dessus de laquelle les collisions en vol prennent le relais.
 const FLYING_BODY_FROM := 10.0
 ## Tour de piste (action "tour") : points autour du point du nœud (m).
@@ -401,6 +404,7 @@ func _physics_process(delta: float) -> void:
 		_count_down(delta)
 		return
 	_update_flight_body()
+	_update_engines(delta)
 	_carry_aboard()
 	_check_boarders(delta)
 	if not _path.is_empty():
@@ -1065,6 +1069,7 @@ func _place(flying: bool) -> void:
 	_bank = 0.0
 	_apply()
 	_set_solid(not flying)
+	model.power = 1.0 if flying else 0.0
 
 
 func _build_body() -> void:
@@ -1121,6 +1126,12 @@ static func _pod_landed(index: int) -> Vector3:
 	var pod: Vector2 = PrometheusModel.PODS[index / 2]
 	var side := -1.0 if index % 2 == 0 else 1.0
 	return Vector3(pod.x * PrometheusModel.UNIT - 1.0, 0.0, side * (PrometheusModel.POD_Y * PrometheusModel.UNIT - PrometheusModel.POD_INWARD))
+
+
+## Régime : plein en vol et pendant les manœuvres, coupé posé ou détruit.
+func _update_engines(delta: float) -> void:
+	var target := 1.0 if (in_flight or is_moving()) and not destroyed else 0.0
+	model.power = move_toward(model.power, target, SPOOL_RATE * delta)
 
 
 ## Collisions en vol : actives assez haut (en dessous, les collisions

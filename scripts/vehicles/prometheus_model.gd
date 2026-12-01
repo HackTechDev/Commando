@@ -82,6 +82,10 @@ const POD_RINGS := [
 ]
 const POD_INWARD := 2.2
 const POD_SIDES := 12
+## Ventilateur de l'entrée d'air : hauteur sur la nacelle, vitesse à plein
+## régime (rad/s).
+const FAN_HEIGHT := 14.75
+const FAN_SPEED := 9.0
 ## Tuyère (repère de la nacelle, sous la rotule) : centre, rayon (m).
 const NOZZLE := Vector3(0.0, -16.6, 0.0)
 const NOZZLE_RADIUS := 3.0
@@ -101,6 +105,9 @@ const GLOW := Color(1.0, 0.72, 0.4)
 		flight = 1.0 if value else 0.0
 
 ## 0 posé, 1 en vol (bascule en cours entre les deux).
+## Régime des moteurs (0 à 1, piloté par le Prometheus) : rotation des
+## ventilateurs, flamme des tuyères.
+var power: float = 0.0
 var flight: float = 0.0:
 	set(value):
 		flight = clampf(value, 0.0, 1.0)
@@ -117,6 +124,8 @@ var _knees: Array[Node3D] = []
 ## Axe de repliage de chaque jambe (repère de la nacelle).
 var _leg_axes: Array[Vector3] = []
 var _glows: Array[MeshInstance3D] = []
+## Ventilateurs des entrées d'air, qui tournent avec le régime.
+var _fans: Array[Node3D] = []
 var _lift: Node3D
 var _glow_material: StandardMaterial3D
 var _tween: Tween
@@ -182,6 +191,7 @@ func _build() -> void:
 	_knees.clear()
 	_leg_axes.clear()
 	_glows.clear()
+	_fans.clear()
 	_materials = {
 		&"hull": _plain(WHITE, 0.7, 0.1),
 		&"grey": _plain(GREY, 0.7, 0.2),
@@ -223,6 +233,10 @@ func _build() -> void:
 		_build_pod(center, side)
 		_detail_pod(center, side)
 		_commit("Mesh", tilt)
+		var fan := _pivot(tilt, "Fan", center + Vector3.UP * FAN_HEIGHT)
+		_build_fan()
+		_commit("Mesh", fan)
+		_fans.append(fan)
 		var legs := _pivot(tilt, "Legs", Vector3(0.0, (LEG_TOP - pod.y) * UNIT, 0.0))
 		_build_legs(legs, legs.position, center, pod.y * UNIT)
 		var glow := MeshInstance3D.new()
@@ -243,6 +257,13 @@ func _build() -> void:
 		_slides.append(slide)
 		_tilts.append(tilt)
 		_glows.append(glow)
+
+
+func _process(delta: float) -> void:
+	if Engine.is_editor_hint() or power <= 0.0:
+		return
+	for fan in _fans:
+		fan.rotate_y(FAN_SPEED * power * delta)
 
 
 func _pivot(parent: Node3D, node_name: String, at: Vector3) -> Node3D:
@@ -517,8 +538,22 @@ func _detail_hull() -> void:
 			_box(&"grey", Vector3(8.0, y, s * 15.32), Vector3(60.0, 0.25, 0.15))
 		for x in [-18.0, -8.0, 30.0, 38.0]:
 			_box(&"grey", Vector3(x, 19.0, s * 15.32), Vector3(0.25, 12.0, 0.15))
-		# Grilles à l'avant des bas-flancs et volets sur leur côté.
+		# Grilles à l'avant des bas-flancs (lames) et volets sur leur côté.
 		_box(&"hole", Vector3(1.95, 20.0, s * 19.6), Vector3(0.2, 6.0, 6.0))
+		for k in 6:
+			_box(&"steel", Vector3(1.8, 17.5 + k * 1.0, s * 19.6), Vector3(0.15, 0.3, 6.0))
+		# Porte latérale : cadre, battant, poignée, marche.
+		_box(&"grey", Vector3(-13.0, 18.0, s * 15.34), Vector3(4.6, 8.6, 0.12))
+		_box(&"dark", Vector3(-13.0, 18.0, s * 15.42), Vector3(4.0, 8.0, 0.1))
+		_box(&"yellow", Vector3(-11.6, 18.0, s * 15.5), Vector3(0.3, 1.0, 0.1))
+		_box(&"steel", Vector3(-13.0, 13.4, s * 15.8), Vector3(3.6, 0.25, 1.0))
+		# Tuyauteries le long du bas du corps, colliers.
+		for y in [14.2, 15.2]:
+			_cylinder(&"steel", Vector3(-8.0, y, s * 15.65), Vector3(1.5, y, s * 15.65), 0.32, 6)
+		for x in [-6.0, -2.0]:
+			_box(&"grey", Vector3(x, 14.7, s * 15.5), Vector3(0.5, 1.8, 0.5))
+		# Coude qui monte vers la prise d'air du dos.
+		_cylinder(&"steel", Vector3(-8.0, 15.2, s * 15.65), Vector3(-8.0, 24.0, s * 15.65), 0.32, 6)
 		for k in 5:
 			_box(&"dark", Vector3(8.0 + k * 3.2, 20.0, s * 24.25), Vector3(1.6, 5.0, 0.2))
 		# Prises d'air ovales en haut des flancs, à l'avant du dos.
@@ -526,6 +561,13 @@ func _detail_hull() -> void:
 		_cylinder(&"grey", Vector3(-7.0, 27.5, s * 10.0), Vector3(-6.0, 27.5, s * 10.0), 2.3, 8)
 		# Feux de position : rouge à bâbord (+Z), vert à tribord.
 		_box(&"red" if s > 0.0 else &"green", Vector3(14.0, 25.2, s * 24.4), Vector3(1.2, 0.5, 0.5))
+	# Trappe du dos (cadre, battant), grille d'extraction.
+	_box(&"grey", Vector3(-1.0, 29.55, 0.0), Vector3(5.0, 0.12, 5.0))
+	_box(&"dark", Vector3(-1.0, 29.63, 0.0), Vector3(4.4, 0.1, 4.4))
+	_box(&"yellow", Vector3(-1.0, 29.71, 1.6), Vector3(1.2, 0.08, 0.3))
+	_box(&"hole", Vector3(33.0, 26.12, 0.0), Vector3(4.0, 0.12, 6.0))
+	for k in 5:
+		_box(&"steel", Vector3(31.4 + k * 0.8, 26.2, 0.0), Vector3(0.22, 0.12, 6.0))
 	# Capots du dos : nervures, ouïes.
 	for k in 6:
 		_box(&"dark", Vector3(8.0 + k * 3.2, 32.75, 0.0), Vector3(0.6, 0.3, 3.6))
@@ -547,12 +589,22 @@ func _detail_hull() -> void:
 ## flanc extérieur, jupe de tubes autour de la tuyère.
 func _detail_pod(center: Vector3, side: float) -> void:
 	_annulus(&"yellow", center, 14.0, 15.0, 4.3, 5.3, POD_SIDES)
-	_cylinder(&"grey", center + Vector3(0.0, 14.4, 0.0), center + Vector3(0.0, 15.3, 0.0), 1.2, 8)
-	for k in 10:
-		var a := TAU * k / 10.0
-		var basis := Basis(Vector3.UP, -a) * Basis(Vector3.RIGHT, 0.5)
-		_obox(&"steel", center + Vector3(cos(a), 0.0, sin(a)) * 2.7 + Vector3.UP * 14.75, basis, Vector3(3.0, 0.15, 1.1))
+	# Fond de l'entrée d'air (sous le ventilateur), croisillon fixe.
+	_cylinder(&"hole", center + Vector3(0.0, 13.6, 0.0), center + Vector3(0.0, 13.8, 0.0), 4.4, POD_SIDES)
 	_box(&"yellow", center + Vector3(0.0, 15.15, 0.0), Vector3(10.4, 0.35, 0.9))
+	# Grille d'aération sur le flanc intérieur : fond noir, lames.
+	var inner := center + Vector3(0.0, 4.5, -side * 9.15)
+	_box(&"hole", inner, Vector3(5.0, 4.0, 0.2))
+	for k in 5:
+		_box(&"steel", inner + Vector3(0.0, -1.6 + k * 0.8, -side * 0.12), Vector3(5.0, 0.22, 0.12))
+	# Tuyauterie : collecteur qui relie les bidons, descente vers la tuyère.
+	_cylinder(&"steel", center + Vector3(-3.4, 5.0, side * 10.9), center + Vector3(3.4, 5.0, side * 10.9), 0.35, 6)
+	_cylinder(&"steel", center + Vector3(3.4, 5.0, side * 10.9), center + Vector3(5.5, -7.0, side * 8.0), 0.35, 6)
+	# Trappe de visite sur le fût : cadre, poignée.
+	var hatch := center + Vector3(-8.68, -2.0, 0.0)
+	_box(&"grey", hatch, Vector3(0.12, 4.0, 4.4))
+	_box(&"dark", hatch + Vector3(-0.08, 0.0, 0.0), Vector3(0.1, 3.4, 3.8))
+	_box(&"yellow", hatch + Vector3(-0.15, 0.0, 1.2), Vector3(0.1, 0.9, 0.3))
 	# Capot noir, du côté qui devient le dessus en vol (+X).
 	_box(&"dark", center + Vector3(8.6, 6.5, 0.0), Vector3(2.2, 11.0, 8.0))
 	_box(&"yellow", center + Vector3(9.75, 10.5, 0.0), Vector3(0.1, 1.0, 8.0))
@@ -573,6 +625,15 @@ func _detail_pod(center: Vector3, side: float) -> void:
 		var d := Vector3(cos(a), 0.0, sin(a))
 		_cylinder(&"steel", center + d * 6.2 + Vector3.UP * -8.0, center + d * 4.2 + Vector3.UP * -13.5, 0.4, 6)
 	_annulus(&"grey", center, -13.0, -12.2, 3.7, 4.6, 10)
+
+
+## Ventilateur (repère de son moyeu) : pales vrillées, moyeu.
+func _build_fan() -> void:
+	_cylinder(&"grey", Vector3(0.0, -0.35, 0.0), Vector3(0.0, 0.55, 0.0), 1.2, 8)
+	for k in 10:
+		var a := TAU * k / 10.0
+		var basis := Basis(Vector3.UP, -a) * Basis(Vector3.RIGHT, 0.5)
+		_obox(&"steel", Vector3(cos(a), 0.0, sin(a)) * 2.7, basis, Vector3(3.0, 0.15, 1.1))
 
 
 ## Avancement (0 à 1, adouci) de l'étape `stage` pour `flight`.

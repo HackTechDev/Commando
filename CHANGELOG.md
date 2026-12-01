@@ -2158,3 +2158,10 @@
 - **Extraction (`extraction`).** Toute l'équipe à bord et les autres objectifs remplis, « Partir » l'emmène par le bord de la carte et la mission est réussie. Si le vaisseau est détruit, elle échoue.
 - **Renforts (`reinforcements`).** Ennemi, le vaisseau arrive au bout d'un délai (`arrival_delay`) ou à l'alarme (`arrive_on_alarm`), avec une annonce à la radio. Il se pose, et ses soldats descendent la rampe et prennent position.
 - **Sauvegarde rapide.** Elle garde ceux qui sont à bord, l'arrivée en attente et les renforts débarqués.
+
+## Prometheus, détails du modèle
+
+- **Ventilateurs.** Ceux des entrées d'air tournent avec le régime des moteurs, qui monte au décollage et retombe une fois posé.
+- **Détails esquissés.**
+  - Sur la coque : grilles à lames, portes latérales, tuyauteries avec colliers et coude, trappe du dos et grille d'extraction.
+  - Sur les nacelles : grille d'aération, collecteur et descente vers la tuyère, trappe de visite.
