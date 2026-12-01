@@ -2243,3 +2243,9 @@
 
 - **Suspension.** La caisse du MRAP suit le terrain : elle s'incline en tangage et en roulis, et chaque roue débat sur les bosses.
 - **Épave.** La roue avant droite est arrachée et gît à côté, la roue arrière gauche est faussée, la caisse s'affaisse. La tourelle bascule, l'arme pique du nez, la porte reste entrouverte et une antenne est tordue.
+
+## MRAP, montée et descente par l'échelle arrière
+
+- Pour monter, les opérateurs marchent jusqu'au marchepied, se mettent dans son axe et grimpent un par un jusqu'à la porte arrière avant de prendre leur place.
+- Pour descendre, ils sortent un par un sur le seuil, descendent l'échelle et vont se placer derrière le véhicule. Au débarquement d'assaut, ils filent s'accroupir à l'abri.
+- La porte reste ouverte tant que l'échelle est occupée, et le MRAP ne démarre pas pendant ce temps.

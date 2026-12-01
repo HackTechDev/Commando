@@ -15,9 +15,15 @@ extends Sabre
 ##   visant un passager frappent le blindage) ; seul le tireur dépasse de la
 ##   tourelle, derrière ses boucliers ; les sentinelles repèrent le véhicule
 ##   lui-même (`sight_zone`) ;
-## - on monte et on descend par la porte arrière (`REAR_EXIT`), qui s'ouvre
-##   (marchepied déplié) à l'approche de ceux qui montent, à chaque montée
-##   ou descente, puis se referme ; fermée en route ;
+## - on monte et on descend par la porte arrière, qui s'ouvre (marchepied
+##   déplié) à l'approche de ceux qui montent, à chaque montée ou descente,
+##   puis se referme ; fermée en route. Pour monter, l'opérateur marche
+##   jusqu'au pied de l'échelle (`LADDER_FOOT`), grimpe le marchepied
+##   (geste d'escalade, `Commando.step_up`) jusqu'au seuil (`SILL`) et
+##   disparaît dans la caisse ; pour descendre, il paraît sur le seuil,
+##   descend l'échelle et gagne sa place derrière le véhicule (ou un abri,
+##   au débarquement d'assaut). Un seul à la fois sur l'échelle
+##   (`LADDER_SPACING`) ;
 ## - le blindage (`ARMOR`) : les balles ne font qu'une part de leurs dégâts,
 ##   la structure est plus haute (`MRAP_STRUCTURE`) ; une mine ou une
 ##   explosion l'abîme moins (coque en V) ;
@@ -30,6 +36,12 @@ const MRAP_SEAT_ORDER: Array[int] = [0, 2, 9, 8, 7, 6, 5, 4, 3, 1]
 const MRAP_VIP_SEAT_ORDER: Array[int] = [9, 8, 7, 6, 5, 4, 3]
 
 var _door_hold: float = 0.0
+## Opérateurs sur l'échelle en montant (restent dans `_boarders` jusqu'à
+## leur place) ; file de ceux qui descendent : [opérateur, but, à couvert] ;
+## attente avant le prochain sur l'échelle (s).
+var _climbing: Dictionary = {}
+var _leavers: Array = []
+var _ladder_wait: float = 0.0
 ## Suspension posée (à l'arrêt, plus besoin de la recalculer).
 var _settled: bool = false
 
@@ -43,6 +55,13 @@ const BLAST_SHARE := 0.45
 const SIGHT_FACTOR := 1.25
 ## Porte arrière : point au sol derrière le marchepied.
 const REAR_EXIT := Vector3(0.0, 0.0, 4.4)
+## Échelle arrière : pied (au sol, derrière le marchepied), seuil de la
+## porte (dans la caisse), écart entre deux opérateurs qui l'empruntent (s).
+const LADDER_FOOT := Vector3(0.0, 0.0, 4.15)
+const SILL := Vector3(0.0, 1.05, 3.05)
+const LADDER_SPACING := 0.9
+## Écart toléré à l'axe de l'échelle au pied (m) : au-delà, on s'y recale.
+const LADDER_ALIGN := 0.45
 ## Porte arrière : reste ouverte ce temps (s) après une montée ou une
 ## descente ; s'ouvre quand quelqu'un qui monte arrive à cette distance (m)
 ## du point de montée.
@@ -91,6 +110,13 @@ func _ready() -> void:
 
 
 # --- Conduite -----------------------------------------------------------------------
+
+## On ne part pas pendant que quelqu'un monte ou descend l'échelle.
+func drive_problem() -> String:
+	if not _climbing.is_empty() or not _leavers.is_empty():
+		return "on monte ou on descend par l'arrière"
+	return super()
+
 
 func _top_speed() -> float:
 	return MRAP_SPEED
@@ -178,7 +204,54 @@ func _exit_point(index: int) -> Vector3:
 
 
 func boarding_point(_from: Vector3) -> Vector3:
-	return _on_navmesh(to_global(REAR_EXIT))
+	return _on_navmesh(to_global(LADDER_FOOT))
+
+
+## Ceux qui viennent monter : arrivés au pied de l'échelle, porte ouverte
+## et échelle libre, ils grimpent le marchepied jusqu'au seuil, puis
+## prennent leur place.
+func _update_boarders() -> void:
+	var door_open := (model as MrapModel).is_door_open()
+	for unit: Commando in _boarders.keys():
+		if _climbing.has(unit):
+			continue
+		if not is_instance_valid(unit) or unit.is_dead or unit.riding != null:
+			_boarders.erase(unit)
+			continue
+		var foot := boarding_point(unit.global_position)
+		# Un autre ordre l'emmène ailleurs : il ne monte plus.
+		if unit._agent.target_position.distance_to(foot) > 1.5 and not unit.is_walking():
+			_boarders.erase(unit)
+			continue
+		var distance := Vector2(unit.global_position.x - foot.x, unit.global_position.z - foot.z).length()
+		if distance > BOARD_REACH or not door_open or _ladder_wait > 0.0:
+			continue
+		# Dans l'axe de l'échelle avant de grimper : s'il s'est arrêté à côté
+		# (place prise), il s'y recale.
+		if distance > LADDER_ALIGN:
+			if not unit.is_walking():
+				unit.move_to(foot, false)
+			continue
+		if _free_seat() < 0:
+			_boarders.erase(unit)
+			continue
+		unit.stop()
+		if unit.step_up(to_global(SILL), _on_climbed_in.bind(unit)):
+			_climbing[unit] = true
+			_ladder_wait = LADDER_SPACING
+			_door_hold = DOOR_HOLD
+
+
+## En haut de l'échelle : il entre et s'assoit (s'il n'y a plus de place,
+## il redescend).
+func _on_climbed_in(unit: Commando) -> void:
+	_climbing.erase(unit)
+	if not is_instance_valid(unit) or unit.is_dead:
+		_boarders.erase(unit)
+		return
+	if is_driving or is_wrecked or not seat(unit):
+		_boarders.erase(unit)
+		unit.step_up(to_global(LADDER_FOOT))
 
 
 func seat(unit: Commando, index: int = -1) -> bool:
@@ -204,12 +277,104 @@ func dismount(unit: Commando) -> bool:
 	if index == GUNNER_SEAT:
 		set_gun_firing(false)
 	unit.riding = null
-	unit.remove_collision_exception_with(self)
-	unit.visible = true
-	unit.global_position = _exit_point(index)
+	_leave(unit, _exit_point(index), false)
+	return true
+
+
+## `unit` (plus à bord) sort par l'arrière : il attend son tour dans la
+## caisse (caché, figé), paraît sur le seuil, descend l'échelle, puis va à
+## `goal` (accroupi si `to_cover`). Sur une épave, tout le monde est dehors
+## d'un coup.
+func _leave(unit: Commando, goal: Vector3, to_cover: bool) -> void:
 	unit.velocity = Vector3.ZERO
 	unit.posture = SoldierModel.Posture.STANDING
+	if is_wrecked:
+		unit.remove_collision_exception_with(self)
+		unit.visible = true
+		unit.global_position = goal
+		return
+	unit.visible = false
+	unit.global_position = to_global(SILL)
+	unit.process_mode = Node.PROCESS_MODE_DISABLED
+	_leavers.append([unit, goal, to_cover])
+
+
+## Le suivant de la file, porte ouverte et échelle libre : du seuil au pied
+## de l'échelle, puis à son but.
+func _update_leavers() -> void:
+	if _leavers.is_empty():
+		return
+	_door_hold = maxf(_door_hold, 0.5)
+	if _ladder_wait > 0.0 or not (model as MrapModel).is_door_open():
+		return
+	var entry: Array = _leavers.pop_front()
+	var unit: Commando = entry[0]
+	if not is_instance_valid(unit):
+		return
+	unit.process_mode = Node.PROCESS_MODE_INHERIT
+	unit.visible = true
+	unit.global_position = to_global(SILL)
+	if unit.is_dead:
+		unit.remove_collision_exception_with(self)
+		return
+	_ladder_wait = LADDER_SPACING
+	var goal: Vector3 = entry[1]
+	var to_cover: bool = entry[2]
+	if not unit.step_up(to_global(LADDER_FOOT), _on_climbed_out.bind(unit, goal, to_cover)):
+		_on_climbed_out(unit, goal, to_cover)
+
+
+func _on_climbed_out(unit: Commando, goal: Vector3, to_cover: bool) -> void:
+	if not is_instance_valid(unit):
+		return
+	unit.remove_collision_exception_with(self)
+	if unit.is_dead:
+		return
+	# À couvert : accroupi d'abord, puis quelques pas accroupis jusqu'à
+	# l'abri (courir le ferait se relever).
+	if to_cover and unit.posture != SoldierModel.Posture.CROUCHED:
+		unit.toggle_posture(SoldierModel.Posture.CROUCHED)
+	unit.move_to(goal, false)
+
+
+## Opérateurs encore à bord ou dans la file de sortie (la caisse se vide).
+func is_unloading() -> bool:
+	return not _leavers.is_empty()
+
+
+## Débarquement d'assaut : les passagers sortent l'un après l'autre par
+## l'échelle, puis courent s'accroupir derrière la caisse, côté opposé aux
+## ennemis.
+func assault_dismount() -> bool:
+	if is_driving or stowed_in or slung_by:
+		return false
+	var party := assault_party()
+	if party.is_empty():
+		return false
+	var spots := cover_points(party.size())
+	for i in party.size():
+		var unit := party[i]
+		var index := seat_of(unit)
+		seats[index] = null
+		unit.riding = null
+		_leave(unit, spots[i], true)
+	_door_hold = DOOR_HOLD
 	return true
+
+
+## Sortie immédiate de la file (rechargement d'une sauvegarde) : chacun
+## au sol, derrière le véhicule.
+func _flush_leavers() -> void:
+	for entry: Array in _leavers:
+		var unit: Commando = entry[0]
+		if not is_instance_valid(unit):
+			continue
+		unit.process_mode = Node.PROCESS_MODE_INHERIT
+		unit.visible = true
+		unit.remove_collision_exception_with(self)
+		unit.global_position = entry[1]
+	_leavers.clear()
+	_climbing.clear()
 
 
 func dismount_vip(vip: Vip) -> bool:
@@ -240,6 +405,9 @@ func _physics_process(delta: float) -> void:
 	# À l'arrêt aussi, chacun reste à sa place (la caisse est pleine).
 	if not is_driving:
 		_carry_crew()
+	_ladder_wait = maxf(_ladder_wait - delta, 0.0)
+	if not is_driving:
+		_update_leavers()
 	_update_door(delta)
 	if is_driving or not _settled:
 		_update_suspension(delta)
@@ -264,7 +432,7 @@ func _update_suspension(delta: float) -> void:
 ## (ou s'approche pour monter), fermée en route et sur une épave.
 func _update_door(delta: float) -> void:
 	_door_hold = maxf(_door_hold - delta, 0.0)
-	var want := _door_hold > 0.0
+	var want := _door_hold > 0.0 or not _climbing.is_empty() or not _leavers.is_empty()
 	if not want:
 		var entry := to_global(REAR_EXIT)
 		for unit: Commando in _boarders:
@@ -362,6 +530,7 @@ func _wreck() -> void:
 	for unit in crew():
 		unit.visible = true
 	super()
+	_flush_leavers()
 
 
 ## Épave : noircie (comme le Sabre), roue arrachée, caisse affaissée,
@@ -372,6 +541,7 @@ func _set_wreck_look() -> void:
 
 
 func load_state(data: Dictionary) -> void:
+	_flush_leavers()
 	super(data)
 	_settled = false
 
