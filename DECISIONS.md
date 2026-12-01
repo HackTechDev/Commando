@@ -343,6 +343,10 @@
   - **Rôles en mission.**
     - **Extraction.** Elle reprend les règles du convertible : toute l'équipe à bord et les autres objectifs remplis. La mission est réussie à la sortie de la carte.
     - **Renforts.** Ils reprennent ceux du Mantis : arrivée au bout d'un délai ou à l'alarme, annonce à la radio, soldats qui descendent la rampe l'un après l'autre. Ils attendent 3 s que la navigation se recalcule après l'atterrissage.
+  - **Livrée et feux.**
+    - **Peinture.** L'immatriculation est peinte sur le dessus des bas-flancs, la face qu'on voit le plus en vue isométrique. Les bandes de danger bordent la plateforme et le pied de la rampe. Les pictogrammes sont près des grilles et sur les capots des nacelles. Les salissures sont des aplats translucides.
+    - **Feux.** Les feux de position restent fixes. Les feux anticollision rouges et les flashs blancs ne clignotent que moteurs en marche.
+    - **Projecteurs.** Ils s'allument en manœuvre et en vol sous 80 m, sans ombres pour ménager le rendu.
   - **Commande par zone.** Une zone de déclenchement choisit l'action par une métadonnée (`prometheus_action`) plutôt que par un nouveau type d'événement. Une manœuvre ne s'interrompt pas : pendant qu'elle dure, la zone ne fait rien.
 - **Version de build.**
   - **Numéro de build.** C'est le nombre de commits : il croît à chaque commit sans rien tenir à jour à la main. Le commit abrégé et sa date l'accompagnent, pour retrouver l'état exact du code.

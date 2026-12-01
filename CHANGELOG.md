@@ -2165,3 +2165,9 @@
 - **Détails esquissés.**
   - Sur la coque : grilles à lames, portes latérales, tuyauteries avec colliers et coude, trappe du dos et grille d'extraction.
   - Sur les nacelles : grille d'aération, collecteur et descente vers la tuyère, trappe de visite.
+
+## Prometheus, livrée et feux
+
+- **Livrée.** Immatriculation « PR-07 » sur les bas-flancs, bandes de danger jaunes et noires au bord de la plateforme et au pied de la rampe, pictogrammes de danger, suie derrière les capots et les tuyères, crasse au bas des flancs et sur la rampe.
+- **Feux.** Les feux anticollision rouges clignotent et les flashs blancs des nacelles éclatent par deux, moteurs en marche.
+- **Projecteurs d'atterrissage.** Trois projecteurs éclairent le sol au décollage, à l'atterrissage et en vol bas.

@@ -125,6 +125,9 @@ const WRECK_NOISE := 150.0
 ## Régime des moteurs : montée et baisse (par seconde), ralenti posé
 ## moteurs tournants (pendant une manœuvre au sol).
 const SPOOL_RATE := 0.4
+## Projecteurs d'atterrissage allumés en manœuvre et en vol sous cette
+## hauteur (m).
+const LANDING_LIGHTS_BELOW := 80.0
 ## Hauteur au-dessus de laquelle les collisions en vol prennent le relais.
 const FLYING_BODY_FROM := 10.0
 ## Tour de piste (action "tour") : points autour du point du nœud (m).
@@ -1132,6 +1135,7 @@ static func _pod_landed(index: int) -> Vector3:
 func _update_engines(delta: float) -> void:
 	var target := 1.0 if (in_flight or is_moving()) and not destroyed else 0.0
 	model.power = move_toward(model.power, target, SPOOL_RATE * delta)
+	model.landing_lights = not destroyed and (is_moving() or in_flight) and _pos.y < LANDING_LIGHTS_BELOW
 
 
 ## Collisions en vol : actives assez haut (en dessous, les collisions

@@ -90,6 +90,20 @@ const FAN_SPEED := 9.0
 const NOZZLE := Vector3(0.0, -16.6, 0.0)
 const NOZZLE_RADIUS := 3.0
 
+## Livrée : immatriculation peinte sur les flancs.
+const REGISTRATION := "PR-07"
+## Feux : éclat des feux anticollision (s) et période, éclat double des
+## flashs blancs ; projecteurs d'atterrissage (portée, ouverture, énergie,
+## allumage en s).
+const BEACON_PERIOD := 1.2
+const BEACON_FLASH := 0.15
+const STROBE_PERIOD := 1.6
+const STROBE_FLASH := 0.06
+const SEARCH_RANGE := 140.0
+const SEARCH_ANGLE := 24.0
+const SEARCH_ENERGY := 8.0
+const SEARCH_FADE := 1.5
+
 const WHITE := Color(0.74, 0.75, 0.73)
 const GREY := Color(0.55, 0.56, 0.55)
 const DARK := Color(0.13, 0.14, 0.11)
@@ -126,6 +140,14 @@ var _leg_axes: Array[Vector3] = []
 var _glows: Array[MeshInstance3D] = []
 ## Ventilateurs des entrées d'air, qui tournent avec le régime.
 var _fans: Array[Node3D] = []
+## Feux anticollision rouges, flashs blancs, projecteurs d'atterrissage.
+var _beacons: Array[Node3D] = []
+var _strobes: Array[Node3D] = []
+var _searchlights: Array[SpotLight3D] = []
+var _clock: float = 0.0
+var _wrecked: bool = false
+## Projecteurs d'atterrissage allumés (piloté par le Prometheus).
+var landing_lights: bool = false
 var _lift: Node3D
 var _glow_material: StandardMaterial3D
 var _tween: Tween
@@ -149,6 +171,9 @@ func set_wrecked() -> void:
 		material.emission_enabled = false
 	for glow in _glows:
 		glow.visible = false
+	_wrecked = true
+	for light in _searchlights:
+		light.visible = false
 
 
 ## Bascule vers la configuration en vol (`to_flight`) ou posée en
@@ -192,6 +217,10 @@ func _build() -> void:
 	_leg_axes.clear()
 	_glows.clear()
 	_fans.clear()
+	_beacons.clear()
+	_strobes.clear()
+	_searchlights.clear()
+	_wrecked = false
 	_materials = {
 		&"hull": _plain(WHITE, 0.7, 0.1),
 		&"grey": _plain(GREY, 0.7, 0.2),
@@ -203,6 +232,8 @@ func _build() -> void:
 		&"red": _glow(Color(1.0, 0.15, 0.1)),
 		&"green": _glow(Color(0.2, 1.0, 0.3)),
 		&"lamp": _glow(Color(1.0, 0.97, 0.88)),
+		&"soot": _stain(Color(0.06, 0.055, 0.05, 0.55)),
+		&"grime": _stain(Color(0.32, 0.27, 0.2, 0.32)),
 	}
 	_glow_material = StandardMaterial3D.new()
 	_glow_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
@@ -211,9 +242,12 @@ func _build() -> void:
 	_glow_material.cull_mode = BaseMaterial3D.CULL_DISABLED
 	_build_hull()
 	_detail_hull()
+	_livery_hull()
 	_commit("Hull").set_meta(&"built", true)
+	_build_lights()
 	_lift = _pivot(self, "Lift", LIFT_PIVOT)
 	_build_lift()
+	_livery_lift()
 	_commit("Mesh", _lift)
 	for i in 4:
 		var pod: Vector2 = PODS[i / 2]
@@ -232,7 +266,10 @@ func _build() -> void:
 		var center := Vector3(-1.0, 0.0, -side * POD_INWARD)
 		_build_pod(center, side)
 		_detail_pod(center, side)
+		_livery_pod(center, side)
 		_commit("Mesh", tilt)
+		var strobe := _lamp(tilt, "Strobe", center + Vector3(0.0, 3.6, side * 9.6), Vector3(0.6, 0.6, 0.6), &"lamp")
+		_strobes.append(strobe)
 		var fan := _pivot(tilt, "Fan", center + Vector3.UP * FAN_HEIGHT)
 		_build_fan()
 		_commit("Mesh", fan)
@@ -260,10 +297,23 @@ func _build() -> void:
 
 
 func _process(delta: float) -> void:
-	if Engine.is_editor_hint() or power <= 0.0:
+	if Engine.is_editor_hint():
 		return
-	for fan in _fans:
-		fan.rotate_y(FAN_SPEED * power * delta)
+	_clock += delta
+	if power > 0.0:
+		for fan in _fans:
+			fan.rotate_y(FAN_SPEED * power * delta)
+	# Feux anticollision et flashs, moteurs en marche ; projecteurs.
+	var lit := power > 0.02 and not _wrecked
+	for k in _beacons.size():
+		_beacons[k].visible = lit and fmod(_clock + k * BEACON_PERIOD * 0.5, BEACON_PERIOD) < BEACON_FLASH
+	var phase := fmod(_clock, STROBE_PERIOD)
+	for strobe in _strobes:
+		strobe.visible = lit and (phase < STROBE_FLASH or (phase > 0.2 and phase < 0.2 + STROBE_FLASH))
+	var target := SEARCH_ENERGY if landing_lights and not _wrecked else 0.0
+	for light in _searchlights:
+		light.light_energy = move_toward(light.light_energy, target, SEARCH_ENERGY / SEARCH_FADE * delta)
+		light.visible = light.light_energy > 0.01
 
 
 func _pivot(parent: Node3D, node_name: String, at: Vector3) -> Node3D:
@@ -351,8 +401,6 @@ func _build_lift() -> void:
 	var deck := Vector3(0.0, -2.6, 0.0)
 	_box(&"grey", deck, Vector3(23.0, 1.6, 17.0))
 	_box(&"dark", deck + Vector3(0.0, 0.85, 0.0), Vector3(19.0, 0.1, 13.0))
-	# Bord avant jaune.
-	_box(&"yellow", deck + Vector3(-11.4, 0.85, 0.0), Vector3(0.6, 0.12, 17.0))
 	# Pieds jusqu'au sol (le pivot est à 8,6 m).
 	for x in [-10.0, 10.0]:
 		for z in [-7.5, 7.5]:
@@ -562,9 +610,9 @@ func _detail_hull() -> void:
 		# Feux de position : rouge à bâbord (+Z), vert à tribord.
 		_box(&"red" if s > 0.0 else &"green", Vector3(14.0, 25.2, s * 24.4), Vector3(1.2, 0.5, 0.5))
 	# Trappe du dos (cadre, battant), grille d'extraction.
-	_box(&"grey", Vector3(-1.0, 29.55, 0.0), Vector3(5.0, 0.12, 5.0))
-	_box(&"dark", Vector3(-1.0, 29.63, 0.0), Vector3(4.4, 0.1, 4.4))
-	_box(&"yellow", Vector3(-1.0, 29.71, 1.6), Vector3(1.2, 0.08, 0.3))
+	_box(&"grey", Vector3(-1.0, 29.72, 0.0), Vector3(5.0, 0.12, 5.0))
+	_box(&"dark", Vector3(-1.0, 29.8, 0.0), Vector3(4.4, 0.1, 4.4))
+	_box(&"yellow", Vector3(-1.0, 29.88, 1.6), Vector3(1.2, 0.08, 0.3))
 	_box(&"hole", Vector3(33.0, 26.12, 0.0), Vector3(4.0, 0.12, 6.0))
 	for k in 5:
 		_box(&"steel", Vector3(31.4 + k * 0.8, 26.2, 0.0), Vector3(0.22, 0.12, 6.0))
@@ -625,6 +673,162 @@ func _detail_pod(center: Vector3, side: float) -> void:
 		var d := Vector3(cos(a), 0.0, sin(a))
 		_cylinder(&"steel", center + d * 6.2 + Vector3.UP * -8.0, center + d * 4.2 + Vector3.UP * -13.5, 0.4, 6)
 	_annulus(&"grey", center, -13.0, -12.2, 3.7, 4.6, 10)
+
+
+## Matériau de salissure : couleur translucide, sans ombre portée.
+static func _stain(color: Color) -> StandardMaterial3D:
+	var material := StandardMaterial3D.new()
+	material.albedo_color = color
+	material.roughness = 1.0
+	material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	return material
+
+
+## Demi-largeur du corps à l'abscisse `x` (table `BODY`).
+static func _body_half(x: float) -> float:
+	for k in BODY.size() - 1:
+		var a: Array = BODY[k]
+		var b: Array = BODY[k + 1]
+		if x <= b[0]:
+			return lerpf(a[1], b[1], clampf((x - a[0]) / (b[0] - a[0]), 0.0, 1.0))
+	return BODY[BODY.size() - 1][1]
+
+
+## Bande de danger : chevrons jaunes et noirs inclinés, sur le plan de
+## normale `normal`, de `length` le long de `along` et `width` en travers.
+func _hazard(origin: Vector3, along: Vector3, across: Vector3, normal: Vector3, length: float, width: float) -> void:
+	var count := maxi(int(round(length / width)), 2)
+	var step := length / count
+	var lean := width * 0.6
+	var start := origin - along * length * 0.5 - across * width * 0.5 + normal * 0.03
+	for k in count:
+		var a := start + along * (k * step)
+		var b := a + along * step
+		var top := across * width + along * lean
+		var key := &"yellow" if k % 2 == 0 else &"dark"
+		_quad(key, a, b, b + top, a + top, origin - normal)
+
+
+## Pictogramme de danger : triangle jaune bordé de noir, point
+## d'exclamation, sur le plan de normale `normal` (`up` : le haut).
+func _warning(center: Vector3, normal: Vector3, up: Vector3, size: float) -> void:
+	var right := up.cross(normal).normalized()
+	var lift := normal * 0.04
+	var corners := func(scale: float, offset: Vector3) -> Array[Vector3]:
+		var h := size * scale
+		return [center + offset + up * h * 0.6, center + offset - up * h * 0.4 - right * h * 0.58, center + offset - up * h * 0.4 + right * h * 0.58]
+	var outer: Array[Vector3] = corners.call(1.0, lift)
+	var inner: Array[Vector3] = corners.call(0.78, lift * 1.6)
+	_tri(&"dark", outer[0], outer[1], outer[2], center - normal)
+	_tri(&"yellow", inner[0], inner[1], inner[2], center - normal)
+	var mark := center + lift * 2.2
+	_obox(&"dark", mark + up * size * 0.08, Basis(right, up, normal), Vector3(size * 0.09, size * 0.32, 0.02))
+	_obox(&"dark", mark - up * size * 0.2, Basis(right, up, normal), Vector3(size * 0.09, size * 0.08, 0.02))
+
+
+## Immatriculation peinte (texte plat) sur la face de normale `normal`.
+func _paint_number(parent: Node3D, at: Vector3, normal: Vector3, height: float, up: Vector3 = Vector3.UP) -> void:
+	var label := Label3D.new()
+	label.name = "Registration"
+	label.text = REGISTRATION
+	label.font_size = 128
+	label.pixel_size = height / 128.0
+	label.outline_size = 0
+	label.modulate = DARK
+	label.double_sided = false
+	label.alpha_cut = Label3D.ALPHA_CUT_DISCARD
+	label.position = at
+	label.basis = Basis.looking_at(-normal, up)
+	label.set_meta(&"built", true)
+	parent.add_child(label)
+
+
+## Livrée de la coque : immatriculation, bandes de danger autour de la
+## plateforme, pictogrammes, salissures (suie derrière les capots
+## moteurs, crasse au bas des flancs et sur la rampe).
+func _livery_hull() -> void:
+	for s in [-1.0, 1.0]:
+		# Immatriculation sur le dessus des bas-flancs (lisible d'en haut),
+		# pictogramme à l'avant de leur flanc, près de la grille.
+		_paint_number(self, Vector3(13.5, 25.04, s * 19.6), Vector3.UP, 2.4, Vector3(0.0, 0.0, -1.0))
+		_warning(Vector3(4.3, 20.3, s * 24.42), Vector3(0.0, 0.0, s), Vector3.UP, 2.6)
+		# Crasse au bas des flancs, par tronçons de la table `BODY`.
+		for k in range(1, 5):
+			var a: Array = BODY[k]
+			var b: Array = BODY[k + 1]
+			var za: float = s * (float(a[1]) + 0.04)
+			var zb: float = s * (float(b[1]) + 0.04)
+			_quad(&"grime", Vector3(a[0], 12.2, za), Vector3(b[0], 12.2, zb), Vector3(b[0], 14.2, zb), Vector3(a[0], 14.2, za), Vector3(0.0, 13.0, 0.0))
+	# Suie derrière les trois capots ronds du dos (dessus en pente).
+	for z in [-8.5, 0.0, 8.5]:
+		var w := 2.2 if z == 0.0 else 1.6
+		var y0 := 29.0 if z == 0.0 else 28.55
+		_quad(&"soot", Vector3(26.0, y0 + 0.05, z - w), Vector3(26.0, y0 + 0.05, z + w), Vector3(36.0, 25.33, z + w * 0.6), Vector3(36.0, 25.33, z - w * 0.6), Vector3(30.0, 0.0, z))
+	# Suie sous les quatre tuyères de queue.
+	_box(&"soot", Vector3(42.0, 5.25, 0.0), Vector3(9.0, 0.05, 12.0))
+
+
+## Livrée de la plateforme : bandes de danger sur le bord avant du tablier
+## et au pied de la rampe, crasse sur la rampe.
+func _livery_lift() -> void:
+	var deck := Vector3(0.0, -2.6, 0.0)
+	_hazard(deck + Vector3(-10.4, 0.85, 0.0), Vector3.BACK, Vector3.LEFT, Vector3.UP, 17.0, 1.4)
+	var top := deck + Vector3(-11.5, 0.8, 0.0)
+	var foot := Vector3(-26.0, -8.55, 0.0)
+	var down := (foot - top).normalized()
+	var normal := down.cross(Vector3.BACK).normalized()
+	if normal.y < 0.0:
+		normal = -normal
+	_hazard(foot - down * 1.2, Vector3.BACK, -down, normal, 8.0, 1.6)
+	var a := top + down * 2.0 + normal * 0.02
+	var b := foot - down * 2.6 + normal * 0.02
+	_quad(&"grime", a + Vector3(0, 0, -2.5), a + Vector3(0, 0, 2.5), b + Vector3(0, 0, 3.0), b + Vector3(0, 0, -3.0), a - normal * 5.0)
+
+
+## Livrée d'une nacelle : pictogramme sur le capot noir, suie autour de la
+## tuyère, numéro de nacelle.
+func _livery_pod(center: Vector3, side: float) -> void:
+	_warning(center + Vector3(9.72, 5.0, 0.0), Vector3.RIGHT, Vector3.UP, 3.4)
+	_annulus(&"soot", center, -8.38, -8.3, 3.9, 7.5, 12)
+
+
+## Feux anticollision (dessus du poste, haut de la queue) et projecteurs
+## d'atterrissage (sous le nez, sous les bas-flancs), éteints au départ.
+func _build_lights() -> void:
+	_beacons.append(_lamp(self, "Beacon", Vector3(-12.0, 33.7, 0.0), Vector3(0.9, 0.5, 0.9), &"red"))
+	_beacons.append(_lamp(self, "Beacon", Vector3(50.0, 23.2, 0.0), Vector3(0.9, 0.5, 0.9), &"red"))
+	for spot: Vector3 in [Vector3(-52.0, 16.5, 0.0), Vector3(8.0, 14.6, -19.6), Vector3(8.0, 14.6, 19.6)]:
+		var light := SpotLight3D.new()
+		light.name = "Searchlight"
+		light.position = spot
+		# Vers le bas, un peu vers l'avant (-X).
+		light.basis = Basis.looking_at(Vector3(-0.45, -1.0, 0.0).normalized(), Vector3.LEFT)
+		light.spot_range = SEARCH_RANGE
+		light.spot_angle = SEARCH_ANGLE
+		light.spot_attenuation = 0.6
+		light.light_color = Color(1.0, 0.96, 0.85)
+		light.light_energy = 0.0
+		light.shadow_enabled = false
+		light.visible = false
+		light.set_meta(&"built", true)
+		add_child(light)
+		_searchlights.append(light)
+
+
+## Petit feu (pavé lumineux), caché au départ.
+func _lamp(parent: Node3D, node_name: String, at: Vector3, size: Vector3, key: StringName) -> MeshInstance3D:
+	var lamp := MeshInstance3D.new()
+	lamp.name = node_name
+	var cube := BoxMesh.new()
+	cube.size = size
+	lamp.mesh = cube
+	lamp.material_override = _materials[key]
+	lamp.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	lamp.position = at
+	lamp.visible = false
+	lamp.set_meta(&"built", true)
+	parent.add_child(lamp)
+	return lamp
 
 
 ## Ventilateur (repère de son moyeu) : pales vrillées, moyeu.
