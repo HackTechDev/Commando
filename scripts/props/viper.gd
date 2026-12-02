@@ -59,6 +59,16 @@ const SHELL_DAMAGE := 70.0
 const SHELL_NOISE := 50.0
 ## Roquettes des paniers (le missile du `Sabre`).
 const ROCKETS := 12
+## Lance-fumigènes : salves embarquées ; chaque salve fait naître un nuage
+## (`SmokeCloud`) à chacun de ces points (repère du véhicule : un anneau
+## plus serré à l'avant), après `SMOKE_FLIGHT` s de vol ; bruit des départs.
+const SMOKE_SALVOS := 3
+const SMOKE_POINTS: Array[Vector3] = [
+	Vector3(-6.0, 0.0, -20.0), Vector3(6.0, 0.0, -20.0), Vector3(-13.0, 0.0, -10.0), Vector3(13.0, 0.0, -10.0),
+	Vector3(-13.0, 0.0, 3.0), Vector3(13.0, 0.0, 3.0), Vector3(-8.0, 0.0, 16.0), Vector3(8.0, 0.0, 16.0),
+]
+const SMOKE_FLIGHT := 0.7
+const SMOKE_NOISE := 25.0
 ## Bouche des paniers de roquettes (repère de la coupole).
 const POD_MOUTH := Vector3(4.6, 0.5, 5.2)
 
@@ -69,6 +79,8 @@ var _leavers: Array = []
 var _ladder_wait: float = 0.0
 ## Panier de la prochaine roquette (1 : droite, −1 : gauche).
 var _next_pod: float = 1.0
+## Salves de fumigènes qui restent.
+var smoke_salvos: int = SMOKE_SALVOS
 ## Suspension posée (à l'arrêt, plus besoin de la recalculer).
 var _settled: bool = false
 ## Dégâts progressifs, par palier (`damage_stage`) : 0 intact, 1 touché
@@ -822,10 +834,54 @@ func shown_riders() -> Array[Commando]:
 	return result
 
 
+func save_state() -> Dictionary:
+	var data := super()
+	data["smoke_salvos"] = smoke_salvos
+	return data
+
+
 func load_state(data: Dictionary) -> void:
 	_flush_leavers()
 	super(data)
+	smoke_salvos = data.get("smoke_salvos", SMOKE_SALVOS)
 	_settled = false
+
+
+# --- Lance-fumigènes --------------------------------------------------------------
+
+## Raison pour laquelle on ne peut pas tirer une salve (vide : c'est
+## possible).
+func smoke_problem() -> String:
+	if is_wrecked:
+		return "épave"
+	if smoke_salvos <= 0:
+		return "plus de fumigène"
+	return ""
+
+
+## Salve de fumigènes : départs bruyants des tubes, puis un nuage à chaque
+## point de l'anneau autour du Viper (au sol). Vrai si elle est partie.
+func launch_smoke() -> bool:
+	if smoke_problem() != "":
+		return false
+	smoke_salvos -= 1
+	var viper := model as ViperModel
+	for tube in viper.smoke_tubes() if viper else []:
+		Sfx.play_at(&"thump", tube, 2.0)
+	EventBus.noise_emitted.emit(global_position, SMOKE_NOISE, &"distraction")
+	var parent := get_parent()
+	var points: Array[Vector3] = []
+	for point in SMOKE_POINTS:
+		var at := to_global(point)
+		at.y = global_position.y
+		points.append(at)
+	get_tree().create_timer(SMOKE_FLIGHT).timeout.connect(func() -> void:
+		if not is_instance_valid(parent):
+			return
+		for at in points:
+			SmokeCloud.spawn(parent, at))
+	_announce("Fumigènes : %d salve%s restante%s" % [smoke_salvos, "s" if smoke_salvos > 1 else "", "s" if smoke_salvos > 1 else ""])
+	return true
 
 
 # --- Couvert ---------------------------------------------------------------------

@@ -2310,3 +2310,7 @@
 
 - **Touché (sous 50 %).** Il fume, roule moins vite, tire moins juste et sa coupole tourne plus lentement.
 - **En feu (sous 25 %).** Il brûle sous une fumée noire et perd sa roue de tête droite, qui reste sur place. Il est nettement plus lent, et sa coupole grippe.
+
+## Viper, lance-fumigènes
+
+- **Rideau de fumée.** Depuis le menu de bord, « Fumigènes » entoure le Viper de huit nuages, qui coupent la vue des sentinelles. Il a trois salves.

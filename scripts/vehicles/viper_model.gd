@@ -345,6 +345,7 @@ func _rebuild() -> void:
 	_build_deck()
 	_build_neck()
 	_build_interior_lining()
+	_build_smoke_launchers()
 	_commit("Body")
 	_build_interior()
 	cabin = _commit("Cabin")
@@ -904,6 +905,11 @@ const CABIN_HALF := 2.5
 const CABIN_FRONT := -5.3
 const CABIN_BACK := 1.6
 const PLATFORM_HALF := 2.0
+## Habillage des parois : demi-largeur, haut des flancs, haut de la paroi
+## avant (sous la coque, qui s'abaisse vers l'avant).
+const LINING_HALF := 2.4
+const LINING_TOP := 6.55
+const LINING_FRONT_TOP := 6.35
 const PLATFORM_FRONT := 0.6
 const PLATFORM_BACK := 4.4
 ## Places, comme `Viper.CREW_SEATS` (conducteur, tireur, rotules droite et
@@ -917,16 +923,17 @@ const CREW_SEATS: Array[Vector3] = [
 ## Habillage clair des parois (la coque, vue de l'intérieur, n'a pas de
 ## face) : il se découpe avec elle.
 func _build_interior_lining() -> void:
+	# Sous les chanfreins de la coque : il ne doit jamais en dépasser.
 	var low := CABIN_FLOOR
-	var high := 7.05
+	var high := LINING_TOP
 	var depth := CABIN_BACK - CABIN_FRONT
 	var mid := (CABIN_BACK + CABIN_FRONT) * 0.5
 	for s: float in [-1.0, 1.0]:
-		_box(&"lining", Vector3(s * (CABIN_HALF + 0.05), (low + high) * 0.5, mid), Vector3(0.08, high - low, depth))
-		_box(&"lining", Vector3(s * (PLATFORM_HALF + 0.05), TURRET_FLOOR + 0.6, (PLATFORM_FRONT + PLATFORM_BACK) * 0.5), Vector3(0.08, 1.2, PLATFORM_BACK - PLATFORM_FRONT))
-	_box(&"lining", Vector3(0.0, (low + high) * 0.5, CABIN_FRONT - 0.05), Vector3(CABIN_HALF * 2.0, high - low, 0.08))
-	_box(&"lining", Vector3(0.0, (low + TURRET_FLOOR) * 0.5, CABIN_BACK + 0.05), Vector3(CABIN_HALF * 2.0, TURRET_FLOOR - low, 0.08))
-	_box(&"lining", Vector3(0.0, TURRET_FLOOR + 0.6, PLATFORM_BACK + 0.05), Vector3(PLATFORM_HALF * 2.0, 1.2, 0.08))
+		_box(&"lining", Vector3(s * LINING_HALF, (low + high) * 0.5, mid), Vector3(0.08, high - low, depth))
+		_box(&"lining", Vector3(s * (PLATFORM_HALF - 0.05), TURRET_FLOOR + 0.45, (PLATFORM_FRONT + 1.4 + PLATFORM_BACK) * 0.5), Vector3(0.08, 0.9, PLATFORM_BACK - PLATFORM_FRONT - 1.4))
+	_box(&"lining", Vector3(0.0, (low + LINING_FRONT_TOP) * 0.5, CABIN_FRONT - 0.05), Vector3(LINING_HALF * 2.0, LINING_FRONT_TOP - low, 0.08))
+	_box(&"lining", Vector3(0.0, (low + TURRET_FLOOR) * 0.5, CABIN_BACK + 0.05), Vector3(LINING_HALF * 2.0, TURRET_FLOOR - low, 0.08))
+	_box(&"lining", Vector3(0.0, TURRET_FLOOR + 0.45, PLATFORM_BACK - 0.05), Vector3((PLATFORM_HALF - 0.1) * 2.0, 0.9, 0.08))
 
 
 ## Aménagement : planchers, échelle entre les deux niveaux, sièges, poste de
@@ -1067,6 +1074,31 @@ func light_cabin(on: bool) -> void:
 	for light in cabin_lights:
 		if is_instance_valid(light):
 			light.visible = on
+
+
+## Lance-fumigènes : de chaque côté de la caisse, à l'avant du cou, un
+## socle et quatre tubes pointés vers l'extérieur et vers le haut.
+const SMOKE_LAUNCHER := Vector3(1.85, 7.75, -3.9)
+
+
+func _build_smoke_launchers() -> void:
+	for s: float in [-1.0, 1.0]:
+		var base := Vector3(s * SMOKE_LAUNCHER.x, SMOKE_LAUNCHER.y, SMOKE_LAUNCHER.z)
+		_box(&"panel", base + Vector3(0.0, 0.1, 0.0), Vector3(0.7, 0.2, 1.4))
+		_box(&"edge", base + Vector3(s * 0.1, 0.3, 0.0), Vector3(0.4, 0.2, 1.25))
+		for k in 4:
+			var foot := base + Vector3(s * 0.15, 0.35, -0.48 + k * 0.32)
+			var aim := Vector3(s * 0.75, 0.6, -0.25 + k * 0.15).normalized()
+			_cylinder(&"metal", foot, foot + aim * 0.55, 0.1, 8)
+			_disc(&"dark", foot + aim * 0.55, aim, 0.075, 0.02, 8)
+
+
+## Bouches des tubes de fumigènes (repère global).
+func smoke_tubes() -> Array[Vector3]:
+	var tubes: Array[Vector3] = []
+	for s: float in [-1.0, 1.0]:
+		tubes.append(to_global(Vector3(s * SMOKE_LAUNCHER.x, SMOKE_LAUNCHER.y + 0.5, SMOKE_LAUNCHER.z)))
+	return tubes
 
 
 ## Fusées des secondes roues avant, pendues sous les épaulements (fixes).

@@ -1225,6 +1225,11 @@ static func sabre_options(sabre: Sabre, rider: Commando) -> Array[Dictionary]:
 		options.append({"id": &"missile", "label": "Missile antichar (%d)" % sabre.missiles,
 			"detail": "puis clic sur la cible : %.1f s de visée, à l'arrêt" % Sabre.MISSILE_AIM if missile == "" else missile,
 			"enabled": missile == ""})
+	if sabre is Viper:
+		var viper := sabre as Viper
+		var smoke := viper.smoke_problem()
+		options.append({"id": &"smoke", "label": "Fumigènes (%d)" % viper.smoke_salvos,
+			"detail": "rideau de fumée tout autour du Viper" if smoke == "" else smoke, "enabled": smoke == ""})
 	if index == Sabre.GUNNER_SEAT:
 		options.append({"id": &"gun", "label": gun_name + (" : cesser le feu" if sabre.gun_firing or sabre.designated_target() else " : feu à volonté"),
 			"detail": "la mitrailleuse se tait" if sabre.gun_firing or sabre.designated_target() else "tir automatique tout autour (bruyant)"})
@@ -1457,6 +1462,8 @@ func _on_radial_chosen(id: StringName) -> void:
 						_action_rider = rider
 						arm_aircraft_action(ACTION_MISSILE, null)
 						return
+				&"smoke":
+					ok = sabre is Viper and (sabre as Viper).launch_smoke()
 				&"side_gun":
 					var side := sabre.side_gun_of(rider)
 					ok = side >= 0 and sabre.set_side_firing(rider, not sabre.side_firing[side])
