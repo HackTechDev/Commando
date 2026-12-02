@@ -108,6 +108,8 @@ var _own_blast: bool = false
 ## Diesel et moteur de la coupole ; vrai s'il a roulé à cette image.
 var _sounds: ViperSounds
 var _moving: bool = false
+## Poussière et ornières (que les gardes ne prennent pas pour une menace).
+var _trail: ViperTrail
 var _smoke: CPUParticles3D
 var _fire: CPUParticles3D
 
@@ -143,6 +145,7 @@ func _ready() -> void:
 		add_child(shape)
 	Viper.add_dome_shapes(model.dome_body, self)
 	_sounds = ViperSounds.new(self)
+	_trail = ViperTrail.new(self, false)
 	VehicleNavigation.prepare(self, NAV_RADIUS)
 	var path := get_node_or_null(route) as Path3D
 	if path and path.curve:
@@ -314,6 +317,7 @@ func _physics_process(delta: float) -> void:
 	_fire_cannon(delta)
 	_fire_side_gun()
 	_sounds.update(delta, true, _moving, model.turret.rotation.y)
+	_trail.update(_moving)
 
 
 ## Cibles : l'opérateur visible le plus proche à portée du canon, et le plus
@@ -533,6 +537,8 @@ func _wreck() -> void:
 	is_wrecked = true
 	if _sounds:
 		_sounds.stop()
+	if _trail:
+		_trail.stop()
 	_target = null
 	_close_target = null
 	var char := StandardMaterial3D.new()

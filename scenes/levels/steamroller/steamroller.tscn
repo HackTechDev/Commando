@@ -84,6 +84,7 @@ point_count = 4
 
 [node name="Steamroller" type="Node3D" unique_id=671846257]
 script = ExtResource("11")
+soft_ground = true
 
 [node name="WorldEnvironment" type="WorldEnvironment" parent="." unique_id=1855462164]
 environment = SubResource("env")

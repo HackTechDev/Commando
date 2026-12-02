@@ -201,6 +201,8 @@ var _crate_check_left: float = 0.0
 ## Heure (`SnowTracks.now`) de la dernière empreinte suivie : il ne réagit
 ## qu'aux plus récentes.
 var _followed_track: float = -1.0
+## Heure (`VehicleTracks.now`) de la dernière ornière suivie.
+var _followed_rut: float = -1.0
 ## Tirs retenus parce qu'un otage couvrait la cible.
 var hesitations: int = 0
 ## Cartouches restantes (négatif : sans limite).
@@ -791,8 +793,9 @@ func _look_for_bodies(delta: float) -> void:
 			return
 
 
-## Traces de pas fraîches dans la neige (`SnowTracks`) : au calme ou
-## méfiant, il va voir la plus récente qu'il voit, et suit ainsi la piste.
+## Traces de pas fraîches dans la neige (`SnowTracks`), ou ornières du
+## Viper sur sol meuble (`VehicleTracks`) : au calme ou méfiant, il va voir
+## la plus récente qu'il voit, et suit ainsi la piste.
 func _look_for_tracks(delta: float) -> void:
 	if blind or state == State.ALERT:
 		return
@@ -801,14 +804,21 @@ func _look_for_tracks(delta: float) -> void:
 		return
 	_track_check_left = TRACK_CHECK_INTERVAL
 	var tracks := SnowTracks.of(get_tree())
-	if tracks == null:
-		return
-	var found := tracks.freshest_seen_by(self, _followed_track)
-	if found.is_empty():
-		return
-	_followed_track = found["time"]
-	last_heard = &"tracks"
-	investigate(found["at"])
+	if tracks:
+		var found := tracks.freshest_seen_by(self, _followed_track)
+		if not found.is_empty():
+			_followed_track = found["time"]
+			last_heard = &"tracks"
+			investigate(found["at"])
+			return
+	# Ornières fraîches de notre Viper sur sol meuble.
+	var ruts := VehicleTracks.of(get_tree())
+	if ruts:
+		var rut := ruts.freshest_seen_by(self, _followed_rut)
+		if not rut.is_empty():
+			_followed_rut = rut["time"]
+			last_heard = &"tracks"
+			investigate(rut["at"])
 
 
 ## Vrai si une caisse est posée sur lui (corps glissé dessous, ennemi

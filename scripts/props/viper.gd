@@ -109,8 +109,9 @@ var _fire: CPUParticles3D
 var crew_shown: bool = false
 ## Découpe de la caisse autour des occupants.
 var _cutaway: VehicleCutaway
-## Diesel et moteur de la coupole.
+## Diesel et moteur de la coupole ; poussière et ornières.
 var _sounds: ViperSounds
+var _trail: ViperTrail
 
 
 func _ready() -> void:
@@ -158,6 +159,7 @@ func _ready() -> void:
 		side.covers = _side_covers.bind(index)
 		_side_guns.append(side)
 	_sounds = ViperSounds.new(self)
+	_trail = ViperTrail.new(self, true)
 	_night = LevelRoot.is_night(self)
 	_build_headlights()
 	for i in _lamps.size():
@@ -577,6 +579,8 @@ func _physics_process(delta: float) -> void:
 	super(delta)
 	if _sounds:
 		_sounds.update(delta, seats[DRIVER_SEAT] != null and not is_wrecked, is_driving, (model as ViperModel).turret.rotation.y)
+	if _trail and not is_wrecked:
+		_trail.update(is_driving)
 	if not is_driving:
 		_carry_crew()
 	_ladder_wait = maxf(_ladder_wait - delta, 0.0)
@@ -797,6 +801,8 @@ func _set_wreck_look() -> void:
 	super()
 	if _sounds:
 		_sounds.stop()
+	if _trail:
+		_trail.stop()
 	_show_crew(false)
 	if _fire:
 		_fire.emitting = false
