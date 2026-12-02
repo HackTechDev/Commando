@@ -397,7 +397,8 @@ func _make_materials() -> void:
 	_materials[&"glass"] = glass
 	_materials[&"dust"] = _stain(Color(0.5, 0.42, 0.3, 0.45))
 	# Intérieur : plancher, habillage, consoles, sièges, écrans.
-	_materials[&"floor"] = _plain(Color(0.17, 0.18, 0.17), 0.9, 0.3)
+	_materials[&"floor"] = _plain(Color(0.5, 0.52, 0.48), 0.85, 0.05)
+	_materials[&"tread"] = _plain(Color(0.3, 0.31, 0.29), 0.9, 0.05)
 	_materials[&"lining"] = _plain(Color(0.6, 0.62, 0.57), 0.8, 0.05)
 	_materials[&"console"] = _plain(Color(0.2, 0.22, 0.21), 0.6, 0.35)
 	_materials[&"seat"] = _plain(Color(0.13, 0.12, 0.1), 0.95, 0.0)
@@ -905,7 +906,7 @@ func _build_interior() -> void:
 	_box(&"floor", Vector3(0.0, CABIN_FLOOR - 0.1, (CABIN_BACK + CABIN_FRONT) * 0.5), Vector3(CABIN_HALF * 2.0, 0.2, depth))
 	var z := CABIN_FRONT + 0.4
 	while z < CABIN_BACK - 0.2:
-		_box(&"dark", Vector3(0.0, CABIN_FLOOR + 0.005, z), Vector3(CABIN_HALF * 2.0 - 0.3, 0.01, 0.06))
+		_box(&"tread", Vector3(0.0, CABIN_FLOOR + 0.005, z), Vector3(CABIN_HALF * 2.0 - 0.3, 0.01, 0.08))
 		z += 0.6
 	_box(&"floor", Vector3(0.0, TURRET_FLOOR - 0.1, (PLATFORM_FRONT + PLATFORM_BACK) * 0.5), Vector3(PLATFORM_HALF * 2.0, 0.2, PLATFORM_BACK - PLATFORM_FRONT))
 	for s: float in [-1.0, 1.0]:
@@ -1022,8 +1023,8 @@ func _build_cabin_lights() -> void:
 		var light := OmniLight3D.new()
 		light.name = "CabinLight"
 		light.position = at
-		light.omni_range = 3.2
-		light.light_energy = 1.3
+		light.omni_range = 4.0
+		light.light_energy = 2.2
 		light.light_color = Color(1.0, 0.93, 0.8)
 		light.visible = false
 		add_child(light)

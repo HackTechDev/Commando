@@ -2300,3 +2300,4 @@
 - **Cabine.** Un plancher, un poste de pilotage (tableau de bord, écrans, volant, épiscopes), des baies d'ordinateurs le long des parois et un siège à chaque place.
 - **Plateforme des tireurs.** Sous la coupole, on y monte par une échelle. Chaque tireur a son siège et sa console de visée.
 - **Éclairage.** La cabine s'éclaire quand la caisse est découpée (O).
+- **Sol lisible.** Le plancher est plus clair et les plafonniers plus forts. Un Viper n'est plus estompé à cause de ses propres occupants : l'aménagement n'est plus voilé.

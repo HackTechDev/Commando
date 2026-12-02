@@ -103,7 +103,12 @@ func _find_occluders() -> Dictionary:
 			var from := target - forward * RAY_BACK
 			if camera.projection != Camera3D.PROJECTION_ORTHOGONAL:
 				from = camera.global_position
-			var query := PhysicsRayQueryParameters3D.create(from, target, MASK_OCCLUDERS, [unit.get_rid()] as Array[RID])
+			var exclude: Array[RID] = [unit.get_rid()]
+			# À bord d'un Viper découpé : sa caisse est déjà ouverte sur lui,
+			# l'estomper voilerait l'aménagement.
+			if unit.riding is Viper:
+				exclude.append_array((unit.riding as Viper).body_rids())
+			var query := PhysicsRayQueryParameters3D.create(from, target, MASK_OCCLUDERS, exclude)
 			for layer in MAX_LAYERS:
 				var hit := space.intersect_ray(query)
 				if hit.is_empty():
