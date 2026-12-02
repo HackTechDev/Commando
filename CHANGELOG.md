@@ -2286,3 +2286,7 @@
 
 - **Mission « Rouleau compresseur ».** Il faut traverser en Viper la vallée de l'embuscade : dix tireurs, une mine, deux IED et trois pick-ups armés, jusqu'au drapeau du ralliement.
 - **Éditeur de mission.** Le Viper est dans la palette, catégorie « Extraction et véhicules ».
+
+## Viper, caisse transparente
+
+- **Voir l'équipage.** Avec au moins un opérateur à bord, O rend la caisse du Viper transparente : chaque occupant apparaît à sa place. Un clic gauche le sélectionne, un clic milieu ouvre son menu de bord. O à nouveau rend la caisse opaque, et elle le redevient d'elle-même quand le Viper est vide.

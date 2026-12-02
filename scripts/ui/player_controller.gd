@@ -75,6 +75,8 @@ const DRAG_THRESHOLD := 6.0
 const RAY_LENGTH := 500.0
 const MASK_GROUND := 0b011
 const MASK_COMMANDOS := 0b100
+## Rayon (px) de désignation d'un opérateur vu dans un Viper transparent.
+const RIDER_PICK_RADIUS := 26.0
 ## Ennemis actifs (couche 4) et assommés (couche 5).
 const MASK_ENEMIES := 0b11000
 ## Intervalle (s) entre deux mises à jour du curseur.
@@ -517,7 +519,9 @@ func _unhandled_input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 		return
 	if event.is_action_pressed(&"toggle_aircraft_hull"):
-		if Tiltrotor.toggle_hulls(get_tree()):
+		var aircraft := Tiltrotor.toggle_hulls(get_tree())
+		var vipers := Viper.toggle_cutaways(get_tree())
+		if aircraft or vipers:
 			get_viewport().set_input_as_handled()
 			return
 	if event.is_action_pressed(&"toggle_help"):
@@ -718,8 +722,11 @@ func _finish_selection() -> void:
 	var additive := Input.is_action_pressed(&"select_additive")
 	var picked: Array[Commando] = []
 	if _drag_start.distance_to(_drag_end) < DRAG_THRESHOLD:
+		var rider := _shown_rider_at(_drag_end)
 		var hit := _raycast(_drag_end, MASK_COMMANDOS)
-		if hit.has("collider") and hit["collider"] is Commando:
+		if rider:
+			picked.append(rider)
+		elif hit.has("collider") and hit["collider"] is Commando:
 			picked.append(hit["collider"] as Commando)
 	else:
 		var camera := get_viewport().get_camera_3d()
@@ -996,7 +1003,9 @@ func _selected_vehicle() -> Sabre:
 ## `screen_position`. Renvoie faux sinon.
 func open_sabre_menu(screen_position: Vector2) -> bool:
 	var hit := _raycast(screen_position, MASK_COMMANDOS)
-	var unit := hit.get("collider") as Commando
+	var unit := _shown_rider_at(screen_position)
+	if unit == null:
+		unit = hit.get("collider") as Commando
 	if unit == null:
 		# Équipage enfermé (hexapode, MRAP) : clic sur la caisse, menu de
 		# l'opérateur sélectionné à bord.
@@ -1014,6 +1023,30 @@ func open_sabre_menu(screen_position: Vector2) -> bool:
 	_radial.open(screen_position, sabre_options(unit.riding, unit), unit.display_name)
 	Sfx.play_ui(&"select")
 	return true
+
+
+## Opérateur à bord d'un Viper à caisse transparente sous `screen_position`
+## (le plus proche à moins de `RIDER_PICK_RADIUS` px) : assis, il n'a plus
+## de corps physique, on le repère à l'écran.
+func _shown_rider_at(screen_position: Vector2) -> Commando:
+	var camera := get_viewport().get_camera_3d()
+	if camera == null:
+		return null
+	var best: Commando = null
+	var best_distance := RIDER_PICK_RADIUS
+	for node in get_tree().get_nodes_in_group(Sabre.GROUP):
+		var viper := node as Viper
+		if viper == null:
+			continue
+		for unit in viper.shown_riders():
+			var at := unit.global_position + Vector3.UP * 0.6
+			if camera.is_position_behind(at):
+				continue
+			var distance := camera.unproject_position(at).distance_to(screen_position)
+			if distance < best_distance:
+				best_distance = distance
+				best = unit
+	return best
 
 
 ## Ouvre le menu du véhicule sur le Sabre sous `screen_position` (pas sur un

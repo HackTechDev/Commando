@@ -43,7 +43,7 @@ const GROUPS: Array = [
 		[&"tactical_pause", "Pause tactique"], [&"plan_orders", "Préparer des ordres simultanés"],
 		[&"execute_orders", "Exécuter les ordres simultanés"],
 		[&"toggle_help", "Aide"], [&"toggle_objectives", "Journal des objectifs"], [&"toggle_minimap", "Minicarte"],
-		[&"toggle_aircraft_hull", "Coque de l'appareil opaque / transparente"],
+		[&"toggle_aircraft_hull", "Coque de l'appareil, caisse du Viper : opaque / transparente"],
 	]],
 ]
 ## Touches qu'on ne peut pas attribuer : modificateurs (variantes,

@@ -74,6 +74,11 @@ var _ladder_wait: float = 0.0
 var _next_pod: float = 1.0
 ## Suspension posée (à l'arrêt, plus besoin de la recalculer).
 var _settled: bool = false
+## Caisse transparente (`toggle_aircraft_hull`) : l'équipage se voit à sa
+## place et se désigne (clic gauche, clic milieu pour son menu de bord).
+var crew_shown: bool = false
+## Fondu de la caisse transparente.
+const CUTAWAY_FADE := 0.93
 
 
 func _ready() -> void:
@@ -278,7 +283,7 @@ func _place(unit: Commando, index: int) -> void:
 	unit.global_position = _seat_point(index)
 	unit.global_rotation = Vector3(0.0, global_rotation.y, 0.0)
 	unit.posture = SoldierModel.Posture.CROUCHED
-	unit.visible = false
+	unit.visible = crew_shown
 
 
 func _place_vip(vip: Vip, index: int) -> void:
@@ -287,7 +292,7 @@ func _place_vip(vip: Vip, index: int) -> void:
 	vip.global_position = _seat_point(index)
 	vip.global_rotation = Vector3(0.0, global_rotation.y, 0.0)
 	vip.posture = SoldierModel.Posture.CROUCHED
-	vip.visible = false
+	vip.visible = crew_shown
 
 
 func _carry_crew() -> void:
@@ -487,6 +492,8 @@ func dismount_vip(vip: Vip) -> bool:
 func _physics_process(delta: float) -> void:
 	if Engine.is_editor_hint():
 		return
+	if crew_shown and not _has_crew():
+		_show_crew(false)
 	# Un occupant tombé ressort (le `Sabre` libère sa place).
 	for unit in seats:
 		if unit and is_instance_valid(unit) and unit.is_dead:
@@ -609,7 +616,71 @@ func _wreck() -> void:
 ## basculée (`ViperModel.wreck`).
 func _set_wreck_look() -> void:
 	super()
+	_show_crew(false)
 	(model as ViperModel).wreck()
+
+
+# --- Caisse transparente ------------------------------------------------------
+
+## Vrai si un opérateur (ou un VIP) vivant est assis à bord.
+func _has_crew() -> bool:
+	for index in seats.size():
+		var unit := seats[index]
+		if is_instance_valid(unit) and not unit.is_dead:
+			return true
+		var vip := vip_seats[index]
+		if is_instance_valid(vip) and not vip.is_dead:
+			return true
+	return false
+
+
+## Rend la caisse transparente (ou à nouveau opaque) si un opérateur est à
+## bord. Vrai si elle a changé.
+func toggle_cutaway() -> bool:
+	if is_wrecked or not _has_crew():
+		return false
+	_show_crew(not crew_shown)
+	return true
+
+
+## Bascule la caisse de tous les Viper occupés. Vrai si au moins un a changé.
+static func toggle_cutaways(tree: SceneTree) -> bool:
+	var done := false
+	for node in tree.get_nodes_in_group(GROUP):
+		var viper := node as Viper
+		if viper and viper.toggle_cutaway():
+			done = true
+	return done
+
+
+## Caisse estompée (maillages, inscriptions masquées) et occupants visibles
+## à leur place, ou l'inverse.
+func _show_crew(shown: bool) -> void:
+	crew_shown = shown
+	if model:
+		for node in model.find_children("*", "", true, false):
+			if node is MeshInstance3D:
+				MeshFade.apply(node as MeshInstance3D, CUTAWAY_FADE if shown else 0.0)
+			elif node is Label3D:
+				(node as Label3D).visible = not shown
+	for index in seats.size():
+		var unit := seats[index]
+		if is_instance_valid(unit) and not unit.is_dead and unit.riding == self:
+			unit.visible = shown
+		var vip := vip_seats[index]
+		if is_instance_valid(vip) and not vip.is_dead:
+			vip.visible = shown
+
+
+## Occupants désignables (caisse transparente) : opérateurs assis.
+func shown_riders() -> Array[Commando]:
+	var result: Array[Commando] = []
+	if not crew_shown:
+		return result
+	for unit in seats:
+		if is_instance_valid(unit) and not unit.is_dead and unit.riding == self and unit.visible:
+			result.append(unit)
+	return result
 
 
 func load_state(data: Dictionary) -> void:
