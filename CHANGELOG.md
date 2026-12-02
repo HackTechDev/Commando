@@ -2305,3 +2305,8 @@
 ## Viper, rouleau compresseur
 
 - **Écraser.** Le Viper roule droit sur les murets et les caisses bas : ils volent en éclats, il ralentit le temps de les franchir, et le fracas s'entend à 30 m.
+
+## Viper, dégâts progressifs
+
+- **Touché (sous 50 %).** Il fume, roule moins vite, tire moins juste et sa coupole tourne plus lentement.
+- **En feu (sous 25 %).** Il brûle sous une fumée noire et perd sa roue de tête droite, qui reste sur place. Il est nettement plus lent, et sa coupole grippe.

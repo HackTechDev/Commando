@@ -63,6 +63,8 @@ const GUN_PITCH_MIN := -20.0
 const ARM_TRAVEL := 0.7
 const WHEEL_TRAVEL := 0.3
 const SETTLE_RATE := 5.0
+## Bras dont la roue est arrachée : il pend (rad).
+const LOST_ARM_DROOP := 0.12
 const GUN_PITCH_MAX := 30.0
 
 ## Soucoupe, sections le long de z (repère de la coupole) :
@@ -143,6 +145,8 @@ var arm_pivots: Array[Node3D] = []
 ## Épave : roue arrachée, bras effondré, coupole basculée ; plus de
 ## suspension ni de visée.
 var wrecked: bool = false
+## Roue de tête droite arrachée (`lose_head_wheel`) : son bras pend.
+var head_wheel_lost: bool = false
 
 
 func _ready() -> void:
@@ -224,11 +228,36 @@ func settle(heights: PackedFloat32Array, delta: float) -> void:
 		if i < 2:
 			var arm := arm_pivots[i]
 			var reach := absf(FRONT_WHEELS[0].y - ARM_ROOT.z)
-			arm.rotation.x = lerpf(arm.rotation.x, clampf(offset, -ARM_TRAVEL, ARM_TRAVEL) / reach, blend)
+			var target := clampf(offset, -ARM_TRAVEL, ARM_TRAVEL) / reach
+			if i == 1 and head_wheel_lost:
+				target = -LOST_ARM_DROOP
+			arm.rotation.x = lerpf(arm.rotation.x, target, blend)
 		else:
 			var pivot := wheel_pivots[i]
 			var rest: Vector3 = pivot.get_meta(&"rest")
 			pivot.position.y = lerpf(pivot.position.y, rest.y + clampf(offset, -WHEEL_TRAVEL, WHEEL_TRAVEL), blend)
+
+
+## Roue de tête droite arrachée (palier « en feu » du Viper) : cachée, son
+## bras pend ; la première fois, un double de la roue tombe au sol sous
+## `drop_into` (le décor du niveau). `lost` faux : remise en place.
+func lose_head_wheel(lost: bool, drop_into: Node = null) -> void:
+	if wrecked or wheel_pivots.size() < 2:
+		return
+	var pivot := wheel_pivots[1]
+	if lost == head_wheel_lost:
+		return
+	head_wheel_lost = lost
+	pivot.visible = not lost
+	if lost and drop_into and pivot.is_inside_tree():
+		var dropped := Node3D.new()
+		dropped.name = "LostWheel"
+		for child in pivot.get_children():
+			dropped.add_child(child.duplicate())
+		drop_into.add_child(dropped)
+		var at := pivot.global_position
+		var aside := global_basis.x * 2.5
+		dropped.global_transform = Transform3D(Basis.from_euler(Vector3(0.0, global_rotation.y + 0.6, PI * 0.5)), Vector3(at.x + aside.x, FRONT_WIDTH * 0.5 + 0.05, at.z + aside.z))
 
 
 ## Épave : la roue de tête droite arrachée gît devant, son bras effondré au
@@ -237,6 +266,7 @@ func settle(heights: PackedFloat32Array, delta: float) -> void:
 func wreck() -> void:
 	wrecked = true
 	var torn := wheel_pivots[1]
+	torn.visible = not head_wheel_lost
 	torn.get_parent().remove_child(torn)
 	add_child(torn)
 	arm_pivots[1].rotation.x = -0.28
@@ -306,6 +336,7 @@ func _rebuild() -> void:
 	wheel_pivots.clear()
 	arm_pivots.clear()
 	cabin_lights.clear()
+	head_wheel_lost = false
 	wrecked = false
 	_make_materials()
 	_build_hull()

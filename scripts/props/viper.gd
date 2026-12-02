@@ -71,6 +71,19 @@ var _ladder_wait: float = 0.0
 var _next_pod: float = 1.0
 ## Suspension posée (à l'arrêt, plus besoin de la recalculer).
 var _settled: bool = false
+## Dégâts progressifs, par palier (`damage_stage`) : 0 intact, 1 touché
+## (structure sous `STAGE_TOUCHED`), 2 en feu (sous `STAGE_BURNING`).
+## Vitesse gardée, dispersion des tirs (facteur), vitesse de la coupole.
+const STAGE_TOUCHED := 0.5
+const STAGE_BURNING := 0.25
+const STAGE_SPEED: Array[float] = [1.0, 0.8, 0.55]
+const STAGE_SPREAD: Array[float] = [1.0, 1.8, 3.0]
+const STAGE_TURN: Array[float] = [1.0, 0.8, 0.45]
+## Palier montré (fumée, feu, roue arrachée, annonces).
+var _stage_shown: int = 0
+var _stage_smoke: CPUParticles3D
+var _fire: CPUParticles3D
+
 ## Caisse découpée (`toggle_aircraft_hull`) : l'équipage se voit à sa
 ## place et se désigne (clic gauche, clic milieu pour son menu de bord).
 var crew_shown: bool = false
@@ -191,7 +204,7 @@ func drive_problem() -> String:
 
 
 func _top_speed() -> float:
-	return VIPER_SPEED
+	return VIPER_SPEED * STAGE_SPEED[damage_stage()]
 
 
 func _turn_rate() -> float:
@@ -616,11 +629,117 @@ func _wreck() -> void:
 	_flush_leavers()
 
 
+# --- Dégâts progressifs --------------------------------------------------------
+
+## Palier de dégâts : 0 intact, 1 touché (sous 50 %), 2 en feu (sous 25 %).
+## L'épave est à part (`is_wrecked`).
+func damage_stage() -> int:
+	if is_wrecked:
+		return 0
+	var share := structure / max_structure()
+	if share < STAGE_BURNING:
+		return 2
+	if share < STAGE_TOUCHED:
+		return 1
+	return 0
+
+
+## Jauge et fumée du Sabre, puis le palier du Viper : tir moins précis,
+## coupole plus lente, fumée épaisse, puis incendie et roue de tête
+## arrachée.
+func _show_damage() -> void:
+	super()
+	if _smoke:
+		# Fumée du moteur : sous le capot du Viper, pas du Sabre.
+		_smoke.position = Vector3(0.0, 6.4, -7.0)
+		_smoke.scale_amount_min = 2.0
+		_smoke.scale_amount_max = 4.0
+	var stage := damage_stage()
+	if _gun:
+		_gun.spread = CANNON_SPREAD * STAGE_SPREAD[stage]
+		_gun.turn_speed = CANNON_TURN * STAGE_TURN[stage]
+	for side in _side_guns:
+		side.spread = SIDE_SPREAD * STAGE_SPREAD[stage]
+	if stage >= 1 and _stage_smoke == null:
+		_stage_smoke = make_smoke()
+		_stage_smoke.name = "StageSmoke"
+		# Du plateau arrière (compartiment des batteries), que la coupole ne
+		# cache pas.
+		_stage_smoke.position = Vector3(0.6, 6.0, 7.0)
+		_stage_smoke.amount = 40
+		_stage_smoke.lifetime = 4.0
+		_stage_smoke.emission_sphere_radius = 1.5
+		_stage_smoke.scale_amount_min = 2.5
+		_stage_smoke.scale_amount_max = 5.0
+		add_child(_stage_smoke)
+	if _stage_smoke:
+		_stage_smoke.emitting = stage >= 1
+		_stage_smoke.color = Color(0.1, 0.09, 0.08, 0.75) if stage >= 2 else Color(0.4, 0.39, 0.37, 0.55)
+	if stage >= 2 and _fire == null:
+		_fire = make_fire()
+		_fire.position = Vector3(-1.6, 5.3, 11.0)
+		add_child(_fire)
+	if _fire:
+		_fire.emitting = stage >= 2
+	var viper := model as ViperModel
+	if viper:
+		viper.lose_head_wheel(stage >= 2, get_parent() if stage > _stage_shown else null)
+	if stage > _stage_shown and _stage_shown >= 0:
+		if stage == 1:
+			_announce("Viper touché : vitesse et tir réduits")
+		elif stage == 2:
+			_announce("Viper en feu : roue arrachée, coupole grippée")
+	_stage_shown = stage
+
+
+## Flammes : langues orangées qui montent vite et s'éteignent.
+static func make_fire() -> CPUParticles3D:
+	var fire := CPUParticles3D.new()
+	fire.name = "Fire"
+	fire.amount = 36
+	fire.lifetime = 0.8
+	fire.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
+	fire.emission_box_extents = Vector3(1.0, 0.2, 1.4)
+	fire.direction = Vector3.UP
+	fire.spread = 12.0
+	fire.gravity = Vector3(0.0, 3.0, 0.0)
+	fire.initial_velocity_min = 1.0
+	fire.initial_velocity_max = 2.2
+	fire.scale_amount_min = 0.6
+	fire.scale_amount_max = 1.3
+	var curve := Curve.new()
+	curve.add_point(Vector2(0.0, 0.6))
+	curve.add_point(Vector2(0.3, 1.0))
+	curve.add_point(Vector2(1.0, 0.0))
+	fire.scale_amount_curve = curve
+	var ramp := Gradient.new()
+	ramp.set_color(0, Color(1.0, 0.55, 0.12, 0.9))
+	ramp.set_color(1, Color(0.9, 0.2, 0.05, 0.0))
+	fire.color_ramp = ramp
+	var puff := SphereMesh.new()
+	puff.radius = 0.35
+	puff.height = 0.7
+	puff.radial_segments = 6
+	puff.rings = 3
+	var material := StandardMaterial3D.new()
+	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	material.vertex_color_use_as_albedo = true
+	material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	material.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	puff.material = material
+	fire.mesh = puff
+	return fire
+
+
 ## Épave : noircie (comme le Sabre), roue arrachée, bras effondré, coupole
 ## basculée (`ViperModel.wreck`).
 func _set_wreck_look() -> void:
 	super()
 	_show_crew(false)
+	if _fire:
+		_fire.emitting = false
+	if _stage_smoke:
+		_stage_smoke.emitting = false
 	(model as ViperModel).wreck()
 
 
