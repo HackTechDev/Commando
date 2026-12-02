@@ -2314,3 +2314,7 @@
 ## Viper, lance-fumigènes
 
 - **Rideau de fumée.** Depuis le menu de bord, « Fumigènes » entoure le Viper de huit nuages, qui coupent la vue des sentinelles. Il a trois salves.
+
+## Viper, phares de nuit
+
+- **Phares.** De nuit, le conducteur allume ou éteint les phares. Allumés, ils éclairent la piste loin devant, mais les gardes qui les voient à moins de 70 m viennent voir.

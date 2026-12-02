@@ -68,6 +68,12 @@ const SMOKE_POINTS: Array[Vector3] = [
 	Vector3(-13.0, 0.0, 3.0), Vector3(13.0, 0.0, 3.0), Vector3(-8.0, 0.0, 16.0), Vector3(8.0, 0.0, 16.0),
 ]
 const SMOKE_FLIGHT := 0.7
+## Phares de nuit : portée des faisceaux (m, posés haut) ; les gardes qui
+## voient les phares allumés à moins de `HEADLIGHT_LURE` m (vue dégagée)
+## viennent voir, vérifié toutes les `LURE_INTERVAL` s.
+const VIPER_HEADLIGHT_RANGE := 42.0
+const HEADLIGHT_LURE := 70.0
+const LURE_INTERVAL := 2.5
 const SMOKE_NOISE := 25.0
 ## Bouche des paniers de roquettes (repère de la coupole).
 const POD_MOUTH := Vector3(4.6, 0.5, 5.2)
@@ -81,6 +87,8 @@ var _ladder_wait: float = 0.0
 var _next_pod: float = 1.0
 ## Salves de fumigènes qui restent.
 var smoke_salvos: int = SMOKE_SALVOS
+## Avant le prochain appel des phares aux gardes (s).
+var _lure_left: float = 0.0
 ## Suspension posée (à l'arrêt, plus besoin de la recalculer).
 var _settled: bool = false
 ## Dégâts progressifs, par palier (`damage_stage`) : 0 intact, 1 touché
@@ -523,6 +531,7 @@ func _physics_process(delta: float) -> void:
 		_show_crew(false)
 	if crew_shown:
 		_cutaway.set_holes(_occupant_feet())
+	_update_headlight_lure(delta)
 	# Un occupant tombé ressort (le `Sabre` libère sa place).
 	for unit in seats:
 		if unit and is_instance_valid(unit) and unit.is_dead:
@@ -845,6 +854,60 @@ func load_state(data: Dictionary) -> void:
 	super(data)
 	smoke_salvos = data.get("smoke_salvos", SMOKE_SALVOS)
 	_settled = false
+
+
+# --- Phares ----------------------------------------------------------------------
+
+## Sur les phares du modèle, à l'avant de la caisse.
+func _headlight_mounts() -> Array[Vector3]:
+	var mounts: Array[Vector3] = []
+	for lamp: Vector3 in ViperModel.HEADLIGHTS:
+		mounts.append(lamp + Vector3(0.0, 0.0, -0.06))
+	return mounts
+
+
+func _headlight_range() -> float:
+	return VIPER_HEADLIGHT_RANGE
+
+
+func _headlight_tilt() -> float:
+	return -0.12
+
+
+func _headlight_power() -> float:
+	return 2.6
+
+
+## De nuit, phares allumés : les gardes qui les voient (vue dégagée, à moins
+## de `HEADLIGHT_LURE` m) viennent voir devant le Viper.
+func _update_headlight_lure(delta: float) -> void:
+	if not (_night and headlights) or is_wrecked:
+		_lure_left = 0.0
+		return
+	_lure_left -= delta
+	if _lure_left > 0.0:
+		return
+	_lure_left = LURE_INTERVAL
+	for enemy in lured_enemies():
+		enemy.investigate(_on_navmesh(to_global(Vector3(0.0, 0.0, ViperModel.ARM_TIP.z - 6.0))))
+
+
+## Gardes (debout, pas en alerte) qui voient les phares allumés.
+func lured_enemies() -> Array[Enemy]:
+	var result: Array[Enemy] = []
+	var space := get_world_3d().direct_space_state
+	var lamp := to_global(Vector3(0.0, ViperModel.HEADLIGHTS[0].y, ViperModel.HEADLIGHTS[0].z))
+	for node in get_tree().get_nodes_in_group(Enemy.ALL_GROUP):
+		var enemy := node as Enemy
+		if enemy == null or enemy.is_dead or enemy.is_stunned() or enemy.state == Enemy.State.ALERT:
+			continue
+		var eye := enemy.global_position + Vector3.UP * 1.6
+		if eye.distance_to(lamp) > HEADLIGHT_LURE:
+			continue
+		var query := PhysicsRayQueryParameters3D.create(eye, lamp, LAYER_OCCLUDERS, body_rids())
+		if space.intersect_ray(query).is_empty():
+			result.append(enemy)
+	return result
 
 
 # --- Lance-fumigènes --------------------------------------------------------------

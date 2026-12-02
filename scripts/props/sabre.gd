@@ -358,10 +358,10 @@ func _build_headlights() -> void:
 	var glow := StandardMaterial3D.new()
 	glow.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	glow.albedo_color = Color(1.0, 0.97, 0.85)
-	for side: float in [-1.0, 1.0]:
+	for mount in _headlight_mounts():
 		var lamp := Node3D.new()
 		lamp.name = "Headlight"
-		lamp.position = Vector3(side * 0.72, 1.0, -2.49)
+		lamp.position = mount
 		add_child(lamp)
 		var lens := MeshInstance3D.new()
 		var box := BoxMesh.new()
@@ -371,14 +371,33 @@ func _build_headlights() -> void:
 		lamp.add_child(lens)
 		var beam := SpotLight3D.new()
 		beam.light_color = Color(1.0, 0.95, 0.82)
-		beam.light_energy = 5.0
-		beam.spot_range = HEADLIGHT_RANGE
-		beam.spot_angle = 24.0
-		beam.rotation.x = -0.08
+		beam.light_energy = 5.0 * _headlight_power()
+		beam.spot_range = _headlight_range()
+		beam.spot_angle = 24.0 * sqrt(_headlight_power())
+		beam.rotation.x = _headlight_tilt()
 		beam.shadow_enabled = true
 		lamp.add_child(beam)
 		lamp.visible = false
 		_lamps.append(lamp)
+
+
+## Phares (repère du véhicule), portée de leurs faisceaux (m), inclinaison
+## vers le sol (rad) : ceux du Sabre ; un autre véhicule les redéfinit.
+func _headlight_mounts() -> Array[Vector3]:
+	return [Vector3(-0.72, 1.0, -2.49), Vector3(0.72, 1.0, -2.49)]
+
+
+func _headlight_range() -> float:
+	return HEADLIGHT_RANGE
+
+
+func _headlight_tilt() -> float:
+	return -0.08
+
+
+## Puissance des phares (facteur de l'intensité ; l'ouverture suit sa racine).
+func _headlight_power() -> float:
+	return 1.0
 
 
 ## Allume ou éteint les phares.

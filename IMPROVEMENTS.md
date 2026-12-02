@@ -143,7 +143,6 @@ Greffon `addons/mission_editor`, première version décrite dans `MISSION_EDITOR
 - **10.12 Vaisseau Prometheus, suite** :
   - **j)** échelle choisie à 1 unité = 20 m (111 m de long) : à confirmer, et aucune carte jouable n'est à sa taille en dehors de la carte d'essai.
 - **10.15 Viper, suite** :
-  - **d)** des phares sans usage : les allumer de nuit éclairerait la piste mais attirerait les sentinelles ;
   - **e)** pas de Viper ennemi : le même engin piloté par l'ennemi sur un tracé, pour une mission où il faut l'arrêter (charges, roquettes, mines) ;
   - **f)** les opérateurs à bord sont accroupis devant leur siège : il leur faudrait une posture assise ;
   - **g)** les tireurs des rotules regardent vers l'avant au lieu de leur flanc ;
