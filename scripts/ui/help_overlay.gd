@@ -25,6 +25,8 @@ const SECTIONS: Array = [
 		[["Clic milieu sur l'hexapode, passager sélectionné"], "Descendre, commandes, tourelle et feu de la gatling"],
 		[["Clic droit sur le MRAP"], "Monter à bord par la porte arrière (dix places, dans la caisse ; le tireur en tourelle)"],
 		[["Clic milieu sur le MRAP, passager sélectionné"], "Descendre, volant, tourelle et feu de la 12,7, roue libre, ralenti"],
+		[["Clic droit sur le Viper"], "Monter à bord par l'échelle d'un flanc (huit places, dans la caisse)"],
+		[["Clic milieu sur le Viper, passager sélectionné"], "Descendre, volant, coupole (triple canon), mitrailleuses en boule, roquettes"],
 		[["Clic droit sur une barrière"], "La lever ou la baisser (à pied ; en Sabre, on la force)"],
 		[["Clic droit sur une mine balisée"], "La désamorcer (à pied ; un éclaireur devant le véhicule les repère)"],
 		[["Clic milieu sur le Sabre, opérateur à pied"], "Menu du véhicule : abri, ralenti, ravitaillement, plateau, réparer"],

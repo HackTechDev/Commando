@@ -1,0 +1,27 @@
+[gd_resource type="Resource" script_class="MissionInfo" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/mission_objective.gd" id="1_5nys7"]
+[ext_resource type="Script" path="res://scripts/resources/mission_info.gd" id="2_3gku7"]
+
+[sub_resource type="Resource" id="Resource_ai6lq"]
+script = ExtResource("1_5nys7")
+id = "all_enemies_down"
+text = "Neutraliser les tireurs de l'embuscade"
+
+[sub_resource type="Resource" id="Resource_c4y5v"]
+script = ExtResource("1_5nys7")
+id = "viper_rally"
+text = "Conduire le Viper jusqu'au point de ralliement (drapeau)"
+
+[sub_resource type="Resource" id="Resource_jldep"]
+script = ExtResource("1_5nys7")
+id = "no_operator_lost"
+text = "Ne perdre aucun opérateur"
+
+[resource]
+script = ExtResource("2_3gku7")
+title = "Rouleau compresseur"
+description = "De jour, en Viper. La piste du point de ralliement traverse encore la vallée de l'embuscade : dix tireurs derrière des murets, une mine, deux IED, et trois pick-ups armés qui accourent au bruit. L'équipe a cette fois le Viper, un blindé lourd à coupole : clic droit dessus pour monter par l'une des deux échelles des flancs (huit places, équipage enfermé). Lent et large (15 m), il passe tout juste entre les murets. La coupole porte un triple canon (rafales de trois obus explosifs, inutile à moins de 12 m) et douze roquettes ; deux mitrailleuses en boule couvrent les flancs. Son blindage n'encaisse que 15 % des balles. À pied, menu du véhicule : « Réparer », « Se ravitailler » au pied de l'échelle, « S'abriter derrière ». Neutralisez l'embuscade et amenez le Viper au drapeau."
+camo = "desert"
+order = 196
+objectives = Array[ExtResource("1_5nys7")]([SubResource("Resource_ai6lq"), SubResource("Resource_c4y5v"), SubResource("Resource_jldep")])

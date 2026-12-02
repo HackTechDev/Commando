@@ -2281,3 +2281,8 @@
 
 - **Suspension.** La caisse du Viper suit le terrain en tangage et en roulis. Les bras avant pivotent pour poser leur roue de tête, et les autres roues débattent.
 - **Épave.** La roue de tête droite est arrachée et gît au sol, son bras s'effondre et une paire arrière est faussée. La caisse s'affaisse, et la coupole bascule, canons vers le sol.
+
+## Viper en mission et dans l'éditeur
+
+- **Mission « Rouleau compresseur ».** Il faut traverser en Viper la vallée de l'embuscade : dix tireurs, une mine, deux IED et trois pick-ups armés, jusqu'au drapeau du ralliement.
+- **Éditeur de mission.** Le Viper est dans la palette, catégorie « Extraction et véhicules ».
