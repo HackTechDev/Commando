@@ -324,14 +324,29 @@ func _vip_seat_order() -> Array[int]:
 
 
 func _seat_point(index: int) -> Vector3:
-	return to_global(CREW_SEATS[index])
+	return _seat_frame(index).origin
+
+
+## Place `index` (monde) : aux pieds de l'occupant, -Z devant lui ; elle suit
+## l'assiette du modèle et le poste de tir qui pivote.
+func _seat_frame(index: int) -> Transform3D:
+	var viper := model as ViperModel
+	if viper == null:
+		return global_transform * Transform3D(Basis.IDENTITY, CREW_SEATS[index])
+	return viper.global_transform * viper.seat_transform(index)
+
+
+## Cap (monde) de l'occupant de la place `index`.
+func _seat_yaw(index: int) -> float:
+	var forward := -_seat_frame(index).basis.z
+	return atan2(-forward.x, -forward.z)
 
 
 func _place(unit: Commando, index: int) -> void:
 	unit.add_collision_exception_with(self)
 	unit.velocity = Vector3.ZERO
 	unit.global_position = _seat_point(index)
-	unit.global_rotation = Vector3(0.0, global_rotation.y, 0.0)
+	unit.global_rotation = Vector3(0.0, _seat_yaw(index), 0.0)
 	unit.posture = SoldierModel.Posture.CROUCHED
 	unit.seated = true
 	unit.visible = crew_shown
@@ -341,7 +356,7 @@ func _place_vip(vip: Vip, index: int) -> void:
 	vip.add_collision_exception_with(self)
 	vip.velocity = Vector3.ZERO
 	vip.global_position = _seat_point(index)
-	vip.global_rotation = Vector3(0.0, global_rotation.y, 0.0)
+	vip.global_rotation = Vector3(0.0, _seat_yaw(index), 0.0)
 	vip.posture = SoldierModel.Posture.CROUCHED
 	vip.seated = true
 	vip.visible = crew_shown
@@ -352,12 +367,12 @@ func _carry_crew() -> void:
 		var unit := seats[index]
 		if unit:
 			unit.global_position = _seat_point(index)
-			unit.global_rotation = Vector3(0.0, global_rotation.y, 0.0)
+			unit.global_rotation = Vector3(0.0, _seat_yaw(index), 0.0)
 			unit.velocity = Vector3.ZERO
 		var vip := vip_seats[index]
 		if vip:
 			vip.global_position = _seat_point(index)
-			vip.global_rotation = Vector3(0.0, global_rotation.y, 0.0)
+			vip.global_rotation = Vector3(0.0, _seat_yaw(index), 0.0)
 
 
 ## Échelle du flanc `side` (1 : droite, −1 : gauche), monde, du pied au haut.

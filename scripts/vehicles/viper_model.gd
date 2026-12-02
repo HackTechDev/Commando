@@ -128,10 +128,19 @@ const MARKING := "UNGDF"
 ## dans leur repère.
 const BALL_MOUNTS := [Vector3(3.2, 8.5, 2.0), Vector3(-3.2, 8.5, 2.0)]
 const BALL_MUZZLE := Vector3(0.0, 0.0, -2.05)
+## Places des postes de tir pivotants : coupole, rotule droite, rotule
+## gauche (index de `CREW_SEATS` -> index de `side_gun_pivots`, -1 pour la
+## coupole) ; débattement d'un poste de rotule autour de son flanc (rad).
+const STATION_SEATS := {1: -1, 2: 0, 3: 1}
+const STATION_SWING := 0.9
 ## Bouche des canons dans le repère de `gun_pivot` (au pivot de la coupole).
 const CANNON_MUZZLE := Vector3(0.0, 0.0, -(9.5 + BARREL_LENGTH))
 
 var turret: Node3D
+## Postes de tir pivotants (siège et console), par place (`STATION_SEATS`) :
+## le tireur de la coupole sur une tourelle qui suit le cap de la coupole,
+## les tireurs des rotules face à leur flanc, qui suivent leur mitrailleuse.
+var stations: Dictionary = {}
 ## Corps de la coupole (dans `turret`) : porte la soucoupe et le berceau ;
 ## sans couche ni véhicule tant que le `Viper` ne l'arme pas.
 var dome_body: VehiclePart
@@ -172,6 +181,29 @@ func _follow_aim() -> void:
 	var euler := gun_pivot.basis.get_euler()
 	turret.rotation.y = euler.y
 	cradle.rotation.x = clampf(euler.x, deg_to_rad(GUN_PITCH_MIN), deg_to_rad(GUN_PITCH_MAX))
+	_follow_stations()
+
+
+## Chaque poste de tir prend le cap de son arme : la coupole, ou la
+## mitrailleuse de sa rotule (bornée autour de son flanc).
+func _follow_stations() -> void:
+	for index: int in stations:
+		var station := stations[index] as Node3D
+		var gun: int = STATION_SEATS[index]
+		if gun < 0:
+			station.rotation.y = turret.rotation.y
+		elif gun < side_gun_pivots.size():
+			var flank := -signf(BALL_MOUNTS[gun].x) * PI * 0.5
+			var yaw := side_gun_pivots[gun].basis.get_euler().y
+			station.rotation.y = flank + clampf(wrapf(yaw - flank, -PI, PI), -STATION_SWING, STATION_SWING)
+
+
+## Place `index` dans le repère du modèle : origine aux pieds de l'occupant,
+## -Z devant lui (un poste de tir tourne avec son arme).
+func seat_transform(index: int) -> Transform3D:
+	if stations.has(index):
+		return (stations[index] as Node3D).transform
+	return Transform3D(Basis.IDENTITY, CREW_SEATS[index])
 
 
 func _process(_delta: float) -> void:
@@ -340,6 +372,7 @@ func _rebuild() -> void:
 	wheel_pivots.clear()
 	arm_pivots.clear()
 	cabin_lights.clear()
+	stations.clear()
 	head_wheel_lost = false
 	wrecked = false
 	_make_materials()
@@ -355,6 +388,7 @@ func _rebuild() -> void:
 	cabin = _commit("Cabin")
 	# Aménagement : jamais découpé par la caisse transparente.
 	cabin.set_meta(VehicleCutaway.KEEP_META, true)
+	_build_stations()
 	_build_cabin_lights()
 	_build_second_knuckles()
 	_commit("Arms")
@@ -966,10 +1000,10 @@ func _build_interior() -> void:
 		var at := foot.lerp(top, (k + 0.5) / 7.0)
 		_cylinder(&"metal", at + Vector3(-0.32, 0, 0), at + Vector3(0.32, 0, 0), 0.03, 6)
 	for index in CREW_SEATS.size():
-		_seat(CREW_SEATS[index])
+		if not STATION_SEATS.has(index):
+			_seat(CREW_SEATS[index])
 	_build_cockpit()
 	_build_computers()
-	_build_gunner_stations()
 
 
 ## Siège baquet derrière la place `at` (pieds de l'opérateur, face à -z) :
@@ -1046,16 +1080,33 @@ func _build_computers() -> void:
 
 ## Consoles des tireurs sur la plateforme : écran de visée et poignées pour
 ## la coupole, une console par rotule.
-func _build_gunner_stations() -> void:
-	for index in [1, 2, 3]:
-		var at: Vector3 = CREW_SEATS[index]
-		var width := 0.9 if index == 1 else 0.6
-		var stand := at + Vector3(0.0, 0.0, -0.75)
-		_box(&"console", stand + Vector3(0, 0.45, 0), Vector3(width, 0.9, 0.35))
-		_obox(&"screen" if index == 1 else &"screen_blue", stand + Vector3(0, 1.08, 0.05), Basis(Vector3.RIGHT, -0.35), Vector3(width - 0.15, 0.4, 0.04))
-		_obox(&"console", stand + Vector3(0, 1.08, -0.02), Basis(Vector3.RIGHT, -0.35), Vector3(width, 0.5, 0.08))
-		for s: float in [-1.0, 1.0]:
-			_cylinder(&"rubber", stand + Vector3(s * (width * 0.5 - 0.08), 0.85, 0.2), stand + Vector3(s * (width * 0.5 - 0.08), 1.0, 0.28), 0.04, 6)
+## Postes de tir pivotants (`stations`) : siège, console de visée et, pour
+## la coupole, plateau tournant. Chacun dans son repère (pieds de
+## l'occupant), jamais découpé.
+func _build_stations() -> void:
+	for index: int in STATION_SEATS:
+		var pivot := _pivot(self, "Station", CREW_SEATS[index])
+		var gun: int = STATION_SEATS[index]
+		if gun >= 0:
+			pivot.rotation.y = -signf(BALL_MOUNTS[gun].x) * PI * 0.5
+		if gun < 0:
+			_cylinder(&"tread", Vector3.ZERO, Vector3(0.0, 0.03, 0.0), 1.05, 16)
+		_seat(Vector3.ZERO)
+		_gunner_console(index)
+		var mesh := _commit("Station", pivot)
+		mesh.set_meta(VehicleCutaway.KEEP_META, true)
+		stations[index] = pivot
+
+
+## Console de visée devant la place `index` (repère du poste).
+func _gunner_console(index: int) -> void:
+	var width := 0.9 if index == 1 else 0.6
+	var stand := Vector3(0.0, 0.0, -0.75)
+	_box(&"console", stand + Vector3(0, 0.45, 0), Vector3(width, 0.9, 0.35))
+	_obox(&"screen" if index == 1 else &"screen_blue", stand + Vector3(0, 1.08, 0.05), Basis(Vector3.RIGHT, -0.35), Vector3(width - 0.15, 0.4, 0.04))
+	_obox(&"console", stand + Vector3(0, 1.08, -0.02), Basis(Vector3.RIGHT, -0.35), Vector3(width, 0.5, 0.08))
+	for s: float in [-1.0, 1.0]:
+		_cylinder(&"rubber", stand + Vector3(s * (width * 0.5 - 0.08), 0.85, 0.2), stand + Vector3(s * (width * 0.5 - 0.08), 1.0, 0.28), 0.04, 6)
 
 
 ## Plafonniers de la cabine et de la plateforme, éteints (sans ombre) :

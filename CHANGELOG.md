@@ -2329,3 +2329,8 @@
 ## Viper, équipage assis
 
 - **Posture assise.** Dans le Viper, chaque occupant est assis sur son siège (cuisses à l'horizontale, pieds au plancher) au lieu d'être accroupi devant ; il se relève en descendant.
+
+## Viper, postes de tir pivotants
+
+- **Coupole.** Le siège et la console du tireur de la coupole sont posés sur un plateau tournant : ils suivent la coupole quand elle pivote.
+- **Rotules.** Les tireurs des mitrailleuses latérales font face à leur flanc, et leur poste suit leur arme.
