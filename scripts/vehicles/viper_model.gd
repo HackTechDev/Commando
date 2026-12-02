@@ -1513,15 +1513,21 @@ func _build_livery() -> void:
 func _paint(text: String, at: Vector3, normal: Vector3, up: Vector3, height: float) -> void:
 	if text == "":
 		return
-	var label := Label3D.new()
+	# Lettres en maillage (et non `Label3D`) : la caisse découpée (O) les
+	# découpe avec elle, au lieu de les laisser flotter dans le vide.
+	var letters := TextMesh.new()
+	letters.text = text
+	letters.font_size = 128
+	letters.pixel_size = height / 128.0
+	letters.depth = 0.0
+	var paint := StandardMaterial3D.new()
+	paint.albedo_color = Color(0.12, 0.11, 0.09) if livery == Livery.SAND else Color(0.9, 0.9, 0.86)
+	paint.roughness = 0.9
+	letters.material = paint
+	var label := MeshInstance3D.new()
 	label.name = "Paint"
-	label.text = text
-	label.font_size = 128
-	label.pixel_size = height / 128.0
-	label.outline_size = 0
-	label.modulate = Color(0.12, 0.11, 0.09) if livery == Livery.SAND else Color(0.9, 0.9, 0.86)
-	label.double_sided = false
-	label.alpha_cut = Label3D.ALPHA_CUT_DISCARD
+	label.mesh = letters
+	label.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	label.position = at + normal * 0.02
 	label.basis = Basis.looking_at(-normal, up)
 	add_child(label)

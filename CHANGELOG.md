@@ -2334,3 +2334,7 @@
 
 - **Coupole.** Le siège et la console du tireur de la coupole sont posés sur un plateau tournant : ils suivent la coupole quand elle pivote.
 - **Rotules.** Les tireurs des mitrailleuses latérales font face à leur flanc, et leur poste suit leur arme.
+
+## Viper, inscriptions découpées
+
+- **Caisse découpée.** Le numéro et le sigle peints sur le Viper s'effacent avec la coque autour des occupants (O), au lieu de flotter dans le vide.

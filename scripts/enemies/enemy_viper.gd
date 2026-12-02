@@ -531,8 +531,6 @@ func _wreck() -> void:
 	char.roughness = 1.0
 	for node in model.find_children("*", "MeshInstance3D", true, false):
 		(node as MeshInstance3D).material_override = char
-	for node in model.find_children("*", "Label3D", true, false):
-		(node as Label3D).visible = false
 	model.light_cabin(false)
 	model.wreck()
 	_show_damage()

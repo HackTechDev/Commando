@@ -143,7 +143,6 @@ Greffon `addons/mission_editor`, première version décrite dans `MISSION_EDITOR
 - **10.12 Vaisseau Prometheus, suite** :
   - **j)** échelle choisie à 1 unité = 20 m (111 m de long) : à confirmer, et aucune carte jouable n'est à sa taille en dehors de la carte d'essai.
 - **10.15 Viper, suite** :
-  - **i)** les inscriptions (« 444 », « UNGDF ») flottent au-dessus de la caisse découpée ;
   - **j)** aucun son propre (moteur grave, rafale du triple canon, rotation de la coupole) ;
   - **k)** ni poussière ni traces de roues sur les sols meubles, que les sentinelles pourraient remarquer ;
   - **l)** la livrée (sable, olive) ne se choisit pas dans la palette de l'éditeur de mission ;
