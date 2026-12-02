@@ -142,3 +142,17 @@ Greffon `addons/mission_editor`, première version décrite dans `MISSION_EDITOR
   - **d)** le battement des pales et l'inclinaison du disque n'existent que pour le DAP et le quadrirotor : les proprotors de l'Osprey restent rigides.
 - **10.12 Vaisseau Prometheus, suite** :
   - **j)** échelle choisie à 1 unité = 20 m (111 m de long) : à confirmer, et aucune carte jouable n'est à sa taille en dehors de la carte d'essai.
+- **10.15 Viper, suite** :
+  - **a)** il contourne murets et caisses malgré ses 15 m de large : il devrait écraser les obstacles bas au pas (bruit, ralentissement) ;
+  - **b)** il passe d'intact à épave d'un coup : il faudrait des dégâts progressifs (fumée sous 50 %, roue ou coupole perdue sous 25 %, incendie), avec la vitesse et la précision de tir qui baissent ;
+  - **c)** pas de lance-fumigènes : une salve autour de lui, à déclencher depuis le menu de bord ;
+  - **d)** des phares sans usage : les allumer de nuit éclairerait la piste mais attirerait les sentinelles ;
+  - **e)** pas de Viper ennemi : le même engin piloté par l'ennemi sur un tracé, pour une mission où il faut l'arrêter (charges, roquettes, mines) ;
+  - **f)** les opérateurs à bord sont accroupis devant leur siège : il leur faudrait une posture assise ;
+  - **g)** les tireurs des rotules regardent vers l'avant au lieu de leur flanc ;
+  - **h)** la plateforme des tireurs (sièges, consoles) reste fixe quand la coupole tourne ;
+  - **i)** les inscriptions (« 444 », « UNGDF ») flottent au-dessus de la caisse découpée ;
+  - **j)** aucun son propre (moteur grave, rafale du triple canon, rotation de la coupole) ;
+  - **k)** ni poussière ni traces de roues sur les sols meubles, que les sentinelles pourraient remarquer ;
+  - **l)** la livrée (sable, olive) ne se choisit pas dans la palette de l'éditeur de mission ;
+  - **m)** aucun test GUT : embarquement par l'échelle, coupole qui arrête les balles, caisse découpée (O), épave, arrivée au drapeau.
