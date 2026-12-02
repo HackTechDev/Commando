@@ -2353,3 +2353,7 @@
 ## Viper, livrée dans la palette
 
 - **Éditeur de mission.** La palette propose le Viper en sable ou en olive, et de même le Viper ennemi.
+
+## « Coup d'arrêt », dézoom
+
+- **Molette.** Sur la carte « Coup d'arrêt », la molette dézoome jusqu'à 100 m de hauteur de vue (40 m ailleurs), comme sur la carte d'essai du Prometheus : on voit toute la vallée et le Viper ennemi de loin. La vue de départ est un peu plus large (30 m), la caméra est reculée à 200 m et les ombres portent jusqu'à 400 m.
