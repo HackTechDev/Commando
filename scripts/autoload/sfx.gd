@@ -291,6 +291,31 @@ func _build_library() -> void:
 		_pulsed_noise(loop, 40.0 / loop, 34.0, 0.5, 1.7),
 		_throb(loop, 48.0, 40.0 / loop, 0.22),
 	]), int(ENGINE_CROSSFADE * MIX_RATE))
+	# Diesel du Viper, en boucle : grondement très grave, battement des
+	# cylindres (8 Hz sur la boucle : raccord propre), cliquetis sourd et
+	# sifflement du turbo.
+	_streams[&"diesel"] = _wav_loop(_mix([
+		_noise(loop, 0.001, 1.0e6, 0.03, 1.0),
+		_throb(loop, 32.0, 8.0, 0.55),
+		_throb(loop, 64.0, 8.0, 0.25),
+		_pulsed_noise(loop, 8.0 * 4.0, 10.0, 0.12, 0.35),
+		_tone([2240.0, 2240.0], loop, 0.025, 0.001, 1.0e6),
+	]), int(ENGINE_CROSSFADE * MIX_RATE))
+	# Moteur de rotation de la coupole, en boucle : bourdonnement d'engrenage
+	# et sifflement électrique.
+	_streams[&"turret_motor"] = _wav_loop(_mix([
+		_throb(loop, 120.0, 24.0, 0.3),
+		_tone([240.0, 240.0], loop, 0.18, 0.001, 1.0e6),
+		_tone([880.0, 880.0], loop, 0.06, 0.001, 1.0e6),
+		_noise(loop, 0.001, 1.0e6, 0.3, 0.12),
+	]), int(ENGINE_CROSSFADE * MIX_RATE))
+	# Triple canon du Viper : détonation lourde, souffle grave et claquement
+	# de culasse.
+	_streams[&"autocannon"] = _wav(_mix([
+		_noise(0.7, 0.001, 0.22, 0.5, 1.0),
+		_tone([110.0, 32.0], 0.55, 1.0, 0.001, 0.25),
+		_concat([_silence(0.12), _noise(0.04, 0.001, 0.015, 0.85, 0.45)]),
+	]))
 	# Interface : sélection, ordre, action armée.
 	_streams[&"select"] = _wav(_tone([1000.0, 1000.0], 0.05, 0.3, 0.003, 0.02))
 	_streams[&"order"] = _wav(_concat([

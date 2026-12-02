@@ -109,6 +109,8 @@ var _fire: CPUParticles3D
 var crew_shown: bool = false
 ## Découpe de la caisse autour des occupants.
 var _cutaway: VehicleCutaway
+## Diesel et moteur de la coupole.
+var _sounds: ViperSounds
 
 
 func _ready() -> void:
@@ -138,6 +140,8 @@ func _ready() -> void:
 	_gun.turn_speed = CANNON_TURN
 	_gun.aim_tolerance = 0.06
 	_gun.tracer_color = Color(1.0, 0.85, 0.5)
+	_gun.sound = &"autocannon"
+	_gun.sound_volume = 6.0
 	_gun.excluded = body_rids
 	_gun.covers = _cannon_covers
 	_gun.on_impact = _shell_burst
@@ -153,6 +157,7 @@ func _ready() -> void:
 		side.excluded = body_rids
 		side.covers = _side_covers.bind(index)
 		_side_guns.append(side)
+	_sounds = ViperSounds.new(self)
 	_night = LevelRoot.is_night(self)
 	_build_headlights()
 	for i in _lamps.size():
@@ -570,6 +575,8 @@ func _physics_process(delta: float) -> void:
 			unit.visible = true
 			unit.remove_collision_exception_with(self)
 	super(delta)
+	if _sounds:
+		_sounds.update(delta, seats[DRIVER_SEAT] != null and not is_wrecked, is_driving, (model as ViperModel).turret.rotation.y)
 	if not is_driving:
 		_carry_crew()
 	_ladder_wait = maxf(_ladder_wait - delta, 0.0)
@@ -788,6 +795,8 @@ static func make_fire() -> CPUParticles3D:
 ## basculée (`ViperModel.wreck`).
 func _set_wreck_look() -> void:
 	super()
+	if _sounds:
+		_sounds.stop()
 	_show_crew(false)
 	if _fire:
 		_fire.emitting = false

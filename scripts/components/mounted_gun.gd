@@ -32,6 +32,9 @@ var turn_speed: float = 3.0
 var aim_tolerance: float = 0.12
 var search_interval: float = 0.3
 var tracer_color := Color(1.0, 0.75, 0.35)
+## Son d'un coup (`Sfx`) et son volume (dB).
+var sound: StringName = &"shot"
+var sound_volume: float = 2.0
 ## Champ de tir : (point monde) -> bool.
 var covers: Callable
 ## Corps à ignorer (le véhicule lui-même) : () -> Array[RID].
@@ -227,4 +230,4 @@ func _fire_round(aim: Vector3) -> void:
 	if on_impact.is_valid():
 		on_impact.call(end)
 	Tracer.spawn(scene, from, end, tracer_color)
-	Sfx.play_at(&"shot", from, 2.0)
+	Sfx.play_at(sound, from, sound_volume)

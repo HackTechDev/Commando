@@ -2338,3 +2338,9 @@
 ## Viper, inscriptions découpées
 
 - **Caisse découpée.** Le numéro et le sigle peints sur le Viper s'effacent avec la coque autour des occupants (O), au lieu de flotter dans le vide.
+
+## Viper, sons
+
+- **Moteur.** Un diesel grave tourne au ralenti dès qu'un conducteur est à bord, et monte en régime quand le Viper roule.
+- **Coupole.** Un moteur électrique se fait entendre quand elle pivote.
+- **Triple canon.** Chaque obus part avec une détonation lourde et un claquement de culasse, sur notre Viper comme sur l'ennemi.

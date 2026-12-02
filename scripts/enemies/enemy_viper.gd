@@ -105,6 +105,9 @@ var _stage_shown: int = 0
 var _wait_left: float = 0.0
 ## Vrai pendant le souffle de ses propres obus (ils ne l'abîment pas).
 var _own_blast: bool = false
+## Diesel et moteur de la coupole ; vrai s'il a roulé à cette image.
+var _sounds: ViperSounds
+var _moving: bool = false
 var _smoke: CPUParticles3D
 var _fire: CPUParticles3D
 
@@ -139,6 +142,7 @@ func _ready() -> void:
 		shape.position = box.get_center()
 		add_child(shape)
 	Viper.add_dome_shapes(model.dome_body, self)
+	_sounds = ViperSounds.new(self)
 	VehicleNavigation.prepare(self, NAV_RADIUS)
 	var path := get_node_or_null(route) as Path3D
 	if path and path.curve:
@@ -242,6 +246,7 @@ func _drive(delta: float) -> bool:
 			_repath_left = 0.5
 		return false
 	_stuck_for = 0.0
+	_moving = true
 	model.steer(clampf(turn, -0.5, 0.5))
 	model.roll(moved)
 	_update_suspension(delta)
@@ -298,6 +303,7 @@ func _physics_process(delta: float) -> void:
 	if _scan_left <= 0.0:
 		_scan_left = SCAN_INTERVAL
 		_look()
+	_moving = false
 	if _wait_left > 0.0:
 		_wait_left -= delta
 		if _target or _close_target:
@@ -307,6 +313,7 @@ func _physics_process(delta: float) -> void:
 	_aim_dome(delta)
 	_fire_cannon(delta)
 	_fire_side_gun()
+	_sounds.update(delta, true, _moving, model.turret.rotation.y)
 
 
 ## Cibles : l'opérateur visible le plus proche à portée du canon, et le plus
@@ -409,7 +416,7 @@ func _fire_cannon(delta: float) -> void:
 		end = hit["position"]
 	var scene := _scene()
 	Tracer.spawn(scene, from, end, Color(1.0, 0.85, 0.5))
-	Sfx.play_at(&"bang", from, 4.0)
+	Sfx.play_at(&"autocannon", from, 6.0)
 	EventBus.noise_emitted.emit(from, Viper.CANNON_NOISE, &"gunshot")
 	_own_blast = true
 	Explosion.detonate(scene, end, SHELL_RADIUS, SHELL_DAMAGE, Viper.SHELL_NOISE)
@@ -524,6 +531,8 @@ func _show_damage() -> void:
 ## Épave : noircie, démembrée, fumante ; objectif rempli.
 func _wreck() -> void:
 	is_wrecked = true
+	if _sounds:
+		_sounds.stop()
 	_target = null
 	_close_target = null
 	var char := StandardMaterial3D.new()
