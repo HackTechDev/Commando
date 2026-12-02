@@ -38,6 +38,8 @@ var covers: Callable
 var excluded: Callable
 ## Appelé au début de chaque rafale.
 var on_burst: Callable
+## Appelé à chaque coup avec son point d'arrivée (monde) : obus explosifs.
+var on_impact: Callable
 
 var target: Enemy
 ## Cible désignée par le joueur (ennemi ou objet destructible), ou null.
@@ -222,5 +224,7 @@ func _fire_round(aim: Vector3) -> void:
 			ShotImpact.impact(scene, end, hit["normal"], struck)
 			if struck and struck.has_method(&"take_shot"):
 				struck.call(&"take_shot", damage, end, from)
+	if on_impact.is_valid():
+		on_impact.call(end)
 	Tracer.spawn(scene, from, end, tracer_color)
 	Sfx.play_at(&"shot", from, 2.0)

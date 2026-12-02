@@ -558,6 +558,14 @@ func cover_points(count: int) -> Array[Vector3]:
 
 # --- Ce que le MRAP ne fait pas ---------------------------------------------------
 
+func supply_place() -> String:
+	return "à la porte arrière"
+
+
+func has_bed() -> bool:
+	return false
+
+
 func side_gun_of(_unit: Commando) -> int:
 	return -1
 

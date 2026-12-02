@@ -2261,3 +2261,13 @@
   - un plateau arrière à rambarde, des garde-boue et des feux.
 - **Deux livrées** : camouflage numérique désert, comme sur la photo, ou olive, comme sur la planche. Les marques « 444 » et « UNGDF » sont peintes, et le bas de caisse est poussiéreux.
 - **Carte d'essai « Essai du Viper »**, sans ennemis. Le Viper y est posé en décor (obstacle), coupole en balayage lent, et un second Viper est en livrée olive.
+
+## Viper conduit et armé
+
+- **Véhicule complet.** Le Viper se conduit comme le Sabre et le MRAP : clic droit pour monter, clic droit au sol pour rouler, menu de bord. Il a huit places, et son équipage est enfermé.
+- **Montée par les échelles.** On monte par l'échelle du flanc d'où l'on vient et on redescend par l'échelle, un par un.
+- **Armes.**
+  - Trois canons de coupole à obus explosifs, à longue portée : la coupole tourne et les canons se lèvent vers la cible.
+  - Des mitrailleuses jumelées dans les rotules du cou, une par flanc.
+  - Douze roquettes, tirées depuis les paniers de la coupole.
+- **Blindage.** Il est très lourd : les balles et les explosions ne lui font qu'une petite part de leurs dégâts.

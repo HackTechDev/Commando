@@ -1,6 +1,6 @@
 @tool
 class_name ViperModel
-extends FacetModel
+extends SabreModel
 ## Viper : blindé lourd d'interdiction à coupole, construit en code d'après
 ## la planche et la photo de `../CommandoAsset/vehicles/viper` (cotes prises
 ## à l'échelle du soldat dessiné à côté : environ 28 m de long, 15 m de large
@@ -10,29 +10,25 @@ extends FacetModel
 ## - la caisse : glacis avant, poste surélevé (coupole vitrée), épaulements
 ##   portant les bras avant, flancs (trappe ronde, grilles, rotule, durites),
 ##   plateau arrière à rambarde, garde-boue, châssis ;
-## - le cou incliné vers l'arrière, mitrailleuses jumelées en rotule ;
+## - le cou incliné vers l'arrière, mitrailleuses jumelées en rotule
+##   (`side_gun_pivots` : droite, gauche) ;
 ## - la coupole (`turret`, en cap) : soucoupe à nez effilé, couture rayonnante,
 ##   arête au-dessus du nez (fenêtre rouge, capteur), radôme, paniers de
-##   roquettes et vérins dessous ; le berceau (`gun_pivot`, en site) porte
-##   les trois canons longs ;
+##   roquettes et vérins dessous ; le berceau (`cradle`, en site) porte
+##   les trois canons longs. La visée passe par `gun_pivot` (nœud invisible
+##   au pivot de la coupole, orienté par l'arme de bord) : la coupole en
+##   prend le cap, le berceau le site ;
 ## - deux bras avant à deux roues chacun (`steer`), deux essieux arrière à
 ##   roues jumelées ; `roll` fait tourner les roues.
-## Livrée : camouflage numérique désert (photo) ou olive (planche).
-
-enum Livery { DESERT, OLIVE }
-
-@export var livery: Livery = Livery.DESERT:
-	set(value):
-		livery = value
-		if is_inside_tree():
-			_rebuild()
+## Livrée (`SabreModel.Livery`) : SAND, camouflage numérique désert
+## (photo) ; OLIVE, comme la planche.
 ## Cap de la coupole et site des canons (degrés), pour poser l'engin dans
 ## l'éditeur.
 @export_range(-180.0, 180.0) var turret_yaw_degrees: float = 0.0:
 	set(value):
 		turret_yaw_degrees = value
 		_pose_guns()
-@export_range(-8.0, 30.0) var gun_pitch_degrees: float = 0.0:
+@export_range(-20.0, 30.0) var gun_pitch_degrees: float = 0.0:
 	set(value):
 		gun_pitch_degrees = value
 		_pose_guns()
@@ -61,7 +57,7 @@ const GUN_PIVOT := Vector3(0.0, 0.0, -9.5)
 ## Canons : décalage dans le berceau (x, y), échelle du rayon.
 const BARRELS := [Vector3(0.0, 0.05, 1.0), Vector3(-1.6, -0.1, 0.8), Vector3(1.6, -0.1, 0.8)]
 const BARREL_LENGTH := 10.8
-const GUN_PITCH_MIN := -8.0
+const GUN_PITCH_MIN := -20.0
 const GUN_PITCH_MAX := 30.0
 
 ## Soucoupe, sections le long de z (repère de la coupole) :
@@ -117,11 +113,17 @@ const HEADLIGHTS := [Vector3(-1.4, 3.35, -8.75), Vector3(1.4, 3.35, -8.75)]
 const NUMBER := "444"
 const MARKING := "UNGDF"
 
+## Rotules des mitrailleuses jumelées du cou (centre de la boule) et bouche
+## dans leur repère.
+const BALL_MOUNTS := [Vector3(3.2, 8.5, 2.0), Vector3(-3.2, 8.5, 2.0)]
+const BALL_MUZZLE := Vector3(0.0, 0.0, -2.05)
+## Bouche des canons dans le repère de `gun_pivot` (au pivot de la coupole).
+const CANNON_MUZZLE := Vector3(0.0, 0.0, -(9.5 + BARREL_LENGTH))
+
 var turret: Node3D
-var gun_pivot: Node3D
-## Pivots de braquage des roues avant (cap), roues (rotation) et leur rayon.
-var steer_pivots: Array[Node3D] = []
-var wheels: Array[Node3D] = []
+## Berceau des canons (site), dans la coupole.
+var cradle: Node3D
+## Rayon de chaque roue (dans l'ordre de `wheels`).
 var wheel_radii: Array[float] = []
 
 
@@ -132,10 +134,27 @@ func _ready() -> void:
 ## Coupole en cap (rad, 0 : canons vers l'avant) et canons en site (rad,
 ## positif vers le haut, borné).
 func aim(yaw: float, pitch: float) -> void:
-	if turret:
-		turret.rotation.y = yaw
 	if gun_pivot:
-		gun_pivot.rotation.x = clampf(pitch, deg_to_rad(GUN_PITCH_MIN), deg_to_rad(GUN_PITCH_MAX))
+		gun_pivot.rotation = Vector3(pitch, yaw, 0.0)
+	_follow_aim()
+
+
+## La coupole prend le cap de `gun_pivot`, le berceau son site (borné).
+func _follow_aim() -> void:
+	if gun_pivot == null or turret == null:
+		return
+	var euler := gun_pivot.basis.get_euler()
+	turret.rotation.y = euler.y
+	cradle.rotation.x = clampf(euler.x, deg_to_rad(GUN_PITCH_MIN), deg_to_rad(GUN_PITCH_MAX))
+
+
+func _process(_delta: float) -> void:
+	_follow_aim()
+
+
+## Rien à replier (l'arme de bord du `Sabre` replie son arceau).
+func fold(folded: bool) -> void:
+	is_folded = folded
 
 
 ## Fait tourner les roues pour une distance parcourue (m, négative en
@@ -157,10 +176,10 @@ func steer(angle: float) -> void:
 ## Bouches des trois canons (repère du modèle, pose courante).
 func muzzles() -> Array[Vector3]:
 	var points: Array[Vector3] = []
-	if gun_pivot == null:
+	if cradle == null:
 		return points
 	for barrel: Vector3 in BARRELS:
-		points.append(turret.transform * gun_pivot.transform * Vector3(barrel.x, barrel.y, -BARREL_LENGTH))
+		points.append(turret.transform * cradle.transform * Vector3(barrel.x, barrel.y, -BARREL_LENGTH))
 	return points
 
 
@@ -181,6 +200,7 @@ func _rebuild() -> void:
 	steer_pivots.clear()
 	wheels.clear()
 	wheel_radii.clear()
+	side_gun_pivots.clear()
 	_make_materials()
 	_build_hull()
 	_build_front()
@@ -199,21 +219,28 @@ func _rebuild() -> void:
 	_build_dome_details()
 	_build_under_dome()
 	_commit("Dome", turret)
-	gun_pivot = _pivot(turret, "Guns", GUN_PIVOT)
+	cradle = _pivot(turret, "Guns", GUN_PIVOT)
 	_build_guns()
-	_commit("Barrels", gun_pivot)
+	_commit("Barrels", cradle)
+	gun_pivot = _pivot(self, "GunAim", TURRET_PIVOT)
+	for mount: Vector3 in BALL_MOUNTS:
+		var pivot := _pivot(self, "BallMount", mount)
+		pivot.rotation.y = -signf(mount.x) * PI * 0.5
+		_build_ball_mount(signf(mount.x))
+		_commit("Gun", pivot)
+		side_gun_pivots.append(pivot)
 	for i in 2:
 		for s: float in [-1.0, 1.0]:
 			var hub: Vector2 = FRONT_WHEELS[i]
-			_build_wheel(Vector3(s * hub.x, FRONT_RADIUS, hub.y), s, FRONT_RADIUS, FRONT_WIDTH, false, s * FRONT_TOE, true)
+			_build_viper_wheel(Vector3(s * hub.x, FRONT_RADIUS, hub.y), s, FRONT_RADIUS, FRONT_WIDTH, false, s * FRONT_TOE, true)
 	for z: float in REAR_AXLES:
 		for s: float in [-1.0, 1.0]:
-			_build_wheel(Vector3(s * REAR_TRACK, REAR_RADIUS, z), s, REAR_RADIUS, REAR_WIDTH, true, 0.0, false)
+			_build_viper_wheel(Vector3(s * REAR_TRACK, REAR_RADIUS, z), s, REAR_RADIUS, REAR_WIDTH, true, 0.0, false)
 	_pose_guns()
 
 
 func _make_materials() -> void:
-	var desert := livery == Livery.DESERT
+	var desert := livery == Livery.SAND
 	if desert:
 		_materials[&"camo"] = _camo(1.0)
 		_materials[&"panel"] = _camo(0.86)
@@ -568,6 +595,13 @@ func _build_flanks() -> void:
 		for k in 4:
 			_obox(&"metal", Vector3(s * 2.95, 2.4 + k * 0.55, -0.1), Basis.IDENTITY, Vector3(0.3, 0.05, 0.55))
 		_cylinder(&"metal", Vector3(s * 2.95, 3.0, 0.25), Vector3(s * 2.95, 5.0, 0.25), 0.035, 6)
+		# Échelle du sol aux marchepieds (on monte à bord par là).
+		for dz: float in [-0.32, 0.32]:
+			_cylinder(&"metal", Vector3(s * 3.12, 0.25, -0.1 + dz), Vector3(s * 2.95, 2.45, -0.1 + dz), 0.04, 6)
+		for k in 6:
+			var y := 0.45 + k * 0.38
+			var x := s * lerpf(3.1, 2.96, y / 2.45)
+			_cylinder(&"metal", Vector3(x, y, -0.42), Vector3(x, y, 0.22), 0.03, 6)
 		# Boîtes et coffres du bas de caisse.
 		_obox(&"panel", Vector3(s * 2.92, 2.6, -3.6), Basis.IDENTITY, Vector3(0.3, 0.9, 1.6))
 		_obox(&"camo", Vector3(s * 2.9, 6.6, -1.4), Basis.IDENTITY, Vector3(0.3, 0.7, 1.8))
@@ -638,12 +672,9 @@ func _build_neck() -> void:
 			var y := p.x
 			var w := float(_lerp_row(NECK, y)[2])
 			_obox(&"panel", Vector3(s * (w + 0.04), y, p.y), Basis(normal, Vector3(-s * 0.18, 1.0, 0.0).normalized(), Vector3.BACK), Vector3(0.08, 0.9, p.z))
-		# Rotule à mitrailleuses jumelées, sur un bras.
-		var ball := Vector3(s * 3.2, 8.5, 2.0)
-		_beam(&"panel", Vector3(s * 2.2, 8.5, 2.0), ball, 0.5, 0.5)
-		_sphere(&"camo", ball, 0.55, false, 12, 6)
-		_disc(&"metal", ball + Vector3(s * 0.45, 0.0, 0.0), Vector3(s, 0, 0), 0.32, 0.1, 10)
-		_machine_gun(ball + Vector3(s * 0.65, 0.0, -0.1), Vector3(s, 0.05, -0.25).normalized(), true)
+		# Bras de la rotule à mitrailleuses jumelées (la rotule : un pivot).
+		_beam(&"panel", Vector3(s * 2.2, 8.5, 2.0), Vector3(s * 2.75, 8.5, 2.0), 0.5, 0.5)
+		_disc(&"panel", Vector3(s * 2.72, 8.5, 2.0), Vector3(s, 0, 0), 0.62, 0.12, 14)
 		# Mitrailleuse sur l'épaulement, pointée vers le haut et l'extérieur.
 		var post := Vector3(s * 4.3, 6.0, -5.2)
 		_cylinder(&"metal", post, post + Vector3.UP * 0.6, 0.12, 8)
@@ -663,6 +694,14 @@ func _build_neck() -> void:
 	var top := Vector3(0.0, NECK[3][0], NECK[3][1])
 	_cylinder(&"panel", top - Vector3.UP * 0.2, top + Vector3.UP * 0.25, 2.35, 24)
 	_cylinder(&"metal", top + Vector3.UP * 0.25, top + Vector3.UP * 0.35, 2.15, 24)
+
+
+## Rotule (repère du pivot, bouche vers −Z) : boule, collier, mitrailleuses
+## jumelées.
+func _build_ball_mount(_side: float) -> void:
+	_sphere(&"camo", Vector3.ZERO, 0.55, false, 12, 6)
+	_disc(&"metal", Vector3(0.0, 0.0, -0.45), Vector3.FORWARD, 0.32, 0.1, 10)
+	_machine_gun(Vector3(0.0, 0.0, -0.65), Vector3.FORWARD, true)
 
 
 ## Bras avant : poutres en caisson, articulations, vérins, porte-roues.
@@ -930,7 +969,7 @@ func _build_guns() -> void:
 
 ## Roue (simple à l'avant, jumelée à l'arrière) : pivot de braquage au
 ## moyeu, roue qui tourne, pneus à crampons en chevrons, jante à gradins.
-func _build_wheel(hub: Vector3, side: float, radius: float, width: float, twin: bool, toe: float, steering: bool) -> void:
+func _build_viper_wheel(hub: Vector3, side: float, radius: float, width: float, twin: bool, toe: float, steering: bool) -> void:
 	var steer_node := Node3D.new()
 	steer_node.name = "Wheel%d" % wheels.size()
 	steer_node.position = hub
@@ -1015,7 +1054,7 @@ func _paint(text: String, at: Vector3, normal: Vector3, up: Vector3, height: flo
 	label.font_size = 128
 	label.pixel_size = height / 128.0
 	label.outline_size = 0
-	label.modulate = Color(0.12, 0.11, 0.09) if livery == Livery.DESERT else Color(0.9, 0.9, 0.86)
+	label.modulate = Color(0.12, 0.11, 0.09) if livery == Livery.SAND else Color(0.9, 0.9, 0.86)
 	label.double_sided = false
 	label.alpha_cut = Label3D.ALPHA_CUT_DISCARD
 	label.position = at + normal * 0.02

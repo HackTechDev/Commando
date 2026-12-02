@@ -1079,9 +1079,9 @@ static func vehicle_options(sabre: Sabre, units: Array[Commando]) -> Array[Dicti
 		supply = "" if not needy.is_empty() else sabre.resupply_problem(units[0])
 	if not walker:
 		options.append({"id": &"resupply", "label": "Se ravitailler (%d)" % sabre.supplies,
-			"detail": ("à la porte arrière" if sabre is Mrap else "au hayon") + " : dotation de départ" if supply == "" else supply, "enabled": supply == ""})
+			"detail": sabre.supply_place() + " : dotation de départ" if supply == "" else supply, "enabled": supply == ""})
 	var bed := nobody
-	var bedless := walker or sabre is Mrap
+	var bedless := walker or not sabre.has_bed()
 	if bedless:
 		pass
 	elif bed == "":

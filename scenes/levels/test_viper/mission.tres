@@ -5,7 +5,7 @@
 [resource]
 script = ExtResource("2_info")
 title = "Essai du Viper"
-description = "Carte d'essai du Viper, sans ennemis : le blindé lourd à coupole (28 m de long, 14 m de haut), en camouflage désert au centre, coupole en balayage lent, et en livrée olive au nord-est. Faites-en le tour avec l'équipe pour juger des proportions. Il n'est pas encore conduit ni armé."
+description = "Carte d'essai du Viper, sans ennemis : le blindé lourd à coupole (28 m de long, 14 m de haut), en camouflage désert au centre, et en livrée olive au nord-est. Clic droit sur le Viper : les opérateurs montent par l'échelle du flanc (huit places : conducteur, tireur de la coupole, deux tireurs des rotules du cou, quatre passagers). Clic droit au sol pour rouler. Menu de bord (clic milieu) : canons de la coupole (feu à volonté ou tir désigné, obus explosifs, au-delà de 12 m), mitrailleuses jumelées des rotules, roquettes."
 camo = "desert"
 time = "10:00"
 order = 29

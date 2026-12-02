@@ -761,7 +761,7 @@ func _update_missile(delta: float) -> void:
 	_missile_left -= delta
 	if _missile_left > 0.0:
 		return
-	var from := to_global(MISSILE_TUBE)
+	var from := _missile_tube()
 	missiles -= 1
 	_missile_gunner.flash_message("Missile parti" + ("" if missiles > 0 else " (dernier)"))
 	_missile_gunner = null
@@ -770,6 +770,21 @@ func _update_missile(delta: float) -> void:
 		scene = get_parent() as Node3D
 	Rocket.launch(scene, from, _missile_target, body_rids(), MISSILE_RADIUS, MISSILE_DAMAGE, false)
 	EventBus.noise_emitted.emit(global_position, GUN_NOISE, &"gunshot")
+
+
+## Où l'on se ravitaille (texte du menu du véhicule).
+func supply_place() -> String:
+	return "au hayon"
+
+
+## Le véhicule a un plateau où coucher corps et otages.
+func has_bed() -> bool:
+	return true
+
+
+## Point de départ du prochain missile (monde).
+func _missile_tube() -> Vector3:
+	return to_global(MISSILE_TUBE)
 
 
 ## Champ de tir de la 7,62 `index` : avant et droite (chef de bord), arrière
