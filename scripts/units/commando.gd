@@ -232,8 +232,12 @@ var perched_on: Climbable
 ## elle n'y reçoit que des ordres de tir, et ne tire que porte ouverte.
 var airborne_in: Tiltrotor
 ## Véhicule (Sabre) dont l'opérateur occupe une place : il ne marche plus,
-## il tire depuis sa place.
-var riding: Sabre
+## il tire depuis sa place. Descendu, il n'est plus assis.
+var riding: Sabre:
+	set(value):
+		riding = value
+		if value == null:
+			seated = false
 ## Évacué (voir `evacuate`) : hors de la mission, ni mort ni perdu.
 var is_evacuated: bool = false
 ## Porte les documents d'un officier (`Enemy.documents`).

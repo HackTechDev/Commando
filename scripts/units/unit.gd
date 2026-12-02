@@ -18,6 +18,14 @@ var posture: SoldierModel.Posture = SoldierModel.Posture.STANDING:
 				_model.posture = value
 			posture_changed.emit(posture)
 
+## Assis sur un siège (voir `SoldierModel.seated`) : posé par le véhicule,
+## levé dès que l'unité descend.
+var seated: bool = false:
+	set(value):
+		seated = value
+		if _model:
+			_model.seated = value
+
 @onready var _model: SoldierModel = $SoldierModel
 
 

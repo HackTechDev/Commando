@@ -333,6 +333,7 @@ func _place(unit: Commando, index: int) -> void:
 	unit.global_position = _seat_point(index)
 	unit.global_rotation = Vector3(0.0, global_rotation.y, 0.0)
 	unit.posture = SoldierModel.Posture.CROUCHED
+	unit.seated = true
 	unit.visible = crew_shown
 
 
@@ -342,6 +343,7 @@ func _place_vip(vip: Vip, index: int) -> void:
 	vip.global_position = _seat_point(index)
 	vip.global_rotation = Vector3(0.0, global_rotation.y, 0.0)
 	vip.posture = SoldierModel.Posture.CROUCHED
+	vip.seated = true
 	vip.visible = crew_shown
 
 

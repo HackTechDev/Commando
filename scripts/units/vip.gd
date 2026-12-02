@@ -39,7 +39,11 @@ const RETARGET_DISTANCE := 0.5
 
 var leader: Commando
 ## Sabre à bord duquel il est assis (escorte), ou null.
-var riding: Sabre
+var riding: Sabre:
+	set(value):
+		riding = value
+		if value == null:
+			seated = false
 var is_evacuated: bool = false
 
 var _running: bool = false

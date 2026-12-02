@@ -481,6 +481,10 @@ const SHIELD_GUARD := 0.8
 const FREE_HAND := Vector3(0.27, 0.08, -0.12)
 
 const HIP_HEIGHT := 0.92
+## Assis : hauteur du bassin (assise d'un siège du Viper à 0,48 m) et recul
+## du bassin derrière les pieds (m).
+const SEAT_HIPS := 0.52
+const SEAT_BACK := 0.36
 ## Distance (m) entre l'axe du corps et une corde verticale tenue à deux
 ## mains, devant la poitrine ; hauteur des mains au-dessus des pieds, la
 ## plus haute (pour accrocher l'unité sous le point d'attache de la corde).
@@ -573,6 +577,9 @@ var posture: Posture = Posture.STANDING:
 		if (value == Posture.PRONE or posture == Posture.PRONE) and _body != null and not is_dead and climb_progress < 0.0:
 			_start_transition(posture, value)
 		posture = value
+## Assis sur un siège (place du Viper), accroupi seulement : bassin sur
+## l'assise derrière les pieds, cuisses à l'horizontale, tibias droits.
+var seated: bool = false
 ## 0 = immobile, 1 = marche, 2 = course.
 var move_ratio: float = 0.0
 ## Unité morte (ou inconsciente) : elle s'effondre puis reste étendue.
@@ -1331,7 +1338,8 @@ func _animate_alive(delta: float) -> void:
 	var body_pitch := 0.0
 	var body_pos := Vector3.ZERO
 	var head_pitch := 0.0
-	_kneel = move_toward(_kneel, 1.0 if posture == Posture.CROUCHED and walk < 0.05 else 0.0, delta * 4.0)
+	var sitting := seated and posture == Posture.CROUCHED
+	_kneel = move_toward(_kneel, 1.0 if posture == Posture.CROUCHED and walk < 0.05 and not sitting else 0.0, delta * 4.0)
 	match posture:
 		Posture.CROUCHED:
 			# En mouvement : marche accroupie ; à l'arrêt : un genou à terre.
@@ -1366,6 +1374,15 @@ func _animate_alive(delta: float) -> void:
 			chest_roll = 0.1 * s * crawl
 			chest_turn = 0.12 * s * crawl
 			hips_y = HIP_HEIGHT
+	if sitting:
+		hips_y = SEAT_HIPS
+		body_pos = Vector3(0.0, 0.0, SEAT_BACK)
+		thigh = Vector2(PI / 2.0, PI / 2.0)
+		knee = Vector2(-PI / 2.0, -PI / 2.0)
+		spread = Vector2(-0.1, 0.1)
+		lean = -0.04
+		head_pitch = 0.08
+		chest_roll = 0.0
 	# Ramassage : flexion des genoux et buste penché, au plus bas à mi-geste.
 	var pickup := 0.0
 	if is_picking_up() and not prone:

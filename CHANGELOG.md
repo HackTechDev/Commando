@@ -2325,3 +2325,7 @@
 - **Mission « Coup d'arrêt ».** Le Viper ennemi descend la vallée vers la base : il faut le détruire avant qu'il n'y arrive, avec quatre charges, le Sabre et ses trois missiles, et deux mines sur la piste.
 - **Éditeur de mission.** Entrée « Viper ennemi » (catégorie Ennemis) : on trace sa route point par point ; il remplit l'objectif `viper_destroyed`.
 - **Marquages réglables.** Le numéro et le sigle du Viper (`ViperModel.number`, `marking`) peuvent être vidés ; l'ennemi n'en porte pas.
+
+## Viper, équipage assis
+
+- **Posture assise.** Dans le Viper, chaque occupant est assis sur son siège (cuisses à l'horizontale, pieds au plancher) au lieu d'être accroupi devant ; il se relève en descendant.
