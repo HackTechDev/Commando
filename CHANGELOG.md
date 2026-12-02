@@ -2301,3 +2301,7 @@
 - **Plateforme des tireurs.** Sous la coupole, on y monte par une échelle. Chaque tireur a son siège et sa console de visée.
 - **Éclairage.** La cabine s'éclaire quand la caisse est découpée (O).
 - **Sol lisible.** Le plancher est plus clair et les plafonniers plus forts. Un Viper n'est plus estompé à cause de ses propres occupants : l'aménagement n'est plus voilé.
+
+## Viper, rouleau compresseur
+
+- **Écraser.** Le Viper roule droit sur les murets et les caisses bas : ils volent en éclats, il ralentit le temps de les franchir, et le fracas s'entend à 30 m.

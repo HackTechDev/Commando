@@ -24,11 +24,47 @@ extends StaticBody3D
 ## Texture (chemin relatif au dossier de textures externe, `TextureLibrary`).
 @export var texture: String = "tex_ctp1/bricks_g_1.jpg"
 
+const GROUP := &"low_walls"
+## Couleur des gravats.
+const RUBBLE_COLOR := Color(0.62, 0.56, 0.5)
+
+## Écrasé par un blindé lourd (`crush`) : plus de forme, plus de passages.
+var is_broken: bool = false
+
 
 func _ready() -> void:
 	collision_layer = 2
 	collision_mask = 0
+	if not Engine.is_editor_hint():
+		add_to_group(GROUP)
+		add_to_group(QuickSave.GROUP)
 	_rebuild()
+
+
+## Écrasé par un véhicule venant de `from` : gravats, fracas.
+func crush(from: Vector3) -> void:
+	if is_broken:
+		return
+	var box := global_transform * AABB(Vector3(-length * 0.5, 0.0, -thickness * 0.5), Vector3(length, height, thickness))
+	Debris.burst(get_parent(), box, from, RUBBLE_COLOR, 18)
+	_set_broken(true)
+
+
+func _set_broken(broken: bool) -> void:
+	if broken == is_broken:
+		return
+	is_broken = broken
+	_rebuild()
+	EventBus.navigation_obstacle_moved.emit()
+
+
+## Sauvegarde rapide (`QuickSave`) : muret debout ou écrasé.
+func save_state() -> Dictionary:
+	return {"broken": is_broken}
+
+
+func load_state(data: Dictionary) -> void:
+	_set_broken(data.get("broken", false))
 
 
 func _rebuild() -> void:
@@ -38,6 +74,10 @@ func _rebuild() -> void:
 		if child.name.begins_with("Link") or child.name in [&"Shape", &"Mesh"]:
 			remove_child(child)
 			child.queue_free()
+	# Écrasé : hors des couches lues par la navigation, plus rien à bâtir.
+	collision_layer = 0 if is_broken else 2
+	if is_broken:
+		return
 	var size := Vector3(length, height, thickness)
 	var shape := CollisionShape3D.new()
 	shape.name = "Shape"

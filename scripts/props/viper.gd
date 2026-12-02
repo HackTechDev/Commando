@@ -215,6 +215,11 @@ func vehicle_label() -> String:
 	return "Viper"
 
 
+## Il écrase murets et caisses au pas (`Crushable`).
+func crushes_obstacles() -> bool:
+	return true
+
+
 func crew_enclosed() -> bool:
 	return true
 

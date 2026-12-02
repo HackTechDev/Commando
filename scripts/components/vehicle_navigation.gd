@@ -165,7 +165,17 @@ func _bake(vehicle: Node3D, radius: float) -> NavigationMesh:
 	var layer := body.collision_layer if body else 0
 	if body:
 		body.collision_layer = 0
+	# Blindé lourd : il écrase les obstacles bas, son chemin les traverse.
+	var crushed: Array[CollisionObject3D] = []
+	var crushed_layers: Array[int] = []
+	if vehicle.has_method(&"crushes_obstacles") and vehicle.call(&"crushes_obstacles"):
+		crushed = Crushable.all(vehicle.get_tree())
+		for obstacle in crushed:
+			crushed_layers.append(obstacle.collision_layer)
+			obstacle.collision_layer = 0
 	NavigationServer3D.parse_source_geometry_data(mesh, source, _region)
+	for index in crushed.size():
+		crushed[index].collision_layer = crushed_layers[index]
 	if body:
 		body.collision_layer = layer
 	NavigationServer3D.bake_from_source_geometry_data(mesh, source)

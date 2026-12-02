@@ -109,6 +109,12 @@ const HEADLIGHT_RANGE := 28.0
 ## réparateur au point de réparation (m).
 const STRUCTURE := 400.0
 const FLAT_SHARE := 0.5
+## Blindé lourd qui écrase un obstacle bas (`crushes_obstacles`) : part de
+## la vitesse gardée, et pendant combien de temps (s) ; marge autour de
+## l'emprise où l'on écrase (m).
+const CRUSH_SHARE := 0.35
+const CRUSH_SLOW_TIME := 1.2
+const CRUSH_MARGIN := 0.8
 const TIRE_CHANCE := 0.35
 const ENGINE_TOUGHNESS := 180.0
 const ENGINE_SMOKE := 0.5
@@ -240,6 +246,8 @@ var _stuck_left: float = 0.0
 var _reverse_left: float = 0.0
 var _maneuvers: int = 0
 var _noise_left: float = 0.0
+## Ralenti qui reste après avoir écrasé un obstacle (s).
+var _crush_slow: float = 0.0
 var _steer: float = 0.0
 ## Opérateurs en route pour monter : unité -> vrai.
 var _boarders: Dictionary = {}
@@ -1254,6 +1262,11 @@ func _drive(delta: float) -> void:
 		speed *= NIGHT_DARK_SHARE
 	if tire_flat:
 		speed *= FLAT_SHARE
+	_crush_slow = maxf(_crush_slow - delta, 0.0)
+	if crushes_obstacles() and _crush_ahead():
+		_crush_slow = CRUSH_SLOW_TIME
+	if _crush_slow > 0.0:
+		speed *= CRUSH_SHARE
 	if coasting:
 		speed = minf(speed, COAST_SPEED)
 	if _path_index == _path.size() - 1:
@@ -1302,6 +1315,21 @@ func _drive(delta: float) -> void:
 	model.steer(_steer)
 	model.roll(distance)
 	_carry_crew()
+
+
+## Vrai pour un blindé lourd qui écrase murets et caisses (Viper).
+func crushes_obstacles() -> bool:
+	return false
+
+
+## Écrase les obstacles bas au contact de l'emprise (marge comprise). Vrai
+## s'il y en avait.
+func _crush_ahead() -> bool:
+	var box := footprint().grow(CRUSH_MARGIN)
+	var found := Crushable.touching(self, box)
+	for node in found:
+		Crushable.crush(node, self)
+	return not found.is_empty()
 
 
 ## Structure neuve (points).
