@@ -121,6 +121,9 @@ const BALL_MUZZLE := Vector3(0.0, 0.0, -2.05)
 const CANNON_MUZZLE := Vector3(0.0, 0.0, -(9.5 + BARREL_LENGTH))
 
 var turret: Node3D
+## Corps de la coupole (dans `turret`) : porte la soucoupe et le berceau ;
+## sans couche ni véhicule tant que le `Viper` ne l'arme pas.
+var dome_body: VehiclePart
 ## Berceau des canons (site), dans la coupole.
 var cradle: Node3D
 ## Rayon de chaque roue (dans l'ordre de `wheels`).
@@ -179,7 +182,7 @@ func muzzles() -> Array[Vector3]:
 	if cradle == null:
 		return points
 	for barrel: Vector3 in BARRELS:
-		points.append(turret.transform * cradle.transform * Vector3(barrel.x, barrel.y, -BARREL_LENGTH))
+		points.append(turret.transform * dome_body.transform * cradle.transform * Vector3(barrel.x, barrel.y, -BARREL_LENGTH))
 	return points
 
 
@@ -218,8 +221,13 @@ func _rebuild() -> void:
 	_build_dome()
 	_build_dome_details()
 	_build_under_dome()
-	_commit("Dome", turret)
-	cradle = _pivot(turret, "Guns", GUN_PIVOT)
+	dome_body = VehiclePart.new()
+	dome_body.name = "DomeBody"
+	dome_body.collision_layer = 0
+	dome_body.collision_mask = 0
+	turret.add_child(dome_body)
+	_commit("Dome", dome_body)
+	cradle = _pivot(dome_body, "Guns", GUN_PIVOT)
 	_build_guns()
 	_commit("Barrels", cradle)
 	gun_pivot = _pivot(self, "GunAim", TURRET_PIVOT)
@@ -273,14 +281,7 @@ func _make_materials() -> void:
 	_materials[&"soot"] = _stain(Color(0.05, 0.05, 0.04, 0.35))
 
 
-static var _camo_shader: Shader
-
-## Camouflage numérique : pavés de `CELL` m (repère du maillage), quatre
-## tons tirés d'un bruit à deux échelles ; `shade` éclaircit ou assombrit.
-func _camo(shade: float) -> ShaderMaterial:
-	if _camo_shader == null:
-		_camo_shader = Shader.new()
-		_camo_shader.code = """
+const CAMO_CODE := """
 shader_type spatial;
 uniform vec3 tone_a : source_color = vec3(0.80, 0.72, 0.57);
 uniform vec3 tone_b : source_color = vec3(0.64, 0.56, 0.41);
@@ -288,6 +289,7 @@ uniform vec3 tone_c : source_color = vec3(0.50, 0.50, 0.37);
 uniform vec3 tone_d : source_color = vec3(0.37, 0.31, 0.23);
 uniform float cell = 0.28;
 uniform float shade = 1.0;
+uniform float fade = 0.0;
 varying vec3 local_pos;
 void vertex() {
 	local_pos = VERTEX;
@@ -316,11 +318,26 @@ void fragment() {
 	ALBEDO = c * shade;
 	ROUGHNESS = 0.85;
 	METALLIC = 0.08;
+	%ALPHA%
 }
 """
+
+static var _camo_shader: Shader
+static var _camo_fade_shader: Shader
+
+## Camouflage numérique : pavés de `cell` m (repère du maillage), quatre
+## tons tirés d'un bruit à deux échelles ; `shade` éclaircit ou assombrit.
+## Variante transparente (uniforme `fade`) pour l'occlusion (`MeshFade`).
+func _camo(shade: float) -> ShaderMaterial:
+	if _camo_shader == null:
+		_camo_shader = Shader.new()
+		_camo_shader.code = CAMO_CODE.replace("%ALPHA%", "")
+		_camo_fade_shader = Shader.new()
+		_camo_fade_shader.code = CAMO_CODE.replace("%ALPHA%", "ALPHA = 1.0 - fade;")
 	var material := ShaderMaterial.new()
 	material.shader = _camo_shader
 	material.set_shader_parameter(&"shade", shade)
+	material.set_meta(MeshFade.FADE_SHADER_META, _camo_fade_shader)
 	return material
 
 

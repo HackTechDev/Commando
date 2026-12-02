@@ -2271,3 +2271,8 @@
   - Des mitrailleuses jumelées dans les rotules du cou, une par flanc.
   - Douze roquettes, tirées depuis les paniers de la coupole.
 - **Blindage.** Il est très lourd : les balles et les explosions ne lui font qu'une petite part de leurs dégâts.
+
+## Viper, coupole solide
+
+- **Coupole solide.** La coupole du Viper a un corps de collision qui tourne avec elle. Elle arrête les balles, qui abîment le Viper, et elle masque la vue des sentinelles. Un clic dessus désigne le Viper.
+- **Fondu sous la coupole.** Quand la coupole cache un opérateur, elle s'estompe, camouflage compris : les matériaux à shader peuvent maintenant s'estomper.

@@ -89,6 +89,7 @@ func _ready() -> void:
 	collision_mask = 0
 	_build_collision()
 	var viper := model as ViperModel
+	_build_dome_collision(viper.dome_body)
 	_gun = MountedGun.new(self, viper.gun_pivot, ViperModel.CANNON_MUZZLE)
 	_gun.reach = CANNON_RANGE
 	_gun.damage = CANNON_DAMAGE
@@ -147,6 +148,33 @@ func _build_collision() -> void:
 			_add_box(AABB(Vector3(s * ViperModel.REAR_TRACK - 0.96, 0.0, z - r), Vector3(1.92, r * 2.0, r * 2.0)))
 	for s: float in [-1.0, 1.0]:
 		_add_box(AABB(Vector3(minf(s * 3.0, s * 4.7), 1.4, ViperModel.ARM_TIP.z - 0.6), Vector3(1.7, 3.0, 4.0)))
+
+
+## Coupole : soucoupe, nez, carter des canons, paniers (repère de la
+## coupole) ; elle arrête les balles et masque la vue, et tourne avec elle.
+func _build_dome_collision(dome: VehiclePart) -> void:
+	dome.vehicle = self
+	dome.collision_layer = LAYER_OCCLUDERS
+	var hub := ViperModel.DOME_HUB
+	var shape := CollisionShape3D.new()
+	var disc := CylinderShape3D.new()
+	disc.radius = 6.0
+	disc.height = 2.6
+	shape.shape = disc
+	shape.position = Vector3(0.0, 2.45, hub)
+	dome.add_child(shape)
+	dome.add_box(AABB(Vector3(-2.2, 1.0, -9.7), Vector3(4.4, 2.6, 7.0)))
+	dome.add_box(AABB(Vector3(-2.7, -1.05, -9.3), Vector3(5.4, 2.2, 6.3)))
+	for s: float in [-1.0, 1.0]:
+		dome.add_box(AABB(Vector3(s * 4.6 - 0.8, -0.05, 2.9), Vector3(1.6, 1.1, 2.2)))
+
+
+func body_rids() -> Array[RID]:
+	var rids: Array[RID] = [get_rid()]
+	var viper := model as ViperModel
+	if viper and viper.dome_body:
+		rids.append(viper.dome_body.get_rid())
+	return rids
 
 
 # --- Conduite -----------------------------------------------------------------------

@@ -1806,6 +1806,9 @@ func _raycast(screen_position: Vector2, mask: int) -> Dictionary:
 			or OcclusionFader.is_faded_body(hit["collider"])):
 		query.exclude += [hit["rid"]]
 		hit = space.intersect_ray(query)
+	# Pièce mobile d'un véhicule (coupole du Viper) : c'est le véhicule.
+	if not hit.is_empty() and hit["collider"] is VehiclePart and is_instance_valid((hit["collider"] as VehiclePart).vehicle):
+		hit["collider"] = (hit["collider"] as VehiclePart).vehicle
 	return hit
 
 
