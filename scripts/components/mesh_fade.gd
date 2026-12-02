@@ -50,6 +50,12 @@ static func _render(mesh: MeshInstance3D) -> void:
 		material.albedo_color = color
 
 
+## Crée les copies des matériaux de `mesh` sans rien estomper (avant qu'un
+## autre ne surcharge ses surfaces, `VehicleCutaway`).
+static func prepare(mesh: MeshInstance3D) -> void:
+	_entries(mesh)
+
+
 ## Copies des matériaux de `mesh` (créées au premier appel) : matériau,
 ## transparence et alpha d'origine.
 static func _entries(mesh: MeshInstance3D) -> Array:

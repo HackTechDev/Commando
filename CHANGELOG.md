@@ -2290,3 +2290,7 @@
 ## Viper, caisse transparente
 
 - **Voir l'équipage.** Avec au moins un opérateur à bord, O rend la caisse du Viper transparente : chaque occupant apparaît à sa place. Un clic gauche le sélectionne, un clic milieu ouvre son menu de bord. O à nouveau rend la caisse opaque, et elle le redevient d'elle-même quand le Viper est vide.
+
+## Viper, caisse découpée autour des occupants
+
+- **Découpe locale.** O ne rend plus tout le Viper transparent : seule la zone au-dessus de chaque occupant et autour de lui s'efface, en pointillé. Le reste de la caisse reste opaque.

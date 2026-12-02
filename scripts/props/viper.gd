@@ -74,11 +74,11 @@ var _ladder_wait: float = 0.0
 var _next_pod: float = 1.0
 ## Suspension posée (à l'arrêt, plus besoin de la recalculer).
 var _settled: bool = false
-## Caisse transparente (`toggle_aircraft_hull`) : l'équipage se voit à sa
+## Caisse découpée (`toggle_aircraft_hull`) : l'équipage se voit à sa
 ## place et se désigne (clic gauche, clic milieu pour son menu de bord).
 var crew_shown: bool = false
-## Fondu de la caisse transparente.
-const CUTAWAY_FADE := 0.93
+## Découpe de la caisse autour des occupants.
+var _cutaway: VehicleCutaway
 
 
 func _ready() -> void:
@@ -494,6 +494,8 @@ func _physics_process(delta: float) -> void:
 		return
 	if crew_shown and not _has_crew():
 		_show_crew(false)
+	if crew_shown:
+		_cutaway.set_holes(_occupant_feet())
 	# Un occupant tombé ressort (le `Sabre` libère sa place).
 	for unit in seats:
 		if unit and is_instance_valid(unit) and unit.is_dead:
@@ -653,16 +655,18 @@ static func toggle_cutaways(tree: SceneTree) -> bool:
 	return done
 
 
-## Caisse estompée (maillages, inscriptions masquées) et occupants visibles
-## à leur place, ou l'inverse.
+## Caisse découpée au-dessus et autour de chaque occupant (le reste reste
+## opaque) et occupants visibles à leur place, ou l'inverse.
 func _show_crew(shown: bool) -> void:
 	crew_shown = shown
 	if model:
-		for node in model.find_children("*", "", true, false):
-			if node is MeshInstance3D:
-				MeshFade.apply(node as MeshInstance3D, CUTAWAY_FADE if shown else 0.0)
-			elif node is Label3D:
-				(node as Label3D).visible = not shown
+		if _cutaway == null:
+			_cutaway = VehicleCutaway.new(model)
+		if shown:
+			_cutaway.apply()
+			_cutaway.set_holes(_occupant_feet())
+		else:
+			_cutaway.clear()
 	for index in seats.size():
 		var unit := seats[index]
 		if is_instance_valid(unit) and not unit.is_dead and unit.riding == self:
@@ -670,6 +674,19 @@ func _show_crew(shown: bool) -> void:
 		var vip := vip_seats[index]
 		if is_instance_valid(vip) and not vip.is_dead:
 			vip.visible = shown
+
+
+## Pieds des occupants visibles (opérateurs et VIP assis).
+func _occupant_feet() -> Array[Vector3]:
+	var feet: Array[Vector3] = []
+	for index in seats.size():
+		var unit := seats[index]
+		if is_instance_valid(unit) and not unit.is_dead and unit.visible:
+			feet.append(unit.global_position)
+		var vip := vip_seats[index]
+		if is_instance_valid(vip) and not vip.is_dead and vip.visible:
+			feet.append(vip.global_position)
+	return feet
 
 
 ## Occupants désignables (caisse transparente) : opérateurs assis.

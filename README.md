@@ -160,7 +160,7 @@ Le script copie les cartes choisies et les seules textures qu'elles utilisent (p
 | Aide (toutes les commandes, jeu en pause) | F1 (Échap ou clic pour fermer) |
 | Journal des objectifs / minicarte | F2 / F3 (clic sur la minicarte : centrer la caméra) |
 | Opérateurs à bord d'un appareil (DAP, Osprey, convertible) : la coque s'estompe pour les désigner ; la rendre opaque, puis à nouveau transparente | O |
-| Opérateurs à bord du Viper : rendre la caisse transparente (on voit chacun à sa place ; clic gauche pour le sélectionner, clic milieu pour son menu de bord), puis à nouveau opaque | O |
+| Opérateurs à bord du Viper : découper la caisse au-dessus et autour de chacun (on le voit à sa place ; clic gauche pour le sélectionner, clic milieu pour son menu de bord), puis la refermer | O |
 | Abaisser ou relever les jumelles de vision nocturne : vue verte (abaissées d'office la nuit) | ² (à gauche de 1) |
 | Vue thermique (un opérateur a une lunette thermique) : niveaux de gris, gardes, chiens et opérateurs en blanc, fumée et gaz transparents. La lunette fait aussi viser sans gêne à travers la fumée (arme principale en main) | ² : jumelles, puis vue thermique, puis rien |
 | Menu pause (reprendre, recommencer, aide, options, menu, quitter) | Échap (annule d'abord une action V / B / T… armée) |

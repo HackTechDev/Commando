@@ -431,6 +431,7 @@ void fragment() {
 
 static var _camo_shader: Shader
 static var _camo_fade_shader: Shader
+static var _camo_cut_shader: Shader
 
 ## Camouflage numérique : pavés de `cell` m (repère du maillage), quatre
 ## tons tirés d'un bruit à deux échelles ; `shade` éclaircit ou assombrit.
@@ -441,10 +442,13 @@ func _camo(shade: float) -> ShaderMaterial:
 		_camo_shader.code = CAMO_CODE.replace("%ALPHA%", "")
 		_camo_fade_shader = Shader.new()
 		_camo_fade_shader.code = CAMO_CODE.replace("%ALPHA%", "ALPHA = 1.0 - fade;")
+		_camo_cut_shader = Shader.new()
+		_camo_cut_shader.code = VehicleCutaway.inject(CAMO_CODE.replace("%ALPHA%", VehicleCutaway.FRAGMENT))
 	var material := ShaderMaterial.new()
 	material.shader = _camo_shader
 	material.set_shader_parameter(&"shade", shade)
 	material.set_meta(MeshFade.FADE_SHADER_META, _camo_fade_shader)
+	material.set_meta(VehicleCutaway.CUT_META, _camo_cut_shader)
 	return material
 
 

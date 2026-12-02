@@ -25,7 +25,7 @@ Les touches sont définies par position physique (`project.godot`, section `[inp
 | P (Maj : tourner) | Caisse | Occasionnel |
 | I | Parer | Réflexe (au bon moment) |
 | H | Brouilleur de drones | Rare |
-| O | Coque de l'appareil opaque / transparente ; caisse du Viper transparente / opaque (opérateurs à bord) | Occasionnel |
+| O | Coque de l'appareil opaque / transparente ; caisse du Viper découpée autour des occupants / refermée (opérateurs à bord) | Occasionnel |
 
 ### Ponctuation, chiffres et touches spéciales
 
