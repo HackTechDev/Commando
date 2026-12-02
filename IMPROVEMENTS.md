@@ -142,3 +142,8 @@ Greffon `addons/mission_editor`, première version décrite dans `MISSION_EDITOR
   - **d)** le battement des pales et l'inclinaison du disque n'existent que pour le DAP et le quadrirotor : les proprotors de l'Osprey restent rigides.
 - **10.12 Vaisseau Prometheus, suite** :
   - **j)** échelle choisie à 1 unité = 20 m (111 m de long) : à confirmer, et aucune carte jouable n'est à sa taille en dehors de la carte d'essai.
+- **10.14 Viper, suite** :
+  - **a)** ce n'est qu'un décor (`Viper`, `StaticBody3D`) : il n'est ni conduit (il faudrait une sous-classe du `Sabre`, comme le MRAP) ni armé (trois canons, deux paniers de roquettes, six mitrailleuses modélisés mais muets) ;
+  - **b)** la coupole n'a pas de collision : les balles la traversent, et l'on ne peut pas se mettre à couvert dessous ;
+  - **c)** aucune épave, aucun dégât ; il manque l'animation des bras avant en conduite (débattement, braquage branché sur la conduite) ;
+  - **d)** aucune mission jouable ne l'utilise ; il n'est pas non plus dans la palette de l'éditeur de mission.

@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="MissionInfo" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/mission_info.gd" id="2_info"]
+
+[resource]
+script = ExtResource("2_info")
+title = "Essai du Viper"
+description = "Carte d'essai du Viper, sans ennemis : le blindé lourd à coupole (28 m de long, 14 m de haut), en camouflage désert au centre, coupole en balayage lent, et en livrée olive au nord-est. Faites-en le tour avec l'équipe pour juger des proportions. Il n'est pas encore conduit ni armé."
+camo = "desert"
+time = "10:00"
+order = 29

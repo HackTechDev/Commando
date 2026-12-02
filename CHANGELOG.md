@@ -2249,3 +2249,15 @@
 - Pour monter, les opérateurs marchent jusqu'au marchepied, se mettent dans son axe et grimpent un par un jusqu'à la porte arrière avant de prendre leur place.
 - Pour descendre, ils sortent un par un sur le seuil, descendent l'échelle et vont se placer derrière le véhicule. Au débarquement d'assaut, ils filent s'accroupir à l'abri.
 - La porte reste ouverte tant que l'échelle est occupée, et le MRAP ne démarre pas pendant ce temps.
+
+## Viper, blindé lourd à coupole
+
+- **Modèle construit en code** (`ViperModel`), d'après la planche et la photo :
+  - une caisse avec glacis, coupole vitrée du chef, épaulements, trappe ronde, grilles, rotule, durites et tambours d'admission ;
+  - un cou incliné portant des mitrailleuses jumelées en rotule ;
+  - une coupole en soucoupe qui tourne, avec des coutures rayonnantes rivetées, une arête au-dessus du nez (fenêtre rouge, capteur), un radôme, des feux de rebord et deux paniers de six roquettes ;
+  - trois canons longs dans un berceau qui se règle en site ;
+  - deux bras avant à deux roues chacun, qui braquent, et deux essieux arrière à roues jumelées ;
+  - un plateau arrière à rambarde, des garde-boue et des feux.
+- **Deux livrées** : camouflage numérique désert, comme sur la photo, ou olive, comme sur la planche. Les marques « 444 » et « UNGDF » sont peintes, et le bas de caisse est poussiéreux.
+- **Carte d'essai « Essai du Viper »**, sans ennemis. Le Viper y est posé en décor (obstacle), coupole en balayage lent, et un second Viper est en livrée olive.
