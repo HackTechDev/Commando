@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="MissionInfo" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/mission_objective.gd" id="1_5nys7"]
+[ext_resource type="Script" path="res://scripts/resources/mission_info.gd" id="2_3gku7"]
+
+[sub_resource type="Resource" id="Resource_c4y5v"]
+script = ExtResource("1_5nys7")
+id = "viper_destroyed"
+text = "Détruire le Viper ennemi avant qu'il n'atteigne la base (coin sud-ouest)"
+
+[sub_resource type="Resource" id="Resource_jldep"]
+script = ExtResource("1_5nys7")
+id = "no_operator_lost"
+text = "Ne perdre aucun opérateur"
+
+[resource]
+script = ExtResource("2_3gku7")
+title = "Coup d'arrêt"
+description = "De jour. Un Viper ennemi, blindé lourd à coupole, va descendre la vallée de l'embuscade jusqu'à notre base, au coin sud-ouest : il démarre dans une minute, ou dès qu'il vous voit ou qu'il est touché. Il ne quitte pas sa piste : il écrase murets et caisses, et ne s'arrête que devant un homme. Les balles ne l'entament pas ; il faut des explosions. Alpha et Charlie portent chacun deux charges (K), le Sabre garé près de la base a trois missiles antichar, et deux mines sont enterrées sur la piste. Sa coupole tire des obus explosifs au-delà de 12 m ; plus près, ses mitrailleuses balaient ses flancs. Six tireurs tiennent encore les murets."
+camo = "desert"
+order = 197
+objectives = Array[ExtResource("1_5nys7")]([SubResource("Resource_c4y5v"), SubResource("Resource_jldep")])

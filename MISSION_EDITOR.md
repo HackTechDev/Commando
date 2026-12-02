@@ -137,6 +137,7 @@ Les éléments qui bloquent le passage (murs, caisses, bâtiments) vont sous `Na
 - **Garde posté** : un clic pour le poser, R pour l'orienter. Il garde son poste.
 - **Garde en ronde** : un clic par point de la ronde, double-clic ou Entrée pour finir. Le greffon crée le chemin `PatrolPaths/RouteN` et y attache le garde, posé au premier point et tourné vers le second. Le garde boucle : du dernier point, il revient au premier. Dans la vue, la ronde est dessinée en vert, la couleur du greffon : une bande au sol avec des chevrons dans le sens de marche, le retour au premier point plus pâle, et un pointillé du garde à son premier point s'il en est écarté. Pour retoucher la ronde ensuite, sélectionnez le chemin dans l'arbre de scène : la barre d'outils de la vue 3D propose alors les outils de chemin de Godot (ajouter, déplacer, supprimer des points).
 - **Pick-up armé** : comme une ronde ; le véhicule suit son chemin.
+- **Viper ennemi** : comme une ronde, mais il va du premier point au dernier sans boucler, en écrasant murets et caisses. Arrivé au bout, la mission échoue (`fail_on_arrival`) ; détruit, il remplit l'objectif `viper_destroyed`, à ajouter aux objectifs de la mission. Dans l'inspecteur : `loop_route` (boucler au lieu de s'arrêter), `start_delay` (attente avant de partir, abrégée s'il voit un opérateur ou s'il est touché), `livery` (sable par défaut).
 - Réglages d'un garde dans l'inspecteur :
   - `kind` : soldat, officier (bande rouge au casque ; en alerte, il rallie les gardes à moins de 20 m, et rend plus vifs ceux à moins de 12 m) ou chien (modèle de chien en jeu ; dans l'éditeur, il garde l'apparence d'un soldat) ;
   - `armed` ;
@@ -263,6 +264,7 @@ Les textures externes s'affichent dans l'éditeur mais ne sont jamais enregistr�
 | Ravitaillement | Chargeurs, Grenades, Fumigènes, Trousse de soins | 1 clic | `Pickups` | Quantité (`amount`) dans l'inspecteur ; l'opérateur qui passe dessus prend ce qui lui manque. |
 | Ennemis | Garde posté | 1 clic | `Enemies` | |
 | | Garde en ronde, Pick-up armé | Un clic par point, double-clic ou Entrée | `Enemies` + `PatrolPaths` | Chemin `RouteN` créé avec lui. |
+| | Viper ennemi | Un clic par point, double-clic ou Entrée | `Enemies` + `PatrolPaths` | Route `RouteN` du premier au dernier point ; objectif `viper_destroyed`, échec à l'arrivée. |
 | | Avion ennemi | Un clic par point, double-clic ou Entrée | `Enemies` + `PatrolPaths` | Survole son chemin à `altitude` m (25 par défaut), montré au premier point. |
 | | Drone de surveillance | Un clic par point, double-clic ou Entrée | `Enemies` + `PatrolPaths` | Survole son chemin à `altitude` m (12 par défaut), caméra vers le bas (disque de 8 m) ; abattu au tir libre, figé par le brouilleur. Refermez la boucle sur le premier point. |
 | Événements | Renforts | 1 clic | `Enemies` | Point d'arrivée ; cible (`target`) : le dépôt de la carte, sinon la première cible de sabotage, sinon la zone qui les appelle. Réglages dans la section Événements. |

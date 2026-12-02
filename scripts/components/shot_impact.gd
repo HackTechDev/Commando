@@ -78,7 +78,8 @@ static func impact(parent: Node3D, point: Vector3, normal: Vector3, collider: No
 ## Matière de l'obstacle touché : &"metal" (véhicules), &"wood" (caisses,
 ## portes) ou &"stone" (murs, sol, le reste).
 static func material_of(collider: Node) -> StringName:
-	if collider is Tiltrotor or collider is TrafficCar or collider is Sabre or collider is Technical:
+	if collider is Tiltrotor or collider is TrafficCar or collider is Sabre or collider is Technical \
+			or collider is EnemyViper or collider is VehiclePart:
 		return &"metal"
 	if collider is Climbable or collider is Door:
 		return &"wood"

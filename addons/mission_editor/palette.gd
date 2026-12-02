@@ -87,6 +87,7 @@ static func entries() -> Array[Dictionary]:
 		{"id": "guard", "label": "Garde posté", "category": "Ennemis", "parent": "Enemies", "tool": "point"},
 		{"id": "patrol", "label": "Garde en ronde", "category": "Ennemis", "parent": "Enemies", "tool": "route"},
 		{"id": "technical", "label": "Pick-up armé", "category": "Ennemis", "parent": "Enemies", "tool": "route"},
+		{"id": "enemy_viper", "label": "Viper ennemi", "category": "Ennemis", "parent": "Enemies", "tool": "route"},
 		{"id": "aircraft", "label": "Avion ennemi", "category": "Ennemis", "parent": "Enemies", "tool": "route"},
 		{"id": "drone", "label": "Drone de surveillance", "category": "Ennemis", "parent": "Enemies", "tool": "route"},
 		{"id": "reinforcements", "label": "Renforts", "category": "Événements", "parent": "Enemies", "tool": "point"},
@@ -356,6 +357,15 @@ static func make(id: String, at: Vector3, facing: float, to: Vector3, scene_root
 			truck.set("patrol_path", NodePath("../../PatrolPaths/%s" % road.name))
 			nodes.append(road)
 			nodes.append(truck)
+			return nodes
+		"enemy_viper":
+			var road := _patrol_path(scene_root, route)
+			var tank := _scripted("StaticBody3D", "res://scripts/enemies/enemy_viper.gd", "EnemyViper")
+			tank.transform = Transform3D(Basis(Vector3.UP, _yaw(at, ahead)), at)
+			tank.set("route", NodePath("../../PatrolPaths/%s" % road.name))
+			tank.set("objective_id", &"viper_destroyed")
+			nodes.append(road)
+			nodes.append(tank)
 			return nodes
 		"guest":
 			var guest := _scripted("StaticBody3D", "res://scripts/props/guest.gd", "Guest")

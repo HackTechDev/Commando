@@ -166,31 +166,46 @@ func _ready() -> void:
 ## Caisse, poste, épaulements, cou, plateau, garde-boue, roues et bras (on
 ## passe sous le plateau et sous l'avant de la caisse).
 func _build_collision() -> void:
-	_add_box(AABB(Vector3(-2.8, 2.0, -8.7), Vector3(5.6, 4.0, 11.1)))
-	_add_box(AABB(Vector3(-2.8, 6.0, -4.6), Vector3(5.6, 1.9, 6.2)))
+	for box in collision_boxes():
+		_add_box(box)
+
+
+## Caisse, flancs, cou, plateau, garde-boue, roues, bras (repère du
+## véhicule) : partagées avec le Viper ennemi (`EnemyViper`).
+static func collision_boxes() -> Array[AABB]:
+	var boxes: Array[AABB] = [
+		AABB(Vector3(-2.8, 2.0, -8.7), Vector3(5.6, 4.0, 11.1)),
+		AABB(Vector3(-2.8, 6.0, -4.6), Vector3(5.6, 1.9, 6.2)),
+	]
 	for s: float in [-1.0, 1.0]:
-		_add_box(AABB(Vector3(minf(s * 2.6, s * 5.1), 3.6, -8.5), Vector3(2.5, 2.4, 4.5)))
-	_add_box(AABB(Vector3(-2.5, 7.9, -1.0), Vector3(5.0, 1.8, 6.6)))
-	_add_box(AABB(Vector3(-3.0, 3.2, 1.4), Vector3(6.0, 1.9, 12.9)))
+		boxes.append(AABB(Vector3(minf(s * 2.6, s * 5.1), 3.6, -8.5), Vector3(2.5, 2.4, 4.5)))
+	boxes.append(AABB(Vector3(-2.5, 7.9, -1.0), Vector3(5.0, 1.8, 6.6)))
+	boxes.append(AABB(Vector3(-3.0, 3.2, 1.4), Vector3(6.0, 1.9, 12.9)))
 	for s: float in [-1.0, 1.0]:
 		for z: float in [2.1, 12.95]:
-			_add_box(AABB(Vector3(minf(s * 3.0, s * 6.2), 3.7, z - 0.85), Vector3(3.2, 1.3, 1.7)))
+			boxes.append(AABB(Vector3(minf(s * 3.0, s * 6.2), 3.7, z - 0.85), Vector3(3.2, 1.3, 1.7)))
 	for hub: Vector2 in ViperModel.FRONT_WHEELS:
 		for s: float in [-1.0, 1.0]:
 			var r := ViperModel.FRONT_RADIUS
-			_add_box(AABB(Vector3(s * hub.x - 0.5, 0.0, hub.y - r), Vector3(1.0, r * 2.0, r * 2.0)))
+			boxes.append(AABB(Vector3(s * hub.x - 0.5, 0.0, hub.y - r), Vector3(1.0, r * 2.0, r * 2.0)))
 	for z: float in ViperModel.REAR_AXLES:
 		for s: float in [-1.0, 1.0]:
 			var r := ViperModel.REAR_RADIUS
-			_add_box(AABB(Vector3(s * ViperModel.REAR_TRACK - 0.96, 0.0, z - r), Vector3(1.92, r * 2.0, r * 2.0)))
+			boxes.append(AABB(Vector3(s * ViperModel.REAR_TRACK - 0.96, 0.0, z - r), Vector3(1.92, r * 2.0, r * 2.0)))
 	for s: float in [-1.0, 1.0]:
-		_add_box(AABB(Vector3(minf(s * 3.0, s * 4.7), 1.4, ViperModel.ARM_TIP.z - 0.6), Vector3(1.7, 3.0, 4.0)))
+		boxes.append(AABB(Vector3(minf(s * 3.0, s * 4.7), 1.4, ViperModel.ARM_TIP.z - 0.6), Vector3(1.7, 3.0, 4.0)))
+	return boxes
 
 
 ## Coupole : soucoupe, nez, carter des canons, paniers (repère de la
 ## coupole) ; elle arrête les balles et masque la vue, et tourne avec elle.
 func _build_dome_collision(dome: VehiclePart) -> void:
-	dome.vehicle = self
+	add_dome_shapes(dome, self)
+
+
+## Formes de la coupole sur `dome`, qui renvoie ses coups à `vehicle`.
+static func add_dome_shapes(dome: VehiclePart, vehicle: Node3D) -> void:
+	dome.vehicle = vehicle
 	dome.collision_layer = LAYER_OCCLUDERS
 	var hub := ViperModel.DOME_HUB
 	var shape := CollisionShape3D.new()

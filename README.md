@@ -23,6 +23,7 @@ godot --path . scenes/levels/airbase/airbase.tscn          # lance directement l
 godot --path . scenes/levels/patrol/patrol.tscn          # lance directement la patrouille en Sabre
 godot --path . scenes/levels/breakthrough/breakthrough.tscn  # passage en force : la vallée de l'embuscade, en MRAP
 godot --path . scenes/levels/steamroller/steamroller.tscn  # rouleau compresseur : la même vallée, en Viper, jusqu'au drapeau
+godot --path . scenes/levels/roadblock/roadblock.tscn      # coup d'arrêt : un Viper ennemi descend la vallée, à détruire avant la base
 godot --path . scenes/levels/training_a/training_a.tscn   # lance directement la carte UFO:AI « training_a »
 godot --headless --path . --quit-after 60   # vérification sans affichage
 godot --path . scenes/levels/sandbox/sandbox.tscn -- --seed=42   # rejoue les mêmes tirages (graine affichée au lancement de chaque mission)

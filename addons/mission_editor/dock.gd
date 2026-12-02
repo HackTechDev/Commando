@@ -886,6 +886,8 @@ static func _tooltip(id: String, tool: String) -> String:
 			return how + " Le garde fait la ronde de ce tracé et revient au premier point ; le chemin (PatrolPaths) se modifie ensuite avec les outils de Godot."
 		"technical":
 			return how + " Le pick-up suit ce tracé en boucle ; le chemin (PatrolPaths) se modifie ensuite avec les outils de Godot."
+		"enemy_viper":
+			return how + " Le Viper suit ce tracé du premier au dernier point, en écrasant murets et caisses : arrivé au bout, la mission échoue ; détruit, il remplit l'objectif viper_destroyed (à ajouter à la mission). Boucle, départ différé, échec à l'arrivée : dans l'inspecteur."
 		"traffic":
 			return "Deux clics : coins opposés du rectangle de rues. Les voitures tournent dans le sens inverse des aiguilles d'une montre."
 		"passerby":

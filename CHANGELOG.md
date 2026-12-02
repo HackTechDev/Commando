@@ -2318,3 +2318,10 @@
 ## Viper, phares de nuit
 
 - **Phares.** De nuit, le conducteur allume ou éteint les phares. Allumés, ils éclairent la piste loin devant, mais les gardes qui les voient à moins de 70 m viennent voir.
+
+## Viper ennemi
+
+- **`EnemyViper`.** Le Viper piloté par l'ennemi suit une route jusqu'au bout sans dévier, en écrasant murets et caisses. Sa coupole tire des obus explosifs sur l'opérateur visible le plus proche, ses mitrailleuses balaient ses flancs de près, et il donne l'alerte. Seules les explosions l'entament (charges, missiles, mines) ; il fume, brûle et perd une roue comme le Viper de l'équipe, puis finit en épave.
+- **Mission « Coup d'arrêt ».** Le Viper ennemi descend la vallée vers la base : il faut le détruire avant qu'il n'y arrive, avec quatre charges, le Sabre et ses trois missiles, et deux mines sur la piste.
+- **Éditeur de mission.** Entrée « Viper ennemi » (catégorie Ennemis) : on trace sa route point par point ; il remplit l'objectif `viper_destroyed`.
+- **Marquages réglables.** Le numéro et le sigle du Viper (`ViperModel.number`, `marking`) peuvent être vidés ; l'ennemi n'en porte pas.

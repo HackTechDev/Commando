@@ -32,6 +32,10 @@ extends SabreModel
 	set(value):
 		gun_pitch_degrees = value
 		_pose_guns()
+## Numéro peint sur les flancs et le plateau, sigle peint sur le cou (vides :
+## rien ; le Viper ennemi n'en porte pas).
+@export var number: String = NUMBER
+@export var marking: String = MARKING
 
 ## Roues avant : centres (x, z) des moyeux, rayon, largeur, pince (rad,
 ## vers l'extérieur comme les bras).
@@ -1444,10 +1448,10 @@ func _build_livery() -> void:
 		var normal := Vector3(s, 0.18, 0.0).normalized()
 		var up := Vector3(-s * 0.18, 1.0, 0.0).normalized()
 		var w := float(_lerp_row(NECK, 8.3)[2])
-		_paint(NUMBER, Vector3(s * (w + 0.1), 8.3, 3.45), normal, up, 0.9)
+		_paint(number, Vector3(s * (w + 0.1), 8.3, 3.45), normal, up, 0.9)
 		var w2 := float(_lerp_row(NECK, 7.7)[2])
-		_paint(MARKING, Vector3(s * (w2 + 0.1), 7.65, 0.3), normal, up, 0.4)
-		_paint(NUMBER, Vector3(s * 3.08, 4.15, 3.6), Vector3(s, 0, 0), Vector3.UP, 0.7)
+		_paint(marking, Vector3(s * (w2 + 0.1), 7.65, 0.3), normal, up, 0.4)
+		_paint(number, Vector3(s * 3.08, 4.15, 3.6), Vector3(s, 0, 0), Vector3.UP, 0.7)
 		# Poussière au bas des flancs et du plateau.
 		var out := Vector3(s, 0.0, 0.0)
 		_quad(&"dust", Vector3(s * 2.84, 2.05, -8.0), Vector3(s * 2.84, 2.05, 1.5), Vector3(s * 2.84, 3.1, 1.5), Vector3(s * 2.84, 3.4, -8.0), -out)
@@ -1456,6 +1460,8 @@ func _build_livery() -> void:
 
 
 func _paint(text: String, at: Vector3, normal: Vector3, up: Vector3, height: float) -> void:
+	if text == "":
+		return
 	var label := Label3D.new()
 	label.name = "Paint"
 	label.text = text
