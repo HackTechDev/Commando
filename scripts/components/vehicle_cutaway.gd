@@ -28,7 +28,7 @@ uniform vec4 cut_holes[8];
 uniform int cut_count = 0;
 // Rayon (à l'écran, en mètres) de la découpe pleine, puis du fondu ; marge
 // devant l'occupant en deçà de laquelle rien n'est découpé.
-const float CUT_RADIUS = 1.3;
+const float CUT_RADIUS = 3.8;
 const float CUT_FADE = 0.6;
 const float CUT_DEPTH = 0.6;
 float cut_dither(vec2 frag) {

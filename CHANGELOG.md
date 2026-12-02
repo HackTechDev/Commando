@@ -2293,4 +2293,4 @@
 
 ## Viper, caisse découpée autour des occupants
 
-- **Découpe locale.** O ne rend plus tout le Viper transparent : seule la zone au-dessus de chaque occupant et autour de lui s'efface, en pointillé. Le reste de la caisse reste opaque.
+- **Découpe locale.** O ne rend plus tout le Viper transparent : seule la zone au-dessus de chaque occupant et autour de lui s'efface, en pointillé, dans un rayon d'environ 3,8 m. Le reste de la caisse reste opaque.
