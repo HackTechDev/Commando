@@ -2276,3 +2276,8 @@
 
 - **Coupole solide.** La coupole du Viper a un corps de collision qui tourne avec elle. Elle arrête les balles, qui abîment le Viper, et elle masque la vue des sentinelles. Un clic dessus désigne le Viper.
 - **Fondu sous la coupole.** Quand la coupole cache un opérateur, elle s'estompe, camouflage compris : les matériaux à shader peuvent maintenant s'estomper.
+
+## Viper, suspension et épave
+
+- **Suspension.** La caisse du Viper suit le terrain en tangage et en roulis. Les bras avant pivotent pour poser leur roue de tête, et les autres roues débattent.
+- **Épave.** La roue de tête droite est arrachée et gît au sol, son bras s'effondre et une paire arrière est faussée. La caisse s'affaisse, et la coupole bascule, canons vers le sol.

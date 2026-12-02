@@ -72,6 +72,8 @@ var _leavers: Array = []
 var _ladder_wait: float = 0.0
 ## Panier de la prochaine roquette (1 : droite, −1 : gauche).
 var _next_pod: float = 1.0
+## Suspension posée (à l'arrêt, plus besoin de la recalculer).
+var _settled: bool = false
 
 
 func _ready() -> void:
@@ -496,6 +498,23 @@ func _physics_process(delta: float) -> void:
 	_ladder_wait = maxf(_ladder_wait - delta, 0.0)
 	if not is_driving:
 		_update_leavers()
+	if is_driving or not _settled:
+		_update_suspension(delta)
+
+
+## Suspension : sol sous chaque roue (rayon vers le bas), transmis au
+## modèle (caisse inclinée, bras avant pivotés, roues qui débattent). À
+## l'arrêt, une fois posé, on ne recalcule plus.
+func _update_suspension(delta: float) -> void:
+	var space := get_world_3d().direct_space_state
+	var heights := PackedFloat32Array()
+	for contact in ViperModel.contacts():
+		var from := to_global(Vector3(contact.x, 3.0, contact.y))
+		var query := PhysicsRayQueryParameters3D.create(from, from + Vector3.DOWN * 6.0, 1, body_rids())
+		var hit := space.intersect_ray(query)
+		heights.append(to_local(hit["position"]).y if not hit.is_empty() else 0.0)
+	(model as ViperModel).settle(heights, delta if is_driving else 1.0)
+	_settled = not is_driving
 
 
 # --- Ravitaillement et réparation ------------------------------------------------
@@ -586,9 +605,17 @@ func _wreck() -> void:
 	_flush_leavers()
 
 
+## Épave : noircie (comme le Sabre), roue arrachée, bras effondré, coupole
+## basculée (`ViperModel.wreck`).
+func _set_wreck_look() -> void:
+	super()
+	(model as ViperModel).wreck()
+
+
 func load_state(data: Dictionary) -> void:
 	_flush_leavers()
 	super(data)
+	_settled = false
 
 
 # --- Couvert ---------------------------------------------------------------------

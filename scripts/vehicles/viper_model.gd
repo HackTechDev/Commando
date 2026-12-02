@@ -58,6 +58,11 @@ const GUN_PIVOT := Vector3(0.0, 0.0, -9.5)
 const BARRELS := [Vector3(0.0, 0.05, 1.0), Vector3(-1.6, -0.1, 0.8), Vector3(1.6, -0.1, 0.8)]
 const BARREL_LENGTH := 10.8
 const GUN_PITCH_MIN := -20.0
+## Suspension : pivotement des bras avant (m au bout), débattement des
+## autres roues (m), vitesse à laquelle la caisse suit le terrain (/s).
+const ARM_TRAVEL := 0.7
+const WHEEL_TRAVEL := 0.3
+const SETTLE_RATE := 5.0
 const GUN_PITCH_MAX := 30.0
 
 ## Soucoupe, sections le long de z (repère de la coupole) :
@@ -126,8 +131,14 @@ var turret: Node3D
 var dome_body: VehiclePart
 ## Berceau des canons (site), dans la coupole.
 var cradle: Node3D
-## Rayon de chaque roue (dans l'ordre de `wheels`).
+## Rayon de chaque roue (dans l'ordre de `wheels`) ; leur pivot (braquage
+## et débattement) ; bras avant (gauche, droite), pivotant à leur pied.
 var wheel_radii: Array[float] = []
+var wheel_pivots: Array[Node3D] = []
+var arm_pivots: Array[Node3D] = []
+## Épave : roue arrachée, bras effondré, coupole basculée ; plus de
+## suspension ni de visée.
+var wrecked: bool = false
 
 
 func _ready() -> void:
@@ -144,7 +155,7 @@ func aim(yaw: float, pitch: float) -> void:
 
 ## La coupole prend le cap de `gun_pivot`, le berceau son site (borné).
 func _follow_aim() -> void:
-	if gun_pivot == null or turret == null:
+	if gun_pivot == null or turret == null or wrecked:
 		return
 	var euler := gun_pivot.basis.get_euler()
 	turret.rotation.y = euler.y
@@ -153,6 +164,90 @@ func _follow_aim() -> void:
 
 func _process(_delta: float) -> void:
 	_follow_aim()
+
+
+## Points de contact des roues (x, z), dans l'ordre de `wheels` : roues de
+## tête, secondes roues avant, paires arrière.
+static func contacts() -> Array[Vector2]:
+	var points: Array[Vector2] = []
+	for i in 2:
+		for s: float in [-1.0, 1.0]:
+			points.append(Vector2(s * FRONT_WHEELS[i].x, FRONT_WHEELS[i].y))
+	for z: float in REAR_AXLES:
+		for s: float in [-1.0, 1.0]:
+			points.append(Vector2(s * REAR_TRACK, z))
+	return points
+
+
+## Suspension : `heights` est la hauteur du sol sous chaque roue (repère du
+## véhicule, ordre de `contacts`). La caisse prend le plan moyen des six
+## roues fixes (secondes avant, arrière : tangage et roulis) ; chaque bras
+## avant pivote à son pied pour poser sa roue de tête (`ARM_TRAVEL` au plus),
+## les autres roues débattent de l'écart restant (`WHEEL_TRAVEL`). Lissé.
+func settle(heights: PackedFloat32Array, delta: float) -> void:
+	var points := contacts()
+	if wrecked or heights.size() != points.size():
+		return
+	var mean := Vector3.ZERO
+	for i in range(2, points.size()):
+		mean += Vector3(points[i].x, heights[i], points[i].y)
+	mean /= points.size() - 2
+	var xx := 0.0
+	var zz := 0.0
+	var xz := 0.0
+	var xh := 0.0
+	var zh := 0.0
+	for i in range(2, points.size()):
+		var dx := points[i].x - mean.x
+		var dz := points[i].y - mean.z
+		var dh := heights[i] - mean.y
+		xx += dx * dx
+		zz += dz * dz
+		xz += dx * dz
+		xh += dx * dh
+		zh += dz * dh
+	var det := xx * zz - xz * xz
+	var slope_x := (xh * zz - zh * xz) / det if absf(det) > 0.001 else 0.0
+	var slope_z := (zh * xx - xh * xz) / det if absf(det) > 0.001 else 0.0
+	var base := mean.y - slope_x * mean.x - slope_z * mean.z
+	var blend := minf(1.0, delta * SETTLE_RATE)
+	rotation.x = lerpf(rotation.x, atan(-slope_z), blend)
+	rotation.z = lerpf(rotation.z, atan(slope_x), blend)
+	position.y = lerpf(position.y, base, blend)
+	for i in points.size():
+		var plane := base + slope_x * points[i].x + slope_z * points[i].y
+		var offset := heights[i] - plane
+		if i < 2:
+			var arm := arm_pivots[i]
+			var reach := absf(FRONT_WHEELS[0].y - ARM_ROOT.z)
+			arm.rotation.x = lerpf(arm.rotation.x, clampf(offset, -ARM_TRAVEL, ARM_TRAVEL) / reach, blend)
+		else:
+			var pivot := wheel_pivots[i]
+			var rest: Vector3 = pivot.get_meta(&"rest")
+			pivot.position.y = lerpf(pivot.position.y, rest.y + clampf(offset, -WHEEL_TRAVEL, WHEEL_TRAVEL), blend)
+
+
+## Épave : la roue de tête droite arrachée gît devant, son bras effondré au
+## sol ; une paire arrière gauche faussée ; la caisse s'affaisse vers
+## l'avant droit ; la coupole bascule sur le cou, canons piquant du nez.
+func wreck() -> void:
+	wrecked = true
+	var torn := wheel_pivots[1]
+	torn.get_parent().remove_child(torn)
+	add_child(torn)
+	arm_pivots[1].rotation.x = -0.28
+	var bent := wheel_pivots[6]
+	bent.position.y = REAR_RADIUS - 0.35
+	bent.rotation = Vector3(0.0, 0.2, -0.3)
+	rotation = Vector3(-0.035, 0.0, -0.045)
+	position.y = -0.3
+	# Posée à plat au sol (le sol, pas la caisse affaissée).
+	torn.transform = transform.affine_inverse() * Transform3D(Basis.from_euler(Vector3(0.0, 0.7, PI * 0.5)), Vector3(8.2, FRONT_WIDTH * 0.5 + 0.05, -13.0) + Vector3(position.x, 0.0, position.z))
+	if turret:
+		turret.rotation = Vector3(0.1, turret.rotation.y, -0.14)
+		turret.position.y = TURRET_PIVOT.y - 0.55
+	if cradle:
+		cradle.rotation.x = -0.32
 
 
 ## Rien à replier (l'arme de bord du `Sabre` replie son arceau).
@@ -204,6 +299,9 @@ func _rebuild() -> void:
 	wheels.clear()
 	wheel_radii.clear()
 	side_gun_pivots.clear()
+	wheel_pivots.clear()
+	arm_pivots.clear()
+	wrecked = false
 	_make_materials()
 	_build_hull()
 	_build_front()
@@ -211,8 +309,14 @@ func _rebuild() -> void:
 	_build_deck()
 	_build_neck()
 	_commit("Body")
-	_build_arms()
+	_build_second_knuckles()
 	_commit("Arms")
+	for side: float in [-1.0, 1.0]:
+		var root := Vector3(side * ARM_ROOT.x, ARM_ROOT.y, ARM_ROOT.z)
+		var arm := _pivot(self, "Arm", root)
+		_build_arm(side, root)
+		_commit("Arm", arm)
+		arm_pivots.append(arm)
 	_build_rear_running_gear()
 	_commit("RunningGear")
 	_build_livery()
@@ -240,7 +344,10 @@ func _rebuild() -> void:
 	for i in 2:
 		for s: float in [-1.0, 1.0]:
 			var hub: Vector2 = FRONT_WHEELS[i]
-			_build_viper_wheel(Vector3(s * hub.x, FRONT_RADIUS, hub.y), s, FRONT_RADIUS, FRONT_WIDTH, false, s * FRONT_TOE, true)
+			var at := Vector3(s * hub.x, FRONT_RADIUS, hub.y)
+			# Roue de tête : portée par le bras (elle le suit).
+			var parent: Node3D = arm_pivots[0 if s < 0.0 else 1] if i == 0 else self
+			_build_viper_wheel(at - (parent.position if parent != self else Vector3.ZERO), s, FRONT_RADIUS, FRONT_WIDTH, false, s * FRONT_TOE, true, parent)
 	for z: float in REAR_AXLES:
 		for s: float in [-1.0, 1.0]:
 			_build_viper_wheel(Vector3(s * REAR_TRACK, REAR_RADIUS, z), s, REAR_RADIUS, REAR_WIDTH, true, 0.0, false)
@@ -721,44 +828,53 @@ func _build_ball_mount(_side: float) -> void:
 	_machine_gun(Vector3(0.0, 0.0, -0.65), Vector3.FORWARD, true)
 
 
-## Bras avant : poutres en caisson, articulations, vérins, porte-roues.
-func _build_arms() -> void:
+## Fusées des secondes roues avant, pendues sous les épaulements (fixes).
+func _build_second_knuckles() -> void:
 	for s: float in [-1.0, 1.0]:
-		var tip := Vector3(s * ARM_TIP.x, ARM_TIP.y, ARM_TIP.z)
-		var root := Vector3(s * ARM_ROOT.x, ARM_ROOT.y, ARM_ROOT.z)
-		_beam(&"camo", tip, root, 1.0, 1.4)
-		_beam(&"panel", tip.lerp(root, 0.08) + Vector3.UP * 0.72, tip.lerp(root, 0.85) + Vector3.UP * 0.72, 0.75, 0.12)
-		for k in 4:
-			var at := tip.lerp(root, 0.15 + k * 0.2)
-			_obox(&"panel", at + Vector3(s * 0.52, 0.0, 0.0), Basis(Vector3.RIGHT, atan2(root.y - tip.y, root.z - tip.z) * -1.0), Vector3(0.06, 1.0, 1.1))
-		# Embout du bras et articulation à mi-longueur.
-		_disc(&"panel", tip, Vector3.RIGHT, 0.75, 1.1, 14)
-		_disc(&"metal", tip + Vector3(s * 0.56, 0, 0), Vector3.RIGHT, 0.3, 0.1, 10)
-		var knee := tip.lerp(root, 0.5)
-		_disc(&"camo", knee, Vector3.RIGHT, 0.75, 1.25, 14)
-		_disc(&"metal", knee + Vector3(s * 0.66, 0, 0), Vector3.RIGHT, 0.35, 0.08, 10)
-		# Vérin sur le dessus, de l'épaulement au bout.
-		var cyl_a := Vector3(s * 3.7, 6.05, -8.2)
-		var cyl_b := tip.lerp(root, 0.2) + Vector3.UP * 0.75
-		_cylinder(&"camo", cyl_a, cyl_a.lerp(cyl_b, 0.55), 0.26, 10)
-		_cylinder(&"metal", cyl_a.lerp(cyl_b, 0.5), cyl_b, 0.15, 8)
-		_disc(&"panel", cyl_b, Vector3.RIGHT, 0.3, 0.5, 10)
-		# Porte-roues : fusées de la roue de tête et de la seconde roue.
-		for i in 2:
-			var hub2: Vector2 = FRONT_WHEELS[i]
-			var t := inverse_lerp(ARM_TIP.z, ARM_ROOT.z, hub2.y)
-			var on_arm := tip.lerp(root, t)
-			var hub := Vector3(s * hub2.x, FRONT_RADIUS, hub2.y)
-			var inner := hub - Vector3(s * (FRONT_WIDTH * 0.5 + 0.12), 0.0, 0.0)
-			var foot := Vector3(on_arm.x, FRONT_RADIUS, hub.z) if i == 0 else Vector3(s * 3.5, FRONT_RADIUS, hub.z)
-			var head := on_arm if i == 0 else Vector3(s * 3.5, 3.65, hub.z)
-			_beam(&"panel", head, foot, 0.55, 0.7, Vector3.BACK)
-			_cylinder(&"metal", foot, inner, 0.22, 10)
-			# Jambe de force amortie vers la caisse.
-			_cylinder(&"metal", foot + Vector3.UP * 0.3, Vector3(s * 2.4, 2.9, hub.z + 0.9), 0.12, 8)
-			_cylinder(&"dark", foot + Vector3.UP * 0.3, (foot + Vector3.UP * 0.3).lerp(Vector3(s * 2.4, 2.9, hub.z + 0.9), 0.45), 0.17, 8)
-		# Flexibles le long du bras.
-		_tube(&"rubber", [root + Vector3(s * 0.5, -0.3, -0.4), knee + Vector3(s * 0.55, -0.2, 0), tip.lerp(root, 0.15) + Vector3(s * 0.52, -0.1, 0)], 0.07, 6)
+		var hub2: Vector2 = FRONT_WHEELS[1]
+		var hub := Vector3(s * hub2.x, FRONT_RADIUS, hub2.y)
+		var inner := hub - Vector3(s * (FRONT_WIDTH * 0.5 + 0.12), 0.0, 0.0)
+		var foot := Vector3(s * 3.5, FRONT_RADIUS, hub.z)
+		_beam(&"panel", Vector3(s * 3.5, 3.65, hub.z), foot, 0.55, 0.7, Vector3.BACK)
+		_cylinder(&"metal", foot, inner, 0.22, 10)
+		_cylinder(&"metal", foot + Vector3.UP * 0.3, Vector3(s * 2.4, 2.9, hub.z + 0.9), 0.12, 8)
+		_cylinder(&"dark", foot + Vector3.UP * 0.3, (foot + Vector3.UP * 0.3).lerp(Vector3(s * 2.4, 2.9, hub.z + 0.9), 0.45), 0.17, 8)
+
+
+## Bras avant du flanc `side` (repère de son pivot, au pied `o`) : poutre en
+## caisson, articulations, vérin, flexibles, fusée de la roue de tête.
+func _build_arm(side: float, o: Vector3) -> void:
+	var s := side
+	var tip := Vector3(s * ARM_TIP.x, ARM_TIP.y, ARM_TIP.z) - o
+	var root := Vector3(s * ARM_ROOT.x, ARM_ROOT.y, ARM_ROOT.z) - o
+	_beam(&"camo", tip, root, 1.0, 1.4)
+	_beam(&"panel", tip.lerp(root, 0.08) + Vector3.UP * 0.72, tip.lerp(root, 0.85) + Vector3.UP * 0.72, 0.75, 0.12)
+	for k in 4:
+		var at := tip.lerp(root, 0.15 + k * 0.2)
+		_obox(&"panel", at + Vector3(s * 0.52, 0.0, 0.0), Basis(Vector3.RIGHT, atan2(root.y - tip.y, root.z - tip.z) * -1.0), Vector3(0.06, 1.0, 1.1))
+	# Embout du bras et articulation à mi-longueur.
+	_disc(&"panel", tip, Vector3.RIGHT, 0.75, 1.1, 14)
+	_disc(&"metal", tip + Vector3(s * 0.56, 0, 0), Vector3.RIGHT, 0.3, 0.1, 10)
+	var knee := tip.lerp(root, 0.5)
+	_disc(&"camo", knee, Vector3.RIGHT, 0.75, 1.25, 14)
+	_disc(&"metal", knee + Vector3(s * 0.66, 0, 0), Vector3.RIGHT, 0.35, 0.08, 10)
+	# Vérin sur le dessus, de l'épaulement au bout.
+	var cyl_a := Vector3(s * 3.7, 6.05, -8.2) - o
+	var cyl_b := tip.lerp(root, 0.2) + Vector3.UP * 0.75
+	_cylinder(&"camo", cyl_a, cyl_a.lerp(cyl_b, 0.55), 0.26, 10)
+	_cylinder(&"metal", cyl_a.lerp(cyl_b, 0.5), cyl_b, 0.15, 8)
+	_disc(&"panel", cyl_b, Vector3.RIGHT, 0.3, 0.5, 10)
+	# Fusée de la roue de tête, sous le bras.
+	var hub2: Vector2 = FRONT_WHEELS[0]
+	var on_arm := tip.lerp(root, inverse_lerp(ARM_TIP.z, ARM_ROOT.z, hub2.y))
+	var hub := Vector3(s * hub2.x, FRONT_RADIUS, hub2.y) - o
+	var inner := hub - Vector3(s * (FRONT_WIDTH * 0.5 + 0.12), 0.0, 0.0)
+	var foot := Vector3(on_arm.x, hub.y, hub.z)
+	_beam(&"panel", on_arm, foot, 0.55, 0.7, Vector3.BACK)
+	_cylinder(&"metal", foot, inner, 0.22, 10)
+	_cylinder(&"metal", foot + Vector3.UP * 0.3, Vector3(s * 2.4, 2.9, hub.z + o.z + 0.9) - o, 0.12, 8)
+	# Flexibles le long du bras.
+	_tube(&"rubber", [root + Vector3(s * 0.5, -0.3, -0.4), knee + Vector3(s * 0.55, -0.2, 0), tip.lerp(root, 0.15) + Vector3(s * 0.52, -0.1, 0)], 0.07, 6)
 
 
 ## Train arrière : bras oscillants vers les moyeux, vérins, fusées.
@@ -986,13 +1102,15 @@ func _build_guns() -> void:
 
 ## Roue (simple à l'avant, jumelée à l'arrière) : pivot de braquage au
 ## moyeu, roue qui tourne, pneus à crampons en chevrons, jante à gradins.
-func _build_viper_wheel(hub: Vector3, side: float, radius: float, width: float, twin: bool, toe: float, steering: bool) -> void:
+func _build_viper_wheel(hub: Vector3, side: float, radius: float, width: float, twin: bool, toe: float, steering: bool, parent: Node3D = null) -> void:
 	var steer_node := Node3D.new()
 	steer_node.name = "Wheel%d" % wheels.size()
 	steer_node.position = hub
 	steer_node.rotation.y = toe
 	steer_node.set_meta(&"toe", toe)
-	add_child(steer_node)
+	steer_node.set_meta(&"rest", hub)
+	(parent if parent else self).add_child(steer_node)
+	wheel_pivots.append(steer_node)
 	if steering:
 		steer_pivots.append(steer_node)
 	var wheel := Node3D.new()
