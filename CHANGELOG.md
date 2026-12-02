@@ -2349,3 +2349,7 @@
 
 - **Sol meuble.** Sur le sable de la vallée (réglage `soft_ground` de la carte) ou dans la neige, le Viper soulève un nuage de poussière en roulant et laisse des ornières qui s'effacent en quelques minutes.
 - **Les gardes les remarquent.** Un garde qui voit des ornières fraîches de notre Viper vient voir, et remonte la piste.
+
+## Viper, livrée dans la palette
+
+- **Éditeur de mission.** La palette propose le Viper en sable ou en olive, et de même le Viper ennemi.

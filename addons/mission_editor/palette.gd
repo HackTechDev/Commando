@@ -87,7 +87,8 @@ static func entries() -> Array[Dictionary]:
 		{"id": "guard", "label": "Garde posté", "category": "Ennemis", "parent": "Enemies", "tool": "point"},
 		{"id": "patrol", "label": "Garde en ronde", "category": "Ennemis", "parent": "Enemies", "tool": "route"},
 		{"id": "technical", "label": "Pick-up armé", "category": "Ennemis", "parent": "Enemies", "tool": "route"},
-		{"id": "enemy_viper", "label": "Viper ennemi", "category": "Ennemis", "parent": "Enemies", "tool": "route"},
+		{"id": "enemy_viper", "label": "Viper ennemi (sable)", "category": "Ennemis", "parent": "Enemies", "tool": "route"},
+		{"id": "enemy_viper_olive", "label": "Viper ennemi (olive)", "category": "Ennemis", "parent": "Enemies", "tool": "route"},
 		{"id": "aircraft", "label": "Avion ennemi", "category": "Ennemis", "parent": "Enemies", "tool": "route"},
 		{"id": "drone", "label": "Drone de surveillance", "category": "Ennemis", "parent": "Enemies", "tool": "route"},
 		{"id": "reinforcements", "label": "Renforts", "category": "Événements", "parent": "Enemies", "tool": "point"},
@@ -106,7 +107,8 @@ static func entries() -> Array[Dictionary]:
 		{"id": "sabre", "label": "Sabre", "category": "Extraction et véhicules", "parent": "NavigationRegion3D", "tool": "point"},
 		{"id": "hexapod", "label": "Hexapode", "category": "Extraction et véhicules", "parent": "NavigationRegion3D", "tool": "point"},
 		{"id": "mrap", "label": "MRAP (Cougar 6×6)", "category": "Extraction et véhicules", "parent": "NavigationRegion3D", "tool": "point"},
-		{"id": "viper", "label": "Viper (blindé à coupole)", "category": "Extraction et véhicules", "parent": "NavigationRegion3D", "tool": "point"},
+		{"id": "viper", "label": "Viper sable (blindé à coupole)", "category": "Extraction et véhicules", "parent": "NavigationRegion3D", "tool": "point"},
+		{"id": "viper_olive", "label": "Viper olive (blindé à coupole)", "category": "Extraction et véhicules", "parent": "NavigationRegion3D", "tool": "point"},
 		{"ground": true, "id": "pad", "label": "Aire de poser", "category": "Extraction et véhicules", "parent": "Decor", "tool": "point"},
 	]
 
@@ -358,9 +360,10 @@ static func make(id: String, at: Vector3, facing: float, to: Vector3, scene_root
 			nodes.append(road)
 			nodes.append(truck)
 			return nodes
-		"enemy_viper":
+		"enemy_viper", "enemy_viper_olive":
 			var road := _patrol_path(scene_root, route)
 			var tank := _scripted("StaticBody3D", "res://scripts/enemies/enemy_viper.gd", "EnemyViper")
+			tank.set("livery", SabreModel.Livery.OLIVE if id == "enemy_viper_olive" else SabreModel.Livery.SAND)
 			tank.transform = Transform3D(Basis(Vector3.UP, _yaw(at, ahead)), at)
 			tank.set("route", NodePath("../../PatrolPaths/%s" % road.name))
 			tank.set("objective_id", &"viper_destroyed")
@@ -423,8 +426,10 @@ static func make(id: String, at: Vector3, facing: float, to: Vector3, scene_root
 			nodes.append(_scripted("StaticBody3D", "res://scripts/props/hexapod.gd", "Hexapod"))
 		"mrap":
 			nodes.append(_scripted("StaticBody3D", "res://scripts/props/mrap.gd", "Mrap"))
-		"viper":
-			nodes.append(_scripted("StaticBody3D", "res://scripts/props/viper.gd", "Viper"))
+		"viper", "viper_olive":
+			var viper := _scripted("StaticBody3D", "res://scripts/props/viper.gd", "Viper")
+			viper.set("livery", SabreModel.Livery.OLIVE if id == "viper_olive" else SabreModel.Livery.SAND)
+			nodes.append(viper)
 	for node in nodes:
 		node.transform = Transform3D(Basis(Vector3.UP, -deg_to_rad(facing)), at)
 	return nodes
