@@ -6,7 +6,7 @@ Voir `CAHIER_DES_CHARGES.md` pour la vision, l'architecture et les jalons.
 ## Lancement
 
 ```sh
-godot --path .            # menu de démarrage : choix de la carte ; « Configuration » (son activé ou coupé)
+godot --path .            # menu de démarrage : choix de la carte ; « Configuration » (son activé ou coupé, dézoom maximal de la carte)
 godot --path . scenes/levels/tutorial/tutorial.tscn        # lance directement le didacticiel
 godot --path . scenes/levels/sandbox/sandbox.tscn          # lance directement le terrain d'essai
 godot --path . scenes/levels/guard_yard/guard_yard.tscn    # terrain d'essai gardé (sentinelle, officier, chien)

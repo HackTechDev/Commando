@@ -2357,3 +2357,7 @@
 ## « Coup d'arrêt », dézoom
 
 - **Molette.** Sur la carte « Coup d'arrêt », la molette dézoome jusqu'à 100 m de hauteur de vue (40 m ailleurs), comme sur la carte d'essai du Prometheus : on voit toute la vallée et le Viper ennemi de loin. La vue de départ est un peu plus large (30 m), la caméra est reculée à 200 m et les ombres portent jusqu'à 400 m.
+
+## Dézoom de la carte réglable
+
+- **Configuration.** Nouvelle section « Carte » : une barre règle le dézoom maximal de la molette, de 40 m (comme avant) à 200 m de hauteur de vue. Sur toutes les cartes, on peut ainsi voir tout le terrain d'un coup ; une carte qui dézoomait déjà plus loin garde sa limite.

@@ -413,3 +413,8 @@
   - **Numéro de build.** C'est le nombre de commits : il croît à chaque commit sans rien tenir à jour à la main. Le commit abrégé et sa date l'accompagnent, pour retrouver l'état exact du code.
   - **Version.** Elle est fixée à la main dans `project.godot`.
   - **Source des informations.** Elles sont lues dans git au lancement plutôt qu'écrites dans un fichier versionné, qui serait toujours en retard d'un commit. L'export les fige dans un fichier joint au jeu (greffon `addons/build_info`), parce que le jeu web ne peut pas lancer git.
+
+## Dézoom maximal réglable
+
+- **Réglage du joueur, plancher de la carte.** La page « Configuration » règle jusqu'où la molette dézoome (`Settings.map_zoom`, de 40 m, la valeur d'origine, à 200 m de hauteur de vue). Une carte qui permet déjà de dézoomer plus loin (Prometheus, « Coup d'arrêt ») garde sa limite : on prend la plus grande des deux.
+- **Ce qui suit.** La caméra recule d'au moins 0,8 fois le dézoom plus 20 m, pour que le bas de la vue la plus large reste devant elle ; sa portée et celle des ombres du soleil vont jusqu'au haut de cette vue. Les réglages de la carte ne baissent jamais. Le changement s'applique aussitôt (`Settings.changed`), même en cours de partie.

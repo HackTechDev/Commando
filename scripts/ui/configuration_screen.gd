@@ -2,7 +2,8 @@ class_name ConfigurationScreen
 extends Control
 ## Page « Configuration » du menu de démarrage : réglages du jeu,
 ## enregistrés par `Settings` : son activé ou coupé et, son activé, volume
-## général (barre) ; touches du clavier (`KeyBindingsPanel`).
+## général (barre) ; dézoom maximal de la carte (barre) ; touches du clavier
+## (`KeyBindingsPanel`).
 
 signal closed
 
@@ -19,6 +20,8 @@ func open() -> void:
 	(find_child("Sound", true, false) as CheckButton).set_pressed_no_signal(Settings.sound_enabled())
 	(find_child("Volume", true, false) as HSlider).set_value_no_signal(Settings.volume(&"Master"))
 	_show_volume()
+	(find_child("MapZoom", true, false) as HSlider).set_value_no_signal(Settings.map_zoom())
+	_show_map_zoom()
 	visible = true
 	(find_child("Sound", true, false) as Control).grab_focus()
 
@@ -47,6 +50,13 @@ func _show_volume() -> void:
 		row.visible = Settings.sound_enabled()
 		var percent := row.find_child("VolumePercent", true, false) as Label
 		percent.text = "%d %%" % roundi((row.find_child("Volume", true, false) as HSlider).value * 100.0)
+
+
+func _show_map_zoom() -> void:
+	var slider := find_child("MapZoom", true, false) as HSlider
+	var shown := find_child("MapZoomValue", true, false) as Label
+	if slider and shown:
+		shown.text = "%d m" % roundi(slider.value)
 
 
 func _build() -> void:
@@ -118,6 +128,37 @@ func _build() -> void:
 		percent.text = "%d %%" % roundi(value * 100.0)
 		Settings.set_value("audio", "Master", value))
 	_show_volume()
+	var map_heading := Label.new()
+	map_heading.text = "CARTE"
+	map_heading.add_theme_color_override(&"font_color", Color(0.55, 0.75, 0.95))
+	column.add_child(map_heading)
+	# Dézoom maximal de la molette (hauteur de vue).
+	var zoom_row := HBoxContainer.new()
+	zoom_row.name = "MapZoomRow"
+	zoom_row.add_theme_constant_override(&"separation", 12)
+	column.add_child(zoom_row)
+	var zoom_label := Label.new()
+	zoom_label.text = "Dézoom maximal"
+	zoom_row.add_child(zoom_label)
+	var zoom := HSlider.new()
+	zoom.name = "MapZoom"
+	zoom.min_value = Settings.MAP_ZOOM_MIN
+	zoom.max_value = Settings.MAP_ZOOM_MAX
+	zoom.step = 10.0
+	zoom.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	zoom.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	zoom.value = Settings.map_zoom()
+	zoom.tooltip_text = "Jusqu'où la molette dézoome (hauteur de la vue, en mètres). %d m : comme avant ; une carte qui permet de dézoomer plus loin garde sa limite." % int(Settings.MAP_ZOOM_MIN)
+	zoom_row.add_child(zoom)
+	var zoom_value := Label.new()
+	zoom_value.name = "MapZoomValue"
+	zoom_value.custom_minimum_size = Vector2(56, 0)
+	zoom_value.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	zoom_row.add_child(zoom_value)
+	zoom.value_changed.connect(func(value: float) -> void:
+		Settings.set_value("display", "map_zoom", value)
+		_show_map_zoom())
+	_show_map_zoom()
 	var keys_button := Button.new()
 	keys_button.name = "KeyBindings"
 	keys_button.text = "Touches du clavier…"

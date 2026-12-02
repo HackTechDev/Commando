@@ -1,7 +1,8 @@
 extends Node
 ## Réglages du joueur, conservés entre les parties (`user://settings.cfg`) :
 ## dernière carte jouée, son activé, volumes, plein écran, défilement par le bord de
-## l'écran, parade automatique, touches du clavier (`KeyBindings`).
+## l'écran, dézoom maximal de la carte, parade automatique, touches du
+## clavier (`KeyBindings`).
 
 const PATH := "user://settings.cfg"
 ## Bus audio réglables : nom du bus → libellé.
@@ -78,6 +79,17 @@ func edge_scroll() -> bool:
 ## La caméra suit le Sabre qui roule avec un passager sélectionné.
 func follow_vehicle() -> bool:
 	return value("display", "follow_vehicle", true)
+
+
+## Dézoom maximal de la molette (hauteur de vue, m), page « Configuration » :
+## une carte qui permet de dézoomer plus loin garde sa limite
+## (`CameraRig.max_size`).
+const MAP_ZOOM_MIN := 40.0
+const MAP_ZOOM_MAX := 200.0
+
+
+func map_zoom() -> float:
+	return clampf(float(value("display", "map_zoom", MAP_ZOOM_MIN)), MAP_ZOOM_MIN, MAP_ZOOM_MAX)
 
 
 func fullscreen() -> bool:

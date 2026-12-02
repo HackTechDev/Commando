@@ -40,6 +40,11 @@ var _listener: AudioListener3D
 var _followed: Sabre
 var _follow_released: bool = false
 
+## Recul et dézoom maximal propres à la carte (scène) : le réglage du
+## joueur (`Settings.map_zoom`) peut dézoomer plus loin, jamais moins.
+var _map_distance: float
+var _map_max_size: float
+
 @onready var _camera: Camera3D = $Camera3D
 
 
@@ -50,10 +55,10 @@ func _ready() -> void:
 	_target_size = start_size
 	rotation.y = _target_yaw
 	_camera.rotation = Vector3(deg_to_rad(pitch_degrees), 0.0, 0.0)
-	_camera.position = _camera.basis.z * distance
-	# Portée : au-delà du pivot jusqu'au bord de la vue la plus large (carte
-	# qui recule la caméra et dézoome loin, `distance`, `max_size`).
-	_camera.far = maxf(_camera.far, distance + max_size * 2.0)
+	_map_distance = distance
+	_map_max_size = max_size
+	_apply_zoom_limit()
+	Settings.changed.connect(_apply_zoom_limit)
 	_camera.size = _target_size
 	_listener = AudioListener3D.new()
 	add_child(_listener)
@@ -111,6 +116,31 @@ func _follow_vehicle() -> void:
 		_follow_released = false
 	if _followed and not _follow_released:
 		_target_position = Vector3(_followed.global_position.x, 0.0, _followed.global_position.z)
+
+
+## Dézoom maximal : celui de la carte ou celui du joueur, le plus grand.
+## La caméra recule assez pour que le bas de la vue la plus large reste
+## devant elle (`ZOOM_RECOIL`), sa portée va jusqu'au haut de cette vue, et
+## les ombres du soleil portent jusque-là.
+const ZOOM_RECOIL := 0.8
+const ZOOM_MARGIN := 20.0
+
+
+func _apply_zoom_limit() -> void:
+	max_size = maxf(_map_max_size, Settings.map_zoom())
+	distance = maxf(_map_distance, max_size * ZOOM_RECOIL + ZOOM_MARGIN)
+	_camera.position = _camera.basis.z * distance
+	# Portée : au-delà du pivot jusqu'au bord de la vue la plus large (carte
+	# qui recule la caméra et dézoome loin, `distance`, `max_size`).
+	_camera.far = maxf(_camera.far, distance + max_size * 2.0)
+	var scene := get_tree().current_scene if is_inside_tree() else null
+	if scene:
+		for node in scene.find_children("*", "DirectionalLight3D", true, false):
+			var sun := node as DirectionalLight3D
+			if not sun.has_meta(&"map_shadow_distance"):
+				sun.set_meta(&"map_shadow_distance", sun.directional_shadow_max_distance)
+			sun.directional_shadow_max_distance = maxf(sun.get_meta(&"map_shadow_distance"), distance + max_size * 2.0)
+	_target_size = clampf(_target_size, min_size, max_size)
 
 
 ## Fixe le zoom (taille orthographique), borné.
