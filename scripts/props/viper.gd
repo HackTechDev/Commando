@@ -36,10 +36,7 @@ const SIGHT_FACTOR := 1.6
 const SIGHT_HEIGHT := 7.0
 ## Places (repère du véhicule) : conducteur, tireur de la coupole, rotules
 ## droite et gauche, passagers.
-const CREW_SEATS: Array[Vector3] = [
-	Vector3(-0.8, 5.6, -3.4), Vector3(0.0, 8.3, 2.6), Vector3(1.6, 8.3, 2.0), Vector3(-1.6, 8.3, 2.0),
-	Vector3(0.9, 5.6, -3.4), Vector3(-0.9, 5.6, -1.8), Vector3(0.9, 5.6, -1.8), Vector3(0.0, 5.6, -0.4),
-]
+const CREW_SEATS: Array[Vector3] = ViperModel.CREW_SEATS
 const VIPER_SEAT_ORDER: Array[int] = [0, 1, 2, 3, 4, 5, 6, 7]
 const VIPER_VIP_SEAT_ORDER: Array[int] = [4, 5, 6, 7]
 ## Échelle de chaque flanc (côté droit ; x opposé à gauche) : pied au sol,
@@ -667,6 +664,7 @@ func _show_crew(shown: bool) -> void:
 			_cutaway.set_holes(_occupant_feet())
 		else:
 			_cutaway.clear()
+		(model as ViperModel).light_cabin(shown)
 	for index in seats.size():
 		var unit := seats[index]
 		if is_instance_valid(unit) and not unit.is_dead and unit.riding == self:

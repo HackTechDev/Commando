@@ -15,6 +15,8 @@ extends RefCounted
 
 ## Sur un `ShaderMaterial` : la variante à découpe de son shader.
 const CUT_META := &"cut_shader"
+## Sur un maillage : jamais découpé (aménagement intérieur).
+const KEEP_META := &"cut_keep"
 ## Occupants découpés au plus.
 const MAX_HOLES := 8
 ## Torse d'un occupant accroupi au-dessus de ses pieds ; hauteur au-dessus
@@ -102,7 +104,7 @@ func apply() -> void:
 		return
 	for node in _root.find_children("*", "MeshInstance3D", true, false):
 		var mesh := node as MeshInstance3D
-		if mesh.mesh == null or mesh.material_override != null:
+		if mesh.mesh == null or mesh.material_override != null or mesh.has_meta(KEEP_META):
 			continue
 		# Le fondu d'occlusion fait ses copies d'abord : on les remettra.
 		MeshFade.prepare(mesh)

@@ -2294,3 +2294,9 @@
 ## Viper, caisse découpée autour des occupants
 
 - **Découpe locale.** O ne rend plus tout le Viper transparent : seule la zone au-dessus de chaque occupant et autour de lui s'efface, en pointillé, dans un rayon d'environ 3,8 m. Le reste de la caisse reste opaque.
+
+## Viper, intérieur aménagé
+
+- **Cabine.** Un plancher, un poste de pilotage (tableau de bord, écrans, volant, épiscopes), des baies d'ordinateurs le long des parois et un siège à chaque place.
+- **Plateforme des tireurs.** Sous la coupole, on y monte par une échelle. Chaque tireur a son siège et sa console de visée.
+- **Éclairage.** La cabine s'éclaire quand la caisse est découpée (O).

@@ -135,6 +135,10 @@ var cradle: Node3D
 ## et débattement) ; bras avant (gauche, droite), pivotant à leur pied.
 var wheel_radii: Array[float] = []
 var wheel_pivots: Array[Node3D] = []
+## Aménagement intérieur (sièges, poste de pilotage, ordinateurs) et ses
+## plafonniers, allumés quand la caisse est découpée (`light_cabin`).
+var cabin: MeshInstance3D
+var cabin_lights: Array[OmniLight3D] = []
 var arm_pivots: Array[Node3D] = []
 ## Épave : roue arrachée, bras effondré, coupole basculée ; plus de
 ## suspension ni de visée.
@@ -301,6 +305,7 @@ func _rebuild() -> void:
 	side_gun_pivots.clear()
 	wheel_pivots.clear()
 	arm_pivots.clear()
+	cabin_lights.clear()
 	wrecked = false
 	_make_materials()
 	_build_hull()
@@ -308,7 +313,13 @@ func _rebuild() -> void:
 	_build_flanks()
 	_build_deck()
 	_build_neck()
+	_build_interior_lining()
 	_commit("Body")
+	_build_interior()
+	cabin = _commit("Cabin")
+	# Aménagement : jamais découpé par la caisse transparente.
+	cabin.set_meta(VehicleCutaway.KEEP_META, true)
+	_build_cabin_lights()
 	_build_second_knuckles()
 	_commit("Arms")
 	for side: float in [-1.0, 1.0]:
@@ -385,6 +396,14 @@ func _make_materials() -> void:
 	var glass := _plain(Color(0.08, 0.1, 0.12), 0.08, 0.6)
 	_materials[&"glass"] = glass
 	_materials[&"dust"] = _stain(Color(0.5, 0.42, 0.3, 0.45))
+	# Intérieur : plancher, habillage, consoles, sièges, écrans.
+	_materials[&"floor"] = _plain(Color(0.17, 0.18, 0.17), 0.9, 0.3)
+	_materials[&"lining"] = _plain(Color(0.6, 0.62, 0.57), 0.8, 0.05)
+	_materials[&"console"] = _plain(Color(0.2, 0.22, 0.21), 0.6, 0.35)
+	_materials[&"seat"] = _plain(Color(0.13, 0.12, 0.1), 0.95, 0.0)
+	_materials[&"strap"] = _plain(Color(0.3, 0.28, 0.17), 0.95, 0.0)
+	_materials[&"screen"] = _screen(Color(0.2, 0.85, 0.45))
+	_materials[&"screen_blue"] = _screen(Color(0.25, 0.55, 1.0))
 	_materials[&"soot"] = _stain(Color(0.05, 0.05, 0.04, 0.35))
 
 
@@ -453,6 +472,15 @@ func _camo(shade: float) -> ShaderMaterial:
 
 
 ## Salissure : couleur translucide, sans ombre portée.
+## Écran allumé : sombre, à lueur modérée.
+func _screen(color: Color) -> StandardMaterial3D:
+	var material := _plain(color.darkened(0.6), 0.2, 0.0)
+	material.emission_enabled = true
+	material.emission = color
+	material.emission_energy_multiplier = 1.4
+	return material
+
+
 static func _stain(color: Color) -> StandardMaterial3D:
 	var material := StandardMaterial3D.new()
 	material.albedo_color = color
@@ -830,6 +858,183 @@ func _build_ball_mount(_side: float) -> void:
 	_sphere(&"camo", Vector3.ZERO, 0.55, false, 12, 6)
 	_disc(&"metal", Vector3(0.0, 0.0, -0.45), Vector3.FORWARD, 0.32, 0.1, 10)
 	_machine_gun(Vector3(0.0, 0.0, -0.65), Vector3.FORWARD, true)
+
+
+# --- Intérieur -------------------------------------------------------------------
+
+## Plancher de la cabine basse (dessus), plateforme des tireurs sous la
+## coupole (dessus) ; voir `Viper.CREW_SEATS`.
+const CABIN_FLOOR := 5.6
+const TURRET_FLOOR := 8.3
+## Cabine basse : demi-largeur, avant et arrière (z) ; plateforme : demi-
+## largeur, avant et arrière.
+const CABIN_HALF := 2.5
+const CABIN_FRONT := -5.3
+const CABIN_BACK := 1.6
+const PLATFORM_HALF := 2.0
+const PLATFORM_FRONT := 0.6
+const PLATFORM_BACK := 4.4
+## Places, comme `Viper.CREW_SEATS` (conducteur, tireur, rotules droite et
+## gauche, passagers).
+const CREW_SEATS: Array[Vector3] = [
+	Vector3(-0.8, 5.6, -3.4), Vector3(0.0, 8.3, 2.6), Vector3(1.6, 8.3, 2.0), Vector3(-1.6, 8.3, 2.0),
+	Vector3(0.9, 5.6, -3.4), Vector3(-0.9, 5.6, -1.8), Vector3(0.9, 5.6, -1.8), Vector3(0.0, 5.6, -0.4),
+]
+
+
+## Habillage clair des parois (la coque, vue de l'intérieur, n'a pas de
+## face) : il se découpe avec elle.
+func _build_interior_lining() -> void:
+	var low := CABIN_FLOOR
+	var high := 7.05
+	var depth := CABIN_BACK - CABIN_FRONT
+	var mid := (CABIN_BACK + CABIN_FRONT) * 0.5
+	for s: float in [-1.0, 1.0]:
+		_box(&"lining", Vector3(s * (CABIN_HALF + 0.05), (low + high) * 0.5, mid), Vector3(0.08, high - low, depth))
+		_box(&"lining", Vector3(s * (PLATFORM_HALF + 0.05), TURRET_FLOOR + 0.6, (PLATFORM_FRONT + PLATFORM_BACK) * 0.5), Vector3(0.08, 1.2, PLATFORM_BACK - PLATFORM_FRONT))
+	_box(&"lining", Vector3(0.0, (low + high) * 0.5, CABIN_FRONT - 0.05), Vector3(CABIN_HALF * 2.0, high - low, 0.08))
+	_box(&"lining", Vector3(0.0, (low + TURRET_FLOOR) * 0.5, CABIN_BACK + 0.05), Vector3(CABIN_HALF * 2.0, TURRET_FLOOR - low, 0.08))
+	_box(&"lining", Vector3(0.0, TURRET_FLOOR + 0.6, PLATFORM_BACK + 0.05), Vector3(PLATFORM_HALF * 2.0, 1.2, 0.08))
+
+
+## Aménagement : planchers, échelle entre les deux niveaux, sièges, poste de
+## pilotage, baies d'ordinateurs, consoles des tireurs.
+func _build_interior() -> void:
+	# Planchers à larmes (bandes sombres) et garde-corps de la plateforme.
+	var depth := CABIN_BACK - CABIN_FRONT
+	_box(&"floor", Vector3(0.0, CABIN_FLOOR - 0.1, (CABIN_BACK + CABIN_FRONT) * 0.5), Vector3(CABIN_HALF * 2.0, 0.2, depth))
+	var z := CABIN_FRONT + 0.4
+	while z < CABIN_BACK - 0.2:
+		_box(&"dark", Vector3(0.0, CABIN_FLOOR + 0.005, z), Vector3(CABIN_HALF * 2.0 - 0.3, 0.01, 0.06))
+		z += 0.6
+	_box(&"floor", Vector3(0.0, TURRET_FLOOR - 0.1, (PLATFORM_FRONT + PLATFORM_BACK) * 0.5), Vector3(PLATFORM_HALF * 2.0, 0.2, PLATFORM_BACK - PLATFORM_FRONT))
+	for s: float in [-1.0, 1.0]:
+		var a := Vector3(s * PLATFORM_HALF * 0.85, TURRET_FLOOR + 0.9, PLATFORM_FRONT + 0.05)
+		var b := Vector3(s * 0.55, TURRET_FLOOR + 0.9, PLATFORM_FRONT + 0.05)
+		_cylinder(&"metal", a, b, 0.035, 6)
+		_cylinder(&"metal", Vector3(a.x, TURRET_FLOOR, a.z), a, 0.035, 6)
+		_cylinder(&"metal", Vector3(b.x, TURRET_FLOOR, b.z), b, 0.035, 6)
+	# Échelle de la cabine à la plateforme.
+	var foot := Vector3(0.0, CABIN_FLOOR, CABIN_BACK - 0.35)
+	var top := Vector3(0.0, TURRET_FLOOR, PLATFORM_FRONT + 0.1)
+	for s: float in [-1.0, 1.0]:
+		_cylinder(&"metal", foot + Vector3(s * 0.32, 0, 0), top + Vector3(s * 0.32, 0.5, 0), 0.04, 6)
+	for k in 7:
+		var at := foot.lerp(top, (k + 0.5) / 7.0)
+		_cylinder(&"metal", at + Vector3(-0.32, 0, 0), at + Vector3(0.32, 0, 0), 0.03, 6)
+	for index in CREW_SEATS.size():
+		_seat(CREW_SEATS[index])
+	_build_cockpit()
+	_build_computers()
+	_build_gunner_stations()
+
+
+## Siège baquet derrière la place `at` (pieds de l'opérateur, face à -z) :
+## pied, assise, dossier, appui-tête, harnais.
+func _seat(at: Vector3) -> void:
+	_cylinder(&"metal", at + Vector3(0, 0, 0.32), at + Vector3(0, 0.36, 0.32), 0.06, 8)
+	_box(&"metal", at + Vector3(0, 0.02, 0.32), Vector3(0.4, 0.04, 0.4))
+	_box(&"seat", at + Vector3(0, 0.42, 0.32), Vector3(0.58, 0.12, 0.52))
+	_box(&"seat", at + Vector3(0, 0.88, 0.62), Vector3(0.58, 0.82, 0.12))
+	_box(&"seat", at + Vector3(0, 1.38, 0.64), Vector3(0.34, 0.2, 0.1))
+	for s: float in [-1.0, 1.0]:
+		_box(&"seat", at + Vector3(s * 0.31, 0.6, 0.45), Vector3(0.06, 0.28, 0.4))
+		_box(&"strap", at + Vector3(s * 0.12, 0.9, 0.555), Vector3(0.05, 0.6, 0.01))
+
+
+## Poste de pilotage devant le conducteur (gauche) et le chef de bord
+## (droite) : tableau de bord incliné, écrans, volant, pédales, épiscopes,
+## panneau d'interrupteurs au plafond.
+func _build_cockpit() -> void:
+	var front := CABIN_FRONT
+	_box(&"console", Vector3(0.0, CABIN_FLOOR + 0.35, front + 0.45), Vector3(CABIN_HALF * 2.0 - 0.1, 0.7, 0.8))
+	var tilt := Basis(Vector3.RIGHT, -0.5)
+	_obox(&"console", Vector3(0.0, CABIN_FLOOR + 0.95, front + 0.35), tilt, Vector3(CABIN_HALF * 2.0 - 0.1, 0.6, 0.5))
+	for x: float in [-0.8, 0.9]:
+		# Deux écrans par poste sur le pupitre incliné, voyants.
+		_obox(&"screen" if x < 0.0 else &"screen_blue", Vector3(x - 0.28, CABIN_FLOOR + 1.0, front + 0.585), tilt, Vector3(0.42, 0.32, 0.02))
+		_obox(&"screen", Vector3(x + 0.28, CABIN_FLOOR + 1.0, front + 0.585), tilt, Vector3(0.42, 0.32, 0.02))
+		for k in 4:
+			_obox(&"red" if k == 0 else &"amber", Vector3(x - 0.3 + k * 0.2, CABIN_FLOOR + 0.74, front + 0.86), tilt, Vector3(0.06, 0.04, 0.02))
+		# Épiscopes dans la paroi avant.
+		_box(&"glass", Vector3(x, CABIN_FLOOR + 1.35, front + 0.02), Vector3(0.6, 0.16, 0.06))
+		_box(&"console", Vector3(x, CABIN_FLOOR + 1.35, front + 0.08), Vector3(0.7, 0.24, 0.08))
+	# Volant et colonne du conducteur, pédales.
+	var driver := CREW_SEATS[0]
+	var hub := driver + Vector3(0.0, 0.95, -0.55)
+	_cylinder(&"metal", Vector3(driver.x, CABIN_FLOOR + 0.7, front + 0.85), hub, 0.05, 8)
+	var normal := Vector3(0.0, 0.5, 1.0).normalized()
+	var u := Vector3.RIGHT
+	var v := normal.cross(u)
+	for k in 12:
+		var a := TAU * k / 12.0
+		var b := TAU * (k + 1) / 12.0
+		_cylinder(&"rubber", hub + (u * cos(a) + v * sin(a)) * 0.2, hub + (u * cos(b) + v * sin(b)) * 0.2, 0.025, 5)
+	_cylinder(&"metal", hub - u * 0.2, hub + u * 0.2, 0.02, 5)
+	for k in 2:
+		_obox(&"metal", Vector3(driver.x - 0.15 + k * 0.3, CABIN_FLOOR + 0.12, front + 1.05), Basis(Vector3.RIGHT, -0.6), Vector3(0.12, 0.03, 0.22))
+	# Levier et panneau d'interrupteurs au plafond.
+	_cylinder(&"metal", Vector3(0.05, CABIN_FLOOR, -3.4), Vector3(0.05, CABIN_FLOOR + 0.55, -3.5), 0.03, 6)
+	_sphere(&"rubber", Vector3(0.05, CABIN_FLOOR + 0.58, -3.5), 0.06)
+	_box(&"console", Vector3(0.0, 6.95, front + 0.9), Vector3(2.4, 0.12, 0.7))
+	for k in 8:
+		_box(&"amber" if k % 3 else &"red", Vector3(-0.9 + k * 0.26, 6.88, front + 0.9), Vector3(0.05, 0.02, 0.05))
+
+
+## Baies d'ordinateurs contre les parois de la cabine : armoire, écrans,
+## clavier sur tablette, radios.
+func _build_computers() -> void:
+	for s: float in [-1.0, 1.0]:
+		var wall := s * (CABIN_HALF - 0.25)
+		var face := wall - s * 0.26
+		for zc: float in [-2.6, -0.5]:
+			_box(&"console", Vector3(wall, CABIN_FLOOR + 0.7, zc), Vector3(0.5, 1.4, 1.3))
+			# Écrans en façade, vers l'allée.
+			for k in 2:
+				_box(&"screen_blue" if (k + int(zc > -1.0)) % 2 == 0 else &"screen", Vector3(face, CABIN_FLOOR + 1.05, zc - 0.3 + k * 0.6), Vector3(0.02, 0.36, 0.5))
+			# Tablette et clavier.
+			_box(&"console", Vector3(face - s * 0.15, CABIN_FLOOR + 0.72, zc), Vector3(0.3, 0.04, 1.0))
+			_box(&"dark", Vector3(face - s * 0.17, CABIN_FLOOR + 0.75, zc), Vector3(0.18, 0.02, 0.6))
+			# Rangées de voyants et radios sous la tablette.
+			for k in 5:
+				_box(&"amber" if k % 2 else &"white", Vector3(face, CABIN_FLOOR + 0.45, zc - 0.4 + k * 0.2), Vector3(0.02, 0.04, 0.04))
+			_box(&"dark", Vector3(face, CABIN_FLOOR + 0.25, zc), Vector3(0.03, 0.2, 0.9))
+
+
+## Consoles des tireurs sur la plateforme : écran de visée et poignées pour
+## la coupole, une console par rotule.
+func _build_gunner_stations() -> void:
+	for index in [1, 2, 3]:
+		var at: Vector3 = CREW_SEATS[index]
+		var width := 0.9 if index == 1 else 0.6
+		var stand := at + Vector3(0.0, 0.0, -0.75)
+		_box(&"console", stand + Vector3(0, 0.45, 0), Vector3(width, 0.9, 0.35))
+		_obox(&"screen" if index == 1 else &"screen_blue", stand + Vector3(0, 1.08, 0.05), Basis(Vector3.RIGHT, -0.35), Vector3(width - 0.15, 0.4, 0.04))
+		_obox(&"console", stand + Vector3(0, 1.08, -0.02), Basis(Vector3.RIGHT, -0.35), Vector3(width, 0.5, 0.08))
+		for s: float in [-1.0, 1.0]:
+			_cylinder(&"rubber", stand + Vector3(s * (width * 0.5 - 0.08), 0.85, 0.2), stand + Vector3(s * (width * 0.5 - 0.08), 1.0, 0.28), 0.04, 6)
+
+
+## Plafonniers de la cabine et de la plateforme, éteints (sans ombre) :
+## `light_cabin` les allume quand la caisse est découpée.
+func _build_cabin_lights() -> void:
+	for at: Vector3 in [Vector3(0.0, 6.9, -3.0), Vector3(0.0, 6.9, -0.2), Vector3(0.0, 9.5, 2.5)]:
+		var light := OmniLight3D.new()
+		light.name = "CabinLight"
+		light.position = at
+		light.omni_range = 3.2
+		light.light_energy = 1.3
+		light.light_color = Color(1.0, 0.93, 0.8)
+		light.visible = false
+		add_child(light)
+		cabin_lights.append(light)
+
+
+## Allume ou éteint les plafonniers.
+func light_cabin(on: bool) -> void:
+	for light in cabin_lights:
+		if is_instance_valid(light):
+			light.visible = on
 
 
 ## Fusées des secondes roues avant, pendues sous les épaulements (fixes).
