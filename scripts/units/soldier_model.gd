@@ -481,6 +481,12 @@ const SHIELD_GUARD := 0.8
 const FREE_HAND := Vector3(0.27, 0.08, -0.12)
 
 const HIP_HEIGHT := 0.92
+## Échelle du crâne (largeur, hauteur, profondeur) : la tête mesure environ
+## 17 × 23 × 20 cm, le corps près de 7,8 hauteurs de tête.
+const SKULL_SCALE := Vector3(0.84, 0.91, 0.9)
+## Hauteur (repère du bassin) où le haut rejoint le pantalon, sous le
+## ceinturon.
+const TORSO_SPLIT := 0.085
 ## Assis : hauteur du bassin (assise d'un siège du Viper à 0,48 m) et recul
 ## du bassin derrière les pieds (m).
 const SEAT_HIPS := 0.52
@@ -700,6 +706,8 @@ var _body: Node3D
 var _hips: Node3D
 var _torso: Node3D
 var _head: Node3D
+## Crâne : porte le visage et les couvre-chefs, à l'échelle de `SKULL_SCALE`.
+var _skull: Node3D
 var _leg_l: Node3D
 var _leg_r: Node3D
 var _knee_l: Node3D
@@ -2409,18 +2417,17 @@ func _apply_arm_keys(keys: Array[float], t: float) -> void:
 func _build_legs() -> void:
 	for side: float in [-1.0, 1.0]:
 		var leg := _pivot(_hips, Vector3(0.11 * side, 0.0, 0.0), "LegL" if side < 0.0 else "LegR")
-		# Haut de cuisse (fessier) et cuisse effilée vers le genou.
-		_ellipsoid(leg, 0.094 if _female else 0.088, Vector3(1.0, 0.9, 1.08), Vector3(0.012 * side if _female else 0.0, -0.03, 0.005), _m_pants)
-		_tapered(leg, 0.084, 0.063, THIGH_LENGTH, Vector3(0.0, -0.22, 0.0), _m_pants).scale.z = 1.08
+		# Cuisse sculptée (`BodyMesh`) : haut arrondi, quadriceps, effilée
+		# vers le genou ; plus pleine et évasée vers la hanche chez une femme.
+		_limb(leg, BodyMesh.limb(&"thigh", side, 1.04 if _female else 1.0, 0.014 if _female else 0.0), _m_pants)
 		if not _civil:
 			# Poche cargo et son rabat.
 			_box(leg, Vector3(0.035, 0.13, 0.115), Vector3(0.078 * side, -0.25, 0.0), _m_pants)
 			_box(leg, Vector3(0.042, 0.03, 0.122), Vector3(0.08 * side, -0.175, 0.0), _m_pants)
 		var knee := _pivot(leg, Vector3(0.0, -THIGH_LENGTH, 0.0), "Knee")
-		_sphere(knee, 0.064, Vector3.ZERO, _m_pants)
-		# Jambe et mollet, bas du pantalon bouffant sur la botte.
-		_tapered(knee, 0.062, 0.05, 0.34, Vector3(0.0, -0.18, 0.0), _m_pants).scale.z = 1.08
-		_ellipsoid(knee, 0.056, Vector3(0.95, 1.7, 0.9), Vector3(0.0, -0.13, 0.016), _m_pants)
+		_sphere(knee, 0.058, Vector3.ZERO, _m_pants)
+		# Jambe et mollet (le bas du pantalon bouffe sur la botte).
+		_limb(knee, BodyMesh.limb(&"shin", side, 0.96 if _female else 1.0), _m_pants)
 		if _wears(&"knee_pads"):
 			var pad := _ellipsoid(knee, 0.072, Vector3(1.0, 1.15, 0.55), Vector3(0.0, -0.02, -0.05), _m_gear)
 			pad.name = "KneePad"
@@ -2492,25 +2499,19 @@ func _build_boot(knee: Node3D, ankle: Node3D) -> void:
 
 func _build_torso() -> void:
 	_torso = _pivot(_hips, Vector3.ZERO, "Torso")
-	# Bassin, ceinturon (boucle, poche).
-	_ellipsoid(_torso, 0.19, Vector3(1.08 if _female else 1.0, 0.58 if _female else 0.55, 0.68 if _female else 0.66), Vector3(0.0, 0.03, 0.0), _m_pants)
+	# Buste sculpté (`BodyMesh`) : bassin et fessiers (pantalon) sous le
+	# ceinturon, puis taille, côtes, pectoraux ou poitrine, omoplates,
+	# trapèzes jusqu'au cou. Femme : épaules et taille plus étroites,
+	# hanches plus larges.
+	_limb(_torso, BodyMesh.torso(_female, -INF, TORSO_SPLIT), _m_pants).name = "Pelvis"
+	_limb(_torso, BodyMesh.torso(_female, TORSO_SPLIT, INF), _m_top).name = "Chest"
+	# Ceinturon (boucle, poche).
 	_tapered(_torso, 0.2, 0.2, 0.055, Vector3(0.0, 0.085, 0.0), _m_gear).scale.z = 0.68
 	_box(_torso, Vector3(0.06, 0.045, 0.02), Vector3(0.0, 0.085, -0.137), _m_weapon)
 	if not _civil:
 		_box(_torso, Vector3(0.07, 0.09, 0.06), Vector3(-0.2, 0.05, 0.0), _m_gear)
-	# Buste : taille, poitrine plus large, épaules arrondies, col.
-	# Silhouette féminine : taille plus marquée, buste et épaules plus étroits.
-	var waist := 0.85 if _female else 1.0
-	var chest := 0.92 if _female else 1.0
-	_tapered(_torso, 0.165 * waist, 0.172, 0.2, Vector3(0.0, 0.2, 0.0), _m_top).scale.z = 0.62
-	_tapered(_torso, 0.2 * chest, 0.168 * waist, 0.24, Vector3(0.0, 0.4, 0.0), _m_top).scale.z = 0.6
-	if _female:
-		for side: float in [-1.0, 1.0]:
-			_ellipsoid(_torso, 0.058, Vector3(1.0, 0.85, 0.75), Vector3(0.062 * side, 0.385, -0.085), _m_top).name = "BustL" if side < 0.0 else "BustR"
-	var shoulders := _capsule(_torso, 0.065 if _female else 0.07, 0.47 if _female else 0.52, Vector3(0.0, 0.5, 0.0), _m_top)
-	shoulders.rotation.z = PI / 2.0
-	shoulders.scale = Vector3(1.0, 1.0, 0.95)
-	_tapered(_torso, 0.068 * (0.88 if _female else 1.0), 0.08, 0.04, Vector3(0.0, 0.565, 0.005), _m_top)
+	# Col de la veste.
+	_tapered(_torso, 0.068 * (0.88 if _female else 1.0), 0.078 * (0.9 if _female else 1.0), 0.04, Vector3(0.0, 0.575, 0.006), _m_top)
 	var front := -0.12
 	if _wears(&"vest") and not _guard_look.is_empty():
 		front = -0.16
@@ -2694,15 +2695,7 @@ func _build_suit() -> void:
 ## s'incurve vers les côtés et remonte vers le cou au-dessus des épaules ; la
 ## poitrine d'une femme.
 func _chest_front(y: float, x: float) -> float:
-	var z := -0.1 - (y - 0.28) * 0.0833 if y <= 0.52 else -0.12 + (y - 0.52)
-	if y <= 0.3:
-		var waist := -lerpf(0.165 * (0.85 if _female else 1.0), 0.172, clampf((y - 0.1) / 0.2, 0.0, 1.0)) * 0.62
-		z = minf(z, waist) if y >= 0.28 else waist
-	z += x * x * 1.6
-	if _female:
-		var bust := maxf(0.0, 1.0 - absf(y - 0.385) / 0.08) * clampf(absf(x) / 0.06, 0.0, 1.0)
-		z -= 0.016 * bust
-	return z
+	return BodyMesh.torso_front(y, x, _female)
 
 
 ## Pièce plaquée sur le buste : contour donné par rangées [y, x gauche, x
@@ -3050,13 +3043,30 @@ static func fabric_normal_map() -> Texture2D:
 	return _fabric_cache
 
 
+## Tête : le pivot `_head` (animé) porte le cou ; le crâne et tout ce qu'il
+## porte (visage, cheveux, couvre-chef, lunettes) sont regroupés sous
+## `_skull`, ramené aux proportions réelles (`SKULL_SCALE`).
 func _build_head() -> void:
 	_head = _pivot(_torso, Vector3(0.0, 0.57, 0.0), "Head")
 	var masked := _wears(&"balaclava")
+	# Cou : plus épais chez un homme, un peu aplati d'avant en arrière ; il
+	# part sous les trapèzes et rentre sous la mâchoire.
+	var neck := 0.86 if _female else 1.0
+	var throat := _tapered(_head, 0.056 * neck, 0.064 * neck, 0.13, Vector3(0.0, 0.03, 0.01), _m_gear if masked else _m_skin)
+	throat.name = "Neck"
+	throat.scale.z = 0.9
+	_build_head_parts()
+	_skull = _pivot(_head, Vector3.ZERO, "Skull")
+	_skull.scale = SKULL_SCALE
+	for child in _head.get_children():
+		if child != throat and child != _skull:
+			child.reparent(_skull, false)
+
+
+func _build_head_parts() -> void:
+	var masked := _wears(&"balaclava")
 	_jaw = outfit.jaw if outfit else &"normal"
 	_m_face = _face_material()
-	var neck := 0.86 if _female else 1.0
-	_tapered(_head, 0.05 * neck, 0.057 * neck, 0.12, Vector3(0.0, 0.035, 0.008), _m_gear if masked else _m_skin)
 	if masked:
 		# Tête sous cagoule : seuls les yeux et l'arête du nez se voient.
 		_head_shape(_m_gear).name = "Balaclava"
@@ -3109,12 +3119,28 @@ func _build_guard_helmet() -> void:
 		_strap(Vector3(0.135 * side, 0.17, 0.02), Vector3(0.07 * side, 0.06, -0.06), 0.012, 0.004, _m_dark)
 
 
+## Oreille : pavillon aplati, ourlet (hélix) en anneau, lobe ; tournée un
+## peu vers l'avant et décollée en arrière.
+func _build_ear(side: float) -> void:
+	var ear := _pivot(_head, Vector3(0.101 * side, 0.18, 0.016), "Ear")
+	ear.rotation = Vector3(-0.12, 0.3 * side, -0.12 * side)
+	_ellipsoid(ear, 0.026, Vector3(0.3, 1.0, 0.66), Vector3.ZERO, _m_face)
+	var rim := TorusMesh.new()
+	rim.inner_radius = 0.016
+	rim.outer_radius = 0.023
+	rim.rings = 18
+	rim.ring_segments = 6
+	var helix := _mesh(ear, rim, Vector3(0.005 * side, 0.004, 0.002), _m_face)
+	helix.rotation.z = PI / 2.0
+	helix.scale = Vector3(1.0, 0.45, 0.68)
+	_sphere(ear, 0.009, Vector3(0.002 * side, -0.021, -0.002), _m_face).scale = Vector3(0.7, 1.0, 0.9)
+
+
 ## Visage découvert : tête, yeux, sourcils, nez, cheveux et barbe d'`outfit`.
 func _build_face() -> void:
 	_head_shape(_m_face).name = "Face"
 	for side: float in [-1.0, 1.0]:
-		# Oreille.
-		_ellipsoid(_head, 0.024, Vector3(0.45, 1.0, 0.75), Vector3(0.1 * side, 0.18, 0.014), _m_face)
+		_build_ear(side)
 	_build_eyes()
 	_build_marks()
 	var nose := MeshInstance3D.new()
@@ -3132,7 +3158,8 @@ func _build_face() -> void:
 		&"stubble", &"full":
 			lips_depth = _beard_point(MOUTH_HEIGHT, 0.0, beard == &"full", jaw_squeeze(false, _jaw)).z
 	lips_depth += 0.003
-	_mouth = _ellipsoid(_head, 0.023 if _female else 0.02, MOUTH_REST, Vector3(0.0, MOUTH_HEIGHT, lips_depth), _m_lip)
+	_mouth = _mesh(_head, _lips_mesh(_female), Vector3(0.0, MOUTH_HEIGHT, lips_depth), _m_lip)
+	_mouth.scale = MOUTH_REST
 	_mouth.name = "Mouth"
 	# Intérieur de la bouche, visible quand elle s'ouvre (douleur).
 	_mouth_inner = _ellipsoid(_head, 0.016, Vector3(1.2, 0.01, 0.4), Vector3(0.0, MOUTH_HEIGHT - 0.001, lips_depth - 0.004), _m_dark)
@@ -3141,24 +3168,15 @@ func _build_face() -> void:
 	# Sous un couvre-chef, seuls l'arrière du crâne et la queue de cheval
 	# dépassent.
 	var covered := (outfit != null and outfit.headwear != &"none") or not _guard_look.is_empty()
-	if style != &"shaved" and style != &"undercut":
-		# Arrière et côtés du crâne.
-		_ellipsoid(_head, 0.1, Vector3(0.96, 0.72, 0.92), Vector3(0.0, 0.2, 0.042), _m_hair)
-	if style == &"undercut" and not covered:
-		# Côtés rasés, dessus long rabattu en arrière.
-		var top := _ellipsoid(_head, 0.1, Vector3(0.72, 0.42, 1.0), Vector3(0.0, 0.29, 0.012), _m_hair)
-		top.name = "Hair"
-		top.rotation.x = 0.15
-	if style != &"shaved" and style != &"undercut":
-		if not covered:
-			var cap := SphereMesh.new()
-			cap.radius = 0.11
-			cap.height = 0.11
-			cap.is_hemisphere = true
-			var hair := _mesh(_head, cap, Vector3(0.0, 0.212, 0.012), _m_hair)
-			hair.name = "Hair"
-			hair.scale = Vector3(0.96, 0.92, 1.05)
-			hair.rotation.x = 0.3
+	# Chevelure : couche qui épouse le crâne au-dessus de la ligne
+	# d'implantation (front, tempes, oreilles, nuque).
+	# Sous un couvre-chef, elle reste plaquée (elle ne le traverse pas).
+	if style != &"shaved" and style != &"mohawk" and not (style == &"undercut" and covered):
+		var thickness: float = HAIR_THICKNESS.get(style, 0.007)
+		if covered:
+			thickness = minf(thickness, 0.003)
+		var hair := _mesh(_head, _hair_mesh(_female, _jaw, thickness, &"top" if style == &"undercut" else &"full"), Vector3.ZERO, _m_hair)
+		hair.name = "Hair"
 	match style:
 		&"ponytail":
 			var tail := _capsule(_head, 0.024, 0.15, Vector3(0.0, 0.15, 0.135), _m_hair)
@@ -3170,7 +3188,7 @@ func _build_face() -> void:
 			_build_long_hair(covered)
 		&"mohawk":
 			if not covered:
-				_box(_head, Vector3(0.032, 0.05, 0.22), Vector3(0.0, 0.31, 0.005), _m_hair)
+				_build_crest()
 		&"afro":
 			# Volume de boucles autour du crâne ; sous un couvre-chef, il
 			# déborde sur la nuque et les tempes.
@@ -3235,6 +3253,22 @@ func _face_mark(at: Vector3, size: Vector3, roll: float, material: Material) -> 
 	mark.rotation = Vector3(0.0, -atan2(at.x, absf(depth - HEAD_CENTER.z)) , roll)
 
 
+## Crête : mèches dressées sur le milieu du crâne, du front à la nuque,
+## plus hautes au sommet ; côtés rasés.
+func _build_crest() -> void:
+	var crest := _pivot(_head, Vector3.ZERO, "Hair")
+	var jaw := jaw_squeeze(_female, _jaw)
+	var count := 11
+	for k in count:
+		var f := float(k) / (count - 1)
+		var angle := lerpf(-0.75, 2.0, f)
+		var d := Vector3(0.0, cos(angle), -sin(angle))
+		var normal := Vector3(0.0, d.y / HEAD_RADII.y, d.z / HEAD_RADII.w).normalized()
+		var height := 0.045 * (1.0 - 0.55 * absf(f * 2.0 - 0.7))
+		var tuft := _box(crest, Vector3(0.026, height, 0.034), _head_point(d, _female, jaw) + normal * height * 0.4, _m_hair)
+		tuft.basis = Basis(Vector3.RIGHT, normal, Vector3.RIGHT.cross(normal)).orthonormalized()
+
+
 ## Chignon : boule
 ## enroulée sur elle-même et tenue par un élastique. Plus bas sous un
 ## couvre-chef, pour dépasser sous le bord.
@@ -3277,9 +3311,10 @@ func _build_long_hair(covered: bool) -> void:
 		var frame := _ellipsoid(root, 0.03, Vector3(0.7, 3.4, 1.1), Vector3(0.094 * side, 0.135, 0.0), _m_hair)
 		frame.rotation = Vector3(0.05, 0.0, 0.06 * side)
 	if not covered:
-		var fringe := _ellipsoid(root, 0.05, Vector3(1.5, 0.42, 0.65), Vector3(0.025, 0.262, -0.075), _m_hair)
+		# Frange de côté, plaquée sur le haut du front.
+		var fringe := _ellipsoid(root, 0.05, Vector3(1.05, 0.4, 0.26), Vector3(0.014, 0.252, face_depth(0.014, 0.252, _female, _jaw) + 0.007), _m_hair)
 		fringe.name = "Fringe"
-		fringe.rotation = Vector3(0.35, 0.0, 0.22)
+		fringe.rotation = Vector3(-0.6, 0.0, 0.2)
 
 
 ## Volume de la tête : un seul maillage lissé, crâne arrondi et mâchoire
@@ -3312,11 +3347,12 @@ static func _beard_point(y: float, phi: float, full: bool, jaw: float = 0.2) -> 
 	var ring := sqrt(1.0 - dy * dy)
 	var t := -dy
 	var skin := Vector3(
-		ring * sin(phi) * HEAD_RADII.x * (1.0 - jaw * t * t),
+		ring * sin(phi) * HEAD_RADII.x * jaw_width(t, jaw, false),
 		dy * HEAD_RADII.z,
 		-ring * cos(phi) * HEAD_RADII.w * (1.0 - 0.12 * t * t))
 	if skin.z < 0.0:
 		skin.z *= 1.0 + 0.08 * t
+		skin.z -= face_relief(skin.x, HEAD_CENTER.y + skin.y, false) * ring * maxf(cos(phi), 0.0)
 	var thickness := STUBBLE_THICKNESS if not full else FULL_BEARD_THICKNESS
 	var depth := lerpf(thickness.x, thickness.y, smoothstep(0.5, 1.0, t))
 	return HEAD_CENTER + skin * (1.0 + depth / maxf(skin.length(), 0.001))
@@ -3368,10 +3404,35 @@ static func face_depth(x: float, y: float, female: bool = false, jaw_shape: Stri
 	dy = clampf(dy, -1.0, 1.0)
 	var ring := sqrt(1.0 - dy * dy)
 	var t := maxf(-dy, 0.0)
-	var half_width := size * HEAD_RADII.x * (1.0 - jaw * t * t) * ring
+	var half_width := size * HEAD_RADII.x * jaw_width(t, jaw, female) * ring
 	var side := clampf(x / maxf(half_width, 0.0001), -1.0, 1.0)
-	var depth := ring * sqrt(1.0 - side * side) * HEAD_RADII.w * (1.0 - 0.12 * t * t) * (1.0 + chin * t)
-	return HEAD_CENTER.z - size * depth
+	var front := ring * sqrt(1.0 - side * side)
+	var depth := front * HEAD_RADII.w * (1.0 - 0.12 * t * t) * (1.0 + chin * t)
+	return HEAD_CENTER.z - size * depth - face_relief(x, y, female) * front
+
+
+## Largeur de la tête sous le centre (`t` : 0 au centre, 1 sous le menton) :
+## la mâchoire se resserre vers le menton (`jaw`), mais garde son angle,
+## plus marqué chez un homme.
+static func jaw_width(t: float, jaw: float, female: bool) -> float:
+	return 1.0 - jaw * t * t + (0.035 if female else 0.08) * 4.0 * t * (1.0 - t)
+
+
+## Relief du visage (m, vers l'avant) au point (`x`, `y`) du repère de la
+## tête : arcade sourcilière, pommettes, avancée du museau sous le nez,
+## menton ; tempes un peu creusées. Plus doux chez une femme.
+static func face_relief(x: float, y: float, female: bool) -> float:
+	var ax := absf(x)
+	var relief := (0.0025 if female else 0.005) * _bump(x / 0.05, (y - 0.214) / 0.011)
+	relief += (0.005 if female else 0.0045) * _bump((ax - 0.056) / 0.024, (y - 0.166) / 0.017)
+	relief += 0.004 * _bump(x / 0.03, (y - 0.124) / 0.022)
+	relief += (0.003 if female else 0.006) * _bump(x / 0.022, (y - 0.074) / 0.014)
+	relief -= 0.003 * _bump((ax - 0.074) / 0.02, (y - 0.218) / 0.025)
+	return relief
+
+
+static func _bump(u: float, v: float) -> float:
+	return exp(-(u * u + v * v))
 
 
 ## Nez : arête qui part d'entre les yeux, bout arrondi, ailes et narines,
@@ -3466,6 +3527,133 @@ static func _nose_mesh(female: bool, shape: StringName = &"straight", jaw_shape:
 static var _head_cache: Dictionary = {}
 
 
+## Épaisseur (m) de la chevelure selon la coiffure.
+const HAIR_THICKNESS := {&"short": 0.007, &"ponytail": 0.008, &"bun": 0.008, &"long": 0.009, &"mohawk": 0.004, &"afro": 0.01, &"undercut": 0.013}
+
+
+## Point de la surface de la tête dans la direction `d` (sphère unité,
+## avant vers -z), relief compris.
+static func _head_point(d: Vector3, female: bool, jaw: float) -> Vector3:
+	var chin := 0.04 if female else 0.08
+	var size := 0.96 if female else 1.0
+	var t := maxf(-d.y, 0.0)
+	var x := d.x * HEAD_RADII.x * jaw_width(t, jaw, female)
+	var y := d.y * (HEAD_RADII.y if d.y > 0.0 else HEAD_RADII.z)
+	var z := d.z * HEAD_RADII.w * (1.0 - 0.12 * t * t)
+	if d.z < 0.0:
+		z *= 1.0 + chin * t
+	var point := HEAD_CENTER + Vector3(x, y, z) * size
+	point.z -= face_relief(point.x, point.y, female) * maxf(-d.z, 0.0)
+	return point
+
+
+static var _hair_cache: Dictionary = {}
+
+
+## Chevelure : la surface du crâne décollée de `thickness`, du sommet à la
+## ligne d'implantation ; chaque colonne s'arrête exactement sur cette ligne
+## (bord net) et s'amincit sur ses derniers centimètres.
+## `cut` : « full » (front, tempes dégarnies, pattes devant les oreilles
+## chez un homme, nuque), « top » (dessus seul : côtés rasés).
+static func _hair_mesh(female: bool, jaw_shape: StringName, thickness: float, cut: StringName) -> ArrayMesh:
+	var variant := "%s/%s/%s/%s" % [female, jaw_shape, thickness, cut]
+	if _hair_cache.has(variant):
+		return _hair_cache[variant]
+	var jaw := jaw_squeeze(female, jaw_shape)
+	var rows := 24
+	var columns := 96
+	var tool := SurfaceTool.new()
+	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for j in columns:
+		var phi := TAU * j / columns
+		var edge := acos(clampf(_hairline(absf(wrapf(phi, -PI, PI)), female, cut), -0.98, 0.98))
+		for i in rows + 1:
+			var theta := edge * i / rows
+			var d := Vector3(sin(theta) * sin(phi), cos(theta), -sin(theta) * cos(phi))
+			var normal := Vector3(d.x / HEAD_RADII.x, d.y / HEAD_RADII.y, d.z / HEAD_RADII.w).normalized()
+			var fade := smoothstep(0.0, 0.2, edge - theta)
+			tool.add_vertex(_head_point(d, female, jaw) + normal * lerpf(0.0008, thickness, fade))
+	for j in columns:
+		var next := (j + 1) % columns
+		for i in rows:
+			var a := j * (rows + 1) + i
+			var b := next * (rows + 1) + i
+			for index: int in [a, a + 1, b, b, a + 1, b + 1]:
+				tool.add_index(index)
+	tool.generate_normals()
+	_hair_cache[variant] = tool.commit()
+	return _hair_cache[variant]
+
+
+## Hauteur (sphère unité) de la ligne d'implantation des cheveux selon
+## l'angle `angle` autour de la tête (0 : devant, PI : derrière).
+static func _hairline(angle: float, female: bool, cut: StringName) -> float:
+	if cut == &"top":
+		return 0.5
+	# Front, tempes, au-dessus de l'oreille, derrière l'oreille, nuque.
+	var stops := [[0.0, 0.6 if female else 0.62], [0.7, 0.5 if female else 0.46], [1.4, 0.1], [1.9, -0.3], [2.5, -0.66 if female else -0.62], [PI, -0.72 if female else -0.68]]
+	var height: float = stops[stops.size() - 1][1]
+	for k in stops.size() - 1:
+		var a: Array = stops[k]
+		var b: Array = stops[k + 1]
+		if angle <= b[0]:
+			height = lerpf(a[1], b[1], smoothstep(a[0], b[0], angle))
+			break
+	if not female:
+		# Pattes devant les oreilles.
+		height -= 0.32 * exp(-pow((angle - 1.3) / 0.09, 2.0))
+	return height
+
+
+## Lèvres : supérieure plus fine, à l'arc de Cupidon, inférieure plus
+## charnue, qui suivent la courbure du visage. Sommets divisés par
+## `MOUTH_REST` : le nœud est mis à cette échelle (et l'animation la fait
+## varier).
+static var _lips_cache: Dictionary = {}
+
+
+static func _lips_mesh(female: bool) -> ArrayMesh:
+	if _lips_cache.has(female):
+		return _lips_cache[female]
+	var half_width := 0.025 if female else 0.026
+	var upper := 0.0075 if female else 0.006
+	var lower := 0.0095 if female else 0.008
+	var forward := 0.0095 if female else 0.008
+	var columns := 18
+	var rows := 12
+	var tool := SurfaceTool.new()
+	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for k in rows + 1:
+		var s := float(k) / rows
+		for c in columns + 1:
+			var u := lerpf(-1.0, 1.0, float(c) / columns)
+			var taper := sqrt(maxf(1.0 - u * u, 0.0))
+			var top := upper * pow(maxf(1.0 - u * u, 0.0), 0.7) * (1.0 - 0.3 * exp(-pow(u / 0.1, 2.0)) + 0.12 * exp(-pow((absf(u) - 0.28) / 0.14, 2.0)))
+			var bottom := -lower * pow(maxf(1.0 - u * u, 0.0), 0.6)
+			var y: float
+			var bulge: float
+			if s <= 0.5:
+				var f := s * 2.0
+				y = lerpf(top, 0.0, f)
+				bulge = 0.85 * sin(PI * (0.08 + 0.84 * f))
+			else:
+				var f := (s - 0.5) * 2.0
+				y = lerpf(0.0, bottom, f)
+				bulge = sin(PI * (0.08 + 0.84 * f))
+			var x := u * half_width
+			var z := -forward * taper * bulge + x * x * 5.0
+			tool.add_vertex(Vector3(x, y, z) / MOUTH_REST)
+	for k in rows:
+		for c in columns:
+			var a := k * (columns + 1) + c
+			var b := a + columns + 1
+			for index: int in [a, b, a + 1, a + 1, b, b + 1]:
+				tool.add_index(index)
+	tool.generate_normals()
+	_lips_cache[female] = tool.commit()
+	return _lips_cache[female]
+
+
 ## Volume de la tête ; `female` : un peu plus petite, mâchoire plus fine et
 ## menton moins avancé.
 static func _head_mesh(female: bool = false, jaw_shape: StringName = &"normal") -> ArrayMesh:
@@ -3473,10 +3661,8 @@ static func _head_mesh(female: bool = false, jaw_shape: StringName = &"normal") 
 	if _head_cache.has(variant):
 		return _head_cache[variant]
 	var jaw := jaw_squeeze(female, jaw_shape)
-	var chin := 0.04 if female else 0.08
-	var size := 0.96 if female else 1.0
-	var rings := 18
-	var segments := 28
+	var rings := 34
+	var segments := 44
 	var tool := SurfaceTool.new()
 	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
 	for i in rings + 1:
@@ -3486,13 +3672,9 @@ static func _head_mesh(female: bool = false, jaw_shape: StringName = &"normal") 
 			var d := Vector3(sin(theta) * sin(phi), cos(theta), -sin(theta) * cos(phi))
 			# Sous le centre, la tête se resserre (mâchoire) et le menton avance.
 			var t := maxf(-d.y, 0.0)
-			var x := d.x * HEAD_RADII.x * (1.0 - jaw * t * t)
-			var y := d.y * (HEAD_RADII.y if d.y > 0.0 else HEAD_RADII.z)
-			var z := d.z * HEAD_RADII.w * (1.0 - 0.12 * t * t)
-			if d.z < 0.0:
-				z *= 1.0 + chin * t
+			var point := _head_point(d, female, jaw)
 			tool.set_uv(Vector2(float(j) / segments, float(i) / rings))
-			tool.add_vertex(HEAD_CENTER + Vector3(x, y, z) * size)
+			tool.add_vertex(point)
 	for i in rings:
 		for j in segments:
 			var a := i * (segments + 1) + j
@@ -3522,7 +3704,7 @@ func _build_eyes() -> void:
 		_ellipsoid(lid, 0.0145, Vector3(1.15, 0.7, 0.75), Vector3(0.0, -0.008, -0.001), _m_face)
 		lid.scale.y = _lid_open
 		_lids.append(lid)
-		var brow := _box(_head, Vector3(0.034, 0.005, 0.01) if _female else Vector3(0.036, 0.008, 0.012), Vector3(0.038 * side, 0.211, -0.097), _m_hair)
+		var brow := _box(_head, Vector3(0.034, 0.005, 0.01) if _female else Vector3(0.036, 0.008, 0.012), Vector3(0.038 * side, 0.211, face_depth(0.038 * side, 0.211, _female, _jaw) - 0.002), _m_hair)
 		brow.rotation.z = -0.12 * side
 		_brows.append(brow)
 
@@ -3554,7 +3736,7 @@ func _animate_face(delta: float) -> void:
 		_gaze_idle = Vector2(_cosmetic.randf_range(-1.0, 1.0), _cosmetic.randf_range(-0.6, 0.4))
 	var gaze := _gaze_idle * 0.6
 	if look_target != Vector3.INF and is_inside_tree():
-		var local := _head.global_transform.affine_inverse() * look_target - HEAD_CENTER
+		var local := _skull.global_transform.affine_inverse() * look_target - HEAD_CENTER
 		if local.length_squared() > 0.0001:
 			local = local.normalized()
 			gaze = Vector2(clampf(local.x * 3.0, -1.0, 1.0), clampf(local.y * 3.0, -1.0, 1.0))
@@ -3597,7 +3779,7 @@ func _build_soft_headwear(kind: StringName) -> void:
 	hat.name = "Headwear"
 	match kind:
 		&"cap":
-			hat.scale = Vector3(1.0, 0.9, 1.06)
+			hat.scale = Vector3(1.0, 0.97, 1.06)
 			var brim := _box(_head, Vector3(0.15, 0.012, 0.1), Vector3(0.0, 0.205, -0.16), _m_helmet)
 			brim.rotation.x = 0.12
 		&"boonie":
@@ -3769,8 +3951,8 @@ func _gpnvg_tube(parent: Node3D, at: Vector3, yaw: float, radius: float, length:
 func _show_nvg() -> void:
 	if _head == null or not is_instance_valid(_head):
 		return
-	var raised := _head.get_node_or_null(^"NvgRaised") as Node3D
-	var lowered := _head.get_node_or_null(^"NvgLowered") as Node3D
+	var raised := _head.find_child("NvgRaised", true, false) as Node3D
+	var lowered := _head.find_child("NvgLowered", true, false) as Node3D
 	if raised and lowered:
 		raised.visible = not nvg_lowered
 		lowered.visible = nvg_lowered
@@ -4392,8 +4574,10 @@ func _build_arm(side: float) -> void:
 	var shoulder := _pivot(_torso, _shoulder_position(side), "ShoulderL" if side < 0.0 else "ShoulderR")
 	# Épaule, bras effilé, écusson d'équipe.
 	var arm := 0.88 if _female else 1.0
-	_sphere(shoulder, 0.072 * arm, Vector3.ZERO, _m_top)
-	_tapered(shoulder, 0.064 * arm, 0.052 * arm, UPPER_ARM_LENGTH, Vector3(0.0, -UPPER_ARM_LENGTH * 0.5, 0.0), _m_top)
+	# Rotule de l'épaule (comble le creux quand le bras se lève), puis bras
+	# sculpté : deltoïde qui rentre dans le torse, biceps, triceps.
+	_sphere(shoulder, 0.058 * arm, Vector3(-0.012 * side, -0.01, 0.0), _m_top)
+	_limb(shoulder, BodyMesh.limb(&"upper_arm", side, arm), _m_top)
 	_box(shoulder, Vector3(0.012, 0.07, 0.07), Vector3(0.063 * side, -0.085, 0.0), _m_team)
 	if outfit and outfit.specialty == &"medic":
 		# Brassard blanc à croix rouge.
@@ -4403,8 +4587,8 @@ func _build_arm(side: float) -> void:
 		_box(band, Vector3(0.006, 0.012, 0.04), Vector3(0.062 * side, 0.0, 0.0), _m_red)
 	# Coude, avant-bras, manchette et main gantée (pouce vers l'avant).
 	var elbow := _pivot(shoulder, Vector3(0.0, -UPPER_ARM_LENGTH, 0.0), "Elbow")
-	_sphere(elbow, 0.053 * arm, Vector3.ZERO, _m_top)
-	_tapered(elbow, 0.052 * arm, 0.043 * arm, FOREARM_LENGTH - 0.04, Vector3(0.0, -(FOREARM_LENGTH - 0.04) * 0.5, 0.0), _m_top)
+	_sphere(elbow, 0.046 * arm, Vector3.ZERO, _m_top)
+	_limb(elbow, BodyMesh.limb(&"forearm", side, arm), _m_top)
 	_tapered(elbow, 0.047, 0.045, 0.04, Vector3(0.0, -FOREARM_LENGTH + 0.03, 0.0), _m_glove)
 	_build_hand(elbow, side)
 	_arm_joints.append(shoulder)
@@ -4576,6 +4760,11 @@ func _capsule(parent: Node3D, radius: float, height: float, at: Vector3, materia
 
 
 ## Sphère déformée (`proportions` : facteurs par axe).
+## Volume sculpté (`BodyMesh`) posé au pivot `parent`.
+func _limb(parent: Node3D, mesh: ArrayMesh, material: Material) -> MeshInstance3D:
+	return _mesh(parent, mesh, Vector3.ZERO, material)
+
+
 func _ellipsoid(parent: Node3D, radius: float, proportions: Vector3, at: Vector3, material: Material) -> MeshInstance3D:
 	var piece := _sphere(parent, radius, at, material)
 	piece.scale = proportions

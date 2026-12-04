@@ -177,7 +177,8 @@ func test_female_body_is_slimmer_and_beardless() -> void:
 	assert_almost_eq(model._body.scale.y, SoldierModel.FEMALE_SCALE, 0.001, "un peu plus petite")
 	assert_null(model.find_child("Beard", true, false), "pas de barbe")
 	assert_not_null(model.find_child("LongHair", true, false), "cheveux longs")
-	assert_eq(model.find_children("Bust*", "", true, false).size(), 2)
+	assert_ne((model.find_child("Chest", true, false) as MeshInstance3D).mesh, BodyMesh.torso(false, SoldierModel.TORSO_SPLIT, INF), "buste féminin")
+	assert_lt(BodyMesh.torso_front(0.37, 0.066, true), BodyMesh.torso_front(0.37, 0.066, false), "poitrine")
 	assert_ne((model.find_child("Face", true, false) as MeshInstance3D).mesh, SoldierModel._head_mesh(false), "visage plus fin")
 	assert_eq(OperatorProfile.defaults(1).body, &"female", "Bravo : Inès Morel")
 	# Les articulations ne changent pas : les animations restent valables.

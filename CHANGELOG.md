@@ -2361,3 +2361,10 @@
 ## Dézoom de la carte réglable
 
 - **Configuration.** Nouvelle section « Carte » : une barre règle le dézoom maximal de la molette, de 40 m (comme avant) à 200 m de hauteur de vue. Sur toutes les cartes, on peut ainsi voir tout le terrain d'un coup ; une carte qui dézoomait déjà plus loin garde sa limite.
+
+## Opérateurs, corps et visages plus fidèles
+
+- **Corps sculpté.** Le buste, les bras et les jambes ne sont plus des cylindres empilés : bassin et fessiers, taille, cage thoracique, pectoraux ou poitrine, omoplates, trapèzes qui descendent du cou vers les épaules, deltoïdes, biceps, mollets, et la cambrure du dos de profil. Homme et femme ont leurs propres proportions : épaules et taille plus étroites, hanches plus larges et cuisses plus pleines chez une opératrice.
+- **Tête aux proportions réelles.** La tête est plus étroite et un peu plus petite (environ 17 × 23 × 20 cm, 7,8 hauteurs de tête pour le corps), sur un cou plus épais. Le casque, les cheveux et les lunettes suivent.
+- **Visage.** Arcade sourcilière, pommettes, museau, menton et angle de la mâchoire (plus marqués chez un homme) ; lèvres dessinées (arc de Cupidon, lèvre inférieure plus charnue) ; oreilles avec ourlet et lobe ; sourcils posés sur la peau.
+- **Cheveux.** La chevelure épouse le crâne jusqu'à une ligne d'implantation nette (front, tempes, pattes chez un homme, nuque), au lieu d'un bol posé sur la tête. La crête suit le milieu du crâne, côtés rasés.

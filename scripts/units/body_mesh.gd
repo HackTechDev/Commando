@@ -1,0 +1,252 @@
+class_name BodyMesh
+extends RefCounted
+## Volumes du corps des soldats (`SoldierModel`), sculptés par sections :
+## chaque section horizontale est une super-ellipse (demi-largeur, avancée
+## vers l'avant, recul vers le dos, exposant : 2 pour une ellipse, plus pour
+## un contour plus carré), et les sections sont raccordées par des courbes
+## douces. Des bosses (pectoraux, poitrine, fessiers, omoplates) creusent ou
+## gonflent la surface devant ou dans le dos.
+##
+## Torse : repère du bassin (y = 0 à l'articulation des hanches, avant vers
+## -z). Membres : repère de l'articulation du haut, membre pendant vers -y ;
+## `x` positif vers l'extérieur du corps (mirroir selon le côté).
+
+## Section : y, demi-largeur, avancée, recul, exposant, décalage x, décalage z.
+const TORSO_MALE: Array = [
+	[0.635, 0.012, 0.012, 0.012, 2.0, 0.0, 0.004],
+	[0.61, 0.062, 0.05, 0.055, 2.0, 0.0, 0.004],
+	[0.585, 0.095, 0.054, 0.068, 2.2, 0.0, 0.006],
+	[0.55, 0.165, 0.072, 0.086, 2.7, 0.0, 0.006],
+	[0.5, 0.198, 0.095, 0.106, 3.0, 0.0, 0.004],
+	[0.43, 0.178, 0.112, 0.12, 2.6, 0.0, 0.0],
+	[0.36, 0.168, 0.113, 0.114, 2.5, 0.0, 0.0],
+	[0.28, 0.158, 0.107, 0.1, 2.4, 0.0, 0.0],
+	[0.2, 0.152, 0.1, 0.086, 2.3, 0.0, 0.0],
+	[0.13, 0.162, 0.097, 0.091, 2.4, 0.0, 0.0],
+	[0.06, 0.172, 0.095, 0.104, 2.5, 0.0, 0.0],
+	[0.0, 0.168, 0.093, 0.11, 2.4, 0.0, 0.004],
+	[-0.06, 0.13, 0.075, 0.085, 2.2, 0.0, 0.006],
+	[-0.095, 0.05, 0.04, 0.04, 2.0, 0.0, 0.006],
+	[-0.105, 0.01, 0.01, 0.01, 2.0, 0.0, 0.006],
+]
+const TORSO_FEMALE: Array = [
+	[0.625, 0.01, 0.01, 0.01, 2.0, 0.0, 0.004],
+	[0.605, 0.054, 0.045, 0.05, 2.0, 0.0, 0.004],
+	[0.58, 0.085, 0.048, 0.06, 2.2, 0.0, 0.006],
+	[0.548, 0.15, 0.064, 0.077, 2.6, 0.0, 0.006],
+	[0.5, 0.182, 0.086, 0.096, 2.9, 0.0, 0.004],
+	[0.43, 0.158, 0.098, 0.11, 2.5, 0.0, 0.0],
+	[0.36, 0.148, 0.1, 0.104, 2.4, 0.0, 0.0],
+	[0.28, 0.138, 0.094, 0.092, 2.3, 0.0, 0.0],
+	[0.2, 0.13, 0.086, 0.079, 2.2, 0.0, 0.0],
+	[0.13, 0.155, 0.09, 0.09, 2.3, 0.0, 0.0],
+	[0.06, 0.18, 0.093, 0.108, 2.4, 0.0, 0.0],
+	[0.0, 0.182, 0.092, 0.116, 2.4, 0.0, 0.006],
+	[-0.06, 0.142, 0.075, 0.09, 2.2, 0.0, 0.008],
+	[-0.095, 0.055, 0.04, 0.042, 2.0, 0.0, 0.008],
+	[-0.105, 0.01, 0.01, 0.01, 2.0, 0.0, 0.008],
+]
+## Bosse : x, y du centre (x en valeur absolue : symétrique), rayons en x et
+## en y, hauteur (m ; négative : creux), côté (-1 devant, 1 dans le dos).
+const TORSO_BUMPS_MALE: Array = [
+	[0.072, 0.4, 0.062, 0.05, 0.011, -1.0],
+	[0.0, 0.2, 0.05, 0.08, 0.004, -1.0],
+	[0.085, 0.42, 0.055, 0.07, 0.009, 1.0],
+	[0.0, 0.3, 0.014, 0.22, -0.006, 1.0],
+	[0.068, 0.0, 0.052, 0.065, 0.017, 1.0],
+]
+const TORSO_BUMPS_FEMALE: Array = [
+	[0.066, 0.37, 0.05, 0.05, 0.04, -1.0],
+	[0.086, 0.42, 0.05, 0.065, 0.006, 1.0],
+	[0.0, 0.3, 0.012, 0.22, -0.005, 1.0],
+	[0.07, 0.0, 0.056, 0.068, 0.024, 1.0],
+]
+## Bras (pivot de l'épaule) : le haut du deltoïde rentre dans le torse.
+const UPPER_ARM: Array = [
+	[0.05, 0.004, 0.004, 0.004, 2.0, -0.05, 0.0],
+	[0.048, 0.026, 0.027, 0.029, 2.0, -0.046, 0.0],
+	[0.04, 0.044, 0.046, 0.05, 2.0, -0.034, 0.0],
+	[0.012, 0.064, 0.064, 0.068, 2.0, -0.01, 0.0],
+	[-0.035, 0.069, 0.066, 0.068, 2.0, 0.0, 0.0],
+	[-0.09, 0.062, 0.06, 0.062, 2.0, 0.0, 0.002],
+	[-0.15, 0.054, 0.058, 0.057, 2.0, 0.0, 0.0],
+	[-0.22, 0.05, 0.05, 0.05, 2.0, 0.0, 0.0],
+	[-0.28, 0.045, 0.045, 0.046, 2.0, 0.0, 0.0],
+	[-0.31, 0.03, 0.03, 0.03, 2.0, 0.0, 0.0],
+	[-0.32, 0.008, 0.008, 0.008, 2.0, 0.0, 0.0],
+]
+## Avant-bras (pivot du coude), jusqu'à la manchette du gant.
+const FOREARM: Array = [
+	[0.035, 0.008, 0.008, 0.008, 2.0, 0.0, 0.0],
+	[0.025, 0.038, 0.038, 0.04, 2.0, 0.0, 0.0],
+	[-0.04, 0.05, 0.048, 0.046, 2.0, 0.0, 0.0],
+	[-0.11, 0.045, 0.042, 0.04, 2.0, 0.0, 0.0],
+	[-0.19, 0.037, 0.034, 0.032, 2.0, 0.0, 0.0],
+	[-0.245, 0.032, 0.03, 0.029, 2.0, 0.0, 0.0],
+	[-0.26, 0.008, 0.008, 0.008, 2.0, 0.0, 0.0],
+]
+## Cuisse (pivot de la hanche) : fessier en haut, quadriceps devant.
+const THIGH: Array = [
+	[0.07, 0.012, 0.012, 0.012, 2.0, -0.01, 0.0],
+	[0.05, 0.07, 0.065, 0.075, 2.0, -0.006, 0.0],
+	[0.0, 0.094, 0.088, 0.098, 2.1, 0.0, 0.0],
+	[-0.08, 0.09, 0.087, 0.088, 2.1, 0.0, -0.004],
+	[-0.2, 0.08, 0.08, 0.074, 2.0, 0.0, -0.004],
+	[-0.33, 0.068, 0.066, 0.06, 2.0, 0.0, 0.0],
+	[-0.42, 0.06, 0.058, 0.056, 2.0, 0.0, 0.0],
+	[-0.46, 0.035, 0.035, 0.035, 2.0, 0.0, 0.0],
+	[-0.47, 0.008, 0.008, 0.008, 2.0, 0.0, 0.0],
+]
+## Jambe (pivot du genou) : mollet saillant dans le dos.
+const SHIN: Array = [
+	[0.05, 0.008, 0.008, 0.008, 2.0, 0.0, 0.0],
+	[0.04, 0.045, 0.045, 0.045, 2.0, 0.0, 0.0],
+	[-0.01, 0.06, 0.056, 0.058, 2.0, 0.0, 0.0],
+	[-0.11, 0.057, 0.048, 0.07, 2.0, 0.0, 0.0],
+	[-0.2, 0.05, 0.043, 0.055, 2.0, 0.0, 0.0],
+	[-0.29, 0.042, 0.04, 0.043, 2.0, 0.0, 0.0],
+	[-0.32, 0.01, 0.01, 0.01, 2.0, 0.0, 0.0],
+]
+
+const SEGMENTS := 28
+const STEPS := 3
+
+static var _cache: Dictionary = {}
+
+
+## Torse entre `bottom` et `top` (y, repère du bassin) : la partie du
+## pantalon et celle de la veste.
+static func torso(female: bool, bottom: float, top: float) -> ArrayMesh:
+	var key := "torso/%s/%s/%s" % [female, bottom, top]
+	if not _cache.has(key):
+		_cache[key] = _loft(TORSO_FEMALE if female else TORSO_MALE, TORSO_BUMPS_FEMALE if female else TORSO_BUMPS_MALE, bottom, top)
+	return _cache[key]
+
+
+## Membre : `kind` parmi upper_arm, forearm, thigh, shin ; `scale` épaissit
+## (ou affine) la section ; `flare` déporte le haut vers l'extérieur
+## (hanches féminines) ; `side` : -1 gauche, 1 droite.
+static func limb(kind: StringName, side: float, scale: float = 1.0, flare: float = 0.0) -> ArrayMesh:
+	var key := "%s/%s/%s/%s" % [kind, side, scale, flare]
+	if _cache.has(key):
+		return _cache[key]
+	var source: Array = {&"upper_arm": UPPER_ARM, &"forearm": FOREARM, &"thigh": THIGH, &"shin": SHIN}[kind]
+	var sections: Array = []
+	var top: float = source[0][0]
+	for row: Array in source:
+		var lift := clampf(1.0 - (top - row[0]) / 0.2, 0.0, 1.0)
+		sections.append([row[0], row[1] * scale, row[2] * scale, row[3] * scale, row[4], (row[5] + flare * lift) * side, row[6]])
+	_cache[key] = _loft(sections, [], -INF, INF)
+	return _cache[key]
+
+
+## Profondeur (z) du devant du torse à la hauteur `y` et à l'écart `x` de
+## l'axe (même surface que `torso`).
+static func torso_front(y: float, x: float, female: bool) -> float:
+	var section := _section_at(TORSO_FEMALE if female else TORSO_MALE, y)
+	var u := clampf(absf(x - section[5]) / maxf(section[1], 0.001), 0.0, 1.0)
+	var c := pow(1.0 - pow(u, section[4]), 1.0 / section[4])
+	var z: float = section[6] - section[2] * c
+	return z - _bumps(TORSO_BUMPS_FEMALE if female else TORSO_BUMPS_MALE, x, y, -1.0, sqrt(c))
+
+
+## Section interpolée (Catmull-Rom) à la hauteur `y` ; les sections vont du
+## haut vers le bas.
+static func _section_at(sections: Array, y: float) -> Array:
+	if y >= sections[0][0]:
+		return sections[0]
+	for i in sections.size() - 1:
+		var a: Array = sections[i]
+		var b: Array = sections[i + 1]
+		if y < b[0]:
+			continue
+		var t: float = (a[0] - y) / maxf(a[0] - b[0], 0.0001)
+		var before: Array = sections[maxi(i - 1, 0)]
+		var after: Array = sections[mini(i + 2, sections.size() - 1)]
+		var out: Array = [y]
+		for k in range(1, 7):
+			out.append(maxf(_catmull(before[k], a[k], b[k], after[k], t), 0.001 if k < 5 else -1.0))
+		return out
+	return sections[sections.size() - 1]
+
+
+static func _catmull(p0: float, p1: float, p2: float, p3: float, t: float) -> float:
+	var t2 := t * t
+	return 0.5 * (2.0 * p1 + (p2 - p0) * t + (2.0 * p0 - 5.0 * p1 + 4.0 * p2 - p3) * t2 + (3.0 * p1 - p0 - 3.0 * p2 + p3) * t2 * t)
+
+
+## Gonflement total des bosses du côté `facing` en (x, y) ; `weight` : part
+## de la surface tournée vers ce côté (0 sur les flancs).
+static func _bumps(bumps: Array, x: float, y: float, facing: float, weight: float) -> float:
+	var total := 0.0
+	for bump: Array in bumps:
+		if bump[5] != facing:
+			continue
+		var dx: float = (absf(x) - bump[0]) / bump[2]
+		if bump[0] == 0.0:
+			dx = x / bump[2]
+		var dy: float = (y - bump[1]) / bump[3]
+		total += bump[4] * exp(-(dx * dx + dy * dy)) * weight
+	return total
+
+
+## Surface fermée par les sections (les premières et dernières doivent se
+## resserrer en pointe), entre `bottom` et `top`.
+static func _loft(sections: Array, bumps: Array, bottom: float, top: float) -> ArrayMesh:
+	var heights: Array[float] = []
+	for i in sections.size() - 1:
+		var a: float = sections[i][0]
+		var b: float = sections[i + 1][0]
+		for s in STEPS:
+			heights.append(lerpf(a, b, float(s) / STEPS))
+	heights.append(sections[sections.size() - 1][0])
+	var rows: Array[float] = []
+	for y in heights:
+		if y <= top + 0.0001 and y >= bottom - 0.0001:
+			rows.append(y)
+	if top < heights[0] and (rows.is_empty() or rows[0] < top):
+		rows.push_front(top)
+	if bottom > heights[heights.size() - 1] and rows[rows.size() - 1] > bottom:
+		rows.append(bottom)
+	var tool := SurfaceTool.new()
+	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+	tool.set_smooth_group(0)
+	for y in rows:
+		var section := _section_at(sections, y)
+		var n: float = section[4]
+		for j in SEGMENTS:
+			var angle := TAU * j / SEGMENTS
+			var s := sin(angle)
+			var c := cos(angle)
+			var x: float = section[5] + section[1] * signf(s) * pow(absf(s), 2.0 / n)
+			var weight := pow(absf(c), 2.0 / n)
+			var z: float
+			if c >= 0.0:
+				z = section[6] - section[2] * weight - _bumps(bumps, x - section[5], y, -1.0, sqrt(weight))
+			else:
+				z = section[6] + section[3] * weight + _bumps(bumps, x - section[5], y, 1.0, sqrt(weight))
+			tool.add_vertex(Vector3(x, y, z))
+	for i in rows.size() - 1:
+		for j in SEGMENTS:
+			var a := i * SEGMENTS + j
+			var a1 := i * SEGMENTS + (j + 1) % SEGMENTS
+			var b := a + SEGMENTS
+			var b1 := a1 + SEGMENTS
+			for index: int in [a, b, a1, a1, b, b1]:
+				tool.add_index(index)
+	# Bouchons plats aux bouts coupés (torse partagé entre deux étoffes).
+	var center := rows.size() * SEGMENTS
+	for end: int in [0, rows.size() - 1]:
+		var y: float = rows[end]
+		if (end == 0 and y >= heights[0] - 0.0001) or (end > 0 and y <= heights[heights.size() - 1] + 0.0001):
+			continue
+		var section := _section_at(sections, y)
+		tool.add_vertex(Vector3(section[5], y, section[6]))
+		for j in SEGMENTS:
+			var a := end * SEGMENTS + j
+			var a1 := end * SEGMENTS + (j + 1) % SEGMENTS
+			for index: int in ([center, a, a1] if end == 0 else [center, a1, a]):
+				tool.add_index(index)
+		center += 1
+	tool.generate_normals()
+	return tool.commit()
