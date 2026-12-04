@@ -160,7 +160,7 @@ Une **caisse lourde** (palette « Caisse lourde (à deux) », ou `heavy` dans l'
 
 Le vent de la carte (`wind`, dans l'inspecteur de la racine) fait dériver les nuages de fumigène.
 
-Sol meuble (`soft_ground`, dans l'inspecteur de la racine) : sable ou terre. Le Viper y soulève de la poussière et y laisse des ornières ; un garde qui voit des ornières fraîches de notre Viper va voir. Une carte enneigée l'est toujours.
+Sol meuble (`soft_ground`, dans l'inspecteur de la racine) : sable ou terre. Le Viper et le MRAP y soulèvent de la poussière et y laissent des ornières ; un garde qui voit des ornières fraîches de l'un de nos véhicules va voir. Une carte enneigée l'est toujours.
 
 La neige et la pluie (« Chute de neige », « Pluie » dans la palette) tombent aussi dans la vue 3D, autour de ce que regarde la caméra de l'éditeur, sans le bruit de la pluie. Décochez **Météo (neige, pluie)** dans la section Carte pour les masquer pendant l'édition ; rien n'est enregistré.
 

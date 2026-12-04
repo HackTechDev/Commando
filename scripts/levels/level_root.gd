@@ -31,8 +31,8 @@ const MAP_SYNC_RETRY_FRAMES := 20
 var day_cycle: DayCycle
 ## Vent (m/s, à plat) : les nuages de fumigène dérivent avec lui.
 @export var wind := Vector3(0.45, 0.0, 0.2)
-## Sol meuble (sable, terre) : le Viper y soulève de la poussière et y
-## laisse des ornières que les gardes remarquent (`VehicleTracks`). Une
+## Sol meuble (sable, terre) : le Viper et le MRAP y soulèvent de la poussière et y
+## laissent des ornières que les gardes remarquent (`VehicleTracks`). Une
 ## carte enneigée l'est toujours.
 @export var soft_ground: bool = false
 ## Part de la portée de vue lointaine des ennemis qui reste la nuit.

@@ -109,7 +109,7 @@ var _own_blast: bool = false
 var _sounds: ViperSounds
 var _moving: bool = false
 ## Poussière et ornières (que les gardes ne prennent pas pour une menace).
-var _trail: ViperTrail
+var _trail: VehicleTrail
 var _smoke: CPUParticles3D
 var _fire: CPUParticles3D
 
@@ -145,7 +145,7 @@ func _ready() -> void:
 		add_child(shape)
 	Viper.add_dome_shapes(model.dome_body, self)
 	_sounds = ViperSounds.new(self)
-	_trail = ViperTrail.new(self, false)
+	_trail = VehicleTrail.new(self, false)
 	VehicleNavigation.prepare(self, NAV_RADIUS)
 	var path := get_node_or_null(route) as Path3D
 	if path and path.curve:

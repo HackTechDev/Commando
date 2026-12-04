@@ -2369,3 +2369,8 @@
 - **Visage.** Arcade sourcilière, pommettes, museau, menton et angle de la mâchoire (plus marqués chez un homme) ; lèvres dessinées (arc de Cupidon, lèvre inférieure plus charnue) ; oreilles avec ourlet et lobe ; sourcils posés sur la peau.
 - **Cheveux.** La chevelure épouse le crâne jusqu'à une ligne d'implantation nette (front, tempes, pattes chez un homme, nuque), au lieu d'un bol posé sur la tête. La crête suit le milieu du crâne, côtés rasés.
 - **Équipement ajusté.** Le ceinturon, la sangle ventrale du gilet, la ceinture du gilet des gardes et le bas du blouson suivent maintenant la taille et les hanches au lieu de faire un tonneau ; la boucle, les porte-chargeurs du ceinturon et la trousse de soins s'y appuient. Les poignets nus des civils sont plus fins, comme la manchette des gants.
+
+## MRAP, poussière et ornières
+
+- **Comme le Viper.** Sur sol meuble (sable de la vallée, neige), le MRAP soulève un nuage de poussière en roulant et laisse des ornières, une par rangée de roues, qui s'effacent en quelques minutes.
+- **Les gardes les remarquent.** Un garde qui voit des ornières fraîches du MRAP vient voir et remonte la piste. Il repère aussi mieux celles qui passent juste devant lui, pour le Viper comme pour le MRAP.

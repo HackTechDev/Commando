@@ -793,9 +793,9 @@ func _look_for_bodies(delta: float) -> void:
 			return
 
 
-## Traces de pas fraîches dans la neige (`SnowTracks`), ou ornières du
-## Viper sur sol meuble (`VehicleTracks`) : au calme ou méfiant, il va voir
-## la plus récente qu'il voit, et suit ainsi la piste.
+## Traces de pas fraîches dans la neige (`SnowTracks`), ou ornières de
+## notre Viper ou MRAP sur sol meuble (`VehicleTracks`) : au calme ou
+## méfiant, il va voir la plus récente qu'il voit, et suit ainsi la piste.
 func _look_for_tracks(delta: float) -> void:
 	if blind or state == State.ALERT:
 		return
@@ -811,7 +811,7 @@ func _look_for_tracks(delta: float) -> void:
 			last_heard = &"tracks"
 			investigate(found["at"])
 			return
-	# Ornières fraîches de notre Viper sur sol meuble.
+	# Ornières fraîches de nos véhicules (Viper, MRAP) sur sol meuble.
 	var ruts := VehicleTracks.of(get_tree())
 	if ruts:
 		var rut := ruts.freshest_seen_by(self, _followed_rut)

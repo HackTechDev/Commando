@@ -1,10 +1,10 @@
 class_name VehicleTracks
 extends Node3D
-## Ornières des roues du Viper sur sol meuble (`LevelRoot.soft_ground`, ou
-## carte enneigée) : chaque ligne de roues marque le sol tous les `STEP` m,
+## Ornières des roues des véhicules (Viper, MRAP) sur sol meuble
+## (`LevelRoot.soft_ground`, ou carte enneigée) : chaque ligne de roues marque le sol tous les `STEP` m,
 ## d'une bande sombre de sa largeur. Le vent et le sable les effacent peu à
 ## peu (`LIFETIME`). Un garde au calme ou méfiant qui voit des ornières
-## fraîches (`NOTICE_AGE`) de notre Viper va voir, et remonte ainsi la piste
+## fraîches (`NOTICE_AGE`) de nos véhicules va voir, et remonte ainsi la piste
 ## (`Enemy._look_for_tracks`) ; celles du Viper ennemi ne l'inquiètent pas.
 ##
 ## Créé à la demande dans la scène en cours (`of`), sauvegardé avec elle.
@@ -97,7 +97,7 @@ func _physics_process(delta: float) -> void:
 
 
 ## Marque en `at` (au sol), orientée selon `yaw`, de largeur `width` (m) ;
-## `friendly` : laissée par notre Viper.
+## `friendly` : laissée par l'un de nos véhicules.
 func add_mark(at: Vector3, yaw: float, width: float, friendly: bool) -> void:
 	marks.append({"at": at, "yaw": yaw, "width": width, "time": _time, "friendly": friendly})
 	if marks.size() > MAX_MARKS:
@@ -120,25 +120,29 @@ func _rebuild() -> void:
 		multi.set_instance_color(i, Color(1, 1, 1, 0.55 * (1.0 - age)))
 
 
-## Ornière fraîche de notre Viper, plus récente que `newer_than`, que voit
+## Ornière fraîche de nos véhicules, plus récente que `newer_than`, que voit
 ## `enemy` : la plus récente parmi les plus proches de lui ; vide sinon.
 func freshest_seen_by(enemy: Enemy, newer_than: float) -> Dictionary:
 	var reach := enemy._vision.config.far_range if enemy._vision.config else 10.0
+	var here := enemy.global_position
 	var candidates: Array[Dictionary] = []
-	for i in range(marks.size() - 1, -1, -1):
-		var entry := marks[i]
+	for entry in marks:
 		var time: float = entry["time"]
 		if time <= newer_than or _time - time > NOTICE_AGE or not entry["friendly"]:
 			continue
-		if (entry["at"] as Vector3).distance_to(enemy.global_position) > reach:
+		if (entry["at"] as Vector3).distance_to(here) <= reach:
+			candidates.append(entry)
+	# Les plus proches d'abord (rayons limités), puis la plus récente vue.
+	candidates.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
+		return (a["at"] as Vector3).distance_squared_to(here) < (b["at"] as Vector3).distance_squared_to(here))
+	var best: Dictionary = {}
+	for i in mini(candidates.size(), LOOK_LIMIT):
+		var entry := candidates[i]
+		if not best.is_empty() and float(entry["time"]) <= float(best["time"]):
 			continue
-		candidates.append(entry)
-		if candidates.size() >= LOOK_LIMIT:
-			break
-	for entry in candidates:
 		if enemy._vision.sees_point((entry["at"] as Vector3) + Vector3.UP * 0.05):
-			return entry
-	return {}
+			best = entry
+	return best
 
 
 ## Sauvegarde rapide : les marques et l'heure des ornières.

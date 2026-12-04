@@ -111,7 +111,7 @@ var crew_shown: bool = false
 var _cutaway: VehicleCutaway
 ## Diesel et moteur de la coupole ; poussière et ornières.
 var _sounds: ViperSounds
-var _trail: ViperTrail
+var _trail: VehicleTrail
 
 
 func _ready() -> void:
@@ -159,7 +159,7 @@ func _ready() -> void:
 		side.covers = _side_covers.bind(index)
 		_side_guns.append(side)
 	_sounds = ViperSounds.new(self)
-	_trail = ViperTrail.new(self, true)
+	_trail = VehicleTrail.new(self, true)
 	_night = LevelRoot.is_night(self)
 	_build_headlights()
 	for i in _lamps.size():

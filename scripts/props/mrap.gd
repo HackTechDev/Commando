@@ -44,6 +44,8 @@ var _leavers: Array = []
 var _ladder_wait: float = 0.0
 ## Suspension posée (à l'arrêt, plus besoin de la recalculer).
 var _settled: bool = false
+## Poussière et ornières sur sol meuble (`VehicleTrail`).
+var _trail: VehicleTrail
 
 const MRAP_SPEED := 6.5
 const MRAP_TURN := 1.1
@@ -78,6 +80,7 @@ func _ready() -> void:
 	add_child(model)
 	if Engine.is_editor_hint():
 		return
+	_trail = VehicleTrail.for_mrap(self, true)
 	seats.resize(MrapModel.CREW_SEATS.size())
 	vip_seats.resize(MrapModel.CREW_SEATS.size())
 	missiles = 0
@@ -402,6 +405,8 @@ func _physics_process(delta: float) -> void:
 			unit.visible = true
 			unit.remove_collision_exception_with(self)
 	super(delta)
+	if _trail and not is_wrecked:
+		_trail.update(is_driving)
 	# À l'arrêt aussi, chacun reste à sa place (la caisse est pleine).
 	if not is_driving:
 		_carry_crew()
@@ -537,6 +542,8 @@ func _wreck() -> void:
 ## tourelle basculée (`MrapModel.wreck`).
 func _set_wreck_look() -> void:
 	super()
+	if _trail:
+		_trail.stop()
 	(model as MrapModel).wreck()
 
 
