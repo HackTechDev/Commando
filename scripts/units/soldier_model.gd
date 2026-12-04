@@ -2506,8 +2506,8 @@ func _build_torso() -> void:
 	_limb(_torso, BodyMesh.torso(_female, -INF, TORSO_SPLIT), _m_pants).name = "Pelvis"
 	_limb(_torso, BodyMesh.torso(_female, TORSO_SPLIT, INF), _m_top).name = "Chest"
 	# Ceinturon (boucle, poche).
-	_tapered(_torso, 0.2, 0.2, 0.055, Vector3(0.0, 0.085, 0.0), _m_gear).scale.z = 0.68
-	_box(_torso, Vector3(0.06, 0.045, 0.02), Vector3(0.0, 0.085, -0.137), _m_weapon)
+	_limb(_torso, BodyMesh.band(_female, 0.0575, 0.1125, 0.009), _m_gear).name = "Belt"
+	_box(_torso, Vector3(0.06, 0.045, 0.02), Vector3(0.0, 0.085, _chest_front(0.085, 0.0) - 0.014), _m_weapon)
 	if not _civil:
 		_box(_torso, Vector3(0.07, 0.09, 0.06), Vector3(-0.2, 0.05, 0.0), _m_gear)
 	# Col de la veste.
@@ -2520,7 +2520,7 @@ func _build_torso() -> void:
 		front = -0.155
 		var vest := _pivot(_torso, Vector3.ZERO, "Vest")
 		# Porte-plaques : ceinture élastique, plaques avant et arrière, bretelles.
-		_tapered(vest, 0.205, 0.2, 0.15, Vector3(0.0, 0.22, 0.0), _m_gear).scale.z = 0.7
+		_limb(vest, BodyMesh.band(_female, 0.145, 0.295, 0.016), _m_gear).name = "Cummerbund"
 		_box(vest, Vector3(0.3, 0.29, 0.035), Vector3(0.0, 0.4, -0.137), _m_gear)
 		_box(vest, Vector3(0.31, 0.33, 0.035), Vector3(0.0, 0.38, 0.135), _m_gear)
 		for side: float in [-1.0, 1.0]:
@@ -2544,8 +2544,9 @@ func _build_torso() -> void:
 		_box(_torso, Vector3(0.1, 0.09, 0.02), Vector3(0.09, 0.4, -0.122), _m_top)
 		_box(_torso, Vector3(0.07, 0.03, 0.01), Vector3(0.09, 0.465, -0.122), _m_team)
 		for x: float in [-0.07, 0.07]:
-			_box(_torso, Vector3(0.07, 0.12, 0.05), Vector3(x, 0.03, -0.145), _m_gear)
-			_box(_torso, Vector3(0.05, 0.03, 0.03), Vector3(x, 0.1, -0.145), _m_weapon)
+			var pouch := _chest_front(0.085, x) - 0.034
+			_box(_torso, Vector3(0.07, 0.12, 0.05), Vector3(x, 0.03, pouch), _m_gear)
+			_box(_torso, Vector3(0.05, 0.03, 0.03), Vector3(x, 0.1, pouch), _m_weapon)
 	var back := 0.15 if _wears(&"vest") else 0.12
 	if _wears(&"backpack"):
 		# Sac d'assaut.
@@ -2797,7 +2798,7 @@ func _build_casual() -> void:
 		var snap_x := 0.085 * side
 		_sphere(casual, 0.006, Vector3(snap_x, 0.437, _chest_front(0.437, snap_x) - 0.014), zip)
 	# Bas côtelé du blouson, au-dessus de la ceinture.
-	_tapered(casual, 0.176, 0.178, 0.035, Vector3(0.0, 0.125, 0.0), rib).scale.z = 0.67
+	_limb(casual, BodyMesh.band(_female, 0.1075, 0.1425, 0.009), rib)
 
 
 ## Lunettes de soleil enveloppantes : écran miroir en deux verres, monture
@@ -2914,7 +2915,7 @@ func _build_chest_rig() -> void:
 		var x := (float(i) - 1.5) * 0.072
 		_box(rig, Vector3(0.062, 0.12, 0.045), Vector3(x, 0.29, -0.165), _m_gear)
 		_box(rig, Vector3(0.04, 0.05, 0.03), Vector3(x, 0.36, -0.163), _m_weapon)
-	_tapered(rig, 0.2, 0.2, 0.05, Vector3(0.0, 0.24, 0.0), _m_gear).scale.z = 0.66
+	_limb(rig, BodyMesh.band(_female, 0.215, 0.265, 0.012), _m_gear)
 	for side: float in [-1.0, 1.0]:
 		_box(rig, Vector3(0.05, 0.02, 0.28), Vector3(0.1 * side, 0.556, 0.0), _m_gear)
 		_strap(Vector3(0.12 * side, 0.54, 0.125), Vector3(-0.12 * side, 0.26, 0.125), 0.045, 0.012, _m_gear, rig)
@@ -2937,7 +2938,7 @@ func _build_equipment(front: float) -> void:
 		charge.name = "Explosive%d" % (i + 1)
 		_box(charge, Vector3(0.012, 0.012, 0.05), Vector3(0.025, 0.035, 0.0), _m_red)
 	if outfit.medkit > 0:
-		var kit := _box(_torso, Vector3(0.08, 0.08, 0.05), Vector3(0.0, 0.05, 0.145), _m_gear)
+		var kit := _box(_torso, Vector3(0.08, 0.08, 0.05), Vector3(0.0, 0.05, BodyMesh.torso_back(0.085, 0.0, _female) + 0.034), _m_gear)
 		kit.name = "Medkit"
 		_box(kit, Vector3(0.05, 0.014, 0.004), Vector3(0.0, 0.0, 0.026), _m_red)
 		_box(kit, Vector3(0.014, 0.05, 0.004), Vector3(0.0, 0.0, 0.026), _m_red)
@@ -4589,7 +4590,11 @@ func _build_arm(side: float) -> void:
 	var elbow := _pivot(shoulder, Vector3(0.0, -UPPER_ARM_LENGTH, 0.0), "Elbow")
 	_sphere(elbow, 0.046 * arm, Vector3.ZERO, _m_top)
 	_limb(elbow, BodyMesh.limb(&"forearm", side, arm), _m_top)
-	_tapered(elbow, 0.047, 0.045, 0.04, Vector3(0.0, -FOREARM_LENGTH + 0.03, 0.0), _m_glove)
+	# Poignet nu (civil) ou manchette du gant, qui sort de la manche.
+	if _civil:
+		_tapered(elbow, 0.027, 0.025, 0.05, Vector3(0.0, -FOREARM_LENGTH + 0.025, 0.0), _m_glove).scale.x = 0.85
+	else:
+		_tapered(elbow, 0.037, 0.035, 0.04, Vector3(0.0, -FOREARM_LENGTH + 0.03, 0.0), _m_glove)
 	_build_hand(elbow, side)
 	_arm_joints.append(shoulder)
 	_arm_joints.append(elbow)

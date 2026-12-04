@@ -117,9 +117,15 @@ static var _cache: Dictionary = {}
 ## Torse entre `bottom` et `top` (y, repère du bassin) : la partie du
 ## pantalon et celle de la veste.
 static func torso(female: bool, bottom: float, top: float) -> ArrayMesh:
-	var key := "torso/%s/%s/%s" % [female, bottom, top]
+	return band(female, bottom, top, 0.0)
+
+
+## Bande qui entoure le torse entre `bottom` et `top`, décollée de `grow`
+## (m) : ceinturon, sangle ventrale du gilet, bas d'un blouson.
+static func band(female: bool, bottom: float, top: float, grow: float) -> ArrayMesh:
+	var key := "torso/%s/%s/%s/%s" % [female, bottom, top, grow]
 	if not _cache.has(key):
-		_cache[key] = _loft(TORSO_FEMALE if female else TORSO_MALE, TORSO_BUMPS_FEMALE if female else TORSO_BUMPS_MALE, bottom, top)
+		_cache[key] = _loft(TORSO_FEMALE if female else TORSO_MALE, TORSO_BUMPS_FEMALE if female else TORSO_BUMPS_MALE, bottom, top, grow)
 	return _cache[key]
 
 
@@ -143,11 +149,21 @@ static func limb(kind: StringName, side: float, scale: float = 1.0, flare: float
 ## Profondeur (z) du devant du torse à la hauteur `y` et à l'écart `x` de
 ## l'axe (même surface que `torso`).
 static func torso_front(y: float, x: float, female: bool) -> float:
+	return _torso_depth(y, x, female, -1.0)
+
+
+## Profondeur (z) du dos du torse à la hauteur `y` et à l'écart `x`.
+static func torso_back(y: float, x: float, female: bool) -> float:
+	return _torso_depth(y, x, female, 1.0)
+
+
+static func _torso_depth(y: float, x: float, female: bool, facing: float) -> float:
 	var section := _section_at(TORSO_FEMALE if female else TORSO_MALE, y)
 	var u := clampf(absf(x - section[5]) / maxf(section[1], 0.001), 0.0, 1.0)
 	var c := pow(1.0 - pow(u, section[4]), 1.0 / section[4])
-	var z: float = section[6] - section[2] * c
-	return z - _bumps(TORSO_BUMPS_FEMALE if female else TORSO_BUMPS_MALE, x, y, -1.0, sqrt(c))
+	var depth: float = (section[2] if facing < 0.0 else section[3]) * c
+	depth += _bumps(TORSO_BUMPS_FEMALE if female else TORSO_BUMPS_MALE, x, y, facing, sqrt(c))
+	return section[6] + facing * depth
 
 
 ## Section interpolée (Catmull-Rom) à la hauteur `y` ; les sections vont du
@@ -168,6 +184,15 @@ static func _section_at(sections: Array, y: float) -> Array:
 			out.append(maxf(_catmull(before[k], a[k], b[k], after[k], t), 0.001 if k < 5 else -1.0))
 		return out
 	return sections[sections.size() - 1]
+
+
+static func _grown(section: Array, grow: float) -> Array:
+	if grow == 0.0:
+		return section
+	var out := section.duplicate()
+	for k in [1, 2, 3]:
+		out[k] = section[k] + grow
+	return out
 
 
 static func _catmull(p0: float, p1: float, p2: float, p3: float, t: float) -> float:
@@ -192,7 +217,7 @@ static func _bumps(bumps: Array, x: float, y: float, facing: float, weight: floa
 
 ## Surface fermée par les sections (les premières et dernières doivent se
 ## resserrer en pointe), entre `bottom` et `top`.
-static func _loft(sections: Array, bumps: Array, bottom: float, top: float) -> ArrayMesh:
+static func _loft(sections: Array, bumps: Array, bottom: float, top: float, grow: float = 0.0) -> ArrayMesh:
 	var heights: Array[float] = []
 	for i in sections.size() - 1:
 		var a: float = sections[i][0]
@@ -212,7 +237,7 @@ static func _loft(sections: Array, bumps: Array, bottom: float, top: float) -> A
 	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
 	tool.set_smooth_group(0)
 	for y in rows:
-		var section := _section_at(sections, y)
+		var section := _grown(_section_at(sections, y), grow)
 		var n: float = section[4]
 		for j in SEGMENTS:
 			var angle := TAU * j / SEGMENTS
@@ -240,7 +265,7 @@ static func _loft(sections: Array, bumps: Array, bottom: float, top: float) -> A
 		var y: float = rows[end]
 		if (end == 0 and y >= heights[0] - 0.0001) or (end > 0 and y <= heights[heights.size() - 1] + 0.0001):
 			continue
-		var section := _section_at(sections, y)
+		var section := _grown(_section_at(sections, y), grow)
 		tool.add_vertex(Vector3(section[5], y, section[6]))
 		for j in SEGMENTS:
 			var a := end * SEGMENTS + j
