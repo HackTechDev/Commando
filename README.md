@@ -6,7 +6,8 @@ Voir `CAHIER_DES_CHARGES.md` pour la vision, l'architecture et les jalons.
 ## Lancement
 
 ```sh
-godot --path .            # menu de démarrage : choix de la carte ; « Configuration » (son activé ou coupé, dézoom maximal de la carte)
+godot --path .            # générique (l'Osprey à l'aube), puis le menu de démarrage devant le hangar de l'équipe : choix de la carte ; « Configuration » (son activé ou coupé, dézoom maximal de la carte)
+godot --path . scenes/ui/main_menu.tscn   # le menu directement, sans générique
 godot --path . scenes/levels/tutorial/tutorial.tscn        # lance directement le didacticiel
 godot --path . scenes/levels/sandbox/sandbox.tscn          # lance directement le terrain d'essai
 godot --path . scenes/levels/guard_yard/guard_yard.tscn    # terrain d'essai gardé (sentinelle, officier, chien)
@@ -158,6 +159,7 @@ Le script copie les cartes choisies et les seules textures qu'elles utilisent (p
 | Rotation de la caméra | A / E (maintenir) |
 | Centrer sur l'unité | Origine |
 | Passer la cinématique d'ouverture (« Convoi de nuit » ; option « Cinématique d'ouverture » pour la désactiver) | Échap |
+| Passer le générique du lancement (option « Générique au lancement du jeu » pour le désactiver) | Échap, Entrée ou clic gauche |
 | Pause tactique (ordres possibles) | Espace |
 | Ordres simultanés (un ordre par unité : déplacement, attaque, lancers, charge, mise à feu, soins, roulade…) | Tab (préparer / abandonner), Entrée (exécuter) |
 | Étage affiché (cartes à bâtiments) | Page suiv. (descendre), Page préc. (monter ; au-dessus du dernier étage, tout s'affiche) |

@@ -48,6 +48,7 @@ func _ready() -> void:
 	# Revenir au menu remet l'alerte à zéro (elle ne se recalcule qu'en jeu).
 	GameState.alert_level = GameState.AlertLevel.CALM
 	_status.text = ""
+	_add_hangar()
 	_fit_list()
 	get_viewport().size_changed.connect(_fit_list)
 	quit_dialog = ConfirmDialog.for_quit(self)
@@ -82,6 +83,55 @@ func _ready() -> void:
 		first = last
 	if first:
 		first.grab_focus()
+
+
+## Scène du hangar derrière le menu (`MenuHangar`).
+const HANGAR_SCENE := "res://scenes/ui/menu_hangar.tscn"
+## Part gauche de l'écran laissée au menu quand le hangar est montré.
+const HANGAR_MENU_SHARE := 0.5
+
+var hangar: MenuHangar
+
+
+## Hangar animé derrière le menu (option `Settings.menu_hangar`) : le menu
+## passe à gauche, sur un voile sombre, l'équipe reste visible à droite.
+## Juste après le générique, fondu depuis le noir.
+func _add_hangar() -> void:
+	if Settings.menu_hangar():
+		hangar = (load(HANGAR_SCENE) as PackedScene).instantiate() as MenuHangar
+		add_child(hangar)
+		move_child(hangar, 0)
+		$Background.visible = false
+		var shade := TextureRect.new()
+		shade.name = "Shade"
+		shade.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		shade.set_anchors_preset(Control.PRESET_FULL_RECT)
+		shade.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		shade.stretch_mode = TextureRect.STRETCH_SCALE
+		var gradient := Gradient.new()
+		gradient.offsets = PackedFloat32Array([0.0, 0.42, 0.66])
+		gradient.colors = PackedColorArray([Color(0.02, 0.03, 0.03, 0.9), Color(0.02, 0.03, 0.03, 0.78), Color(0.02, 0.03, 0.03, 0.0)])
+		var texture := GradientTexture2D.new()
+		texture.gradient = gradient
+		texture.width = 256
+		texture.height = 4
+		shade.texture = texture
+		add_child(shade)
+		move_child(shade, 2)
+		var center := $Center as Control
+		center.anchor_right = HANGAR_MENU_SHARE
+		center.offset_right = 0.0
+	if OpeningCredits.fade_menu_in:
+		OpeningCredits.fade_menu_in = false
+		var fade := ColorRect.new()
+		fade.name = "FadeIn"
+		fade.color = Color.BLACK
+		fade.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		fade.set_anchors_preset(Control.PRESET_FULL_RECT)
+		add_child(fade)
+		var tween := create_tween()
+		tween.tween_property(fade, ^"color:a", 0.0, 1.2)
+		tween.tween_callback(fade.queue_free)
 
 
 ## Version de build (`BuildInfo`) en bas à droite de l'écran, discrète.

@@ -348,6 +348,8 @@ Une mission peut s'ouvrir sur une insertion par l'Osprey (exemple : « Convoi de
 
 Pour une autre mission : copier le nœud `IntroCinematic` (avec ses enfants) dans la scène, puis le déplacer près de l'équipe et reprendre les plans.
 
+Le générique du lancement (`scenes/ui/opening_credits.tscn`) se règle de la même façon, sous son nœud `Cinematic` (sans équipe). Le hangar derrière le menu (`scenes/ui/menu_hangar.tscn`) : `Camera` et son enfant `End` (travelling, avec `h_offset` qui pousse le sujet à droite du menu), `Focus` (point visé), `Aircraft`, et les places des opérateurs `Weapon`, `Seated`, `Pacing` (avec son enfant `End`, le bout de sa marche).
+
 ### Raccourcis
 
 | Action | Touche |

@@ -1,0 +1,32 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/ui/menu_hangar.gd" id="hangar"]
+
+[node name="MenuHangar" type="Node3D"]
+script = ExtResource("hangar")
+
+[node name="Camera" type="Camera3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, 5.2, 1.75, 12.2)
+h_offset = -1.7
+fov = 42.0
+
+[node name="End" type="Marker3D" parent="Camera"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3.4, 0.4, 0.4)
+
+[node name="Focus" type="Marker3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, -0.4, 1.1, 6)
+
+[node name="Aircraft" type="Marker3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -4)
+
+[node name="Weapon" type="Marker3D" parent="."]
+transform = Transform3D(-0.4226, 0, 0.9063, 0, 1, 0, -0.9063, 0, -0.4226, 1, 0, 5.4)
+
+[node name="Seated" type="Marker3D" parent="."]
+transform = Transform3D(-0.9397, 0, -0.342, 0, 1, 0, 0.342, 0, -0.9397, -0.5, 0, 6.7)
+
+[node name="Pacing" type="Marker3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, -2.3, 0, 8)
+
+[node name="End" type="Marker3D" parent="Pacing"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -3.4)

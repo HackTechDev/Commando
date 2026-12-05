@@ -2547,3 +2547,9 @@
 
 - **Banquettes.** Assise de 56 cm au lieu de 38 ; les places du jeu reculent de 14 cm vers l'allée (accroupis, deux opérateurs face à face ne se touchent pas).
 - **Cinématique.** Assis sur la banquette, les opérateurs avancent les pieds vers l'allée : bassin sur l'assise, sac à dos contre le dossier, plus dans la carlingue. Places en quinconce le long de la soute.
+
+## Générique au lancement et hangar derrière le menu
+
+- **Générique.** Au lancement du jeu, à l'aube : un Osprey file en rase-mottes dans une vallée désertique, passe au-dessus de la caméra, ralentit en basculant ses nacelles et s'immobilise face au soleil levant ; le titre s'inscrit, fondu vers le menu. Une fois par lancement ; Échap, Entrée ou un clic le passent ; option « Générique au lancement du jeu ». Scène `scenes/ui/opening_credits.tscn` (scène principale), réglable dans l'éditeur comme la cinématique d'ouverture.
+- **Hangar.** Derrière le menu, un hangar de nuit : l'Osprey rampe ouverte, les trois opérateurs dans leur tenue de l'écran Opérateurs ; l'un recharge et épaule son arme, l'un est assis sur une caisse et suit des yeux le troisième, qui fait les cent pas. Lampe de travail, néons, caméra qui glisse lentement. Le menu passe à gauche, sur un voile sombre. Option « Hangar animé derrière le menu ». Scène `scenes/ui/menu_hangar.tscn` : caméra, cible, appareil et places des opérateurs se déplacent dans l'éditeur.
+- **Cinématique.** L'appareil entre dans le champ à sa vitesse (nacelles et vitesse réglées pour le premier tronçon) ; sans équipe, elle sert au générique ; taille et place du titre réglables.

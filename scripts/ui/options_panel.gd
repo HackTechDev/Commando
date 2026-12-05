@@ -122,6 +122,18 @@ func _build() -> void:
 	intro.button_pressed = Settings.intro_cinematic()
 	intro.toggled.connect(func(on: bool) -> void: Settings.set_value("gameplay", "intro_cinematic", on))
 	column.add_child(intro)
+	var credits := CheckBox.new()
+	credits.name = "OpeningCredits"
+	credits.text = "Générique au lancement du jeu"
+	credits.button_pressed = Settings.opening_credits()
+	credits.toggled.connect(func(on: bool) -> void: Settings.set_value("gameplay", "opening_credits", on))
+	column.add_child(credits)
+	var hangar := CheckBox.new()
+	hangar.name = "MenuHangar"
+	hangar.text = "Hangar animé derrière le menu (au prochain retour au menu)"
+	hangar.button_pressed = Settings.menu_hangar()
+	hangar.toggled.connect(func(on: bool) -> void: Settings.set_value("gameplay", "menu_hangar", on))
+	column.add_child(hangar)
 	var keys_button := Button.new()
 	keys_button.name = "KeyBindings"
 	keys_button.text = "Touches du clavier…"

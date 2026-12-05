@@ -12,7 +12,7 @@ config_version=5
 
 config/name="Commando"
 config/version="0.1"
-run/main_scene="res://scenes/ui/main_menu.tscn"
+run/main_scene="res://scenes/ui/opening_credits.tscn"
 config/features=PackedStringArray("4.7", "Forward Plus")
 config/icon="res://icon.svg"
 

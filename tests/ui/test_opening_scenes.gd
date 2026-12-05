@@ -1,0 +1,98 @@
+extends GutTest
+## Générique au lancement (`OpeningCredits`) et hangar derrière le menu
+## (`MenuHangar`).
+
+const FILE := "user://test_settings.cfg"
+const CREDITS := "res://scenes/ui/opening_credits.tscn"
+
+var _scene: Node
+
+
+func before_each() -> void:
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(FILE))
+	Settings.use_file(FILE)
+	OpeningCredits.played = false
+	OpeningCredits.fade_menu_in = false
+
+
+func after_each() -> void:
+	get_tree().paused = false
+	if is_instance_valid(_scene):
+		_scene.free()
+	OpeningCredits.played = false
+	OpeningCredits.fade_menu_in = false
+	Settings.use_file(Settings.PATH)
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(FILE))
+
+
+func _open(path: String) -> Node:
+	_scene = (load(path) as PackedScene).instantiate()
+	add_child(_scene)
+	return _scene
+
+
+func test_credits_play_then_hand_over_to_menu() -> void:
+	var credits := _open(CREDITS) as OpeningCredits
+	var cinematic := credits.get_node(^"Cinematic") as IntroCinematic
+	await wait_physics_frames(3)
+	assert_true(cinematic.is_running(), "générique lancé sans équipe")
+	assert_true(OpeningCredits.played)
+	await wait_seconds(2.0)
+	var aircraft := cinematic.get_node(^"Aircraft") as Node3D
+	assert_lt(aircraft.global_position.x, -350.0, "l'appareil file vers l'est")
+	assert_lt((aircraft.get_node(^"Model") as OspreyModel).nacelle_angle, 20.0, "en mode avion")
+	watch_signals(credits)
+	var skip := InputEventAction.new()
+	skip.action = &"skip_cinematic"
+	skip.pressed = true
+	Input.parse_input_event(skip)
+	await wait_physics_frames(3)
+	assert_signal_emitted(credits, "done")
+	assert_true(OpeningCredits.fade_menu_in, "le menu s'ouvrira sur un fondu")
+	assert_false(get_tree().paused)
+
+
+func test_credits_play_once_per_launch() -> void:
+	OpeningCredits.played = true
+	var credits := _open(CREDITS) as OpeningCredits
+	await wait_physics_frames(3)
+	assert_null(credits.get_node_or_null(^"Cinematic"), "pas de second générique")
+	assert_false(OpeningCredits.fade_menu_in)
+
+
+func test_credits_can_be_turned_off() -> void:
+	Settings.set_value("gameplay", "opening_credits", false)
+	var credits := _open(CREDITS) as OpeningCredits
+	await wait_physics_frames(3)
+	assert_null(credits.get_node_or_null(^"Cinematic"))
+
+
+func test_menu_shows_the_hangar_and_the_team() -> void:
+	var menu := _open(LevelCatalog.MENU_SCENE) as MainMenu
+	await wait_physics_frames(2)
+	assert_not_null(menu.hangar, "hangar derrière le menu")
+	assert_eq(menu.get_child(0), menu.hangar, "derrière tout le reste")
+	assert_false((menu.get_node(^"Background") as CanvasItem).visible)
+	assert_eq((menu.get_node(^"Center") as Control).anchor_right, MainMenu.HANGAR_MENU_SHARE, "menu à gauche")
+	assert_eq(menu.hangar._figures.size(), 3, "trois opérateurs")
+	assert_true(menu.hangar._figures[1].seated, "le deuxième est assis")
+	var pacing := menu.hangar._holders[2].global_position
+	await wait_seconds(1.0)
+	assert_gt(menu.hangar._holders[2].global_position.distance_to(pacing), 0.5, "le troisième marche")
+	assert_eq(get_viewport().get_camera_3d(), menu.hangar._view, "caméra du hangar")
+
+
+func test_menu_without_hangar() -> void:
+	Settings.set_value("gameplay", "menu_hangar", false)
+	var menu := _open(LevelCatalog.MENU_SCENE) as MainMenu
+	await wait_physics_frames(2)
+	assert_null(menu.hangar)
+	assert_true((menu.get_node(^"Background") as CanvasItem).visible)
+	assert_eq((menu.get_node(^"Center") as Control).anchor_right, 1.0)
+
+
+func test_menu_fades_in_after_the_credits() -> void:
+	OpeningCredits.fade_menu_in = true
+	var menu := _open(LevelCatalog.MENU_SCENE) as MainMenu
+	assert_not_null(menu.get_node_or_null(^"FadeIn"))
+	assert_false(OpeningCredits.fade_menu_in, "une seule fois")

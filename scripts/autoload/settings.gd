@@ -101,6 +101,16 @@ func auto_parry() -> bool:
 	return value("gameplay", "auto_parry", false)
 
 
+## Générique au lancement du jeu (`OpeningCredits`).
+func opening_credits() -> bool:
+	return value("gameplay", "opening_credits", true)
+
+
+## Hangar animé derrière le menu principal (`MenuHangar`).
+func menu_hangar() -> bool:
+	return value("gameplay", "menu_hangar", true)
+
+
 ## Cinématique d'ouverture des missions qui en ont une (`IntroCinematic`).
 func intro_cinematic() -> bool:
 	return value("gameplay", "intro_cinematic", true)

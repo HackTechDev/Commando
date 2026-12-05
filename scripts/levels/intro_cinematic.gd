@@ -44,6 +44,9 @@ static var enabled: bool = true
 		_rebuild_preview()
 
 @export_group("Déroulement")
+## Faux : sans équipe (générique du jeu, `OpeningCredits`) ; l'option
+## « Cinématique d'ouverture » des missions ne s'applique pas.
+@export var with_team: bool = true
 ## Durée totale ; le fondu de fin commence à `fade_out`.
 @export_range(1.0, 120.0, 0.05, "or_greater", "suffix:s") var duration: float = 27.0
 @export_range(0.0, 120.0, 0.05, "or_greater", "suffix:s") var fade_out: float = 26.0
@@ -65,6 +68,9 @@ static var enabled: bool = true
 @export_multiline var title_text: String = ""
 ## Titre visible de `title_time.x` à `title_time.y` (s).
 @export var title_time := Vector2(0.6, 4.3)
+## Taille du titre ; centré à l'écran (sinon en bas à gauche).
+@export_range(12, 160, 1) var title_size: int = 34
+@export var title_centered: bool = false
 @export var subtitles: Array[CinematicLine] = []
 
 @export_group("Aperçu dans l'éditeur")
@@ -117,7 +123,7 @@ func _ready() -> void:
 	if Engine.is_editor_hint():
 		_rebuild_preview.call_deferred()
 		return
-	if not enabled or not Settings.intro_cinematic():
+	if not enabled or (with_team and not Settings.intro_cinematic()):
 		queue_free()
 		return
 	process_mode = Node.PROCESS_MODE_ALWAYS
@@ -149,7 +155,7 @@ func start() -> void:
 		var unit := node as Commando
 		if unit and not unit.is_dead:
 			_crew.append({"body": unit, "figure": unit.get_node(^"SoldierModel"), "home": unit.global_transform, "hidden": []})
-	if _crew.is_empty():
+	if _crew.is_empty() and with_team:
 		queue_free()
 		return
 	_crew.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
@@ -167,7 +173,9 @@ func start() -> void:
 	_camera.make_current()
 	_build_overlay()
 	_prepare_crew()
-	_update(0.0, 0.0)
+	# Pas d'assiette établie d'un coup (aperçu) : l'appareil garde son
+	# régime d'entrée.
+	_update(0.0, 0.001)
 
 
 func is_running() -> bool:
@@ -238,10 +246,10 @@ func _camera_node() -> Camera3D:
 	if camera == null:
 		camera = Camera3D.new()
 		camera.name = "Camera"
+		camera.far = 600.0
 		add_child(camera)
 	camera.top_level = true
 	camera.near = 0.05
-	camera.far = 600.0
 	return camera
 
 
@@ -260,7 +268,7 @@ func _build_aircraft() -> void:
 	_holder.add_child(_model)
 	_model.rotor_speed = 0.0 if Engine.is_editor_hint() else Tiltrotor.FLIGHT_ROTOR_SPEED
 	_model.set_lights(false)
-	_model.prepare_arrival(40.0)
+	_model.prepare_arrival(_entry_speed())
 	# Lumière rouge de la soute (vol tactique).
 	_cabin_light = OmniLight3D.new()
 	_cabin_light.light_color = Color(1.0, 0.18, 0.12)
@@ -268,6 +276,16 @@ func _build_aircraft() -> void:
 	_cabin_light.omni_range = 3.2
 	_cabin_light.position = Vector3(0, OspreyModel.OSPREY_FLOOR + 1.6, -0.6)
 	_model.add_child(_cabin_light)
+
+
+## Vitesse (m/s) entre les deux premiers points de l'arrivée : nacelles et
+## train réglés d'emblée pour elle.
+func _entry_speed() -> float:
+	var keys := _keys(&"Approach")
+	if keys.size() < 2:
+		return 0.0
+	var span: float = maxf(keys[1][0] - keys[0][0], 0.001)
+	return (keys[1][1] as Vector3).distance_to(keys[0][1]) / span
 
 
 func _build_sound_and_dust() -> void:
@@ -312,12 +330,12 @@ func _build_overlay() -> void:
 		bar.anchor_top = 0.0 if top else 1.0 - LETTERBOX
 		bar.anchor_bottom = LETTERBOX if top else 1.0
 		_overlay.add_child(bar)
-	_title = _label(34, Color(0.92, 0.95, 0.9))
+	_title = _label(title_size, Color(0.92, 0.95, 0.9))
 	_title.anchor_left = 0.06
 	_title.anchor_right = 0.94
-	_title.anchor_top = 0.62
-	_title.anchor_bottom = 0.8
-	_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	_title.anchor_top = 0.38 if title_centered else 0.62
+	_title.anchor_bottom = 0.6 if title_centered else 0.8
+	_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER if title_centered else HORIZONTAL_ALIGNMENT_LEFT
 	_title.text = _title_text()
 	_subtitle = _label(22, Color(0.95, 0.93, 0.82))
 	_subtitle.anchor_left = 0.1
@@ -473,7 +491,10 @@ func _sample(keys: Array, t: float) -> Array:
 	var weight: float = (t - a[0]) / span
 	var pre_t: float = pre[0] - a[0] if i > 0 else -span
 	var post_t: float = post[0] - a[0] if i + 2 <= last else span * 2.0
-	var pos := (a[1] as Vector3).cubic_interpolate_in_time(b[1], pre[1], post[1], weight, span, pre_t, post_t)
+	# Avant le premier point, la vitesse se prolonge : l'appareil entre dans
+	# le champ lancé, pas à l'arrêt.
+	var pre_pos: Vector3 = pre[1] if i > 0 else (a[1] as Vector3) * 2.0 - (b[1] as Vector3)
+	var pos := (a[1] as Vector3).cubic_interpolate_in_time(b[1], pre_pos, post[1], weight, span, pre_t, post_t)
 	# Caps dépliés autour de celui du point `a` (pas de tour complet).
 	var yaw_a: float = a[2]
 	var yaw_b: float = yaw_a + angle_difference(yaw_a, b[2])
