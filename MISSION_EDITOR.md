@@ -336,6 +336,18 @@ Pour les éléments absents de la palette (ateliers du didacticiel, cachettes d'
 | Élément ou point de ronde hors du terrain (`NavigationRegion3D/Ground`), ou à plus de 10 m des limites de la caméra (`CameraRig.bounds`) | Avertissement |
 | Point de ronde (garde, pick-up) à plus de 1 m de la zone praticable, ou inaccessible depuis le précédent (de l'unité au premier point, jusqu'au retour au premier) | Avertissement |
 
+### Cinématique d'ouverture
+
+Une mission peut s'ouvrir sur une insertion par l'Osprey (exemple : « Convoi de nuit »). Elle se règle entièrement dans l'éditeur, sous le nœud `IntroCinematic` :
+
+- **Place de pose** : la position et l'orientation du nœud. Le nez de l'appareil pointe vers son -Z ; la rampe, vers son +Z, doit regarder l'équipe. Prévoir environ 25 × 25 m dégagés.
+- **Trajet** : `Approach` (arrivée) et `Departure` (départ) contiennent des points `CinematicKey` (des `Marker3D`). On les déplace et on les tourne autour de Y (le cap) dans la vue 3D ; leur `time` dit à quel instant l'appareil y passe. Le dernier point de l'arrivée est la pose, le premier du départ le décollage. Le trajet est tracé en jaune. On ajoute un point en dupliquant un point existant (Ctrl+D).
+- **Plans** : `Shots` contient les plans (`CinematicShot`, des `Camera3D`). Chaque plan commence à `start` et dure jusqu'au suivant. On le cadre comme une caméra : sélectionner, cocher « Aperçu » dans la vue 3D. Un enfant `End` (un `Marker3D`) en fait un travelling. `aim` fait suivre une cible (l'appareil, l'équipe ou un point), `aim_end` en change en cours de plan (`aim_blend` : quand, en fraction du plan). `frame = AIRCRAFT` place le plan par rapport à l'appareil posé et le fait suivre en vol (la soute). Aussi : `end_fov`, `shake`, `cut_to_black`.
+- **Inspecteur du nœud** : livrée, durée, fondu, moments clés (lever dans la soute, rampe, départ en courant et écart, vitesses), titre et sous-titres (`CinematicLine` : début, fin, texte).
+- **Aperçu** : le curseur « Preview Time » place l'appareil, la rampe et des silhouettes des opérateurs à l'instant voulu ; la caméra `Camera` montre alors l'image du plan (cocher son « Aperçu »). « Lire » joue la scène dans l'éditeur, « Arrêter » l'interrompt. L'aperçu n'est pas enregistré dans la scène.
+
+Pour une autre mission : copier le nœud `IntroCinematic` (avec ses enfants) dans la scène, puis le déplacer près de l'équipe et reprendre les plans.
+
 ### Raccourcis
 
 | Action | Touche |

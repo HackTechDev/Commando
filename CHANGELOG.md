@@ -2536,3 +2536,9 @@
 - **Scène.** « Convoi de nuit » s'ouvre sur une insertion de nuit d'une trentaine de secondes, vue aux jumelles : l'Osprey arrive en rase-mottes, nacelles basculées, et passe au-dessus de la caméra ; dans la soute, sous la lumière rouge, Alpha, Bravo et Charlie attendent sur les banquettes puis se lèvent, la rampe s'ouvre ; l'appareil arrondit, pivote et se pose dans la poussière ; les opérateurs dévalent la rampe et courent un par un jusqu'à leur place, où ils mettent un genou à terre ; l'Osprey referme la rampe et repart vers le sud ; la caméra s'élève au-dessus de l'équipe, fondu, et la partie commence. Bandes noires, titre de la mission et heure, échanges radio en sous-titres, coupes au noir entre les plans.
 - **Commandes.** Échap passe la cinématique. Option « Cinématique d'ouverture » (Options) pour ne plus la voir.
 - **Pour une autre carte.** Poser un nœud `IntroCinematic` à l'endroit où l'Osprey se pose (nez vers -Z, rampe vers l'équipe) ; l'équipe court jusqu'à ses places de départ.
+
+## Cinématique éditable dans l'éditeur Godot
+
+- **Dans la scène.** Le trajet de l'Osprey (points `CinematicKey` sous `Approach` et `Departure` : position, cap, instant), les plans de caméra (`CinematicShot`, des `Camera3D` sous `Shots` : début, cible suivie, travelling vers un enfant `End`, focale, tremblement, plan à bord), les moments clés, le titre et les sous-titres (`CinematicLine`) se règlent dans l'éditeur. Voir `MISSION_EDITOR.md`.
+- **Aperçu.** Curseur de temps, « Lire » et « Arrêter » dans l'inspecteur : appareil, rampe et silhouettes des opérateurs placés à l'instant voulu, trajet tracé en jaune, image du plan dans la caméra `Camera`.
+- **Correction.** Le nœud de « Convoi de nuit » était tourné à l'envers (rampe à l'opposé de l'équipe, qui contournait l'appareil) : la rampe regarde maintenant l'équipe, l'appareil arrive par le nord.

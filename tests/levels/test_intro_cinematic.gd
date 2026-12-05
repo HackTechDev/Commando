@@ -34,7 +34,7 @@ func test_cinematic_pauses_then_hands_over() -> void:
 	await wait_seconds(8.0)
 	var alpha := node("Units/Alpha") as Commando
 	assert_gt(alpha.global_position.y, 0.5, "dans la soute de l'appareil en vol")
-	await wait_seconds(IntroCinematic.END - 8.0 + 0.5)
+	await wait_seconds(cine.duration - 8.0 + 0.5)
 	assert_false(is_instance_valid(cine), "terminée")
 	assert_false(level.get_tree().paused, "la partie commence")
 	assert_true((level.get_node(^"HUD") as CanvasLayer).visible)
@@ -56,3 +56,17 @@ func test_skip_goes_straight_to_the_start() -> void:
 	assert_false(level.get_tree().paused)
 	assert_eq((node("Units/Charlie") as Node3D).global_position, Vector3(-32.5, 0, 37))
 	assert_eq(level.get_viewport().get_camera_3d(), (node("CameraRig") as Node).find_children("*", "Camera3D", true, false)[0], "caméra de jeu rendue")
+
+
+func test_scene_holds_path_and_shots() -> void:
+	IntroCinematic.enabled = true
+	await load_level(CONVOY)
+	var cine := level.get_node(^"IntroCinematic") as IntroCinematic
+	var approach := cine._keys(&"Approach")
+	assert_eq(approach.size(), 6, "points de l'arrivée")
+	assert_eq((approach[approach.size() - 1][1] as Vector3), Vector3.ZERO, "dernier point : la pose")
+	assert_eq(cine._shots().size(), 6, "plans")
+	assert_eq(cine._shots()[0].start, 0.0)
+	# Le nez vers l'est : la rampe (+Z) regarde l'équipe, à l'ouest.
+	assert_lt((cine.to_global(Vector3(0, 0, 8)) - cine.global_position).x, 0.0)
+	cine.skip()
