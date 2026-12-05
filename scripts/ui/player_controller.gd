@@ -93,9 +93,14 @@ const REACH_HEIGHT := 1.0
 @export var marker_run_color := Color(1.0, 0.75, 0.2)
 @export var marker_attack_color := Color(1.0, 0.25, 0.2)
 @export var marker_melee_color := Color(0.75, 0.4, 1.0)
+## Cible du lance-grenades MGL : à portée, hors de portée (ou trop près).
+const SHELL_TARGET_OK := Color(0.3, 0.95, 0.4)
+const SHELL_TARGET_FAR := Color(1.0, 0.2, 0.15)
 
 ## Action ciblée en attente d'un clic sur un ennemi (`ACTION_NONE` sinon).
 var pending_action: StringName = ACTION_NONE
+## Réticule au sol du lance-grenades MGL (`_update_shell_reticle`).
+var _shell_reticle: Node3D
 ## Dernier type choisi par famille d'actions (première action de la
 ## famille : action choisie).
 var _family_choice: Dictionary = {}
@@ -297,6 +302,7 @@ func cancel_pending_action() -> void:
 func _process(delta: float) -> void:
 	if SelectionManager.planning or not SelectionManager.planned_orders().is_empty():
 		queue_redraw()
+	_update_shell_reticle()
 	_cursor_left -= delta
 	if _cursor_left > 0.0:
 		return
@@ -422,6 +428,83 @@ func cursor_kind_at(screen_position: Vector2) -> GameCursor.Kind:
 	if hit["collider"] is Tiltrotor or hit["collider"] is Sabre:
 		return GameCursor.Kind.ORDERS
 	return GameCursor.Kind.DEFAULT if _is_reachable(hit["position"]) else GameCursor.Kind.FORBIDDEN
+
+
+## Opérateurs sélectionnés, vivants, armés d'un lance-grenades (MGL).
+func _shell_shooters() -> Array[Commando]:
+	var result: Array[Commando] = []
+	for unit in SelectionManager.selected:
+		if not unit.is_dead and unit.fires_shells():
+			result.append(unit)
+	return result
+
+
+## Cible du lance-grenades MGL pendant le tir libre : cercle de souffle de
+## l'obus au sol sous le curseur, vert si un tireur sélectionné l'atteint
+## d'où il est (entre la distance d'armement et la portée), rouge sinon.
+func _update_shell_reticle() -> void:
+	var viewport := get_viewport()
+	var over_ui := viewport.gui_get_hovered_control() != null
+	show_shell_reticle(Vector2.INF if over_ui else viewport.get_mouse_position())
+
+
+## Réticule du MGL sous `screen_position` (caché pour `Vector2.INF`, hors
+## du tir libre ou sans tireur sélectionné). Renvoie vrai s'il est vert.
+func show_shell_reticle(screen_position: Vector2) -> bool:
+	var shooters: Array[Commando] = []
+	if pending_action == ACTION_FIRE_AT:
+		shooters = _shell_shooters()
+	var spot := {}
+	if not shooters.is_empty() and screen_position != Vector2.INF:
+		spot = _raycast(screen_position, MASK_GROUND)
+	if spot.is_empty():
+		if is_instance_valid(_shell_reticle):
+			_shell_reticle.visible = false
+		return false
+	if not is_instance_valid(_shell_reticle):
+		_shell_reticle = _make_shell_reticle()
+		get_tree().current_scene.add_child(_shell_reticle)
+	var point: Vector3 = spot["position"]
+	var reached := shooters.any(func(unit: Commando) -> bool: return unit.shell_reaches(point))
+	_shell_reticle.visible = true
+	_shell_reticle.global_position = point + Vector3.UP * 0.06
+	(_shell_reticle.get_meta(&"material") as StandardMaterial3D).albedo_color = Color(SHELL_TARGET_OK, 0.85) if reached else Color(SHELL_TARGET_FAR, 0.85)
+	return reached
+
+
+## Réticule au sol : anneau du rayon de souffle de l'obus et croix au centre,
+## visible à travers le décor.
+func _make_shell_reticle() -> Node3D:
+	var reticle := Node3D.new()
+	reticle.name = "ShellReticle"
+	var material := StandardMaterial3D.new()
+	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	material.no_depth_test = true
+	material.render_priority = 10
+	reticle.set_meta(&"material", material)
+	var ring := TorusMesh.new()
+	ring.outer_radius = Grenade.LAUNCHED_RADIUS
+	ring.inner_radius = Grenade.LAUNCHED_RADIUS - 0.12
+	ring.rings = 48
+	ring.ring_segments = 4
+	var inner := TorusMesh.new()
+	inner.outer_radius = 0.45
+	inner.inner_radius = 0.35
+	inner.rings = 24
+	inner.ring_segments = 4
+	var meshes: Array[Mesh] = [ring, inner]
+	for size: Vector3 in [Vector3(1.6, 0.02, 0.1), Vector3(0.1, 0.02, 1.6)]:
+		var bar := BoxMesh.new()
+		bar.size = size
+		meshes.append(bar)
+	for mesh in meshes:
+		var part := MeshInstance3D.new()
+		part.mesh = mesh
+		part.material_override = material
+		part.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		reticle.add_child(part)
+	return reticle
 
 
 ## Curseur d'une action armée : sa cible, ou interdit hors d'une cible valable.

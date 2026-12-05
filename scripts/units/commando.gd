@@ -1230,6 +1230,13 @@ func shell_too_close(point: Vector3) -> bool:
 	return fires_shells() and Vector2(point.x - global_position.x, point.z - global_position.z).length() < LAUNCHER_MIN_RANGE
 
 
+## Vrai si un obus du lance-grenades peut partir d'ici vers `point` : ni
+## trop près pour s'armer (`LAUNCHER_MIN_RANGE`), ni hors de portée.
+func shell_reaches(point: Vector3) -> bool:
+	var distance := Vector2(point.x - global_position.x, point.z - global_position.z).length()
+	return distance >= LAUNCHER_MIN_RANGE and distance <= fire_range()
+
+
 ## Un coup de lance-grenades MGL vers `target` (à `distance` m) : obus
 ## explosif du barillet (`ammo_in_magazine`), qui tombe d'autant plus loin
 ## du point visé que le tir est long et imprécis.
@@ -2348,6 +2355,10 @@ func fire_at(target: Vector3, run: bool = false) -> bool:
 		return false
 	if not _ready_to_fire():
 		flash_hint(Hint.NO_AMMO)
+		return false
+	# Lance-grenades : il tire d'où il est, sur un point à portée d'obus.
+	if fires_shells() and not shell_reaches(target):
+		flash_hint(Hint.TOO_CLOSE if shell_too_close(target) else Hint.OUT_OF_RANGE)
 		return false
 	weapon_slung = false
 	_set_order(FireAtOrder.new(self, target, run))

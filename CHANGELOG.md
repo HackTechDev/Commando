@@ -2514,3 +2514,7 @@
 
 - **Arme.** « Lance-grenades MGL (M32A1) » dans l'écran Opérateurs : barillet de six obus explosifs de 40 mm (12 en réserve), portée 35 m, rechargement de 6 s, 6 kg. Chaque coup est un obus qui éclate à l'impact, d'autant plus écarté du point visé que le tir est long.
 - **Règles.** Pas de tir à moins de 6 m (« Trop près : l'obus ne s'armerait pas ») ; le tir libre ne part qu'un obus. Les obus fumigènes et lacrymogènes emportés se tirent au MGL, sans M320 ni son poids. Lunette thermique posée sur le rail du garde-main.
+
+## Cible du lance-grenades MGL
+
+- **Tir sur un point.** En tir libre, le MGL vise n'importe quel point de la carte. Une cible au sol (cercle de souffle de l'obus et croix) suit le curseur : verte si l'opérateur l'atteint d'où il est (6 à 35 m), rouge sinon ; hors de portée, le tir est refusé (« Hors de portée » ou « Trop près »).
