@@ -4,6 +4,7 @@ extends LevelTest
 
 const ESCORT := "res://scenes/levels/escort/escort.tscn"
 const FILE := "user://test_quick_save.sav"
+const PROMETHEUS := "res://scenes/levels/prometheus_raid/prometheus_raid.tscn"
 
 
 func after_each() -> void:
@@ -81,3 +82,47 @@ func test_a_save_from_another_version_is_ignored() -> void:
 	var saved := QuickSave.capture(level)
 	saved["version"] = QuickSave.VERSION + 1
 	assert_eq(QuickSave.restore(level, saved), 0)
+
+
+## Lampe du HK45 allumée et garde parti changer une ampoule brisée : rendus
+## tels quels ; le garde finit sa mission (l'ampoule est changée).
+func test_hk45_lamp_and_guard_errand_are_restored() -> void:
+	await load_level(PROMETHEUS)
+	var alpha: Commando = node("Units/Alpha")
+	alpha.profile.secondary = &"hk45"
+	assert_true(alpha.toggle_lamp(), "lampe allumée")
+	var lamp: StreetLamp = node("Lamps/Lamp1/StreetLamp")
+	var guard := StreetLamp.nearest_guard(get_tree(), lamp.lamp.global_position, StreetLamp.CALL_RADIUS)
+	assert_not_null(guard, "un garde à portée de la lampe")
+	lamp.take_shot(1.0, lamp.global_position, Vector3.ZERO)
+	assert_gt(await frames_until(func() -> bool: return guard.is_on_errand(), 600), -1, "il part changer l'ampoule")
+	var guard_path := level.get_path_to(guard)
+	var saved := QuickSave.capture(level)
+
+	await load_level(PROMETHEUS)
+	assert_gt(QuickSave.restore(level, saved), 5)
+	alpha = node("Units/Alpha")
+	guard = level.get_node(guard_path) as Enemy
+	lamp = node("Lamps/Lamp1/StreetLamp")
+	assert_true(alpha.lamp_on, "lampe toujours allumée")
+	assert_true(lamp.broken)
+	assert_true(guard.is_on_errand(), "mission reprise")
+	assert_gt(await frames_until(func() -> bool: return not lamp.broken, 1800), -1, "ampoule changée")
+
+
+## Appel de fin d'une mission : méthode d'un nœud ou fonction statique, et
+## leurs arguments liés (nœuds compris), retrouvés ; une fonction anonyme
+## ne se garde pas.
+func test_errand_callback_is_packed() -> void:
+	await load_level()
+	var soldier: Enemy = node("Enemies/Soldier1")
+	var dummy: Enemy = node("Enemies/TrainingDummy")
+	var packed := EnemyErrand.pack_call(dummy.knock_out, soldier)
+	var call := EnemyErrand.unpack_call(packed, soldier)
+	assert_eq(call.get_object(), dummy)
+	assert_eq(call.get_method(), &"knock_out")
+	packed = EnemyErrand.pack_call(GuardRadio._search.bind(dummy, Vector3(1, 0, 2)), soldier)
+	call = EnemyErrand.unpack_call(packed, soldier)
+	assert_true(call.is_valid(), "fonction statique retrouvée")
+	assert_eq(call.get_bound_arguments(), [dummy, Vector3(1, 0, 2)])
+	assert_true(EnemyErrand.pack_call(func() -> void: pass, soldier).is_empty(), "fonction anonyme")

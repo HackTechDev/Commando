@@ -69,3 +69,70 @@ func update(delta: float) -> Vector3:
 	if done.is_valid():
 		done.call()
 	return Vector3.ZERO
+
+
+## État de la mission pour la sauvegarde rapide : point, regard, travail,
+## et l'appel de fin (`on_done`) s'il se retrouve après rechargement (voir
+## `pack_call`).
+func save_state() -> Dictionary:
+	return {"goal": goal, "look": look_at, "time": work_time, "left": work_left,
+		"stay": stay, "arrived": arrived, "done": pack_call(on_done, enemy)}
+
+
+func load_state(data: Dictionary) -> void:
+	begin(data.get("goal", enemy.global_position), data.get("look", Vector3.INF), data.get("time", 0.0),
+		data.get("stay", false), unpack_call(data.get("done", {}), enemy))
+	work_left = data.get("left", work_time)
+	arrived = data.get("arrived", false)
+
+
+## Appel `call` mis en données : méthode d'un nœud de la scène (chemin
+## relatif à `from`) ou fonction statique d'un script, et ses arguments liés
+## (les nœuds par leur chemin). Vide si l'appel ne se retrouverait pas (une
+## fonction anonyme, un objet hors de la scène) : la mission est alors
+## reprise sans lui.
+static func pack_call(call: Callable, from: Node) -> Dictionary:
+	if not call.is_valid() or call.get_method().begins_with("<"):
+		return {}
+	var target := call.get_object()
+	var data := {"method": String(call.get_method()), "args": []}
+	if target is Node and (target as Node).is_inside_tree():
+		data["node"] = String(from.get_path_to(target))
+	elif target is Script and not (target as Script).resource_path.is_empty():
+		data["script"] = (target as Script).resource_path
+	else:
+		return {}
+	for argument: Variant in call.get_bound_arguments():
+		if argument is Node:
+			if not (argument as Node).is_inside_tree():
+				return {}
+			(data["args"] as Array).append({"node_arg": String(from.get_path_to(argument))})
+		elif argument is Object:
+			return {}
+		else:
+			(data["args"] as Array).append(argument)
+	return data
+
+
+## Appel rendu par `pack_call` (invalide s'il ne se retrouve pas).
+static func unpack_call(data: Dictionary, from: Node) -> Callable:
+	if data.is_empty():
+		return Callable()
+	var target: Object = null
+	if data.has("node"):
+		target = from.get_node_or_null(NodePath(data["node"]))
+	elif data.has("script"):
+		target = load(data["script"])
+	if target == null:
+		return Callable()
+	var args: Array = []
+	for argument: Variant in data.get("args", []):
+		if argument is Dictionary and (argument as Dictionary).has("node_arg"):
+			var node := from.get_node_or_null(NodePath((argument as Dictionary)["node_arg"]))
+			if node == null:
+				return Callable()
+			args.append(node)
+		else:
+			args.append(argument)
+	var call := Callable(target, StringName(data["method"]))
+	return call.bindv(args) if not args.is_empty() else call

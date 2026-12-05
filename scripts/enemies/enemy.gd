@@ -1516,7 +1516,8 @@ func save_state() -> Dictionary:
 		"drop_left": _saved_drop(), "wary_left": wary_left,
 		"search_points": search_behavior.points.duplicate(), "search_index": search_behavior.index,
 		"home": _home, "home_yaw": _home_yaw, "stationary": stationary,
-		"chat": chat.save_state(), "stripped": stripped,
+		"chat": chat.save_state(), "stripped": stripped, "walking_home": walking_home,
+		"errand": errand_behavior.save_state() if behavior == errand_behavior else {},
 	}
 
 
@@ -1582,6 +1583,7 @@ func load_state(data: Dictionary) -> void:
 	search_behavior.points.assign(data.get("search_points", []))
 	search_behavior.index = data.get("search_index", 0)
 	search_behavior.look_left = look_left
+	walking_home = data.get("walking_home", false)
 	if not disarmed:
 		match data.get("activity", Activity.NONE):
 			Activity.INVESTIGATE:
@@ -1592,8 +1594,11 @@ func load_state(data: Dictionary) -> void:
 				_set_behavior(search_behavior)
 				if search_behavior.index < search_behavior.points.size():
 					_agent.target_position = search_behavior.points[search_behavior.index]
+			Activity.ERRAND when not (data.get("errand", {}) as Dictionary).is_empty():
+				# Mission en cours (ampoule, relève, poste muet) : reprise.
+				errand_behavior.load_state(data["errand"])
+				_set_behavior(errand_behavior)
 			Activity.RETURN, Activity.ERRAND:
-				# Une mission en cours n'est pas reprise : il rentre.
 				_set_behavior(return_behavior)
 				_agent.target_position = return_behavior.goal()
 	_update_feedback()

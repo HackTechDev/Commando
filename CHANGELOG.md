@@ -2489,3 +2489,9 @@
 ## Sauvegarde rapide : lampe du HK45 (7.14 a)
 
 - **Lampe.** La lampe de l'arme de poing revient allumée si elle l'était.
+
+## Sauvegarde rapide : missions des gardes, aube, retour au poste (7.14 b, c)
+
+- **Missions.** Un garde parti changer une ampoule, prendre la relève ou voir un poste muet reprend sa mission au chargement, et la mène à bout (ampoule changée, relève faite, fouille).
+- **Aube.** Les annonces de l'aube déjà faites ne sont pas rejouées, ni le lever du jour.
+- **Retour au poste.** Un garde posté qui rentrait à pied le fait toujours après un chargement.

@@ -153,6 +153,7 @@ func save_state() -> Dictionary:
 		"left": time_left, "warned": _warned, "underway": underway,
 		"post": get_path_to(post) if is_instance_valid(post) else NodePath(),
 		"relief": get_path_to(relief) if is_instance_valid(relief) else NodePath(),
+		"rest": _rest_spot, "rest_yaw": _rest_yaw, "rest_stationary": _rest_stationary,
 	}
 
 
@@ -163,8 +164,19 @@ func load_state(data: Dictionary) -> void:
 	var saved_relief: NodePath = data.get("relief", NodePath())
 	post = get_node_or_null(saved_post) as Enemy if not saved_post.is_empty() else null
 	relief = get_node_or_null(saved_relief) as Enemy if not saved_relief.is_empty() else null
-	# Relève en cours : le remplaçant rentre (sa mission n'est pas
-	# reprise), elle repart bientôt.
-	underway = false
-	if data.get("underway", false):
+	_rest_spot = data.get("rest", _rest_spot)
+	_rest_yaw = data.get("rest_yaw", _rest_yaw)
+	_rest_stationary = data.get("rest_stationary", _rest_stationary)
+	# Relève en cours : le remplaçant reprend sa mission (`Enemy.load_state`),
+	# qui nous rappellera ; s'il ne l'a plus, elle repart bientôt.
+	underway = data.get("underway", false)
+	if underway:
+		_check_underway.call_deferred()
+
+
+## Après restauration : relève en cours, mais le remplaçant n'est plus en
+## mission (pas reprise) : elle est remise.
+func _check_underway() -> void:
+	if underway and not (is_instance_valid(relief) and relief.is_on_errand()):
+		underway = false
 		time_left = RETRY_TIME

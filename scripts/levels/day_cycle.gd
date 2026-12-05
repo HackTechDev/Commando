@@ -55,6 +55,7 @@ func _init(root: LevelRoot) -> void:
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_PAUSABLE
+	add_to_group(QuickSave.GROUP)
 	for child in level.get_children():
 		if child is DirectionalLight3D and _sun == null:
 			_sun = child
@@ -142,3 +143,21 @@ func _apply() -> void:
 		_environment.ambient_light_color = DAY_AMBIENT.lerp(NIGHT_AMBIENT, darkness)
 		_environment.ambient_light_energy = lerpf(DAY_AMBIENT_ENERGY, NIGHT_AMBIENT_ENERGY, darkness)
 		_environment.background_color = DAY_SKY.lerp(NIGHT_SKY, darkness).lerp(GLOW_SKY, glow * 0.6)
+
+
+## Sauvegarde rapide : annonces de l'aube déjà faites, nuit ou jour (sans
+## quoi un chargement rejouerait les annonces et le lever du jour).
+func save_state() -> Dictionary:
+	return {"warned": _warned.duplicate(), "night": _was_night}
+
+
+func load_state(data: Dictionary) -> void:
+	_warned.assign(data.get("warned", _warned))
+	var night: bool = data.get("night", _was_night)
+	if night != _was_night:
+		_was_night = night
+		var vision := level.get_node_or_null(^"NightVision") as NightVision
+		if vision:
+			vision.set_night(night)
+	darkness = darkness_at(hour())
+	_apply()
