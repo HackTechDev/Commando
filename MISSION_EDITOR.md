@@ -164,6 +164,8 @@ Sol meuble (`soft_ground`, dans l'inspecteur de la racine) : sable ou terre. Le 
 
 La neige et la pluie (« Chute de neige », « Pluie » dans la palette) tombent aussi dans la vue 3D, autour de ce que regarde la caméra de l'éditeur, sans le bruit de la pluie. Décochez **Météo (neige, pluie)** dans la section Carte pour les masquer pendant l'édition ; rien n'est enregistré.
 
+Pour poser à l'intérieur, cochez **Coupe (toits et étages)** dans la section Carte : comme en jeu, le toit des bâtiments et le dessus de la soute et de la cabine du Mantis s'effacent, et les immeubles ne montrent que leurs étages jusqu'à l'**Étage** choisi pour l'outil Plan (0 : rez-de-chaussée). Changer d'étage met la coupe à jour ; rien n'est enregistré.
+
 Pour régler le rythme des rondes, utilisez la section **Animation** du dock. **▶ Lecture** fait avancer les rondes, pick-ups, avions, passants et voitures comme en jeu : vitesse de marche, pause à chaque point, boucle. Chaque unité mobile est représentée par une silhouette, et chaque garde par un cône de vue qui le suit. La **barre de temps** (3 minutes) place tout le monde à un instant choisi, **× 2** à **× 8** accélère, **⏮** revient au début et retire les silhouettes. Elles ne sont jamais enregistrées, et suivent chaque modification de la scène. Cherchez les fenêtres de passage : le moment où deux rondes se tournent le dos.
 
 Pour l'exemple : deux gardes postés à l'entrée de la cour, une ronde autour du bâtiment, un garde en ronde le long de la route.

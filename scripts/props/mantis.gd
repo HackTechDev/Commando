@@ -403,6 +403,8 @@ func _enter_tree() -> void:
 func _ready() -> void:
 	_build()
 	if Engine.is_editor_hint():
+		if Building.editor_cut >= 0:
+			editor_cutaway(Building.editor_cut)
 		return
 	_landing = global_transform
 	_dust = Downwash.make(DUST_RADIUS, DUST_HEIGHT)
@@ -434,6 +436,8 @@ func _rebuild() -> void:
 	_cut_bodies.clear()
 	_cut_meshes.clear()
 	_build()
+	if Engine.is_editor_hint() and Building.editor_cut >= 0:
+		editor_cutaway(Building.editor_cut)
 
 
 func _physics_process(delta: float) -> void:
@@ -464,11 +468,24 @@ func _physics_process(delta: float) -> void:
 	var goal := 1.0 if is_cut else 0.0
 	if not is_equal_approx(_fade, goal):
 		_fade = move_toward(_fade, goal, delta / FADE_TIME)
-		for mesh in _cut_meshes:
-			MeshFade.apply(mesh, _fade)
-			# Ampoule brisée : elle reste cachée.
-			var lamp := mesh.get_parent().get_node_or_null(^"StreetLamp") as StreetLamp if mesh.name == &"Bulb" else null
-			mesh.visible = _fade < 0.999 and not (lamp and (lamp.broken or lamp.daylight))
+		_apply_cut_fade()
+
+
+## Dessus de la soute et de la tête effacés selon `_fade`.
+func _apply_cut_fade() -> void:
+	for mesh in _cut_meshes:
+		MeshFade.apply(mesh, _fade)
+		# Ampoule brisée ou éteinte de jour : elle reste cachée.
+		var lamp := mesh.get_parent().get_node_or_null(^"StreetLamp") as StreetLamp if mesh.name == &"Bulb" else null
+		mesh.visible = _fade < 0.999 and not (lamp and (lamp.broken or lamp.daylight))
+
+
+## Coupe dans l'éditeur de mission (`Building.editor_cut`), aussitôt :
+## `storey` ≥ 0 efface le toit de la soute et de la cabine, -1 rend
+## l'appareil entier. Rien d'enregistré.
+func editor_cutaway(storey: int) -> void:
+	_fade = 1.0 if storey >= 0 else 0.0
+	_apply_cut_fade()
 
 
 ## Assiette en vol : mesurée au rythme des trajets (tweens, images

@@ -28,6 +28,8 @@ signal route_point_removed
 signal coverage_toggled(on: bool)
 ## Case « Météo » : neige et pluie affichées dans la vue 3D.
 signal weather_toggled(on: bool)
+## Case « Coupe » : toits et étages effacés dans la vue 3D.
+signal cut_toggled(on: bool)
 ## Limites de la caméra à caler sur le terrain.
 signal camera_fit_requested
 ## Fenêtre « Vue du jeu » demandée.
@@ -77,6 +79,7 @@ var _events_box: VBoxContainer
 var _event_rows: Dictionary = {}
 var _events_signature: String = "-"
 var _plan_storey: SpinBox
+var _cut: CheckBox
 var _plan_label: Label
 var _plan_buttons: HBoxContainer
 var _route_label: Label
@@ -274,6 +277,12 @@ func _init() -> void:
 	weather.tooltip_text = "Affiche dans la vue 3D la neige et la pluie de la carte, autour de ce que regarde la caméra (sans le bruit de la pluie). Rien n'est enregistré."
 	weather.toggled.connect(func(on: bool) -> void: weather_toggled.emit(on))
 	_body.add_child(weather)
+	_cut = CheckBox.new()
+	_cut.name = "Cut"
+	_cut.text = "Coupe (toits et étages)"
+	_cut.tooltip_text = "Efface dans la vue 3D, comme en jeu, le toit des bâtiments et du Mantis et, dans les immeubles, les étages au-dessus de l'étage choisi (« Étage » de l'outil Plan) : on voit où l'on pose. Rien n'est enregistré."
+	_cut.toggled.connect(func(on: bool) -> void: cut_toggled.emit(on))
+	_body.add_child(_cut)
 
 	_section("Animation")
 	_body.add_child(_label("Rondes, pick-ups, avions, passants et voitures se déplacent comme en jeu (silhouettes, cône de vue des gardes).", DIM_COLOR))
@@ -840,6 +849,11 @@ func show_plan(node: Node) -> void:
 
 func plan_storey() -> int:
 	return int(_plan_storey.value)
+
+
+## Coupe demandée (case « Coupe »).
+func cut_shown() -> bool:
+	return _cut.button_pressed
 
 
 ## Relâche le bouton de l'outil en cours.

@@ -146,7 +146,10 @@ func _enter_tree() -> void:
 	_dock.event_changed.connect(set_event_property)
 	_dock.event_zone_requested.connect(draw_zone_for)
 	_dock.plan_remove_requested.connect(plan_remove_last)
-	_dock.plan_storey_changed.connect(func(_storey: int) -> void: _update_status())
+	_dock.plan_storey_changed.connect(func(_storey: int) -> void:
+		_update_status()
+		apply_cut())
+	_dock.cut_toggled.connect(func(_on: bool) -> void: apply_cut())
 	_dock.coverage_toggled.connect(func(_on: bool) -> void: refresh_coverage())
 	_dock.weather_toggled.connect(func(on: bool) -> void:
 		WeatherParticles.editor_hidden = not on
@@ -170,6 +173,7 @@ func _enter_tree() -> void:
 
 func _exit_tree() -> void:
 	Engine.remove_meta(META)
+	_cut_all(-1)
 	scene_changed.disconnect(_on_scene_changed)
 	scene_saved.disconnect(_on_scene_saved)
 	get_undo_redo().history_changed.disconnect(_refresh_dock)
@@ -238,6 +242,7 @@ func _on_scene_changed(root: Node) -> void:
 	_textures.revert()
 	_cancel_tool()
 	_load_info(root)
+	apply_cut()
 	_dock.show_report([])
 	_dock.show_summary([], "")
 	reset_timeline()
@@ -269,6 +274,24 @@ static func generator_of(root: Node) -> String:
 
 
 # --- Réglages de la carte ---------------------------------------------------
+
+## Coupe dans la vue 3D (case « Coupe » du dock) : toits des bâtiments et du
+## Mantis effacés, étages des immeubles au-dessus de l'étage du dock. Les
+## pièces reconstruites (propriété modifiée) la reprennent d'elles-mêmes
+## (`Building.editor_cut`).
+func apply_cut() -> void:
+	_cut_all(_dock.plan_storey() if _dock.cut_shown() else -1)
+
+
+func _cut_all(storey: int) -> void:
+	Building.editor_cut = storey
+	var root := EditorInterface.get_edited_scene_root()
+	if root == null:
+		return
+	for node in root.find_children("*", "Node3D", true, false):
+		if node is Building or node is Tower or node is Mantis:
+			node.call(&"editor_cutaway", storey)
+
 
 func _on_night_toggled(night: bool) -> void:
 	var root := EditorInterface.get_edited_scene_root()

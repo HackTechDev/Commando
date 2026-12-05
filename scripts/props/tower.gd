@@ -136,6 +136,8 @@ func _ready() -> void:
 	for level in range(1, storeys + 1):
 		_build_slab(level)
 	_build_parapet()
+	if Engine.is_editor_hint() and Building.editor_cut >= 0:
+		editor_cutaway.call_deferred(Building.editor_cut)
 
 
 func _plain(color: Color) -> StandardMaterial3D:
@@ -479,6 +481,21 @@ func _hidden(part: Dictionary, level: int) -> bool:
 		&"slab":
 			return storey > level
 	return true
+
+
+## Coupe dans l'éditeur, aussitôt : étages au-dessus de `storey` effacés
+## (borné au dernier étage), -1 rend l'immeuble entier. Rien d'enregistré.
+func editor_cutaway(storey: int) -> void:
+	cut_storey = mini(storey, storeys - 1) if storey >= 0 else -1
+	for door in built_doors:
+		door.set_cutaway(cut_storey == 0)
+	for part in _parts:
+		var fade := 1.0 if _hidden(part, cut_storey) else 0.0
+		part["fade"] = fade
+		var mesh := part["mesh"] as MeshInstance3D
+		MeshFade.apply(mesh, fade)
+		mesh.visible = fade < 0.999
+	_settled = true
 
 
 func _update_fades(delta: float) -> void:

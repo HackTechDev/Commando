@@ -2500,3 +2500,8 @@
 
 - **Véhicules et appareils.** À l'aube et au crépuscule, le Sabre, l'hexapode, le MRAP et le Viper passent en conduite de jour ou de nuit, l'avion ennemi allume ou éteint son projecteur, le convertible ses feux.
 - **Lampes.** Les lampadaires et les plafonniers du Mantis sont éteints le jour et s'allument à la nuit tombée.
+
+## Coupe dans l'éditeur (8.8)
+
+- **Case « Coupe ».** Dans la section Carte du dock, elle efface dans la vue 3D le toit des bâtiments et du Mantis (soute et cabine) et les étages des immeubles au-dessus de l'étage choisi pour l'outil Plan : on voit où l'on pose. Rien n'est enregistré.
+- **Vérification.** Scénario `tools/editor_check/cut.gd`.

@@ -42,6 +42,11 @@ var roof_body: StaticBody3D
 
 ## Maillages qui s'effacent en coupe (toit, haut des murs).
 var _cut_meshes: Array[MeshInstance3D] = []
+## Coupe demandée dans l'éditeur de mission (case « Coupe » du dock) :
+## étage montré (0 : rez-de-chaussée), -1 sans coupe. Partagée par les
+## bâtiments, les immeubles (`Tower`) et le Mantis, qui l'appliquent à leur
+## construction.
+static var editor_cut: int = -1
 var _wall_bodies: Array[StaticBody3D] = []
 var _fade: float = 0.0
 var _check_left: float = 0.0
@@ -96,6 +101,8 @@ func _ready() -> void:
 		_build_side(side)
 	_build_floor()
 	_build_roof()
+	if Engine.is_editor_hint() and editor_cut >= 0:
+		editor_cutaway(editor_cut)
 
 
 ## Repère d'un côté : centre du mur, direction le long du mur (de gauche à
@@ -266,6 +273,14 @@ func set_cut(cut: bool) -> void:
 		door.set_cutaway(cut)
 	for window in built_windows:
 		window.set_cutaway(cut)
+
+
+## Coupe dans l'éditeur, aussitôt (sans fondu) : `storey` ≥ 0 efface le
+## haut des murs et le toit, -1 rend le bâtiment entier. Rien d'enregistré.
+func editor_cutaway(storey: int) -> void:
+	_fade = 1.0 if storey >= 0 else 0.0
+	set_cut(storey >= 0)
+	_apply_fade()
 
 
 func _apply_fade() -> void:
