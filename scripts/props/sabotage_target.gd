@@ -180,6 +180,9 @@ func _set_destroyed(value: bool) -> void:
 		(node as Light3D).visible = not value
 	for node in source.find_children("Bulb", "MeshInstance3D", true, false):
 		(node as MeshInstance3D).visible = not value
+	# Lampadaires : ampoule éteinte de jour ou brisée, même avec le courant.
+	for node in source.find_children("StreetLamp", "StreetLamp", true, false):
+		(node as StreetLamp)._show()
 
 
 ## Sauvegarde rapide (`QuickSave`).

@@ -2495,3 +2495,8 @@
 - **Missions.** Un garde parti changer une ampoule, prendre la relève ou voir un poste muet reprend sa mission au chargement, et la mène à bout (ampoule changée, relève faite, fouille).
 - **Aube.** Les annonces de l'aube déjà faites ne sont pas rejouées, ni le lever du jour.
 - **Retour au poste.** Un garde posté qui rentrait à pied le fait toujours après un chargement.
+
+## Jour et nuit qui basculent en cours de mission (7.15)
+
+- **Véhicules et appareils.** À l'aube et au crépuscule, le Sabre, l'hexapode, le MRAP et le Viper passent en conduite de jour ou de nuit, l'avion ennemi allume ou éteint son projecteur, le convertible ses feux.
+- **Lampes.** Les lampadaires et les plafonniers du Mantis sont éteints le jour et s'allument à la nuit tombée.

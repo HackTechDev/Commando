@@ -32,6 +32,8 @@ var light: Light3D
 var bulb: MeshInstance3D
 ## Ampoule brisée (balle) : éteinte jusqu'à réparation.
 var broken: bool = false
+## Jour : la lampe est éteinte (elle se rallume au crépuscule).
+var daylight: bool = false
 var _call_left: float = -1.0
 var _repairer: Enemy
 
@@ -75,11 +77,16 @@ func _ready() -> void:
 	add_child(shape)
 	set_physics_process(false)
 	light.set_meta(&"energy", light.light_energy)
+	daylight = not LevelRoot.is_night(self)
+	EventBus.night_changed.connect(func(night: bool) -> void:
+		daylight = not night
+		_show())
+	_show()
 
 
-## Allumée : ampoule intacte et courant.
+## Allumée : la nuit, ampoule intacte et courant.
 func is_lit() -> bool:
-	return not broken and light.is_visible_in_tree()
+	return not broken and not daylight and light.is_visible_in_tree()
 
 
 ## Vrai si `point` est dans le disque éclairé (lampe allumée ou non).
@@ -110,10 +117,15 @@ func take_shot(_damage: float, at: Vector3, _from: Vector3) -> void:
 
 func set_broken(value: bool) -> void:
 	broken = value
-	# La lumière garde sa visibilité (courant du groupe électrogène) : on la
-	# coupe par son énergie.
-	light.light_energy = 0.0 if value else float(light.get_meta(&"energy", 1.0))
-	bulb.visible = not value and light.is_visible_in_tree()
+	_show()
+
+
+## Lumière et ampoule : éteintes brisées ou de jour. La lumière garde sa
+## visibilité (courant du groupe électrogène) : on la coupe par son énergie.
+func _show() -> void:
+	var off := broken or daylight
+	light.light_energy = 0.0 if off else float(light.get_meta(&"energy", 1.0))
+	bulb.visible = not off and light.is_visible_in_tree()
 
 
 ## Un garde au calme vient voir, après `CALL_DELAY` s. (Courant coupé :

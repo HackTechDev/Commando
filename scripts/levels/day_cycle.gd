@@ -124,6 +124,7 @@ func _on_night_changed(night: bool) -> void:
 	var vision := level.get_node_or_null(^"NightVision") as NightVision
 	if vision:
 		vision.set_night(night)
+	EventBus.night_changed.emit(night)
 	if night:
 		EventBus.radio_message.emit("La nuit tombe.")
 		return
@@ -159,5 +160,6 @@ func load_state(data: Dictionary) -> void:
 		var vision := level.get_node_or_null(^"NightVision") as NightVision
 		if vision:
 			vision.set_night(night)
+		EventBus.night_changed.emit(night)
 	darkness = darkness_at(hour())
 	_apply()

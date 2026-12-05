@@ -104,7 +104,7 @@ func _ready() -> void:
 	_gun.excluded = body_rids
 	_gun.on_burst = hexa.spin
 	hexa.foot_down.connect(_on_foot_down)
-	_night = LevelRoot.is_night(self)
+	_watch_night()
 	_build_headlights()
 	VehicleNavigation.prepare(self, nav_radius())
 	for i in _lamps.size():

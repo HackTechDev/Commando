@@ -468,7 +468,7 @@ func _physics_process(delta: float) -> void:
 			MeshFade.apply(mesh, _fade)
 			# Ampoule brisée : elle reste cachée.
 			var lamp := mesh.get_parent().get_node_or_null(^"StreetLamp") as StreetLamp if mesh.name == &"Bulb" else null
-			mesh.visible = _fade < 0.999 and not (lamp and lamp.broken)
+			mesh.visible = _fade < 0.999 and not (lamp and (lamp.broken or lamp.daylight))
 
 
 ## Assiette en vol : mesurée au rythme des trajets (tweens, images

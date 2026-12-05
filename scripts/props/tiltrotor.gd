@@ -568,6 +568,13 @@ func _enter_tree() -> void:
 	add_to_group(QuickSave.GROUP)
 
 
+## Vol de nuit tous feux éteints, de jour feux allumés ; suit l'aube et le
+## crépuscule (`EventBus.night_changed`).
+func _set_blacked_out(night: bool) -> void:
+	blacked_out = night
+	model.set_lights(not night)
+
+
 func _ready() -> void:
 	if Engine.is_editor_hint():
 		_make_model()
@@ -620,8 +627,8 @@ func _ready() -> void:
 		gun.on_burst = func() -> void: _revealed_left = MUZZLE_REVEAL
 		_guns.append(gun)
 		gunners.append(null)
-	blacked_out = LevelRoot.is_night(self)
-	model.set_lights(not blacked_out)
+	_set_blacked_out(LevelRoot.is_night(self))
+	EventBus.night_changed.connect(_set_blacked_out)
 	_landing_yaw = global_rotation.y
 	if insertion:
 		_start_insertion.call_deferred()

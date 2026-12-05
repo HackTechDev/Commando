@@ -65,6 +65,7 @@ func _ready() -> void:
 		place_preview.call_deferred()
 		return
 	_night = LevelRoot.is_night(self)
+	EventBus.night_changed.connect(_set_night)
 	model = TiltrotorModel.new()
 	model.livery = TiltrotorModel.Livery.GREY
 	model.tail_number = tail_number
@@ -89,7 +90,18 @@ func _ready() -> void:
 	_disc.top_level = true
 	add_child(_disc)
 	_disc.scale = Vector3(radius(), 1.0, radius())
-	if _night:
+	_set_night(_night)
+	_path = get_node_or_null(patrol_path) as Path3D
+	if _path:
+		_curve = _path.curve
+	_place(0.0)
+
+
+## Nuit (projecteur allumé, cercle de détection réduit, balayage) ou jour ;
+## suit l'aube et le crépuscule (`EventBus.night_changed`).
+func _set_night(night: bool) -> void:
+	_night = night
+	if night and _light == null:
 		_light = SpotLight3D.new()
 		_light.light_color = Color(1.0, 0.96, 0.85)
 		_light.light_energy = 6.0
@@ -97,10 +109,9 @@ func _ready() -> void:
 		_light.shadow_enabled = true
 		_light.top_level = true
 		add_child(_light)
-	_path = get_node_or_null(patrol_path) as Path3D
-	if _path:
-		_curve = _path.curve
-	_place(0.0)
+	elif not night and _light:
+		_light.queue_free()
+		_light = null
 
 
 ## Rayon du cercle de détection (m).

@@ -349,11 +349,23 @@ func _ready() -> void:
 		side.excluded = body_rids
 		side.covers = _side_covers.bind(index)
 		_side_guns.append(side)
-	_night = LevelRoot.is_night(self)
+	_watch_night()
 	_build_headlights()
 	VehicleNavigation.prepare(self, nav_radius())
 	if not start_stowed_in.is_empty():
 		_stow_at_start.call_deferred()
+
+
+## Nuit ou jour, d'après la carte, puis à chaque aube et crépuscule
+## (`EventBus.night_changed`) : conduite tous feux éteints, vue des gardes.
+func _watch_night() -> void:
+	_night = LevelRoot.is_night(self)
+	if not EventBus.night_changed.is_connected(_on_night_changed):
+		EventBus.night_changed.connect(_on_night_changed)
+
+
+func _on_night_changed(night: bool) -> void:
+	_night = night
 
 
 ## Phares : deux projecteurs et leurs verres allumés (cachés phares éteints).

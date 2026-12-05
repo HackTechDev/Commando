@@ -105,7 +105,7 @@ func _ready() -> void:
 	_gun.spread = GUN_SPREAD
 	_gun.noise = GUN_NOISE
 	_gun.excluded = body_rids
-	_night = LevelRoot.is_night(self)
+	_watch_night()
 	_build_headlights()
 	for i in _lamps.size():
 		_lamps[i].position = MrapModel.HEADLIGHTS[i] + Vector3(0.0, 0.0, -0.05)

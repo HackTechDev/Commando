@@ -21,4 +21,7 @@ signal navigation_obstacle_moved
 signal radio_message(text: String)
 ## Porte ouverte, fermée ou détruite : la vue change, pas la navigation.
 signal sight_blockers_changed
+## Le jour se lève (`night` faux) ou la nuit tombe (`DayCycle`) : phares,
+## feux, projecteurs et lampadaires suivent.
+signal night_changed(night: bool)
 @warning_ignore_restore("unused_signal")

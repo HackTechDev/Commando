@@ -160,7 +160,7 @@ func _ready() -> void:
 		_side_guns.append(side)
 	_sounds = ViperSounds.new(self)
 	_trail = VehicleTrail.new(self, true)
-	_night = LevelRoot.is_night(self)
+	_watch_night()
 	_build_headlights()
 	for i in _lamps.size():
 		_lamps[i].position = ViperModel.HEADLIGHTS[i] + Vector3(0.0, 0.0, -0.05)
