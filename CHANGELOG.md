@@ -2542,3 +2542,8 @@
 - **Dans la scène.** Le trajet de l'Osprey (points `CinematicKey` sous `Approach` et `Departure` : position, cap, instant), les plans de caméra (`CinematicShot`, des `Camera3D` sous `Shots` : début, cible suivie, travelling vers un enfant `End`, focale, tremblement, plan à bord), les moments clés, le titre et les sous-titres (`CinematicLine`) se règlent dans l'éditeur. Voir `MISSION_EDITOR.md`.
 - **Aperçu.** Curseur de temps, « Lire » et « Arrêter » dans l'inspecteur : appareil, rampe et silhouettes des opérateurs placés à l'instant voulu, trajet tracé en jaune, image du plan dans la caméra `Camera`.
 - **Correction.** Le nœud de « Convoi de nuit » était tourné à l'envers (rampe à l'opposé de l'équipe, qui contournait l'appareil) : la rampe regarde maintenant l'équipe, l'appareil arrive par le nord.
+
+## Banquettes de l'Osprey élargies
+
+- **Banquettes.** Assise de 56 cm au lieu de 38 ; les places du jeu reculent de 14 cm vers l'allée (accroupis, deux opérateurs face à face ne se touchent pas).
+- **Cinématique.** Assis sur la banquette, les opérateurs avancent les pieds vers l'allée : bassin sur l'assise, sac à dos contre le dossier, plus dans la carlingue. Places en quinconce le long de la soute.

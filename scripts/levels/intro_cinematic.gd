@@ -76,8 +76,10 @@ static var enabled: bool = true
 @export_tool_button("Lire", "Play") var play_button: Callable = _play_preview
 @export_tool_button("Arrêter", "Stop") var stop_button: Callable = _stop_preview
 
-## Places des opérateurs dans la soute (indices de `OspreyModel.seat_points`).
-const SEATS: Array[int] = [2, 3, 4]
+## Places des opérateurs dans la soute (indices de `OspreyModel.seat_points` :
+## gauche puis droite, de l'avant vers la rampe), en quinconce : assis
+## pieds avancés, deux opérateurs face à face se toucheraient.
+const SEATS: Array[int] = [2, 5, 8]
 const LETTERBOX := 0.11
 ## Écart (s) pour estimer vitesse et accélération sur le trajet.
 const PROBE := 0.05
@@ -491,6 +493,7 @@ func _animate_crew(t: float) -> void:
 		var figure := entry["figure"] as SoldierModel
 		var home := entry["home"] as Transform3D
 		var seat: Transform3D = seats[SEATS[i] if i < SEATS.size() and SEATS[i] < seats.size() else i]
+		seat = seat.translated_local(Vector3(0, 0, -OspreyModel.SEATED_REACH))
 		var aisle := Transform3D(Basis(Vector3.UP, PI), Vector3(0, OspreyModel.OSPREY_FLOOR, 0.9 - 1.0 * i))
 		var rise := stand_up + 0.15 * i
 		var leave := run_start + run_stagger * i

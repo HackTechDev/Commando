@@ -74,6 +74,14 @@ const CREW_STEP_ANGLE := 2.3
 const UPPER_DOOR_LIFT := 0.5
 ## Écart entre deux places assises le long des banquettes.
 const SEAT_PITCH := 0.65
+## Banquettes : profondeur de l'assise depuis la paroi, et recul de la place
+## assise (pieds) depuis la paroi : le sac à dos reste devant la paroi.
+const SEAT_DEPTH := 0.56
+const SEAT_INSET := 0.5
+## Opérateur assis sur la banquette (pose assise : bassin derrière les
+## pieds), pieds avancés d'autant vers l'allée depuis la place : le bassin
+## est sur l'assise, le sac à dos contre le dossier.
+const SEATED_REACH := 0.25
 ## Hauteur du pivot du canon de rampe au-dessus du plancher.
 const RAMP_GUN_HEIGHT := 0.95
 const OSPREY_RAMP_HALF_WIDTH := 0.85
@@ -590,12 +598,12 @@ func _build_interior() -> void:
 		# Sièges : assise et dossier de toile, montants.
 		var seats_from := front + (1.1 if side > 0.0 else 0.4)
 		var seats := back - 0.4 - seats_from
-		_box(&"seat", Vector3(side * (half - 0.2), OSPREY_FLOOR + 0.43, seats_from + seats * 0.5), Vector3(0.38, 0.05, seats))
+		_box(&"seat", Vector3(side * (half - SEAT_DEPTH * 0.5 - 0.01), OSPREY_FLOOR + 0.43, seats_from + seats * 0.5), Vector3(SEAT_DEPTH, 0.05, seats))
 		_box(&"seat", Vector3(side * (half - 0.03), OSPREY_FLOOR + 0.82, seats_from + seats * 0.5), Vector3(0.04, 0.62, seats))
 		var count := int(seats / 0.5)
 		for k in count + 1:
 			var z := seats_from + seats * k / maxf(count, 1)
-			_box(&"metal", Vector3(side * (half - 0.36), OSPREY_FLOOR + 0.21, z), Vector3(0.03, 0.42, 0.03))
+			_box(&"metal", Vector3(side * (half - SEAT_DEPTH + 0.04), OSPREY_FLOOR + 0.21, z), Vector3(0.03, 0.42, 0.03))
 
 
 ## Rampe : plateau à nervures et bandes jaunes, sur sa charnière au bout du
@@ -988,7 +996,7 @@ func seat_points() -> Array[Transform3D]:
 		for side: float in [-1.0, 1.0]:
 			var z := OSPREY_CABIN_FRONT + (1.1 if side > 0.0 else 0.4) + 0.33 + k * SEAT_PITCH
 			if z <= OSPREY_CABIN_BACK - 0.7:
-				out.append(Transform3D(Basis(Vector3.UP, side * PI * 0.5), Vector3(side * (half - 0.36), OSPREY_FLOOR, z)))
+				out.append(Transform3D(Basis(Vector3.UP, side * PI * 0.5), Vector3(side * (half - SEAT_INSET), OSPREY_FLOOR, z)))
 	return out
 
 
