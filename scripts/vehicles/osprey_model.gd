@@ -136,6 +136,14 @@ const BLADE: Array[Array] = [
 ]
 ## Pales relevées (conicité) rotors lancés.
 const CONING := 0.045
+## Disque des proprotors (moyeu articulé, comme le DAP) : avance sur le
+## fuselage (part de l'écart d'assiette), recul avec la vitesse en mode
+## hélicoptère (rad par m/s), inclinaison maximale (rad), vitesse de
+## rattrapage.
+const DISC_LEAD := 0.6
+const DISC_BLOWBACK := 0.003
+const DISC_LIMIT := 0.1
+const DISC_RATE := 6.0
 ## Empennage : plan horizontal (demi-envergure, bord d'attaque, corde,
 ## hauteur), dérives (bas, haut, bord d'attaque en bas et en haut, cordes).
 const STAB_HALF := 2.8
@@ -204,6 +212,8 @@ var _struts: Array[Node3D] = []
 var _blades: Array[Node3D] = []
 var _pitch: float = 0.0
 var _roll: float = 0.0
+## Inclinaison des disques (tangage, roulis dans le repère de la nacelle).
+var _disc := Vector2.ZERO
 var _extension: float = 0.0
 var _upper_door: Node3D
 ## Rangé (décor) : aile tournée, pales repliées ; posé avant la construction.
@@ -923,6 +933,15 @@ func update_flight(velocity: Vector3, acceleration: Vector3, yaw_rate: float, he
 	_roll = lerpf(_roll, deg_to_rad(roll) * free, blend)
 	var turn := Basis.from_euler(Vector3(_pitch, 0.0, _roll))
 	transform = ground_frame(height, delta) * rest_frame() * Transform3D(turn, ATTITUDE_CENTER - turn * ATTITUDE_CENTER)
+	# Disques : en mode hélicoptère, ils devancent le fuselage (le cyclique
+	# les incline d'abord) et reculent avec la vitesse (la pale qui avance
+	# porte plus) ; en mode avion, l'écoulement est axial et ils restent
+	# droits.
+	var helicopter := clampf(nacelle_angle / 90.0, 0.0, 1.0)
+	var lead := Vector2(deg_to_rad(pitch) * free - _pitch, deg_to_rad(roll) * free - _roll) * DISC_LEAD
+	lead.x += clampf(forward, 0.0, 60.0) * DISC_BLOWBACK * free
+	lead = (lead * helicopter).clamp(-Vector2.ONE * DISC_LIMIT, Vector2.ONE * DISC_LIMIT)
+	_disc = _disc.lerp(lead, 1.0 - exp(-DISC_RATE * delta))
 	# Train : rentré en vol d'avion, sorti à l'approche ; amortisseurs qui se
 	# détendent dès que l'appareil quitte le sol.
 	if forward > GEAR_UP_SPEED and height > GEAR_UP_HEIGHT:
@@ -980,6 +999,7 @@ func prepare_arrival(speed: float) -> void:
 func reset_flight(angle: float = 90.0) -> void:
 	_pitch = 0.0
 	_roll = 0.0
+	_disc = Vector2.ZERO
 	ground_tilt = Vector2.ZERO
 	transform = Transform3D.IDENTITY
 	nacelle_angle = angle
@@ -1011,6 +1031,15 @@ func _process(delta: float) -> void:
 	# Pales relevées par la portance, rotors lancés.
 	if stowed:
 		return
-	var lift := clampf(rotor_speed / 5.0, 0.0, 1.0) * CONING
+	# En vol, chaque pale bat selon son azimut pour suivre le plan incliné
+	# du disque (`_disc`), et le flou s'incline avec lui.
+	var lift := clampf(rotor_speed / 5.0, 0.0, 1.0)
+	var tilt := _disc * lift
 	for blade in _blades:
-		blade.rotation.z = lift
+		var rotor := blade.get_parent() as Node3D
+		var along := (rotor.basis * blade.basis).x
+		var flap := along.x * sin(tilt.y) - along.z * sin(tilt.x)
+		blade.rotation.z = lift * CONING + flap
+	for disc in _blur_discs:
+		var rotor := disc.get_parent() as Node3D
+		disc.basis = rotor.basis.inverse() * Basis.from_euler(Vector3(tilt.x, 0.0, tilt.y))

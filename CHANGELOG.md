@@ -2415,3 +2415,7 @@
   - caisse découpée (O) : équipage montré puis caché, refus sur un Viper vide, retour à l'opaque quand le dernier occupant descend, effet limité aux Viper occupés ;
   - épave : équipage éjecté et blessé, plus de découpe ni de montée, plus de dégâts encaissés ; paliers de dégâts avant l'épave ;
   - « Rouleau compresseur » : l'objectif du ralliement se remplit au drapeau, et pas au départ.
+
+## Osprey, battement des proprotors (10.11 d)
+
+- **Disques qui s'inclinent.** En mode hélicoptère, les disques des proprotors de l'Osprey devancent le fuselage quand il change d'assiette et reculent avec la vitesse ; chaque pale bat pour suivre le plan du disque, et le flou des rotors s'incline avec lui. En mode avion, ils restent droits. L'Osprey ennemi des renforts en profite aussi.
