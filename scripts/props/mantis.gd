@@ -102,6 +102,15 @@ const HULL_END := 19.6
 ## des unités).
 const GANGWAY_RUN := 8.0
 const GANGWAY_WIDTH := 2.6
+## Escalier escamotable de la porte latérale : palier fixe devant la porte
+## (profondeur), marches (nombre), volée du haut (marches), décalage de
+## l'articulation entre les volées sous la volée du haut (pliée, celle du
+## bas s'y range dessous), durée d'une manœuvre.
+const STAIR_LANDING := 0.6
+const STAIR_STEPS := 16
+const STAIR_UPPER_STEPS := 8
+const STAIR_FOLD_DROP := 0.7
+const STAIR_TIME := 2.8
 ## Porte latérale (flanc +Z) : x de début et largeur, hauteur de passage.
 const DOOR_X := 7.0
 const DOOR_WIDTH := 1.6
@@ -271,6 +280,16 @@ var arrived: bool = false
 var arrival_left: float = 0.0
 var _warned: bool = false
 var _solid: bool = true
+## Escalier escamotable : sorti (1) ou rentré (0) ; articulations des
+## volées, mains courantes repliables, sol de marche et dessous.
+var stair_out: float = 1.0
+var _stair_landing: Node3D
+var _stair_upper: Node3D
+var _stair_lower: Node3D
+var _stair_rails: Array[Node3D] = []
+var _stair_floor: StaticBody3D
+var _stair_base: StaticBody3D
+var _stair_tween: Tween
 var _landing := Transform3D.IDENTITY
 var _exhausts: Array[MeshInstance3D] = []
 ## Poussière au sol et régime du souffle (0 à 1).
@@ -416,6 +435,7 @@ func _ready() -> void:
 		_set_solid(false)
 		lift_down = false
 		_pose_lift(1.0)
+		_pose_stair(0.0)
 		GameState.alert_level_changed.connect(_on_alert_changed)
 
 
@@ -435,6 +455,7 @@ func _rebuild() -> void:
 			child.queue_free()
 	_cut_bodies.clear()
 	_cut_meshes.clear()
+	_stair_rails.clear()
 	_build()
 	if Engine.is_editor_hint() and Building.editor_cut >= 0:
 		editor_cutaway(Building.editor_cut)
@@ -840,6 +861,7 @@ func take_off(pilot: Commando = null) -> bool:
 	is_flying = true
 	if lift_down:
 		_set_lift(false, true)
+	set_stair_out(false)
 	_set_jets(true)
 	_engine_spool(true, SPIN_UP)
 	_noise_left = 0.0
@@ -965,6 +987,7 @@ func _set_solid(solid: bool) -> void:
 			lamp.collision_layer = StreetLamp.LAYER if solid else 0
 	if lift_body:
 		_pose_lift(_lift_up)
+	_pose_stair(stair_out)
 	EventBus.navigation_obstacle_moved.emit()
 	EventBus.sight_blockers_changed.emit()
 
@@ -1049,6 +1072,7 @@ func _touched_down() -> void:
 			local.z = (HOLD.size.y * 0.5 + WALL + 2.5) * (1.0 if local.z >= 0.0 else -1.0)
 			enemy.global_position = to_global(local)
 	_set_solid(true)
+	set_stair_out(true)
 	create_tween().tween_property(self, "panel_tilt", 0.0, PANEL_TIME).set_trans(Tween.TRANS_SINE)
 	EventBus.radio_message.emit("(ennemie) le Mantis %s s'est posé : %d hommes débarquent." % [hull_number, reinforcements])
 	_spawn_reinforcements()
@@ -1118,6 +1142,7 @@ func _depart() -> void:
 	_leaving = true
 	if lift_down:
 		_set_lift(false, true)
+	set_stair_out(false)
 	_set_jets(true)
 	_engine_spool(true, SPIN_UP)
 	EventBus.radio_message.emit("(ennemie) le Mantis %s repart." % hull_number)
@@ -1324,6 +1349,7 @@ func load_state(data: Dictionary) -> void:
 		_set_jets(false)
 		panel_tilt = 0.0
 		_set_solid(true)
+		set_stair_out(true, false)
 		_spawn_reinforcements()
 		var posts := reinforcement_posts()
 		for i in _spawned.size():
@@ -1403,33 +1429,171 @@ func _build_floor() -> void:
 	for i in 7:
 		var z := LIFT.position.y + 0.64 + i * 1.29
 		_mesh(body, Vector3(0.5, 0.03, 0.6), Vector3(LIFT.position.x - 0.3, FLOOR_TOP + 0.025, z), _mat(YELLOW if i % 2 == 0 else DARK))
-	# Passerelle de la porte latérale, en pente jusqu'au sol, et ses
-	# mains courantes.
-	var steps := _body("Gangway", LAYER_FLOOR)
+	_build_airstair(half)
+
+
+## Escalier escamotable de la porte latérale (flanc +Z, à l'arrière
+## gauche) : palier fixe devant la porte, puis deux volées articulées de
+## marches horizontales en caillebotis à nez jaunes, entre deux limons, et
+## mains courantes à montants. Pour le vol (`set_stair_out`), les mains
+## courantes se couchent sur les marches, la volée du bas se replie sous
+## celle du haut, puis l'ensemble pivote au bord du palier et se dresse
+## contre le flanc, devant la porte. On y marche sur une pente (sol de
+## marche invisible, `_stair_floor`) ; le dessous est fermé à la navigation.
+func _build_airstair(half: float) -> void:
 	var door_mid := DOOR_X + DOOR_WIDTH * 0.5
-	var high := Vector3(door_mid, FLOOR_TOP, half)
+	var steel := _mat(STEEL, 0.5)
+	var grate := _mat(DARK.lightened(0.15), 0.7)
+	var yellow := _mat(YELLOW)
+	var run := (GANGWAY_RUN - STAIR_LANDING) / STAIR_STEPS
+	var rise := FLOOR_TOP / STAIR_STEPS
+	var hinge := Vector3(door_mid, FLOOR_TOP, half + STAIR_LANDING)
+	var slope := atan2(FLOOR_TOP, GANGWAY_RUN - STAIR_LANDING)
+	var length := Vector2(GANGWAY_RUN - STAIR_LANDING, FLOOR_TOP).length()
+	var step_length := length / STAIR_STEPS
+	var w := GANGWAY_WIDTH
+	# Palier articulé au seuil de la porte (tôle, garde-corps repliables,
+	# charnières) ; les volées s'articulent à son bord.
+	_stair_landing = Node3D.new()
+	_stair_landing.name = "StairLanding"
+	_stair_landing.position = Vector3(door_mid, FLOOR_TOP, half)
+	add_child(_stair_landing)
+	_mesh(_stair_landing, Vector3(w, 0.2, STAIR_LANDING), Vector3(0, -0.1, STAIR_LANDING * 0.5), steel)
+	_mesh(_stair_landing, Vector3(w - 0.16, 0.02, STAIR_LANDING - 0.1), Vector3(0, 0.005, STAIR_LANDING * 0.5), grate)
+	_cylinder(_stair_landing, 0.07, w - 0.1, Vector3(0, -0.12, 0), _mat(DARK), Basis(Vector3.BACK, PI * 0.5))
+	_cylinder(_stair_landing, 0.06, w - 0.1, Vector3(0, -0.12, STAIR_LANDING), _mat(DARK), Basis(Vector3.BACK, PI * 0.5))
+	for side: float in [-1.0, 1.0]:
+		var guard := Node3D.new()
+		guard.name = "Rail"
+		guard.position = Vector3(side * (w * 0.5 - 0.04), 0.0, 0.0)
+		_stair_landing.add_child(guard)
+		guard.set_meta(&"side", side)
+		_stair_rails.append(guard)
+		_strut(guard, Vector3(0, 0, STAIR_LANDING - 0.05), Vector3(0, 1.0, STAIR_LANDING - 0.05), 0.035, yellow)
+		_strut(guard, Vector3(0, 1.0, 0.05), Vector3(0, 1.0, STAIR_LANDING - 0.05), 0.035, yellow)
+	# Volées : repère de la volée (x en travers, z vers le bas de la pente, y
+	# perpendiculaire), articulée au bord du palier.
+	_stair_upper = Node3D.new()
+	_stair_upper.name = "StairUpper"
+	_stair_upper.position = Vector3(0, 0, STAIR_LANDING)
+	_stair_landing.add_child(_stair_upper)
+	var split := STAIR_UPPER_STEPS * step_length
+	_stair_lower = Node3D.new()
+	_stair_lower.name = "StairLower"
+	_stair_lower.position = Vector3(0, -STAIR_FOLD_DROP, split)
+	_stair_upper.add_child(_stair_lower)
+	var deployed := Transform3D(Basis(Vector3.RIGHT, slope), hinge)
+	for section in 2:
+		var parent := _stair_upper if section == 0 else _stair_lower
+		var offset := Vector3.ZERO if section == 0 else Vector3(0, -STAIR_FOLD_DROP, split)
+		var z0 := 0.0 if section == 0 else split
+		var z1 := split if section == 0 else length
+		# Repère de la volée → repère du Mantis (posée), pour les marches,
+		# horizontales une fois l'escalier sorti.
+		var to_section := (deployed * Transform3D(Basis.IDENTITY, offset)).affine_inverse()
+		# Limons : de part et d'autre, sous et au-dessus de la ligne des nez.
+		for side: float in [-1.0, 1.0]:
+			_mesh(parent, Vector3(0.08, 0.55, z1 - z0), Vector3(side * (w * 0.5 - 0.04), 0.0, (z0 + z1) * 0.5) - offset, steel)
+		for k in STAIR_STEPS - 1:
+			var inside := k < STAIR_UPPER_STEPS if section == 0 else k >= STAIR_UPPER_STEPS
+			if not inside:
+				continue
+			var top := FLOOR_TOP - rise * (k + 1)
+			var z_from := hinge.z + run * k
+			var tread := to_section * Transform3D(Basis.IDENTITY, Vector3(door_mid, top - 0.03, z_from + run * 0.5))
+			_mesh(parent, Vector3(w - 0.16, 0.06, run + 0.04), tread.origin, grate, tread.basis)
+			var nose := to_section * Transform3D(Basis.IDENTITY, Vector3(door_mid, top - 0.02, z_from + run - 0.03))
+			_mesh(parent, Vector3(w - 0.16, 0.065, 0.06), nose.origin, yellow, nose.basis)
+		# Mains courantes repliables : montants et lisse sur un axe le long du
+		# limon (couchées vers l'intérieur pour le vol).
+		for side: float in [-1.0, 1.0]:
+			var rail := Node3D.new()
+			rail.name = "Rail"
+			rail.position = Vector3(side * (w * 0.5 - 0.04), 0.28, 0.0) - Vector3(0, offset.y, 0)
+			parent.add_child(rail)
+			rail.set_meta(&"side", side)
+			_stair_rails.append(rail)
+			var posts := 3
+			for p in posts:
+				var z := lerpf(z0 + 0.15, z1 - 0.15, float(p) / (posts - 1)) - offset.z
+				_strut(rail, Vector3(0, 0, z), Vector3(0, 0.95, z), 0.03, yellow)
+			_strut(rail, Vector3(0, 0.95, z0 + 0.1 - offset.z), Vector3(0, 0.95, z1 - 0.1 - offset.z), 0.035, yellow)
+		if section == 1:
+			# Patins au pied de l'escalier.
+			for side: float in [-1.0, 1.0]:
+				_mesh(parent, Vector3(0.22, 0.08, 0.3), Vector3(side * (w * 0.5 - 0.04), -0.3, length - 0.1) - offset, _mat(DARK))
+		else:
+			# Ferrures de l'articulation entre les volées.
+			for side: float in [-1.0, 1.0]:
+				_mesh(parent, Vector3(0.1, STAIR_FOLD_DROP + 0.1, 0.16), Vector3(side * (w * 0.5 - 0.04), -STAIR_FOLD_DROP * 0.5, split), _mat(DARK))
+	# Sol de marche : palier puis pente, à mi-hauteur des marches.
+	_stair_floor = _body("Gangway", LAYER_FLOOR)
+	_collide(_stair_floor, Vector3(w, 0.25, STAIR_LANDING), Vector3(door_mid, FLOOR_TOP - 0.125, half + STAIR_LANDING * 0.5))
+	var high := hinge + Vector3(0, -rise * 0.5, 0)
 	var low := Vector3(door_mid, 0.0, half + GANGWAY_RUN)
-	_slab(steps, high, low, GANGWAY_WIDTH, 0.2, _mat(STEEL, 0.5))
-	# Dessous fermé en gradins : on ne passe pas sous la passerelle (le
-	# chemin du dessous croiserait celui du dessus).
-	var under := _body("GangwayBase", LAYER_OBSTACLE)
+	var forward := (low - high).normalized()
+	var side := Vector3.UP.cross(Vector3(forward.x, 0, forward.z).normalized()).normalized()
+	var up := forward.cross(side)
+	_collide(_stair_floor, Vector3(w, 0.2, high.distance_to(low)), (high + low) * 0.5 - up * 0.1, Basis(side, up, forward))
+	# Dessous fermé en gradins : on ne passe pas sous l'escalier (le chemin
+	# du dessous croiserait celui du dessus). Sans maillage : l'escalier est
+	# ajouré.
+	_stair_base = _body("GangwayBase", LAYER_OBSTACLE)
 	var blocks := 5
-	for i in blocks:
-		var z0 := half + GANGWAY_RUN * float(i) / blocks
-		var z1 := half + GANGWAY_RUN * float(i + 1) / blocks
-		var top := FLOOR_TOP * (1.0 - float(i + 1) / blocks) - 0.25
-		if top > 0.1:
-			_box(under, Vector3(GANGWAY_WIDTH - 0.1, top, z1 - z0), Vector3(door_mid, top * 0.5, (z0 + z1) * 0.5), _mat(STEEL.darkened(0.3), 0.6))
-	for i in 10:
-		var at := high.lerp(low, (float(i) + 0.5) / 10.0)
-		_mesh(steps, Vector3(GANGWAY_WIDTH - 0.2, 0.04, 0.08), at + Vector3(0, 0.02, 0), _mat(DARK))
-	for x: float in [door_mid - GANGWAY_WIDTH * 0.5 + 0.05, door_mid + GANGWAY_WIDTH * 0.5 - 0.05]:
-		var rail_high := Vector3(x, FLOOR_TOP + 1.0, half)
-		var rail_low := Vector3(x, 1.0, half + GANGWAY_RUN)
-		_strut(steps, rail_high, rail_low, 0.04, _mat(YELLOW))
-		for i in 4:
-			var foot := Vector3(x, FLOOR_TOP, half).lerp(Vector3(x, 0.0, half + GANGWAY_RUN), float(i) / 3.0)
-			_strut(steps, foot, foot + Vector3.UP, 0.035, _mat(STEEL, 0.5))
+	for b in blocks:
+		var zb0 := hinge.z + (GANGWAY_RUN - STAIR_LANDING) * float(b) / blocks
+		var zb1 := hinge.z + (GANGWAY_RUN - STAIR_LANDING) * float(b + 1) / blocks
+		var height := FLOOR_TOP * (1.0 - float(b + 1) / blocks) - 0.25
+		if height > 0.1:
+			_collide(_stair_base, Vector3(w - 0.1, height, zb1 - zb0), Vector3(door_mid, height * 0.5, (zb0 + zb1) * 0.5))
+	_stair_upper.set_meta(&"slope", slope)
+	_pose_stair(stair_out)
+
+
+## Escalier à `out` (1 : sorti, 0 : rentré). Pour rentrer : mains courantes
+## couchées (de 1 à 0,75), volée du bas repliée sous celle du haut (jusqu'à
+## 0,4), puis le palier se relève au seuil et la volée se met dans son
+## prolongement : l'ensemble se plaque debout contre le flanc, devant la
+## porte (jusqu'à 0). On n'y marche que sorti.
+func _pose_stair(out: float) -> void:
+	stair_out = out
+	if _stair_upper == null:
+		return
+	var rails := clampf((out - 0.75) / 0.25, 0.0, 1.0)
+	var fold := clampf((out - 0.4) / 0.35, 0.0, 1.0)
+	var raise := clampf(out / 0.4, 0.0, 1.0)
+	var slope: float = _stair_upper.get_meta(&"slope", 0.55)
+	var swing := smoothstep(0.0, 1.0, raise)
+	_stair_landing.basis = Basis(Vector3.RIGHT, lerpf(-PI * 0.5, 0.0, swing))
+	_stair_upper.basis = Basis(Vector3.RIGHT, lerpf(0.0, slope, swing))
+	_stair_lower.basis = Basis(Vector3.RIGHT, lerpf(PI, 0.0, smoothstep(0.0, 1.0, fold)))
+	for rail in _stair_rails:
+		if is_instance_valid(rail):
+			rail.basis = Basis(Vector3.BACK, float(rail.get_meta(&"side", 1.0)) * PI * 0.5 * (1.0 - smoothstep(0.0, 1.0, rails)))
+	var walkable := _solid and out >= 0.999
+	if is_instance_valid(_stair_floor):
+		_stair_floor.collision_layer = LAYER_FLOOR if walkable else 0
+		_stair_base.collision_layer = LAYER_OBSTACLE if walkable else 0
+
+
+## Sort (`out`) ou rentre l'escalier, en `STAIR_TIME` s (`animate`) ou
+## aussitôt. La navigation suit : il n'est un chemin qu'une fois sorti.
+func set_stair_out(out: bool, animate: bool = true) -> void:
+	if _stair_tween and _stair_tween.is_valid():
+		_stair_tween.kill()
+	var goal := 1.0 if out else 0.0
+	if not animate or is_equal_approx(stair_out, goal):
+		_pose_stair(goal)
+		EventBus.navigation_obstacle_moved.emit()
+		return
+	_pose_stair(minf(stair_out, 0.99))
+	EventBus.navigation_obstacle_moved.emit()
+	Sfx.play_at(&"clink", to_global(Vector3(DOOR_X, FLOOR_TOP, HOLD.size.y * 0.5 + WALL)), -4.0)
+	_stair_tween = create_tween()
+	_stair_tween.tween_method(_pose_stair, stair_out, goal, STAIR_TIME * absf(goal - stair_out)).set_trans(Tween.TRANS_LINEAR)
+	_stair_tween.tween_callback(func() -> void:
+		_pose_stair(goal)
+		EventBus.navigation_obstacle_moved.emit())
 
 
 ## Dalle du plancher sur `area` (x, z), dessus à `FLOOR_TOP`, tôle striée.

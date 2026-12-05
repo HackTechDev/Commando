@@ -2525,3 +2525,8 @@
 - **Tenue.** « Multicam » dans l'écran Opérateurs, militaire : chemise, pantalon, gilet et couvre-casque en Multicam, cagoule cache-cou, casque audio et rails coyote, lunettes balistiques enveloppantes à verres rouges, rangers coyote.
 - **Protections et accessoires.** Protège-cou fixé au gilet (col rembourré jusqu'au menton, bavette et écusson), protège-bras rembourrés avec leurs écussons (drapeau basse visibilité, bandeau d'unité, écussons ronds), protection d'entrejambe sous la boucle, ceinturon de combat rembourré (porte-chargeurs de pistolet, poche utilitaire, poche de vidage), poche radio et antenne, chargeurs coyote qui dépassent des porte-chargeurs ouverts, écussons cousus sur la plaque, montre, gants renforcés (coques des jointures), écussons du casque.
 
+
+## Escalier escamotable du Mantis
+
+- **Modèle.** La passerelle de la porte latérale (arrière gauche) devient un vrai escalier : palier au seuil, deux volées de seize marches horizontales en caillebotis à nez jaunes entre deux limons, mains courantes jaunes à montants, charnières et patins au pied.
+- **Escamotage.** Au décollage (vol de l'équipe ou départ du Mantis de renforts), l'escalier rentre en 2,8 s : mains courantes couchées sur les marches, volée du bas repliée sous celle du haut, puis palier et volée relevés debout contre le flanc, devant la porte. Le Mantis de renforts arrive escalier rentré et le sort une fois posé. On n'y marche qu'une fois sorti.

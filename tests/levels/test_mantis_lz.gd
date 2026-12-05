@@ -166,8 +166,10 @@ func test_take_off_needs_team_cargo_and_objectives() -> void:
 	assert_true(ship.engines_running(), "moteurs lancés")
 	# L'ascenseur remonte d'abord (il était descendu).
 	assert_true(ship.lift_moving, "l'ascenseur remonte")
+	assert_lt(ship.stair_out, 1.0, "l'escalier rentre")
 	await frames(560)
 	assert_false(ship.lift_down)
+	assert_eq(ship.stair_out, 0.0, "escalier rentré en vol")
 	assert_gt(ship.global_position.y, 3.0, "il décolle")
 	assert_gt(sabre.global_position.y, Mantis.FLOOR_TOP + 3.0, "le Sabre part avec lui")
 	assert_gt((units[0] as Node3D).global_position.y, Mantis.FLOOR_TOP + 3.0, "l'équipe aussi")
@@ -175,6 +177,21 @@ func test_take_off_needs_team_cargo_and_objectives() -> void:
 	assert_eq(ended, [true], "mission réussie")
 	var objectives := level.get_tree().get_first_node_in_group(Objectives.GROUP) as Objectives
 	assert_eq(objectives.status_of("mantis_stolen"), Objectives.Status.DONE)
+
+
+func test_side_stair_folds_and_unfolds() -> void:
+	assert_eq(ship.stair_out, 1.0, "sorti au sol")
+	var gangway := ship.get_node(^"Gangway") as StaticBody3D
+	assert_eq(gangway.collision_layer, Mantis.LAYER_FLOOR, "on y marche")
+	ship.set_stair_out(false)
+	await frames(2)
+	assert_eq(gangway.collision_layer, 0, "pas pendant la manœuvre")
+	await wait_seconds(Mantis.STAIR_TIME + 0.3)
+	assert_eq(ship.stair_out, 0.0)
+	var upper := ship.get_node(^"StairLanding/StairUpper") as Node3D
+	assert_gt(upper.global_position.y, ship.global_position.y + Mantis.FLOOR_TOP + 0.4, "dressé contre le flanc")
+	ship.set_stair_out(true, false)
+	assert_eq(gangway.collision_layer, Mantis.LAYER_FLOOR, "ressorti")
 
 
 func test_second_mantis_lands_with_reinforcements() -> void:
