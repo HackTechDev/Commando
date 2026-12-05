@@ -13,6 +13,7 @@ godot --path . scenes/levels/guard_yard/guard_yard.tscn    # terrain d'essai gar
 godot --path . scenes/levels/walker_valley/walker_valley.tscn  # vallée des marcheurs (hexapode)
 godot --path . scenes/levels/mobile_command/mobile_command.tscn  # centre mobile 07 (centres de commandement déployé et replié)
 godot --path . scenes/levels/mantis_lz/mantis_lz.tscn  # le Mantis (transporteur lourd, véhicules dans la soute)
+godot --path . scenes/levels/prometheus_raid/prometheus_raid.tscn  # pont du Prometheus : insertion de nuit par le vaisseau, deux sabotages, extraction
 godot --path . scenes/levels/test_mantis/test_mantis.tscn  # essai du Mantis, sans ennemis (Sabre, hexapode, décollage)
 godot --path . scenes/levels/test_osprey/test_osprey.tscn  # essai du CV-22B Osprey, sans ennemis (stationnaire, rappel, arrivée, décollage)
 godot --path . scenes/levels/test_dap/test_dap.tscn  # essai du MH-60L DAP (canonnière), sans ennemis (stationnaire, rappel, arrivée, décollage)

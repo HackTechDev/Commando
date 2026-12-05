@@ -1,0 +1,33 @@
+[gd_resource type="Resource" script_class="MissionInfo" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/mission_objective.gd" id="1_obj"]
+[ext_resource type="Script" path="res://scripts/resources/mission_info.gd" id="2_info"]
+
+[sub_resource type="Resource" id="power"]
+script = ExtResource("1_obj")
+id = "power"
+text = "Détruire le groupe électrogène du dépôt"
+
+[sub_resource type="Resource" id="fuel"]
+script = ExtResource("1_obj")
+id = "fuel"
+text = "Faire sauter le dépôt de carburant"
+
+[sub_resource type="Resource" id="extracted"]
+script = ExtResource("1_obj")
+id = "extracted"
+text = "Repartir à bord du Prometheus avec toute l'équipe"
+
+[sub_resource type="Resource" id="lost"]
+script = ExtResource("1_obj")
+id = "no_operator_lost"
+text = "Ne perdre aucun opérateur"
+
+[resource]
+script = ExtResource("2_info")
+title = "Pont du Prometheus"
+description = "De nuit, sur un vaste plateau désertique. Le Prometheus arrive par l'ouest et se pose au sud-ouest, l'équipe et un Sabre dans sa soute : il descend sa plateforme pour vous débarquer. Le dépôt ennemi est au nord-est, à près de 250 m : un quartier général, une caserne, un garage et un groupe électrogène qui alimente les lampadaires, au nord du dépôt. Le dépôt de carburant est à l'écart, à l'est, gardé par une sentinelle et un chien. Alpha porte deux charges, Charlie une. À mi-chemin, un poste avancé surveille la plaine, qu'une patrouille parcourt ; un pick-up armé fait le grand tour. Les sentinelles se signalent par radio. Les deux cibles détruites, revenez au vaisseau : remontez la plateforme (menu de bord, clic du milieu), un opérateur au poste de pilotage, en haut de la galerie de la soute, puis « Partir ». Si le Prometheus est détruit, la mission échoue. Dézoomez à la molette pour voir tout le plateau."
+camo = "desert"
+time = "22:30"
+order = 211
+objectives = Array[ExtResource("1_obj")]([SubResource("power"), SubResource("fuel"), SubResource("extracted"), SubResource("lost")])

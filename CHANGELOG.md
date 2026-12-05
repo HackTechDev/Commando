@@ -2397,3 +2397,12 @@
 - **En visée**, l'opérateur ou le garde ferme l'œil gauche et fronce les sourcils.
 - **En courant chargé** (palier de charge moyen ou lourd, ou un corps sur les épaules), il grimace : sourcils froncés, lèvres étirées et serrées, yeux plissés.
 - **Le garde qui donne l'alerte** crie : mâchoire tombante, bouche grande ouverte en ovale et sourcils levés pendant un peu plus d'une seconde.
+
+## Mission « Pont du Prometheus » (10.12 j)
+
+- **Échelle du Prometheus confirmée** : 111 m de long (1 unité de la maquette = 20 m).
+- **Nouvelle mission jouable à sa taille**, sur un plateau désertique de 400 m de côté, de nuit :
+  - **Insertion.** Le vaisseau arrive par l'ouest avec l'équipe et un Sabre dans sa soute, se pose au sud-ouest et descend sa plateforme.
+  - **Objectifs.** Détruire le groupe électrogène du dépôt ennemi, au nord-est (les lampadaires s'éteignent), et faire sauter le dépôt de carburant, à l'écart à l'est. Alpha porte deux charges, Charlie une.
+  - **Opposition.** Treize gardes : portes, groupe électrogène, un officier qui bavarde devant le quartier général, deux patrouilles dans la base, une sentinelle et un chien au dépôt de carburant, un poste avancé et une patrouille dans la plaine, un dormeur à la caserne. Un pick-up armé fait le grand tour et les sentinelles se signalent par radio.
+  - **Extraction.** Retour au vaisseau, toute l'équipe à bord et un opérateur au poste de pilotage, puis « Partir ». La mission échoue si le Prometheus est détruit.

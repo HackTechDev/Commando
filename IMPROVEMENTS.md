@@ -140,7 +140,5 @@ Greffon `addons/mission_editor`, première version décrite dans `MISSION_EDITOR
   - **b)** le Mantis ennemi pourrait aussi amener ses renforts par `EnemyTransport` (`Reinforcements.aircraft`) ;
   - **c)** les pilotes et chefs de bord sont des figurants immobiles : ni mouvements de tête, ni blessures sous les tirs, ni évacuation de l'épave ;
   - **d)** le battement des pales et l'inclinaison du disque n'existent que pour le DAP et le quadrirotor : les proprotors de l'Osprey restent rigides.
-- **10.12 Vaisseau Prometheus, suite** :
-  - **j)** échelle choisie à 1 unité = 20 m (111 m de long) : à confirmer, et aucune carte jouable n'est à sa taille en dehors de la carte d'essai.
 - **10.15 Viper, suite** :
   - **m)** aucun test GUT : embarquement par l'échelle, coupole qui arrête les balles, caisse découpée (O), épave, arrivée au drapeau.
