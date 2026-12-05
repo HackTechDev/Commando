@@ -4750,18 +4750,33 @@ func _build_arm(side: float) -> void:
 ## `_curl` (`_animate_fingers`).
 func _build_hand(elbow: Node3D, side: float) -> void:
 	var wrist := -FOREARM_LENGTH
-	_ellipsoid(elbow, 0.036, Vector3(0.62, 1.05, 1.0), Vector3(0.0, wrist - 0.022, 0.0), _m_glove).name = "Hand"
+	# Main nue (civil) : paume plus mince, doigts plus fins, ongles ;
+	# gantée : plus épaisse.
+	var bare := _civil
+	var thin := 0.82 if bare else 1.0
+	_ellipsoid(elbow, 0.036, Vector3(0.62 * (0.85 if bare else 1.0), 1.05, 1.0 if not bare else 0.94), Vector3(0.0, wrist - 0.022, 0.0), _m_glove).name = "Hand"
+	var nail := _mat((_m_skin.albedo_color as Color).lightened(0.25).lerp(Color(0.85, 0.62, 0.6), 0.3), 0.35) if bare else null
 	var joints: Array[Node3D] = []
 	for i in 4:
 		var z := -0.024 + 0.016 * i
 		var length := 0.03 - 0.004 * absf(i - 1.4)
+		if bare:
+			# Doigts nus plus longs que gantés, l'auriculaire nettement plus court.
+			length *= 1.08 if i < 3 else 0.92
 		var knuckle := _pivot(elbow, Vector3(0.0, wrist - 0.052, z), "Finger%d" % i)
-		_capsule(knuckle, 0.0085, length + 0.012, Vector3(0.0, -length * 0.5, 0.0), _m_glove)
+		_capsule(knuckle, 0.0085 * thin, length + 0.012, Vector3(0.0, -length * 0.5, 0.0), _m_glove)
 		var middle := _pivot(knuckle, Vector3(0.0, -length, 0.0), "Phalanx")
-		_capsule(middle, 0.0078, length, Vector3(0.0, -length * 0.4, 0.0), _m_glove)
+		_capsule(middle, 0.0078 * thin, length, Vector3(0.0, -length * 0.4, 0.0), _m_glove)
+		if bare:
+			# Ongle sur le dos du bout du doigt (côté extérieur de la main).
+			_ellipsoid(middle, 0.0052, Vector3(0.35, 1.25, 1.0), Vector3(0.0058 * side, -length * 0.72, 0.0), nail).name = "Nail"
+			# Jointure saillante sur le dos de la main.
+			_sphere(knuckle, 0.0075, Vector3(0.0035 * side, 0.002, 0.0), _m_glove)
 		joints.append_array([knuckle, middle])
 	var thumb := _pivot(elbow, Vector3(-0.008 * side, wrist - 0.018, -0.026), "Thumb")
-	_capsule(thumb, 0.0105, 0.05, Vector3(0.0, -0.02, 0.0), _m_glove)
+	_capsule(thumb, 0.0105 * (0.86 if bare else 1.0), 0.05, Vector3(0.0, -0.02, 0.0), _m_glove)
+	if bare:
+		_ellipsoid(thumb, 0.006, Vector3(0.4, 1.2, 1.0), Vector3(0.0065 * side, -0.036, -0.002), nail).name = "Nail"
 	thumb.rotation.x = 0.55
 	joints.append(thumb)
 	_fingers.append(joints)

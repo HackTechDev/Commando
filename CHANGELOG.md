@@ -2379,3 +2379,7 @@
 
 - **Plaques galbées.** Les plaques avant et arrière épousent la courbure du buste, sans le traverser, au lieu d'être des boîtes droites ; les coins du haut de la plaque avant sont échancrés pour dégager les épaules.
 - **Détails.** Bretelles rembourrées qui passent sur les trapèzes, trois porte-chargeurs à rabat qui suivent le galbe, poche utilitaire, écusson ; dans le dos, rangées de sangles et poignée de traction.
+
+## Mains nues plus fines
+
+- **Civils et tenues civiles.** Les mains nues (VIP, otages, opérateurs en costume ou en tenue décontractée) ne reprennent plus la forme d'un gant : paume plus mince, doigts plus fins et plus longs (auriculaire plus court), jointures sur le dos de la main, ongles au bout des doigts et du pouce.
