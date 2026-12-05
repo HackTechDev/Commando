@@ -70,3 +70,26 @@ func test_scene_holds_path_and_shots() -> void:
 	# Le nez vers l'est : la rampe (+Z) regarde l'équipe, à l'ouest.
 	assert_lt((cine.to_global(Vector3(0, 0, 8)) - cine.global_position).x, 0.0)
 	cine.skip()
+
+
+func test_hover_insertion_ends_aboard_the_real_aircraft() -> void:
+	IntroCinematic.enabled = true
+	await load_level("res://scenes/levels/night/night.tscn")
+	var cine := level.get_node(^"IntroCinematic") as IntroCinematic
+	var aircraft := node("NavigationRegion3D/Extraction") as Tiltrotor
+	assert_true(cine.is_running())
+	assert_eq(cine.ending, IntroCinematic.Ending.HOVER)
+	assert_false(aircraft.visible, "le vrai appareil masqué pendant la scène")
+	assert_eq(cine.airframe, aircraft.airframe, "même cellule que le vrai")
+	var seats := _homes()
+	await wait_seconds(11.0)
+	var shown := cine.get_node(^"Aircraft") as Node3D
+	assert_almost_eq(shown.global_position, aircraft.global_position, Vector3.ONE * 0.6, "stationnaire à la place du vrai")
+	assert_ne((node("Units/Alpha") as Node3D).global_position, seats["Alpha"], "levé dans l'allée")
+	cine.skip()
+	await wait_physics_frames(3)
+	assert_true(aircraft.visible, "le vrai appareil rendu")
+	assert_true(aircraft.is_airborne, "toujours en vol stationnaire")
+	for name: String in seats:
+		assert_almost_eq((node("Units/" + name) as Node3D).global_position, seats[name] as Vector3, Vector3.ONE * 0.05, "%s à sa place à bord" % name)
+	assert_false(level.get_tree().paused)

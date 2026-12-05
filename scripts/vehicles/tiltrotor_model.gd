@@ -550,7 +550,10 @@ func _build_hull() -> void:
 	var sponson: Array[PackedVector3Array] = []
 	for s: Array in [[-2.0, 1.2, 1.15, 1.6], [-1.2, 2.05, 1.0, 2.1], [3.2, 2.05, 1.0, 2.1], [4.2, 1.7, 1.05, 1.6]]:
 		sponson.append(ring(Vector3(0, 0, s[0]), Vector3.RIGHT, Vector3.UP, s[1], s[2], s[3], 0.45, 0.25))
-	_loft(sponson)
+	# Sans le dessus : caché dans la coque, il traversait la soute à
+	# hauteur de taille (vu de l'intérieur).
+	_loft(sponson, func(_section: int, segment: int) -> StringName:
+		return &"" if segment == 7 else &"hull")
 	# Hublots latéraux et trappe arrière.
 	for side: float in [-1.0, 1.0]:
 		for z: float in [-1.4, 0.4]:

@@ -23,17 +23,31 @@ extends Node3D
 ##   et l'aperçu (curseur de temps, Lire, Arrêter), qui place l'appareil,
 ##   la rampe et des silhouettes des opérateurs.
 ##
-## L'appareil est un décor (`OspreyModel`, sans collision ni règles) ; en
+## Deux fins (`ending`) : `LANDING`, ci-dessus ; `HOVER`, pour une mission
+## qui commence en vol stationnaire (insertion, « Nuit sans lune ») : pas
+## de pose, les opérateurs se lèvent et attendent face à la rampe ouverte ;
+## la cinématique se cale sur le vrai appareil (`Tiltrotor` en insertion :
+## place, hauteur, cellule, livrée), masqué pendant la scène, et rend la
+## main au moment du rappel.
+##
+## L'appareil est un décor (modèle de la cellule `airframe`, sans collision ni règles) ; en
 ## jeu, les opérateurs sont les vrais, figés (arbre en pause), leur modèle
 ## animé par la cinématique. Échap (`skip_cinematic`) la passe ; l'option
 ## « Cinématique d'ouverture » (`Settings.intro_cinematic`) la désactive.
 
 signal finished
 
+enum Ending { LANDING, HOVER }
+
 ## Faux : jamais de cinématique (tests, pilotes de rendu).
 static var enabled: bool = true
 
 @export_group("Appareil")
+## Cellule montrée (en fin `HOVER`, celle du vrai appareil).
+@export var airframe: Tiltrotor.Airframe = Tiltrotor.Airframe.OSPREY:
+	set(value):
+		airframe = value
+		_rebuild_preview()
 @export var livery: TiltrotorModel.Livery = TiltrotorModel.Livery.OLIVE:
 	set(value):
 		livery = value
@@ -47,6 +61,9 @@ static var enabled: bool = true
 ## Faux : sans équipe (générique du jeu, `OpeningCredits`) ; l'option
 ## « Cinématique d'ouverture » des missions ne s'applique pas.
 @export var with_team: bool = true
+## Fin de la scène : pose et course jusqu'aux places, ou stationnaire,
+## l'équipe prête au rappel (voir plus haut).
+@export var ending: Ending = Ending.LANDING
 ## Durée totale ; le fondu de fin commence à `fade_out`.
 @export_range(1.0, 120.0, 0.05, "or_greater", "suffix:s") var duration: float = 27.0
 @export_range(0.0, 120.0, 0.05, "or_greater", "suffix:s") var fade_out: float = 26.0
@@ -97,7 +114,11 @@ var _time: float = 0.0
 var _running: bool = false
 var _playing_preview: bool = false
 var _holder: Node3D
-var _model: OspreyModel
+var _model: TiltrotorModel
+## Fin `HOVER` : le vrai appareil d'insertion (masqué pendant la scène) et
+## sa hauteur de vol stationnaire.
+var _real_aircraft: Tiltrotor
+var _hover_height: float = -1.0
 var _camera: Camera3D
 var _previous_camera: Camera3D
 var _dust: Downwash
@@ -160,6 +181,8 @@ func start() -> void:
 		return
 	_crew.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
 		return (a["body"] as Commando).unit_index < (b["body"] as Commando).unit_index)
+	if ending == Ending.HOVER:
+		_align_on_real_aircraft()
 	_running = true
 	_was_paused = get_tree().paused
 	get_tree().paused = true
@@ -176,6 +199,29 @@ func start() -> void:
 	# Pas d'assiette établie d'un coup (aperçu) : l'appareil garde son
 	# régime d'entrée.
 	_update(0.0, 0.001)
+
+
+## Fin `HOVER` : le nœud se place sous le vrai appareil d'insertion (au
+## sol, même cap), en prend la cellule et la livrée, et le masque.
+func _align_on_real_aircraft() -> void:
+	var scene := get_tree().current_scene
+	if scene == null:
+		return
+	for node in scene.find_children("*", "Node3D", true, false):
+		var aircraft := node as Tiltrotor
+		if aircraft and aircraft.insertion and aircraft.is_airborne:
+			_real_aircraft = aircraft
+			break
+	if _real_aircraft == null:
+		return
+	airframe = _real_aircraft.airframe
+	livery = _real_aircraft.livery
+	tail_number = _real_aircraft.tail_number
+	_hover_height = _real_aircraft.global_position.y - _real_aircraft.ground_y
+	var ground := _real_aircraft.global_position
+	ground.y = _real_aircraft.ground_y
+	global_transform = Transform3D(Basis(Vector3.UP, _real_aircraft.global_rotation.y), ground)
+	_real_aircraft.visible = false
 
 
 func is_running() -> bool:
@@ -226,6 +272,9 @@ func _keys(group: StringName) -> Array:
 			var local := global_transform.affine_inverse() * key.global_transform
 			keys.append([key.time, local.origin, local.basis.get_euler().y])
 	keys.sort_custom(func(a: Array, b: Array) -> bool: return a[0] < b[0])
+	# Fin `HOVER` en jeu : le dernier point est la place du vrai appareil.
+	if group == &"Approach" and _hover_height >= 0.0 and not keys.is_empty():
+		keys[keys.size() - 1] = [keys[keys.size() - 1][0], Vector3(0, _hover_height, 0), 0.0]
 	return keys
 
 
@@ -261,7 +310,13 @@ func _build_aircraft() -> void:
 	_holder = Node3D.new()
 	_holder.name = "Aircraft"
 	add_child(_holder)
-	_model = OspreyModel.new()
+	match airframe:
+		Tiltrotor.Airframe.OSPREY:
+			_model = OspreyModel.new()
+		Tiltrotor.Airframe.DAP:
+			_model = DapModel.new()
+		_:
+			_model = TiltrotorModel.new()
 	_model.name = "Model"
 	_model.livery = livery
 	_model.tail_number = tail_number
@@ -273,8 +328,8 @@ func _build_aircraft() -> void:
 	_cabin_light = OmniLight3D.new()
 	_cabin_light.light_color = Color(1.0, 0.18, 0.12)
 	_cabin_light.light_energy = 0.35
-	_cabin_light.omni_range = 3.2
-	_cabin_light.position = Vector3(0, OspreyModel.OSPREY_FLOOR + 1.6, -0.6)
+	_cabin_light.omni_range = 3.2 * _model.game_scale
+	_cabin_light.position = Vector3(0, _model.floor_height + 1.6, _model.cabin_back - 3.8)
 	_model.add_child(_cabin_light)
 
 
@@ -470,7 +525,8 @@ func _pose_ramp(open: float) -> void:
 		return
 	_model.ramp_pivot.rotation.x = lerpf(_model.ramp_closed_angle, _model.ramp_open_angle, open)
 	_model.ramp_pivot.scale.z = lerpf(_model.ramp_closed_length, 1.0, open)
-	_model.call(&"_pose_doors", 1.0 - open)
+	if _model.has_method(&"_pose_doors"):
+		_model.call(&"_pose_doors", 1.0 - open)
 
 
 ## Position et cap sur les points `keys`, à `t` (interpolation cubique).
@@ -504,33 +560,36 @@ func _sample(keys: Array, t: float) -> Array:
 	return [pos, yaw]
 
 
-## Opérateurs : assis, levés dans l'allée, puis course jusqu'à leur place.
+## Opérateurs : assis, levés dans l'allée, puis course jusqu'à leur place
+## (fin `HOVER` : ils restent dans l'allée, face à la rampe).
 func _animate_crew(t: float) -> void:
 	var seats := _model.seat_points()
 	var frame := _holder.global_transform * _model.transform
+	var floor_y := _model.floor_height
 	for i in _crew.size():
 		var entry := _crew[i]
 		var body := entry["body"] as Node3D
 		var figure := entry["figure"] as SoldierModel
 		var home := entry["home"] as Transform3D
 		var seat: Transform3D = seats[SEATS[i] if i < SEATS.size() and SEATS[i] < seats.size() else i]
-		seat = seat.translated_local(Vector3(0, 0, -OspreyModel.SEATED_REACH))
-		var aisle := Transform3D(Basis(Vector3.UP, PI), Vector3(0, OspreyModel.OSPREY_FLOOR, 0.9 - 1.0 * i))
+		seat = seat.translated_local(Vector3(0, 0, -_seated_reach(seat)))
+		var aisle := Transform3D(Basis(Vector3.UP, PI), Vector3(0, floor_y, _model.cabin_back - 2.3 - 1.0 * i))
 		var rise := stand_up + 0.15 * i
-		var leave := run_start + run_stagger * i
+		var leave := run_start + run_stagger * i if ending == Ending.LANDING else INF
 		if t < rise:
-			body.global_transform = frame * seat
+			body.global_transform = _place(frame, seat)
 			_seat(figure)
 			continue
 		figure.seated = false
 		if t < leave:
 			var blend := smoothstep(0.0, 1.0, clampf((t - rise) / 0.7, 0.0, 1.0))
-			body.global_transform = frame * seat.interpolate_with(aisle, blend)
-			figure.posture = SoldierModel.Posture.CROUCHED
+			body.global_transform = _place(frame, seat.interpolate_with(aisle, blend))
+			# Stationnaire : debout face à la rampe, prêts au rappel.
+			figure.posture = SoldierModel.Posture.STANDING if ending == Ending.HOVER and blend >= 1.0 else SoldierModel.Posture.CROUCHED
 			figure.move_ratio = 0.6 if blend < 1.0 else 0.0
 			figure.aiming = false
 			continue
-		var placed := _along(_run_path(i, aisle.origin, home), t - leave)
+		var placed := _along(_run_path(i, frame * aisle.origin, home), t - leave)
 		var heading: Vector3 = placed[1]
 		if placed[2]:
 			var settle := clampf((placed[3] as float) / 0.5, 0.0, 1.0)
@@ -546,19 +605,34 @@ func _animate_crew(t: float) -> void:
 			figure.aiming = false
 
 
-## Chemin de course (monde) de l'opérateur `i` : allée, haut puis bas de la
-## rampe, éventail derrière l'appareil, place de départ. [points, vitesses].
+## Opérateur placé (monde) au point `local` du modèle : la position suit
+## l'échelle de la cellule, pas sa silhouette.
+func _place(frame: Transform3D, local: Transform3D) -> Transform3D:
+	return Transform3D(frame.basis.orthonormalized() * local.basis, frame * local.origin)
+
+
+## Recul des pieds vers l'allée, assis : le bassin (0,45 m derrière les
+## pieds) sur l'assise, le sac devant la paroi.
+func _seated_reach(seat: Transform3D) -> float:
+	if _model is OspreyModel:
+		return OspreyModel.SEATED_REACH
+	return maxf(0.0, 0.7 - (_model.cabin_half_width - absf(seat.origin.x)))
+
+
+## Chemin de course (monde) de l'opérateur `i` : allée (`aisle`, monde),
+## haut puis bas de la rampe, éventail derrière l'appareil, place de
+## départ. [points, vitesses].
 func _run_path(i: int, aisle: Vector3, home: Transform3D) -> Array:
-	var spread := (float(i) - 1.0) * 1.4
-	var local: Array[Vector3] = [
+	var frame := _holder.global_transform * _model.transform
+	var tip := _model.ramp_tip_local()
+	var behind := (frame * tip) + global_basis * Vector3((float(i) - 1.0) * 1.4, 0, 3.6)
+	behind.y = global_position.y
+	var points: Array[Vector3] = [
 		aisle,
-		Vector3(0, OspreyModel.OSPREY_FLOOR, OspreyModel.OSPREY_CABIN_BACK),
-		Vector3(0, 0.02, OspreyModel.OSPREY_RAMP_END + 0.4),
-		Vector3(spread, 0, OspreyModel.OSPREY_RAMP_END + 4.0),
+		frame * Vector3(0, _model.floor_height, _model.cabin_back),
+		frame * (tip + Vector3(0, 0.02, 0.4)),
+		behind,
 	]
-	var points: Array[Vector3] = []
-	for p in local:
-		points.append(global_transform * p)
 	points.append(home.origin)
 	var speeds: Array[float] = [run_speed * 0.7, ramp_speed, run_speed, run_speed]
 	return [points, speeds]
@@ -696,6 +770,8 @@ func _finish() -> void:
 			unit.toggle_posture(SoldierModel.Posture.CROUCHED)
 	if _dust:
 		_dust.stop()
+	if is_instance_valid(_real_aircraft):
+		_real_aircraft.visible = true
 	finished.emit()
 	queue_free()
 
@@ -748,6 +824,13 @@ func _preview() -> void:
 	if not Engine.is_editor_hint() or not is_inside_tree() or _model == null:
 		return
 	_update(preview_time, 0.0)
+	# Dans l'éditeur, le modèle ne se pose qu'une fois : on le repose ici
+	# (assis, debout, en course), en laissant ses fondus s'établir.
+	for entry in _crew:
+		var figure := entry["figure"] as SoldierModel
+		for k in 8:
+			figure.set(&"_editor_posed", false)
+			figure._process(0.2)
 
 
 func _play_preview() -> void:
