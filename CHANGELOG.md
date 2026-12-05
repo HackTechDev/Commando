@@ -2374,3 +2374,8 @@
 
 - **Comme le Viper.** Sur sol meuble (sable de la vallée, neige), le MRAP soulève un nuage de poussière en roulant et laisse des ornières, une par rangée de roues, qui s'effacent en quelques minutes.
 - **Les gardes les remarquent.** Un garde qui voit des ornières fraîches du MRAP vient voir et remonte la piste. Il repère aussi mieux celles qui passent juste devant lui, pour le Viper comme pour le MRAP.
+
+## Opérateurs, gilet porte-plaques
+
+- **Plaques galbées.** Les plaques avant et arrière épousent la courbure du buste, sans le traverser, au lieu d'être des boîtes droites ; les coins du haut de la plaque avant sont échancrés pour dégager les épaules.
+- **Détails.** Bretelles rembourrées qui passent sur les trapèzes, trois porte-chargeurs à rabat qui suivent le galbe, poche utilitaire, écusson ; dans le dos, rangées de sangles et poignée de traction.

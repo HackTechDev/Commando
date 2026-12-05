@@ -2517,23 +2517,7 @@ func _build_torso() -> void:
 		front = -0.16
 		_build_chest_rig()
 	elif _wears(&"vest"):
-		front = -0.155
-		var vest := _pivot(_torso, Vector3.ZERO, "Vest")
-		# Porte-plaques : ceinture élastique, plaques avant et arrière, bretelles.
-		_limb(vest, BodyMesh.band(_female, 0.145, 0.295, 0.016), _m_gear).name = "Cummerbund"
-		_box(vest, Vector3(0.3, 0.29, 0.035), Vector3(0.0, 0.4, -0.137), _m_gear)
-		_box(vest, Vector3(0.31, 0.33, 0.035), Vector3(0.0, 0.38, 0.135), _m_gear)
-		for side: float in [-1.0, 1.0]:
-			_box(vest, Vector3(0.075, 0.028, 0.29), Vector3(0.12 * side, 0.556, 0.0), _m_gear)
-		# Trois porte-chargeurs à rabat.
-		for i in 3:
-			var x := (float(i) - 1.0) * 0.1
-			_box(vest, Vector3(0.088, 0.16, 0.05), Vector3(x, 0.27, -0.177), _m_gear)
-			_box(vest, Vector3(0.06, 0.035, 0.035), Vector3(x, 0.365, -0.17), _m_weapon)
-			_box(vest, Vector3(0.09, 0.012, 0.054), Vector3(x, 0.35, -0.178), _m_gear)
-		# Poche utilitaire et écusson de poitrine.
-		_box(vest, Vector3(0.14, 0.07, 0.03), Vector3(0.0, 0.46, -0.168), _m_gear)
-		_box(vest, Vector3(0.08, 0.035, 0.01), Vector3(0.0, 0.465, -0.186), _m_team)
+		front = _build_plate_carrier()
 	elif _dress == &"suit":
 		_build_suit()
 	elif _dress == &"casual":
@@ -2561,6 +2545,134 @@ func _build_torso() -> void:
 		_cylinder(radio, 0.006, 0.38, Vector3(-0.12, 0.72, back), _m_weapon)
 	_build_equipment(front)
 	_build_specialty(front, back)
+
+
+## Galbe des plaques (m de recul par m² d'écart à l'axe) : celui du buste.
+const PLATE_CURVE := 1.6
+## Plaques : demi-largeur, bas, haut, épaisseur ; échancrure des coins du
+## haut (largeur, hauteur) de la plaque avant, qui dégage les épaules.
+const PLATE_FRONT := [0.135, 0.245, 0.555, 0.028]
+const PLATE_BACK := [0.142, 0.22, 0.56, 0.028]
+const PLATE_CUT := Vector2(0.05, 0.07)
+
+
+## Gilet porte-plaques : plaques galbées (coins du haut échancrés devant),
+## posées sur le buste sans le traverser ; ceinture élastique dessous,
+## bretelles rembourrées par-dessus les trapèzes, trois porte-chargeurs à
+## rabat qui suivent le galbe, poche utilitaire, écusson ; dans le dos,
+## rangées de sangles et poignée de traction. Rend le devant de la plaque
+## (z), où s'accroche l'équipement.
+func _build_plate_carrier() -> float:
+	var vest := _pivot(_torso, Vector3.ZERO, "Vest")
+	var scale := 0.93 if _female else 1.0
+	var front_half: float = PLATE_FRONT[0] * scale
+	var back_half: float = PLATE_BACK[0] * scale
+	_limb(vest, BodyMesh.band(_female, 0.145, 0.27, 0.016), _m_gear).name = "Cummerbund"
+	# Recul des plaques : juste devant (derrière) le point le plus saillant du
+	# buste qu'elles couvrent.
+	var front_z := 0.0
+	var back_z := 0.0
+	for i in 9:
+		var x := lerpf(-front_half, front_half, i / 8.0)
+		for j in 7:
+			var y := lerpf(PLATE_FRONT[1], PLATE_FRONT[2] - PLATE_CUT.y, j / 6.0)
+			front_z = minf(front_z, _chest_front(y, x) - x * x * PLATE_CURVE)
+			var yb := lerpf(PLATE_BACK[1], PLATE_BACK[2], j / 6.0)
+			back_z = maxf(back_z, BodyMesh.torso_back(yb, x, _female) + x * x * PLATE_CURVE)
+	front_z -= 0.004
+	back_z += 0.004
+	var edge := _mat((_m_gear.albedo_color as Color).darkened(0.35), 0.9)
+	var plate := _plate_mesh(front_half, PLATE_FRONT[1], PLATE_FRONT[2], PLATE_FRONT[3], PLATE_CUT * scale, front_z, -1.0)
+	_mesh(vest, plate, Vector3.ZERO, _m_gear).name = "FrontPlate"
+	_mesh(vest, _plate_mesh(back_half, PLATE_BACK[1], PLATE_BACK[2], PLATE_BACK[3], Vector2(0.025, 0.03), back_z, 1.0), Vector3.ZERO, _m_gear).name = "BackPlate"
+	var outer_front := front_z - PLATE_FRONT[3]
+	var outer_back := back_z + PLATE_BACK[3]
+	# Bretelles : du haut de la plaque avant, par-dessus le trapèze, au haut
+	# de la plaque arrière ; rembourrées.
+	for side: float in [-1.0, 1.0]:
+		var x := (front_half - PLATE_CUT.x * scale - 0.03) * side
+		var path := [
+			Vector3(x, PLATE_FRONT[2] - 0.01, front_z - 0.012),
+			Vector3(x, 0.592, -0.055),
+			Vector3(x * 1.05, 0.606, 0.005),
+			Vector3(x * 1.08, 0.592, 0.065),
+			Vector3(x * 1.1, PLATE_BACK[2] - 0.01, back_z + 0.012),
+		]
+		for k in path.size() - 1:
+			_strap(path[k], path[k + 1], 0.058, 0.018, _m_gear, vest)
+	# Porte-chargeurs à rabat, tournés selon le galbe de la plaque.
+	for i in 3:
+		var x := (float(i) - 1.0) * 0.088 * scale
+		var z := outer_front + x * x * PLATE_CURVE
+		var pouch := _pivot(vest, Vector3(x, 0.32, z), "MagPouch")
+		pouch.rotation.y = -atan(2.0 * PLATE_CURVE * x)
+		_box(pouch, Vector3(0.078, 0.14, 0.042), Vector3(0.0, 0.0, -0.021), _m_gear)
+		_box(pouch, Vector3(0.056, 0.03, 0.03), Vector3(0.0, 0.08, -0.018), _m_weapon)
+		_box(pouch, Vector3(0.082, 0.04, 0.046), Vector3(0.0, 0.07, -0.023), _m_gear).rotation.x = -0.12
+		_box(pouch, Vector3(0.02, 0.022, 0.004), Vector3(0.0, 0.055, -0.047), edge)
+	# Poche utilitaire au-dessus, écusson.
+	var admin := _box(vest, Vector3(0.15, 0.065, 0.026), Vector3(0.0, 0.43, outer_front - 0.013), _m_gear)
+	admin.name = "AdminPouch"
+	_box(vest, Vector3(0.075, 0.032, 0.008), Vector3(0.0, 0.49, outer_front - 0.003), _m_team)
+	# Dos : rangées de sangles et poignée de traction en haut.
+	for k in 4:
+		var y := 0.28 + 0.06 * k
+		_mesh(vest, _plate_mesh(back_half - 0.012, y - 0.009, y + 0.009, 0.004, Vector2.ZERO, outer_back, 1.0), Vector3.ZERO, edge)
+	var handle := _box(vest, Vector3(0.1, 0.022, 0.03), Vector3(0.0, PLATE_BACK[2] - 0.015, outer_back + 0.012), edge)
+	handle.name = "DragHandle"
+	return outer_front
+
+
+## Plaque galbée : contour rectangulaire de demi-largeur `half`, de
+## `bottom` à `top`, coins du haut échancrés de `cut` ; face intérieure à
+## `inner` (z) sur l'axe, reculant vers les bords (`PLATE_CURVE`) ;
+## `thickness` vers `facing` (-1 : devant, 1 : dans le dos).
+func _plate_mesh(half: float, bottom: float, top: float, thickness: float, cut: Vector2, inner: float, facing: float) -> ArrayMesh:
+	const COLUMNS := 12
+	var tool := SurfaceTool.new()
+	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var depth := func(x: float, out: bool) -> float:
+		return inner - facing * x * x * PLATE_CURVE + (facing * thickness if out else 0.0)
+	var height := func(x: float) -> float:
+		if cut.x <= 0.0:
+			return top
+		return top - cut.y * clampf((absf(x) - (half - cut.x)) / cut.x, 0.0, 1.0)
+	var quad := func(a: Vector3, b: Vector3, c: Vector3, d: Vector3, outward: Vector3) -> void:
+		var corners := [a, b, c, a, c, d]
+		if (b - a).cross(c - a).dot(outward) > 0.0:
+			corners = [a, c, b, a, d, c]
+		for v: Vector3 in corners:
+			tool.add_vertex(v)
+	var xs: Array[float] = []
+	for i in COLUMNS + 1:
+		xs.append(lerpf(-half, half, float(i) / COLUMNS))
+	if cut.x > 0.0:
+		for x: float in [-(half - cut.x), half - cut.x]:
+			xs.append(x)
+		xs.sort()
+	tool.set_smooth_group(0)
+	for i in xs.size() - 1:
+		var x0 := xs[i]
+		var x1 := xs[i + 1]
+		for out: bool in [false, true]:
+			var z0: float = depth.call(x0, out)
+			var z1: float = depth.call(x1, out)
+			var normal := Vector3(0.0, 0.0, facing if out else -facing)
+			quad.call(Vector3(x0, bottom, z0), Vector3(x1, bottom, z1), Vector3(x1, height.call(x1), z1), Vector3(x0, height.call(x0), z0), normal)
+	tool.set_smooth_group(0xFFFFFFFF)
+	for i in xs.size() - 1:
+		var x0 := xs[i]
+		var x1 := xs[i + 1]
+		var a := Vector3(x0, height.call(x0), depth.call(x0, false))
+		var b := Vector3(x1, height.call(x1), depth.call(x1, false))
+		var up := Vector3(-(b.y - a.y), b.x - a.x, 0.0).normalized()
+		quad.call(a, b, Vector3(x1, b.y, depth.call(x1, true)), Vector3(x0, a.y, depth.call(x0, true)), up)
+		quad.call(Vector3(x0, bottom, depth.call(x0, false)), Vector3(x1, bottom, depth.call(x1, false)), Vector3(x1, bottom, depth.call(x1, true)), Vector3(x0, bottom, depth.call(x0, true)), Vector3.DOWN)
+	for x: float in [-half, half]:
+		var top_y: float = height.call(x)
+		quad.call(Vector3(x, bottom, depth.call(x, false)), Vector3(x, top_y, depth.call(x, false)), Vector3(x, top_y, depth.call(x, true)), Vector3(x, bottom, depth.call(x, true)), Vector3(signf(x), 0.0, 0.0))
+	tool.generate_normals()
+	return tool.commit()
 
 
 ## Grappin emporté : rouleau de corde au flanc gauche, griffes repliées
