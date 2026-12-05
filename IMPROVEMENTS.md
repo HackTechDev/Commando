@@ -138,4 +138,3 @@ Greffon `addons/mission_editor`, première version décrite dans `MISSION_EDITOR
 - **10.11 Appareils, commun** :
   - **a)** l'appareil ennemi de renforts (`EnemyTransport`) est invulnérable et sans collision, garde la livrée du joueur (DAP noir), approche en ligne droite sans contourner le relief, et n'est pas sauvegardé en vol (les renforts réapparaissent au sol au chargement) ;
   - **b)** le Mantis ennemi pourrait aussi amener ses renforts par `EnemyTransport` (`Reinforcements.aircraft`) ;
-  - **c)** les pilotes et chefs de bord sont des figurants immobiles : ni mouvements de tête, ni blessures sous les tirs, ni évacuation de l'épave ;

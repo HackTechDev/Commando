@@ -126,6 +126,16 @@ const SEAT_SNAP := 1.6
 const CREW_SUIT := Color(0.33, 0.34, 0.28)
 const CREW_GEAR := Color(0.2, 0.21, 0.18)
 const CREW_HELMET := Color(0.17, 0.18, 0.17)
+## Équipage sous le feu : une balle qui frappe la coque à moins de
+## `CREW_HIT_REACH` m d'un membre l'atteint une fois sur `CREW_HIT_CHANCE` ;
+## au `CREW_HITS`e coup, il est tué. Pilotes tous tués en vol : l'appareil
+## est abattu.
+const CREW_HIT_REACH := 1.3
+const CREW_HIT_CHANCE := 0.35
+const CREW_HITS := 2
+## Évacuation de l'épave : distance de fuite (m) depuis la sortie, durée (s).
+const CREW_FLEE := 9.0
+const CREW_FLEE_TIME := 2.6
 const LAYER_OCCLUDERS := 0b10
 ## Une explosion détruit l'appareil si la coque est à moins de cette part de
 ## son rayon d'effet.
@@ -537,6 +547,13 @@ var hull_opaque: bool = false
 ## chacun tient (-1 : aucun).
 var _crew: Array[SoldierModel] = []
 var _crew_guns: Array[int] = []
+## Coups encaissés par chaque membre d'équipage (`CREW_HITS` : tué), regard
+## (point visé, temps avant d'en changer), et ceux sortis de l'épave.
+var _crew_hits: Array[int] = []
+var _crew_gaze: Array[Vector3] = []
+var _crew_gaze_left: Array[float] = []
+var _crew_evacuated: bool = false
+var _crew_rng := RandomNumberGenerator.new()
 ## Places assises réservées : unité (opérateur ou VIP) -> indice de
 ## `TiltrotorModel.seat_points`.
 var _seat_of: Dictionary = {}
@@ -1743,6 +1760,8 @@ func take_hit(damage: float, at: Vector3, from: Vector3) -> void:
 	_show_damage()
 	if structure <= 0.0:
 		_shot_down()
+		return
+	_hit_crew(at, from)
 
 
 ## Une roquette explose contre la coque (`Rocket`) : lourds dégâts.
@@ -1834,6 +1853,7 @@ func _crash_landed() -> void:
 		create_tween().tween_property(model, "wreck_tilt", lean, 0.5).set_trans(Tween.TRANS_BOUNCE).set_ease(Tween.EASE_OUT)
 	_arrived(false)
 	model.rotor_speed = 0.0
+	_evacuate_crew()
 	_fail_extraction()
 
 
@@ -2587,6 +2607,7 @@ func destroy() -> void:
 	if is_destroyed or is_flying or is_airborne or is_moving or is_away or is_inbound:
 		return
 	_set_wrecked()
+	_evacuate_crew()
 	# Réservoirs dans les flancs : une explosion de chaque côté, hors de la
 	# coque (creuse, elle arrêterait le souffle parti du centre).
 	for side: float in [-1.0, 1.0]:
@@ -3152,14 +3173,119 @@ func _build_crew() -> void:
 		figure.set_armed(point["armed"])
 		_crew.append(figure)
 		_crew_guns.append(point["gun"])
+		_crew_hits.append(0)
+		_crew_gaze.append(Vector3.INF)
+		_crew_gaze_left.append(0.0)
+	_crew_rng.seed = hash(str(get_path())) if is_inside_tree() else 0
 
 
 ## Équipage visible tant que l'appareil tient ; celui d'un affût s'efface
 ## quand un opérateur le sert.
 func _update_crew() -> void:
+	if _crew_evacuated:
+		return
+	var delta := get_physics_process_delta_time()
 	for index in _crew.size():
 		var gun := _crew_guns[index]
-		_crew[index].visible = not is_destroyed and (gun < 0 or gun >= gunners.size() or gunners[gun] == null)
+		var figure := _crew[index]
+		figure.visible = not is_destroyed and (gun < 0 or gun >= gunners.size() or gunners[gun] == null)
+		if figure.visible and not figure.is_dead:
+			_update_crew_gaze(index, delta)
+
+
+## Regard d'un membre d'équipage : de temps en temps, un autre point devant
+## lui (pilotes : surtout droit devant et vers le bas, en approche ; à
+## l'affût : sur tout son secteur).
+func _update_crew_gaze(index: int, delta: float) -> void:
+	_crew_gaze_left[index] -= delta
+	var figure := _crew[index]
+	if _crew_gaze_left[index] <= 0.0:
+		var gunner := _crew_guns[index] >= 0
+		_crew_gaze_left[index] = _crew_rng.randf_range(1.2, 3.5) if gunner else _crew_rng.randf_range(2.0, 5.0)
+		var spread := 1.1 if gunner else 0.7
+		var yaw := _crew_rng.randf_range(-spread, spread) if _crew_rng.randf() < 0.7 else 0.0
+		var ahead := -figure.global_basis.z
+		ahead.y = 0.0
+		ahead = ahead.normalized().rotated(Vector3.UP, yaw) if ahead.length() > 0.01 else Vector3.FORWARD
+		var drop := -4.0 if is_in_air() else 0.0
+		_crew_gaze[index] = figure.global_position + ahead * 12.0 + Vector3(0.0, 1.5 + drop * _crew_rng.randf(), 0.0)
+	figure.look_target = _crew_gaze[index]
+
+
+## Une balle frappe la coque en `at` (monde) : le membre d'équipage le plus
+## proche peut être atteint (grimace, puis tué au `CREW_HITS`e coup).
+func _hit_crew(at: Vector3, from: Vector3) -> void:
+	var best := -1
+	var best_distance := CREW_HIT_REACH
+	for index in _crew.size():
+		var figure := _crew[index]
+		if figure.is_dead or not figure.visible:
+			continue
+		var distance := at.distance_to(figure.global_position + figure.global_basis.y.normalized() * 1.0)
+		if distance < best_distance:
+			best = index
+			best_distance = distance
+	if best < 0 or not GameRng.chance(self, CREW_HIT_CHANCE):
+		return
+	var figure := _crew[best]
+	_crew_hits[best] += 1
+	if _crew_hits[best] >= CREW_HITS:
+		figure.is_dead = true
+		figure.look_target = Vector3.INF
+		_check_pilots()
+		return
+	# Blessé : il encaisse le coup (sursaut, grimace de douleur).
+	figure.play_hit(from)
+
+
+## Tous les pilotes (sans affût) tués en vol : l'appareil est abattu.
+func _check_pilots() -> void:
+	var pilots := 0
+	for index in _crew.size():
+		if _crew_guns[index] < 0:
+			pilots += 1
+			if not _crew[index].is_dead:
+				return
+	if pilots > 0 and is_in_air() and not is_disabled:
+		structure = 0.0
+		_shot_down()
+
+
+## Épave au sol : l'équipage encore en vie sort par la rampe (ou la porte)
+## et court s'abriter à l'écart, accroupi face à l'appareil.
+func _evacuate_crew() -> void:
+	if _crew_evacuated or _crew.is_empty():
+		return
+	_crew_evacuated = true
+	var tip := model.ramp_tip_local()
+	var exit := model.to_global(Vector3(tip.x, 0.0, tip.z))
+	exit.y = global_position.y
+	var away := exit - global_position
+	away.y = 0.0
+	away = away.normalized() if away.length() > 0.1 else global_basis.z.normalized()
+	var alive := 0
+	for index in _crew.size():
+		var figure := _crew[index]
+		if figure.is_dead:
+			figure.visible = false
+			continue
+		figure.reparent(get_parent(), true)
+		figure.visible = true
+		figure.posture = SoldierModel.Posture.STANDING
+		figure.seated = false
+		figure.look_target = Vector3.INF
+		var side := away.cross(Vector3.UP).normalized() * (float(alive) - 1.0) * 1.6
+		var goal := exit + away * CREW_FLEE + side
+		figure.global_transform = Transform3D(Basis.looking_at(away, Vector3.UP), exit + side * 0.3)
+		figure.move_ratio = 2.0
+		var run := figure.create_tween()
+		run.tween_property(figure, "global_position", goal, CREW_FLEE_TIME + alive * 0.4).set_delay(alive * 0.5)
+		run.tween_callback(func() -> void:
+			figure.move_ratio = 0.0
+			figure.global_transform = Transform3D(Basis.looking_at(-away, Vector3.UP), figure.global_position)
+			figure.posture = SoldierModel.Posture.CROUCHED
+			figure.look_target = global_position + Vector3.UP * 2.0)
+		alive += 1
 
 
 ## Chute d'une cellule réelle abattue, là où elle est : descente rapide

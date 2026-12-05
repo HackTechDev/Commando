@@ -2419,3 +2419,9 @@
 ## Osprey, battement des proprotors (10.11 d)
 
 - **Disques qui s'inclinent.** En mode hélicoptère, les disques des proprotors de l'Osprey devancent le fuselage quand il change d'assiette et reculent avec la vitesse ; chaque pale bat pour suivre le plan du disque, et le flou des rotors s'incline avec lui. En mode avion, ils restent droits. L'Osprey ennemi des renforts en profite aussi.
+
+## Équipages des appareils vivants (10.11 c)
+
+- **Regard.** Pilotes et chefs de bord tournent la tête de temps en temps vers un autre point de leur secteur ; en vol, ils regardent aussi vers le sol.
+- **Blessures.** En vol, une balle qui frappe la coque près d'un membre d'équipage peut l'atteindre : il sursaute, puis il est tué au coup suivant. Si tous les pilotes sont tués, l'appareil est abattu.
+- **Évacuation.** Quand l'appareil devient une épave au sol, l'équipage survivant sort et court s'accroupir à l'écart, face à l'épave.
