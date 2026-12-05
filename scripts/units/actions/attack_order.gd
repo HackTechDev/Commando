@@ -45,7 +45,10 @@ func update(delta: float) -> Vector3:
 		if distance > 0.01:
 			unit._face(to_target, delta)
 		unit._fire_cooldown -= delta
-		if unit.ammo_in_magazine <= 0:
+		if unit.shell_too_close(enemy.global_position):
+			# Lance-grenades : l'obus ne s'armerait pas ; il attend.
+			unit.report_hint(Commando.Hint.TOO_CLOSE)
+		elif unit.ammo_in_magazine <= 0:
 			unit.reload()
 		elif not unit.is_reloading() and unit._model.is_weapon_ready() and not unit._model.is_changing_posture() \
 				and unit._fire_cooldown <= 0.0 and (-unit.global_basis.z).angle_to(to_target) < 0.25:

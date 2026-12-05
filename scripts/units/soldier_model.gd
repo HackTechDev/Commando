@@ -4593,7 +4593,7 @@ func _build_hk45(rifle: Node3D) -> float:
 func _build_thermal_scope(rifle: Node3D, primary: StringName) -> void:
 	if outfit == null or not outfit.thermal_scope or primary == &"none":
 		return
-	var front := primary in [&"dmr", &"hecate", &"hk417"]
+	var front := primary in [&"dmr", &"hecate", &"hk417", &"mgl"]
 	var scope := _pivot(rifle, Vector3(0.0, 0.135, -0.33 if front else -0.08), "ThermalScope")
 	_box(scope, Vector3(0.055, 0.06, 0.13), Vector3.ZERO, _m_weapon)
 	_barrel(scope, 0.03, 0.04, Vector3(0.0, 0.0, -0.085), _m_weapon)

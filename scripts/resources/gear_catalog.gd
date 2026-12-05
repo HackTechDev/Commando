@@ -271,6 +271,16 @@ const PRIMARY: Dictionary = {
 			"reload_time": 3.8, "gunshot_noise_radius": 32.0, "suppressed": false,
 		},
 	},
+	&"mgl": {
+		"short": "MGL",
+		"name": "Lance-grenades MGL (M32A1)",
+		"description": "Barillet de six obus explosifs de 40 mm, tirés en cloche jusqu'à 35 m : chaque coup éclate à l'impact et fauche tout autour (alliés compris). Inutile à moins de 6 m (l'obus ne s'armerait pas), bruyant, lourd et long à recharger. Les obus fumigènes et lacrymogènes emportés se tirent avec, sans M320.",
+		"stats": {
+			"fire_range": 35.0, "aim_time": 0.8, "fire_interval": 1.0, "fire_damage": 140.0,
+			"hit_chance_near": 0.9, "hit_chance_far": 0.6, "magazine_size": 6, "reserve_ammo": 12,
+			"reload_time": 6.0, "gunshot_noise_radius": 18.0, "suppressed": false,
+		},
+	},
 	&"m249": {
 		"short": "M249",
 		"name": "M249 (mitrailleuse légère)",
@@ -343,13 +353,17 @@ const EQUIPMENT: Dictionary = {
 const LAUNCHER_RIFLES: Array[StringName] = [&"carbine", &"famas", &"scar_l", &"scar_h", &"hk417"]
 const LAUNCHER_AMMO: Array[StringName] = [&"launcher_grenades", &"launcher_smoke", &"launcher_gas"]
 const LAUNCHER_WEIGHT := 1.5
+## Armes principales qui tirent des obus de 40 mm (`Grenade.launch`) au lieu
+## de balles ; elles tirent aussi les obus du M320, qui n'est alors pas
+## emporté (ni son poids).
+const SHELL_WEAPONS: Array[StringName] = [&"mgl"]
 
 ## Poids (kg) de ce que porte un opérateur : tenue de base, armes, accessoires
 ## (casque compris) et équipement (à l'unité).
 const BASE_WEIGHT := 2.0
 const WEIGHTS: Dictionary = {
 	&"carbine": 3.5, &"smg": 2.8, &"dmr": 6.0, &"shotgun": 4.0, &"pump_shotgun": 3.6,
-	&"famas": 3.8, &"scar_l": 3.6, &"scar_h": 4.3, &"hk417": 5.0, &"m249": 8.0, &"hecate": 13.8,
+	&"famas": 3.8, &"scar_l": 3.6, &"scar_h": 4.3, &"hk417": 5.0, &"m249": 8.0, &"hecate": 13.8, &"mgl": 6.0,
 	&"pistol": 1.0, &"machine_pistol": 1.6, &"hk45": 1.3, &"none": 0.0,
 	&"helmet": 1.4, &"nvg": 0.75, &"headset": 0.3, &"vest": 3.0, &"backpack": 4.0,
 	&"radio": 1.0, &"knee_pads": 0.4, &"balaclava": 0.0, &"sunglasses": 0.05,
@@ -448,7 +462,7 @@ static func load_of(profile: OperatorProfile) -> float:
 			total += WEIGHTS[key]
 	for key: StringName in EQUIPMENT:
 		total += WEIGHTS[key] * int(profile.get(key))
-	if carries_launcher(profile):
+	if carries_launcher(profile) and not profile.primary in SHELL_WEAPONS:
 		total += LAUNCHER_WEIGHT
 	return snappedf(total, 0.1)
 

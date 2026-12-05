@@ -1218,6 +1218,42 @@ func fire_launcher(target: Vector3, run: bool = false, shell: StringName = SHELL
 	return true
 
 
+## Vrai si l'arme en main tire des obus de 40 mm (`GearCatalog.SHELL_WEAPONS` :
+## lance-grenades MGL).
+func fires_shells() -> bool:
+	return not using_secondary and profile != null and profile.primary in GearCatalog.SHELL_WEAPONS
+
+
+## Vrai si l'arme en main tire des obus et que `point` est trop près pour
+## qu'ils s'arment (`LAUNCHER_MIN_RANGE`) : il ne tire pas.
+func shell_too_close(point: Vector3) -> bool:
+	return fires_shells() and Vector2(point.x - global_position.x, point.z - global_position.z).length() < LAUNCHER_MIN_RANGE
+
+
+## Un coup de lance-grenades MGL vers `target` (à `distance` m) : obus
+## explosif du barillet (`ammo_in_magazine`), qui tombe d'autant plus loin
+## du point visé que le tir est long et imprécis.
+func _fire_shell(target: Vector3, distance: float) -> void:
+	_fire_cooldown = stats.fire_interval
+	ammo_in_magazine -= 1
+	EventBus.unit_ammo_changed.emit(self)
+	var forward := -global_basis.z
+	var muzzle := global_position + Vector3.UP * (_weapon_height() - 0.08) + forward * 0.7
+	var accuracy := lerpf(stats.hit_chance_near, stats.hit_chance_far, clampf(distance / fire_range(), 0.0, 1.0)) * steadiness()
+	var spread := FREE_FIRE_SPREAD * (1.0 - accuracy) * 2.0 * distance / 10.0
+	var rng := GameRng.of(self)
+	var aim := target + Vector3(rng.randf_range(-spread, spread), 0.05, rng.randf_range(-spread, spread))
+	var excluded: Array[RID] = [get_rid()]
+	if riding:
+		excluded.append_array(riding.body_rids())
+	if airborne_in:
+		excluded.append_array(airborne_in.body_rids())
+	Grenade.launch(get_tree().current_scene, muzzle, aim, stats, excluded, SHELL_EXPLOSIVE)
+	_model.play_shot()
+	Sfx.play_at(&"thump", muzzle, -2.0)
+	EventBus.noise_emitted.emit(muzzle, stats.gunshot_noise_radius, &"gunshot")
+
+
 ## Obus de 40 mm de type `shell` qui lui restent.
 func launcher_rounds(shell: StringName) -> int:
 	return int(get(shell)) if SHELLS.has(shell) else 0
@@ -2249,6 +2285,9 @@ func _has_line_of_fire(enemy: Enemy) -> bool:
 
 
 func _fire(enemy: Enemy, distance: float) -> void:
+	if fires_shells():
+		_fire_shell(enemy.global_position, distance)
+		return
 	_fire_cooldown = stats.fire_interval
 	ammo_in_magazine -= 1
 	EventBus.unit_ammo_changed.emit(self)
@@ -2326,6 +2365,9 @@ const FREE_FIRE_SPREAD := 0.35
 ## obstacle ; un ennemi est blessé, un objet destructible (`take_shot`)
 ## encaisse les dégâts.
 func _fire_at_point(point: Vector3) -> void:
+	if fires_shells():
+		_fire_shell(point, Vector2(point.x - global_position.x, point.z - global_position.z).length())
+		return
 	_fire_cooldown = stats.fire_interval
 	ammo_in_magazine -= 1
 	EventBus.unit_ammo_changed.emit(self)

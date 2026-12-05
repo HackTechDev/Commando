@@ -21,6 +21,9 @@ func _init(owner: Commando, target: Vector3, running: bool) -> void:
 
 func start() -> void:
 	unit._running = run
+	# Lance-grenades : un seul obus, pas une rafale.
+	if unit.fires_shells():
+		shots_left = 1
 	unit._fire_cooldown = unit.stats.aim_time
 
 
@@ -48,7 +51,9 @@ func update(delta: float) -> Vector3:
 		if distance > 0.01:
 			unit._face(to_target, delta)
 		unit._fire_cooldown -= delta
-		if unit.ammo_in_magazine <= 0:
+		if unit.shell_too_close(point):
+			unit.report_hint(Commando.Hint.TOO_CLOSE)
+		elif unit.ammo_in_magazine <= 0:
 			unit.reload()
 		elif not unit.is_reloading() and unit._model.is_weapon_ready() and not unit._model.is_changing_posture() \
 				and unit._fire_cooldown <= 0.0 and (distance < 0.5 or (-unit.global_basis.z).angle_to(to_target) < 0.25):
