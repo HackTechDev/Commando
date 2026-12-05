@@ -2406,3 +2406,12 @@
   - **Objectifs.** Détruire le groupe électrogène du dépôt ennemi, au nord-est (les lampadaires s'éteignent), et faire sauter le dépôt de carburant, à l'écart à l'est. Alpha porte deux charges, Charlie une.
   - **Opposition.** Treize gardes : portes, groupe électrogène, un officier qui bavarde devant le quartier général, deux patrouilles dans la base, une sentinelle et un chien au dépôt de carburant, un poste avancé et une patrouille dans la plaine, un dormeur à la caserne. Un pick-up armé fait le grand tour et les sentinelles se signalent par radio.
   - **Extraction.** Retour au vaisseau, toute l'équipe à bord et un opérateur au poste de pilotage, puis « Partir ». La mission échoue si le Prometheus est détruit.
+
+## Tests du Viper (10.15 m)
+
+- **Nouveau fichier `tests/gameplay/test_viper.gd`** :
+  - montée et descente par l'échelle, et refus quand les huit places sont prises ;
+  - coupole : un tir venu d'en haut s'arrête sur son corps de collision, qui masque la vue, abîme le Viper (blindage compris) et tourne avec elle ;
+  - caisse découpée (O) : équipage montré puis caché, refus sur un Viper vide, retour à l'opaque quand le dernier occupant descend, effet limité aux Viper occupés ;
+  - épave : équipage éjecté et blessé, plus de découpe ni de montée, plus de dégâts encaissés ; paliers de dégâts avant l'épave ;
+  - « Rouleau compresseur » : l'objectif du ralliement se remplit au drapeau, et pas au départ.
