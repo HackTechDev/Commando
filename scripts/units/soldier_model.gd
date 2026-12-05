@@ -812,6 +812,10 @@ var _arm_joints: Array[Node3D] = []
 ## Plis du tissu au creux des articulations (`_update_folds`) : {"kind",
 ## "joint", "ridges"}.
 var _folds: Array[Dictionary] = []
+## Corpulence (1 : moyenne) et taille (échelle) : variées chez les gardes
+## (`GUARD_BUILDS`), moyennes chez les opérateurs.
+var _bulk: float = 1.0
+var _height: float = 1.0
 ## Poses des bras (une rotation par pivot), indexées par `ArmPose`.
 var _arm_poses: Array = []
 ## Phalanges de chaque main (gauche, droite) : 4 doigts × 2, puis le pouce.
@@ -941,6 +945,9 @@ func _build() -> void:
 		_m_boot = _mat(Color(0.78, 0.78, 0.76), 0.85)
 	_guard_look = _pick_guard_look() if outfit == null and not operator_helmet and not civilian else {}
 	_female = outfit != null and outfit.body == &"female"
+	var build: Array = GUARD_BUILDS.get(_guard_look.get("build", &"average"), GUARD_BUILDS[&"average"])
+	_bulk = build[0]
+	_height = build[1]
 	if not _guard_look.is_empty():
 		_m_skin = _mat(GearCatalog.SKINS[_guard_look["skin"]], 0.8)
 		_m_hair = _mat(GearCatalog.HAIR_COLORS[_guard_look["hair_color"]], 0.9)
@@ -974,7 +981,7 @@ func _build() -> void:
 
 	_body = _pivot(self, Vector3.ZERO, "Body")
 	# Un peu plus petite ; les articulations restent les mêmes (animations).
-	_body.scale = Vector3.ONE * (FEMALE_SCALE if _female else 1.0)
+	_body.scale = Vector3.ONE * (FEMALE_SCALE if _female else 1.0) * _height
 	_hips = _pivot(_body, Vector3(0.0, HIP_HEIGHT, 0.0), "Hips")
 	_build_legs()
 	_build_torso()
@@ -2424,7 +2431,7 @@ func _build_legs() -> void:
 		var leg := _pivot(_hips, Vector3(0.11 * side, 0.0, 0.0), "LegL" if side < 0.0 else "LegR")
 		# Cuisse sculptée (`BodyMesh`) : haut arrondi, quadriceps, effilée
 		# vers le genou ; plus pleine et évasée vers la hanche chez une femme.
-		_limb(leg, BodyMesh.limb(&"thigh", side, 1.04 if _female else 1.0, 0.014 if _female else 0.0), _m_pants)
+		_limb(leg, BodyMesh.limb(&"thigh", side, (1.04 if _female else 1.0) * _limb_bulk(), 0.014 if _female else 0.0), _m_pants)
 		if not _civil:
 			# Poche cargo et son rabat.
 			_box(leg, Vector3(0.035, 0.13, 0.115), Vector3(0.078 * side, -0.25, 0.0), _m_pants)
@@ -2432,7 +2439,7 @@ func _build_legs() -> void:
 		var knee := _pivot(leg, Vector3(0.0, -THIGH_LENGTH, 0.0), "Knee")
 		_sphere(knee, 0.058, Vector3.ZERO, _m_pants)
 		# Jambe et mollet (le bas du pantalon bouffe sur la botte).
-		_limb(knee, BodyMesh.limb(&"shin", side, 0.96 if _female else 1.0), _m_pants)
+		_limb(knee, BodyMesh.limb(&"shin", side, (0.96 if _female else 1.0) * _limb_bulk()), _m_pants)
 		if _wears(&"knee_pads"):
 			var pad := _ellipsoid(knee, 0.072, Vector3(1.0, 1.15, 0.55), Vector3(0.0, -0.02, -0.05), _m_gear)
 			pad.name = "KneePad"
@@ -2519,10 +2526,10 @@ func _build_torso() -> void:
 	# ceinturon, puis taille, côtes, pectoraux ou poitrine, omoplates,
 	# trapèzes jusqu'au cou. Femme : épaules et taille plus étroites,
 	# hanches plus larges.
-	_limb(_torso, BodyMesh.torso(_female, -INF, TORSO_SPLIT), _m_pants).name = "Pelvis"
-	_limb(_torso, BodyMesh.torso(_female, TORSO_SPLIT, INF), _m_top).name = "Chest"
+	_limb(_torso, BodyMesh.torso(_female, -INF, TORSO_SPLIT, _bulk), _m_pants).name = "Pelvis"
+	_limb(_torso, BodyMesh.torso(_female, TORSO_SPLIT, INF, _bulk), _m_top).name = "Chest"
 	# Ceinturon (boucle, poche).
-	_limb(_torso, BodyMesh.band(_female, 0.0575, 0.1125, 0.009), _m_gear).name = "Belt"
+	_limb(_torso, BodyMesh.band(_female, 0.0575, 0.1125, 0.009, _bulk), _m_gear).name = "Belt"
 	_box(_torso, Vector3(0.06, 0.045, 0.02), Vector3(0.0, 0.085, _chest_front(0.085, 0.0) - 0.014), _m_weapon)
 	if not _civil:
 		_box(_torso, Vector3(0.07, 0.09, 0.06), Vector3(-0.2, 0.05, 0.0), _m_gear)
@@ -2583,7 +2590,7 @@ func _build_plate_carrier() -> float:
 	var scale := 0.93 if _female else 1.0
 	var front_half: float = PLATE_FRONT[0] * scale
 	var back_half: float = PLATE_BACK[0] * scale
-	_limb(vest, BodyMesh.band(_female, 0.145, 0.27, 0.016), _m_gear).name = "Cummerbund"
+	_limb(vest, BodyMesh.band(_female, 0.145, 0.27, 0.016, _bulk), _m_gear).name = "Cummerbund"
 	# Recul des plaques : juste devant (derrière) le point le plus saillant du
 	# buste qu'elles couvrent.
 	var front_z := 0.0
@@ -2594,7 +2601,7 @@ func _build_plate_carrier() -> float:
 			var y := lerpf(PLATE_FRONT[1], PLATE_FRONT[2] - PLATE_CUT.y, j / 6.0)
 			front_z = minf(front_z, _chest_front(y, x) - x * x * PLATE_CURVE)
 			var yb := lerpf(PLATE_BACK[1], PLATE_BACK[2], j / 6.0)
-			back_z = maxf(back_z, BodyMesh.torso_back(yb, x, _female) + x * x * PLATE_CURVE)
+			back_z = maxf(back_z, BodyMesh.torso_back(yb, x, _female, _bulk) + x * x * PLATE_CURVE)
 	front_z -= 0.004
 	back_z += 0.004
 	var edge := _mat((_m_gear.albedo_color as Color).darkened(0.35), 0.9)
@@ -2824,7 +2831,7 @@ func _build_suit() -> void:
 ## s'incurve vers les côtés et remonte vers le cou au-dessus des épaules ; la
 ## poitrine d'une femme.
 func _chest_front(y: float, x: float) -> float:
-	return BodyMesh.torso_front(y, x, _female)
+	return BodyMesh.torso_front(y, x, _female, _bulk)
 
 
 ## Pièce plaquée sur le buste : contour donné par rangées [y, x gauche, x
@@ -2926,7 +2933,7 @@ func _build_casual() -> void:
 		var snap_x := 0.085 * side
 		_sphere(casual, 0.006, Vector3(snap_x, 0.437, _chest_front(0.437, snap_x) - 0.014), zip)
 	# Bas côtelé du blouson, au-dessus de la ceinture.
-	_limb(casual, BodyMesh.band(_female, 0.1075, 0.1425, 0.009), rib)
+	_limb(casual, BodyMesh.band(_female, 0.1075, 0.1425, 0.009, _bulk), rib)
 
 
 ## Lunettes de soleil enveloppantes : écran miroir en deux verres, monture
@@ -2980,7 +2987,25 @@ func _pick_guard_look() -> Dictionary:
 		"headwear": headwear,
 		"headwear_color": [Color(0.42, 0.1, 0.1), Color(0.15, 0.15, 0.13), Color(0.3, 0.32, 0.2)][rng.randi() % 3],
 		"radio": rng.randf() < 0.4,
+		"build": GUARD_BUILD_DRAW[rng.randi() % GUARD_BUILD_DRAW.size()],
 	}
+
+
+## Corpulences des gardes : [corpulence (`BodyMesh`), taille].
+const GUARD_BUILDS := {
+	&"slim": [0.9, 1.01],
+	&"average": [1.0, 1.0],
+	&"stocky": [1.1, 0.96],
+	&"tall": [0.97, 1.05],
+	&"heavy": [1.18, 0.99],
+}
+## Tirage : la corpulence moyenne revient plus souvent.
+const GUARD_BUILD_DRAW: Array[StringName] = [&"slim", &"average", &"average", &"stocky", &"tall", &"heavy"]
+
+
+## Épaisseur des membres selon la corpulence (moins marquée que le torse).
+func _limb_bulk() -> float:
+	return lerpf(1.0, _bulk, 0.7)
 
 
 ## Équipement qui distingue la spécialité au premier coup d'œil.
@@ -3038,16 +3063,19 @@ func _build_specialty(front: float, back: float) -> void:
 ## bretelles croisées dans le dos, pas de plaques.
 func _build_chest_rig() -> void:
 	var rig := _pivot(_torso, Vector3.ZERO, "Vest")
-	_box(rig, Vector3(0.3, 0.17, 0.03), Vector3(0.0, 0.3, -0.135), _m_gear)
+	# Panneau calé sur le ventre, quelle que soit la corpulence.
+	var panel := minf(_chest_front(0.3, 0.0), _chest_front(0.24, 0.0)) - 0.016
+	_box(rig, Vector3(0.3, 0.17, 0.03), Vector3(0.0, 0.3, panel), _m_gear)
 	for i in 4:
 		var x := (float(i) - 1.5) * 0.072
-		_box(rig, Vector3(0.062, 0.12, 0.045), Vector3(x, 0.29, -0.165), _m_gear)
-		_box(rig, Vector3(0.04, 0.05, 0.03), Vector3(x, 0.36, -0.163), _m_weapon)
-	_limb(rig, BodyMesh.band(_female, 0.215, 0.265, 0.012), _m_gear)
+		_box(rig, Vector3(0.062, 0.12, 0.045), Vector3(x, 0.29, panel - 0.03), _m_gear)
+		_box(rig, Vector3(0.04, 0.05, 0.03), Vector3(x, 0.36, panel - 0.028), _m_weapon)
+	_limb(rig, BodyMesh.band(_female, 0.215, 0.265, 0.012, _bulk), _m_gear)
+	var back := BodyMesh.torso_back(0.4, 0.0, _female, _bulk) + 0.006
 	for side: float in [-1.0, 1.0]:
 		_box(rig, Vector3(0.05, 0.02, 0.28), Vector3(0.1 * side, 0.556, 0.0), _m_gear)
-		_strap(Vector3(0.12 * side, 0.54, 0.125), Vector3(-0.12 * side, 0.26, 0.125), 0.045, 0.012, _m_gear, rig)
-		_strap(Vector3(0.1 * side, 0.54, -0.13), Vector3(0.11 * side, 0.36, -0.15), 0.045, 0.012, _m_gear, rig)
+		_strap(Vector3(0.12 * side, 0.54, back), Vector3(-0.12 * side, 0.26, back - 0.01), 0.045, 0.012, _m_gear, rig)
+		_strap(Vector3(0.1 * side, 0.54, _chest_front(0.54, 0.1) - 0.006), Vector3(0.11 * side, 0.36, panel - 0.015), 0.045, 0.012, _m_gear, rig)
 
 
 ## Équipement visible : grenades et charges au ceinturon, trousse de soins
@@ -3066,7 +3094,7 @@ func _build_equipment(front: float) -> void:
 		charge.name = "Explosive%d" % (i + 1)
 		_box(charge, Vector3(0.012, 0.012, 0.05), Vector3(0.025, 0.035, 0.0), _m_red)
 	if outfit.medkit > 0:
-		var kit := _box(_torso, Vector3(0.08, 0.08, 0.05), Vector3(0.0, 0.05, BodyMesh.torso_back(0.085, 0.0, _female) + 0.034), _m_gear)
+		var kit := _box(_torso, Vector3(0.08, 0.08, 0.05), Vector3(0.0, 0.05, BodyMesh.torso_back(0.085, 0.0, _female, _bulk) + 0.034), _m_gear)
 		kit.name = "Medkit"
 		_box(kit, Vector3(0.05, 0.014, 0.004), Vector3(0.0, 0.0, 0.026), _m_red)
 		_box(kit, Vector3(0.014, 0.05, 0.004), Vector3(0.0, 0.0, 0.026), _m_red)
@@ -4706,7 +4734,7 @@ func _build_arm(side: float) -> void:
 	# Rotule de l'épaule (comble le creux quand le bras se lève), puis bras
 	# sculpté : deltoïde qui rentre dans le torse, biceps, triceps.
 	_sphere(shoulder, 0.058 * arm, Vector3(-0.012 * side, -0.01, 0.0), _m_top)
-	_limb(shoulder, BodyMesh.limb(&"upper_arm", side, arm), _m_top)
+	_limb(shoulder, BodyMesh.limb(&"upper_arm", side, arm * _limb_bulk()), _m_top)
 	_box(shoulder, Vector3(0.012, 0.07, 0.07), Vector3(0.063 * side, -0.085, 0.0), _m_team)
 	if outfit and outfit.specialty == &"medic":
 		# Brassard blanc à croix rouge.
@@ -4717,7 +4745,7 @@ func _build_arm(side: float) -> void:
 	# Coude, avant-bras, manchette et main gantée (pouce vers l'avant).
 	var elbow := _pivot(shoulder, Vector3(0.0, -UPPER_ARM_LENGTH, 0.0), "Elbow")
 	_sphere(elbow, 0.046 * arm, Vector3.ZERO, _m_top)
-	_limb(elbow, BodyMesh.limb(&"forearm", side, arm), _m_top)
+	_limb(elbow, BodyMesh.limb(&"forearm", side, arm * _limb_bulk()), _m_top)
 	# Plis de la manche au creux du coude.
 	_add_folds(FoldKind.ELBOW, elbow, [
 		[shoulder, Vector3(0.0, -UPPER_ARM_LENGTH + 0.04, -0.03 * arm), 0.042 * arm, 0.0],

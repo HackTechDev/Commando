@@ -2387,3 +2387,7 @@
 ## Plis du tissu selon la posture
 
 - **Au creux des articulations.** Quand un genou, une hanche ou un coude se plie (accroupi, assis, en visée), le tissu fait des plis derrière le genou, à l'aine et au creux du coude ; jambes et bras tendus, ils disparaissent.
+
+## Gardes de toutes corpulences
+
+- **Plus de jumeaux.** Chaque garde tire une corpulence parmi cinq : mince, moyen (le plus fréquent), trapu, grand ou costaud avec du ventre. Le buste et les membres s'élargissent ou s'affinent, la taille varie de 96 à 105 %, et le gilet à chargeurs se cale sur le ventre. Un même garde garde la même silhouette d'une partie à l'autre, comme son visage.

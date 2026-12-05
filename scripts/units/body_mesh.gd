@@ -116,17 +116,50 @@ static var _cache: Dictionary = {}
 
 ## Torse entre `bottom` et `top` (y, repère du bassin) : la partie du
 ## pantalon et celle de la veste.
-static func torso(female: bool, bottom: float, top: float) -> ArrayMesh:
-	return band(female, bottom, top, 0.0)
+static func torso(female: bool, bottom: float, top: float, bulk: float = 1.0) -> ArrayMesh:
+	return band(female, bottom, top, 0.0, bulk)
 
 
 ## Bande qui entoure le torse entre `bottom` et `top`, décollée de `grow`
 ## (m) : ceinturon, sangle ventrale du gilet, bas d'un blouson.
-static func band(female: bool, bottom: float, top: float, grow: float) -> ArrayMesh:
-	var key := "torso/%s/%s/%s/%s" % [female, bottom, top, grow]
+## `bulk` : corpulence (1 : moyenne ; plus : plus large et plus épais, avec
+## du ventre au-delà de 1,05).
+static func band(female: bool, bottom: float, top: float, grow: float, bulk: float = 1.0) -> ArrayMesh:
+	var key := "torso/%s/%s/%s/%s/%s" % [female, bottom, top, grow, bulk]
 	if not _cache.has(key):
-		_cache[key] = _loft(TORSO_FEMALE if female else TORSO_MALE, TORSO_BUMPS_FEMALE if female else TORSO_BUMPS_MALE, bottom, top, grow)
+		_cache[key] = _loft(_torso_sections(female, bulk), _torso_bumps(female, bulk), bottom, top, grow)
 	return _cache[key]
+
+
+## Sections du torse pour une corpulence : largeur et profondeur à
+## l'échelle, sauf au cou.
+static func _torso_sections(female: bool, bulk: float) -> Array:
+	var source: Array = TORSO_FEMALE if female else TORSO_MALE
+	if bulk == 1.0:
+		return source
+	var out: Array = []
+	for row: Array in source:
+		var scaled := row.duplicate()
+		var k := lerpf(bulk, 1.0, smoothstep(0.56, 0.6, row[0]))
+		for i in [1, 2, 3]:
+			scaled[i] = row[i] * k
+		out.append(scaled)
+	return out
+
+
+## Bosses du torse pour une corpulence : plus marquées, et un ventre.
+static func _torso_bumps(female: bool, bulk: float) -> Array:
+	var source: Array = TORSO_BUMPS_FEMALE if female else TORSO_BUMPS_MALE
+	if bulk == 1.0:
+		return source
+	var out: Array = []
+	for bump: Array in source:
+		var scaled := bump.duplicate()
+		scaled[4] = bump[4] * bulk
+		out.append(scaled)
+	if bulk > 1.05:
+		out.append([0.0, 0.19, 0.1, 0.09, (bulk - 1.0) * 0.16, -1.0])
+	return out
 
 
 ## Membre : `kind` parmi upper_arm, forearm, thigh, shin ; `scale` épaissit
@@ -148,21 +181,21 @@ static func limb(kind: StringName, side: float, scale: float = 1.0, flare: float
 
 ## Profondeur (z) du devant du torse à la hauteur `y` et à l'écart `x` de
 ## l'axe (même surface que `torso`).
-static func torso_front(y: float, x: float, female: bool) -> float:
-	return _torso_depth(y, x, female, -1.0)
+static func torso_front(y: float, x: float, female: bool, bulk: float = 1.0) -> float:
+	return _torso_depth(y, x, female, -1.0, bulk)
 
 
 ## Profondeur (z) du dos du torse à la hauteur `y` et à l'écart `x`.
-static func torso_back(y: float, x: float, female: bool) -> float:
-	return _torso_depth(y, x, female, 1.0)
+static func torso_back(y: float, x: float, female: bool, bulk: float = 1.0) -> float:
+	return _torso_depth(y, x, female, 1.0, bulk)
 
 
-static func _torso_depth(y: float, x: float, female: bool, facing: float) -> float:
-	var section := _section_at(TORSO_FEMALE if female else TORSO_MALE, y)
+static func _torso_depth(y: float, x: float, female: bool, facing: float, bulk: float = 1.0) -> float:
+	var section := _section_at(_torso_sections(female, bulk), y)
 	var u := clampf(absf(x - section[5]) / maxf(section[1], 0.001), 0.0, 1.0)
 	var c := pow(1.0 - pow(u, section[4]), 1.0 / section[4])
 	var depth: float = (section[2] if facing < 0.0 else section[3]) * c
-	depth += _bumps(TORSO_BUMPS_FEMALE if female else TORSO_BUMPS_MALE, x, y, facing, sqrt(c))
+	depth += _bumps(_torso_bumps(female, bulk), x, y, facing, sqrt(c))
 	return section[6] + facing * depth
 
 
