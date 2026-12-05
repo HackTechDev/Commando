@@ -900,6 +900,9 @@ var _m_top: StandardMaterial3D
 ## en costume-cravate) ou `&"casual"` ; `_civil` : l'une des deux dernières.
 var _dress: StringName = &"uniform"
 var _civil: bool = false
+## Tenue Multicam (`GearCatalog.CLOTHING`) : détails des photos de référence
+## (cache-cou, écussons, ceinturon de combat, gants renforcés…).
+var _multicam: bool = false
 var _m_pants: StandardMaterial3D
 var _m_hair: StandardMaterial3D
 var _m_dark: StandardMaterial3D
@@ -913,6 +916,8 @@ var _m_pebble: StandardMaterial3D
 var _m_wood: StandardMaterial3D
 var _m_explosive: StandardMaterial3D
 var _m_glove: StandardMaterial3D
+## Coyote (rails, casque audio, chargeurs, étui) : noir hors tenue Multicam.
+var _m_coyote: StandardMaterial3D
 var _m_sole: StandardMaterial3D
 var _m_eye: StandardMaterial3D
 var _m_iris: StandardMaterial3D
@@ -963,11 +968,12 @@ func _build() -> void:
 			_m_helmet.albedo_color = Color.WHITE
 			_m_helmet.albedo_texture = GearCatalog.camo_texture(outfit.camo_of(&"headwear"))
 			_m_helmet.uv1_triplanar = true
-			_m_helmet.uv1_scale = Vector3.ONE * 2.5
+			_m_helmet.uv1_scale = Vector3.ONE * _camo_scale(outfit.camo_of(&"headwear"), 2.5)
 		_m_skin = _mat(GearCatalog.SKINS[outfit.skin], 0.8)
 		_m_hair = _mat(GearCatalog.HAIR_COLORS[outfit.hair_color], 0.9)
 	_dress = &"suit" if civilian else (outfit.clothing if outfit else &"uniform")
-	_civil = _dress != &"uniform"
+	_civil = civilian or (outfit != null and outfit.is_civilian())
+	_multicam = _dress == &"multicam"
 	if _dress == &"suit":
 		_m_gear = _mat(Color(0.09, 0.06, 0.04), 0.45)
 		_m_boot = _mat(Color(0.05, 0.04, 0.035), 0.35)
@@ -987,6 +993,12 @@ func _build() -> void:
 	_m_dark = _mat(Color(0.05, 0.05, 0.05), 0.4)
 	_m_glove = _m_skin if _civil else _mat(Color(0.13, 0.13, 0.12), 0.8)
 	_m_sole = _mat(Color(0.93, 0.93, 0.9) if _dress == &"casual" else Color(0.06, 0.06, 0.06), 0.9)
+	_m_coyote = _mat(weapon_color, 0.45, 0.6)
+	if _multicam:
+		_m_glove = _mat(Color(0.4, 0.4, 0.29), 0.85)
+		_m_boot = _mat(Color(0.42, 0.33, 0.22), 0.75)
+		_m_sole = _mat(Color(0.12, 0.1, 0.08), 0.9)
+		_m_coyote = _mat(Color(0.52, 0.45, 0.32), 0.7)
 	_m_eye = _mat(Color(0.9, 0.9, 0.86), 0.3)
 	_m_iris = _mat(Color(0.12, 0.08, 0.05), 0.2)
 	_m_lip = _mat((_m_skin.albedo_color as Color).darkened(0.25).lerp(Color(0.6, 0.25, 0.22), 0.45 if _female else 0.25), 0.6)
@@ -2630,6 +2642,8 @@ func _build_torso() -> void:
 		var radio := _pivot(_torso, Vector3.ZERO, "Radio")
 		_box(radio, Vector3(0.07, 0.16, 0.05), Vector3(-0.12, 0.47, back), _m_weapon)
 		_cylinder(radio, 0.006, 0.38, Vector3(-0.12, 0.72, back), _m_weapon)
+	if _multicam:
+		_build_mc_protection(front)
 	_build_equipment(front)
 	_build_specialty(front, back)
 
@@ -2668,7 +2682,7 @@ func _build_plate_carrier() -> float:
 			back_z = maxf(back_z, BodyMesh.torso_back(yb, x, _female, _bulk) + x * x * PLATE_CURVE)
 	front_z -= 0.004
 	back_z += 0.004
-	var edge := _mat((_m_gear.albedo_color as Color).darkened(0.35), 0.9)
+	var edge := _mat(_gear_tone().darkened(0.35), 0.9)
 	var plate := _plate_mesh(front_half, PLATE_FRONT[1], PLATE_FRONT[2], PLATE_FRONT[3], PLATE_CUT * scale, front_z, -1.0)
 	_mesh(vest, plate, Vector3.ZERO, _m_gear).name = "FrontPlate"
 	_mesh(vest, _plate_mesh(back_half, PLATE_BACK[1], PLATE_BACK[2], PLATE_BACK[3], Vector2(0.025, 0.03), back_z, 1.0), Vector3.ZERO, _m_gear).name = "BackPlate"
@@ -2694,13 +2708,34 @@ func _build_plate_carrier() -> float:
 		var pouch := _pivot(vest, Vector3(x, 0.32, z), "MagPouch")
 		pouch.rotation.y = -atan(2.0 * PLATE_CURVE * x)
 		_box(pouch, Vector3(0.078, 0.14, 0.042), Vector3(0.0, 0.0, -0.021), _m_gear)
+		if _multicam:
+			# Poche ouverte : chargeur coyote qui dépasse, cordon élastique et
+			# sa tirette.
+			var polymer := _mat(Color(0.44, 0.37, 0.26), 0.6)
+			_box(pouch, Vector3(0.058, 0.05, 0.026), Vector3(0.0, 0.088, -0.02), polymer).name = "Magazine"
+			_box(pouch, Vector3(0.062, 0.01, 0.03), Vector3(0.0, 0.116, -0.02), polymer)
+			for k in 2:
+				_box(pouch, Vector3(0.06, 0.003, 0.028), Vector3(0.0, 0.094 + 0.01 * k, -0.02), _m_dark)
+			_box(pouch, Vector3(0.07, 0.006, 0.006), Vector3(0.0, 0.074, -0.044), edge)
+			_box(pouch, Vector3(0.012, 0.03, 0.006), Vector3(0.0, 0.094, -0.044), edge)
+			continue
 		_box(pouch, Vector3(0.056, 0.03, 0.03), Vector3(0.0, 0.08, -0.018), _m_weapon)
 		_box(pouch, Vector3(0.082, 0.04, 0.046), Vector3(0.0, 0.07, -0.023), _m_gear).rotation.x = -0.12
 		_box(pouch, Vector3(0.02, 0.022, 0.004), Vector3(0.0, 0.055, -0.047), edge)
 	# Poche utilitaire au-dessus, écusson.
-	var admin := _box(vest, Vector3(0.15, 0.065, 0.026), Vector3(0.0, 0.43, outer_front - 0.013), _m_gear)
-	admin.name = "AdminPouch"
-	_box(vest, Vector3(0.075, 0.032, 0.008), Vector3(0.0, 0.49, outer_front - 0.003), _m_team)
+	if _multicam:
+		# Pas de poche au-dessus des chargeurs : écussons cousus sur le haut de
+		# la plaque (casque spartiate rouge, bandeau jaune et noir), écusson
+		# d'équipe au-dessus.
+		_box(vest, Vector3(0.075, 0.03, 0.008), Vector3(0.0, 0.515, outer_front - 0.003), _m_team)
+		_box(vest, Vector3(0.042, 0.05, 0.006), Vector3(-0.04, 0.455, outer_front - 0.003), _mat(Color(0.28, 0.25, 0.2), 0.8))
+		_box(vest, Vector3(0.024, 0.034, 0.004), Vector3(-0.04, 0.457, outer_front - 0.007), _m_red)
+		_box(vest, Vector3(0.06, 0.03, 0.006), Vector3(0.04, 0.455, outer_front - 0.003), _mat(Color(0.86, 0.66, 0.1), 0.7))
+		_box(vest, Vector3(0.05, 0.008, 0.004), Vector3(0.04, 0.455, outer_front - 0.007), _m_dark)
+	else:
+		var admin := _box(vest, Vector3(0.15, 0.065, 0.026), Vector3(0.0, 0.43, outer_front - 0.013), _m_gear)
+		admin.name = "AdminPouch"
+		_box(vest, Vector3(0.075, 0.032, 0.008), Vector3(0.0, 0.49, outer_front - 0.003), _m_team)
 	# Dos : rangées de sangles et poignée de traction en haut.
 	for k in 4:
 		var y := 0.28 + 0.06 * k
@@ -3002,15 +3037,142 @@ func _build_casual() -> void:
 
 ## Lunettes de soleil enveloppantes : écran miroir en deux verres, monture
 ## noire mate, branches jusqu'aux oreilles.
+# --- Tenue Multicam : protections et accessoires -------------------------------
+
+## Protections et accessoires de la tenue Multicam (photos de référence) :
+## protège-cou monté sur le gilet (col rembourré qui remonte jusqu'au menton,
+## bavette sur le haut des plaques), ceinturon de combat rembourré et ses
+## poches, protection d'entrejambe suspendue sous la boucle, poche radio et
+## poche de vidage. `front` : devant des plaques (z).
+func _build_mc_protection(front: float) -> void:
+	var kit := _pivot(_torso, Vector3.ZERO, "MulticamKit")
+	var edge := _mat(_gear_tone().darkened(0.35), 0.9)
+	# Protège-cou : col évasé posé sur les bretelles, bourrelet au bord
+	# supérieur, bavette sur le haut de la plaque avant.
+	var collar := _tapered(kit, 0.082, 0.14, 0.11, Vector3(0.0, 0.595, 0.008), _m_gear)
+	collar.name = "NeckGuard"
+	collar.scale.z = 1.05
+	var roll := TorusMesh.new()
+	roll.inner_radius = 0.066
+	roll.outer_radius = 0.096
+	roll.rings = 24
+	roll.ring_segments = 10
+	_mesh(kit, roll, Vector3(0.0, 0.648, 0.008), _m_gear).scale = Vector3(1.0, 0.85, 1.08)
+	var bib := _ellipsoid(kit, 0.1, Vector3(1.05, 0.62, 0.32), Vector3(0.0, 0.535, front + 0.035), _m_gear)
+	bib.name = "ThroatGuard"
+	# Écusson du protège-cou (rectangle beige brodé).
+	_box(kit, Vector3(0.05, 0.028, 0.006), Vector3(0.0, 0.565, front + 0.005), _mat(Color(0.7, 0.66, 0.55), 0.8))
+	_box(kit, Vector3(0.026, 0.014, 0.004), Vector3(0.0, 0.565, front + 0.002), _m_dark)
+	# Ceinturon de combat : ceinture rembourrée par-dessus le ceinturon, sangle
+	# intérieure plus sombre, boucle.
+	_limb(kit, BodyMesh.band(_female, 0.04, 0.125, 0.024, _bulk), _m_gear).name = "BattleBelt"
+	_limb(kit, BodyMesh.band(_female, 0.074, 0.094, 0.03, _bulk), edge)
+	var belt_front := _chest_front(0.08, 0.0) - 0.03
+	_box(kit, Vector3(0.07, 0.05, 0.016), Vector3(0.0, 0.082, belt_front - 0.004), _m_dark).name = "Buckle"
+	# Poches du ceinturon : deux porte-chargeurs de pistolet à gauche, poche
+	# utilitaire à droite, poche de vidage roulée dans le dos à gauche.
+	for i in 2:
+		var x := -0.1 - 0.042 * i
+		var pouch := _pivot(kit, Vector3(x, 0.07, _chest_front(0.08, x) - 0.03), "PistolMagPouch")
+		pouch.rotation.y = 0.35 + 0.25 * i
+		_box(pouch, Vector3(0.036, 0.085, 0.03), Vector3.ZERO, _m_gear)
+		_box(pouch, Vector3(0.028, 0.022, 0.02), Vector3(0.0, 0.05, 0.002), _m_coyote)
+	var utility := _pivot(kit, Vector3(0.15, 0.06, _chest_front(0.08, 0.15) - 0.03), "UtilityPouch")
+	utility.rotation.y = -0.6
+	_box(utility, Vector3(0.08, 0.09, 0.045), Vector3.ZERO, _m_gear)
+	_box(utility, Vector3(0.084, 0.03, 0.05), Vector3(0.0, 0.035, 0.0), _m_gear).rotation.x = -0.1
+	var dump := _pivot(kit, Vector3(-0.14, 0.06, BodyMesh.torso_back(0.08, -0.14, _female, _bulk) + 0.03), "DumpPouch")
+	dump.rotation.y = 0.5
+	_ellipsoid(dump, 0.05, Vector3(1.3, 0.9, 0.7), Vector3.ZERO, _m_gear)
+	# Poche radio sur la ceinture du gilet, à gauche, antenne courte.
+	var radio := _pivot(kit, Vector3(-0.17, 0.25, 0.0), "VestRadio")
+	_box(radio, Vector3(0.05, 0.12, 0.07), Vector3(-0.012, 0.0, 0.0), _m_gear)
+	_box(radio, Vector3(0.04, 0.03, 0.05), Vector3(-0.012, 0.075, 0.0), _m_dark)
+	_cylinder(radio, 0.005, 0.12, Vector3(-0.012, 0.15, 0.012), _m_dark)
+	# Protection d'entrejambe : rabat rembourré suspendu à la boucle,
+	# arrondi en bas, deux attaches.
+	var groin := _pivot(kit, Vector3(0.0, 0.045, _chest_front(0.0, 0.0) - 0.022), "GroinGuard")
+	groin.rotation.x = -0.12
+	_box(groin, Vector3(0.15, 0.13, 0.022), Vector3(0.0, -0.065, 0.0), _m_gear)
+	_ellipsoid(groin, 0.075, Vector3(1.0, 0.55, 0.15), Vector3(0.0, -0.13, 0.0), _m_gear)
+	for x: float in [-0.05, 0.05]:
+		_box(groin, Vector3(0.018, 0.04, 0.026), Vector3(x, 0.0, 0.0), edge)
+
+
+## Protège-bras de la tenue Multicam : coque rembourrée sur le deltoïde et
+## le haut du bras, panneau à scratch et ses écussons (bras gauche :
+## drapeau basse visibilité, bandeau d'unité, écusson rond noir ; bras
+## droit : bandeau jaune et noir, écusson rond rouge et jaune), écusson
+## d'équipe au-dessus.
+func _build_mc_arm_guard(shoulder: Node3D, side: float, arm: float) -> void:
+	var guard := _ellipsoid(shoulder, 0.066 * arm, Vector3(1.0, 1.75, 1.08), Vector3(0.01 * side, -0.1, 0.0), _m_gear)
+	guard.name = "ArmGuard"
+	var cuff := _tapered(shoulder, 0.06 * arm, 0.058 * arm, 0.02, Vector3(0.006 * side, -0.205, 0.0), _mat(_gear_tone().darkened(0.35), 0.9))
+	cuff.name = "ArmGuardStrap"
+	var out := 0.071 * arm
+	var panel := _pivot(shoulder, Vector3(out * side, -0.105, 0.0), "ArmPatches")
+	_box(panel, Vector3(0.008, 0.12, 0.08), Vector3.ZERO, _mat(_gear_tone().darkened(0.12), 0.9))
+	_box(panel, Vector3(0.006, 0.026, 0.05), Vector3(0.004 * side, 0.072, 0.0), _m_team)
+	if side < 0.0:
+		var flag := _mat(Color(0.32, 0.37, 0.27), 0.85)
+		_box(panel, Vector3(0.006, 0.034, 0.055), Vector3(0.004 * side, 0.036, 0.0), flag)
+		for k in 3:
+			_box(panel, Vector3(0.007, 0.004, 0.034), Vector3(0.005 * side, 0.026 + 0.008 * k, 0.01), _mat(Color(0.22, 0.26, 0.19), 0.85))
+		_box(panel, Vector3(0.006, 0.024, 0.06), Vector3(0.004 * side, -0.006, 0.0), _mat(Color(0.62, 0.56, 0.42), 0.8))
+		_box(panel, Vector3(0.007, 0.01, 0.04), Vector3(0.005 * side, -0.006, 0.0), _mat(Color(0.25, 0.22, 0.16), 0.8))
+		var round := _cylinder(panel, 0.022, 0.006, Vector3(0.004 * side, -0.042, 0.0), _m_dark)
+		round.rotation.z = PI / 2.0
+		var mark := _cylinder(panel, 0.012, 0.007, Vector3(0.005 * side, -0.042, 0.0), _m_white)
+		mark.rotation.z = PI / 2.0
+	else:
+		_box(panel, Vector3(0.006, 0.028, 0.06), Vector3(0.004 * side, 0.03, 0.0), _mat(Color(0.86, 0.66, 0.1), 0.7))
+		_box(panel, Vector3(0.007, 0.012, 0.03), Vector3(0.005 * side, 0.03, 0.0), _m_dark)
+		var round := _cylinder(panel, 0.022, 0.006, Vector3(0.004 * side, -0.014, 0.0), _mat(Color(0.85, 0.62, 0.1), 0.7))
+		round.rotation.z = PI / 2.0
+		var mark := _cylinder(panel, 0.013, 0.007, Vector3(0.005 * side, -0.014, 0.0), _m_red)
+		mark.rotation.z = PI / 2.0
+
+
+## Avant-bras de la tenue Multicam : manche serrée au poignet (patte à
+## scratch) et montre noire au poignet gauche.
+func _build_mc_forearm(elbow: Node3D, side: float, arm: float) -> void:
+	_tapered(elbow, 0.041 * arm, 0.041 * arm, 0.026, Vector3(0.0, -FOREARM_LENGTH + 0.07, 0.0), _m_top).name = "Cuff"
+	_box(elbow, Vector3(0.012, 0.024, 0.03), Vector3(0.04 * side * arm, -FOREARM_LENGTH + 0.07, 0.0), _m_top)
+	if side < 0.0:
+		var watch := _tapered(elbow, 0.04 * arm, 0.04 * arm, 0.018, Vector3(0.0, -FOREARM_LENGTH + 0.045, 0.0), _m_dark)
+		watch.name = "Watch"
+		var dial := _cylinder(elbow, 0.017, 0.012, Vector3(0.042 * side * arm, -FOREARM_LENGTH + 0.045, 0.0), _m_dark)
+		dial.rotation.z = PI / 2.0
+		var glass := _cylinder(elbow, 0.012, 0.013, Vector3(0.043 * side * arm, -FOREARM_LENGTH + 0.045, 0.0), _m_weapon)
+		glass.rotation.z = PI / 2.0
+
+
+## Écussons du casque Multicam : drapeau basse visibilité sur le côté
+## gauche, groupe sanguin sur le côté droit, balise infrarouge au sommet.
+func _build_mc_helmet_patches() -> void:
+	var flag := _mat(Color(0.32, 0.37, 0.27), 0.85)
+	_shell_box(Vector3(0.05, 0.005, 0.035), 0.72, -1.25, 0.003, flag, false)
+	_shell_box(Vector3(0.045, 0.005, 0.03), 0.72, 1.25, 0.003, _mat(Color(0.25, 0.3, 0.2), 0.85), false)
+	_shell_box(Vector3(0.018, 0.006, 0.012), 0.72, 1.25, 0.007, _mat(Color(0.62, 0.6, 0.45), 0.8), false)
+	_shell_box(Vector3(0.022, 0.018, 0.03), 0.25, PI, 0.004, _m_dark)
+
+
 func _build_sunglasses() -> void:
 	var glasses := _pivot(_head, Vector3.ZERO, "Sunglasses")
 	var lens := _mat(Color(0.06, 0.05, 0.04), 0.08, 0.9)
 	lens.emission_enabled = true
 	lens.emission = Color(0.45, 0.22, 0.05)
 	lens.emission_energy_multiplier = 0.15
+	if _multicam:
+		# Lunettes balistiques enveloppantes, verres rouge orangé miroités.
+		lens = _mat(Color(0.62, 0.1, 0.06), 0.06, 0.7)
+		lens.emission_enabled = true
+		lens.emission = Color(0.7, 0.12, 0.05)
+		lens.emission_energy_multiplier = 0.35
 	var frame := _mat(Color(0.04, 0.04, 0.045), 0.6)
+	var wrap := 1.18 if _multicam else 1.0
 	for side: float in [-1.0, 1.0]:
-		var piece := _ellipsoid(glasses, 0.024, Vector3(1.25, 0.62, 0.4), Vector3(0.036 * side, 0.191, -0.104), lens)
+		var piece := _ellipsoid(glasses, 0.024 * wrap, Vector3(1.25, 0.62, 0.4), Vector3(0.036 * side * wrap, 0.191, -0.104), lens)
 		piece.rotation.y = 0.28 * side
 		_strap(Vector3(0.062 * side, 0.2, -0.094), Vector3(0.079 * side, 0.197, 0.0), 0.006, 0.012, frame, glasses)
 	_box(glasses, Vector3(0.11, 0.007, 0.01), Vector3(0.0, 0.2, -0.109), frame)
@@ -3211,7 +3373,25 @@ func _cloth(color: Color, camo: StringName = &"") -> StandardMaterial3D:
 	if not camo.is_empty():
 		material.albedo_color = Color.WHITE
 		material.albedo_texture = GearCatalog.camo_texture(camo)
+		material.uv1_scale = Vector3.ONE * _camo_scale(camo, 2.5)
 	return material
+
+
+## Teinte dominante de la toile du gilet : sa couleur, ou la couleur de
+## fond de son camouflage (la texture remplace alors la couleur, blanche).
+func _gear_tone() -> Color:
+	var camo := outfit.camo_of(&"vest") if outfit else &""
+	if camo.is_empty() or not GearCatalog.CAMOS.has(camo):
+		return _m_gear.albedo_color
+	return GearCatalog.CAMOS[camo]["colors"][0]
+
+
+## Échelle du motif `camo` sur le tissu : le Multicam, plus fin, est
+## plaqué plus grand (taches à l'échelle du corps).
+static func _camo_scale(camo: StringName, base: float) -> float:
+	if GearCatalog.CAMOS.has(camo) and GearCatalog.CAMOS[camo].get("style", &"") == &"multicam":
+		return base * 0.6
+	return base
 
 
 ## Toile du gilet et des poches : même relief, plus serré et plus discret.
@@ -3222,7 +3402,7 @@ func _webbing(color: Color, camo: StringName = &"") -> StandardMaterial3D:
 	if not camo.is_empty():
 		material.albedo_color = Color.WHITE
 		material.albedo_texture = GearCatalog.camo_texture(camo)
-		material.uv1_scale = Vector3.ONE * 3.0
+		material.uv1_scale = Vector3.ONE * _camo_scale(camo, 3.0)
 	material.normal_enabled = true
 	material.normal_texture = fabric_normal_map()
 	material.normal_scale = 0.35
@@ -4061,7 +4241,7 @@ const HEADBAND_TOPS := {&"none": 0.318, &"cap": 0.318, &"boonie": 0.336, &"beret
 ## (`offset` : écart des coquilles au centre de la tête).
 func _build_ear_cups(offset: float = EAR_CUP_OFFSET) -> void:
 	for side: float in [-1.0, 1.0]:
-		var cup := _cylinder(_head, 0.052, 0.04, Vector3((offset + 0.013) * side, 0.15, 0.005), _m_gear)
+		var cup := _cylinder(_head, 0.052, 0.04, Vector3((offset + 0.013) * side, 0.15, 0.005), _m_coyote if _multicam else _m_gear)
 		cup.name = "EarCup"
 		cup.rotation.z = PI / 2.0
 		var cap := _cylinder(_head, 0.036, 0.014, Vector3((offset + 0.038) * side, 0.15, 0.005), _m_weapon)
@@ -4120,11 +4300,11 @@ func _build_operator_helmet(nvg: bool, headset: bool) -> void:
 	_shell_box(Vector3(0.1, 0.005, 0.05), 1.05, PI, 0.002, _m_gear, false)
 	for side: float in [-1.0, 1.0]:
 		# Rail latéral courbe, crénelé, au-dessus de la découpe.
-		_shell_band(1.08, side * 0.95, side * 2.05, 0.026, 0.012, 0.006, _m_weapon, 9, true)
+		_shell_band(1.08, side * 0.95, side * 2.05, 0.026, 0.012, 0.006, _m_coyote, 9, true)
 		if headset:
 			# Bras qui relie la coquille auditive au rail.
 			var top := _helmet_point(1.12, side * PI / 2.0) + _helmet_normal(1.12, side * PI / 2.0) * 0.012
-			_strap(top, Vector3((EAR_CUP_OFFSET + 0.023) * side, 0.185, 0.005), 0.016, 0.01, _m_weapon)
+			_strap(top, Vector3((EAR_CUP_OFFSET + 0.023) * side, 0.185, 0.005), 0.016, 0.01, _m_coyote)
 		# Jugulaire : sangles devant et derrière l'oreille, jusqu'au menton.
 		var chin := Vector3(0.05 * side, 0.072, -0.075)
 		for phi: float in [side * 1.15, side * 2.05]:
@@ -4144,8 +4324,10 @@ func _build_operator_helmet(nvg: bool, headset: bool) -> void:
 	# Support de JVN : platine épousant le front, réceptacle.
 	var shroud := _pivot(_head, Vector3.ZERO, "Shroud")
 	shroud.transform = _shell_frame(1.2, 0.0, 0.004)
-	_box(shroud, Vector3(0.075, 0.008, 0.06), Vector3.ZERO, _m_weapon)
-	_box(shroud, Vector3(0.042, 0.02, 0.03), Vector3(0.0, 0.012, 0.0), _m_weapon)
+	_box(shroud, Vector3(0.075, 0.008, 0.06), Vector3.ZERO, _m_coyote)
+	_box(shroud, Vector3(0.042, 0.02, 0.03), Vector3(0.0, 0.012, 0.0), _m_coyote)
+	if _multicam:
+		_build_mc_helmet_patches()
 	if nvg:
 		# GPNVG-18 relevées : bras articulé, l'appareil basculé vers le ciel
 		# au-dessus du front.
@@ -4944,7 +5126,10 @@ func _build_arm(side: float) -> void:
 	# sculpté : deltoïde qui rentre dans le torse, biceps, triceps.
 	_sphere(shoulder, 0.058 * arm, Vector3(-0.012 * side, -0.01, 0.0), _m_top)
 	_limb(shoulder, BodyMesh.limb(&"upper_arm", side, arm * _limb_bulk()), _m_top)
-	_box(shoulder, Vector3(0.012, 0.07, 0.07), Vector3(0.063 * side, -0.085, 0.0), _m_team)
+	if _multicam:
+		_build_mc_arm_guard(shoulder, side, arm)
+	else:
+		_box(shoulder, Vector3(0.012, 0.07, 0.07), Vector3(0.063 * side, -0.085, 0.0), _m_team)
 	if outfit and outfit.specialty == &"medic":
 		# Brassard blanc à croix rouge.
 		var band := _tapered(shoulder, 0.0625, 0.061, 0.06, Vector3(0.0, -0.17, 0.0), _m_white)
@@ -4966,6 +5151,8 @@ func _build_arm(side: float) -> void:
 		_tapered(elbow, 0.027, 0.025, 0.05, Vector3(0.0, -FOREARM_LENGTH + 0.025, 0.0), _m_glove).scale.x = 0.85
 	else:
 		_tapered(elbow, 0.037, 0.035, 0.04, Vector3(0.0, -FOREARM_LENGTH + 0.03, 0.0), _m_glove)
+	if _multicam:
+		_build_mc_forearm(elbow, side, arm)
 	_build_hand(elbow, side)
 	_arm_joints.append(shoulder)
 	_arm_joints.append(elbow)
@@ -5039,6 +5226,16 @@ func _build_hand(elbow: Node3D, side: float) -> void:
 	thumb.rotation.x = 0.55
 	joints.append(thumb)
 	_fingers.append(joints)
+	if _multicam:
+		# Gant renforcé : coque sur les jointures, protections des doigts,
+		# paume plus sombre.
+		var shell := _mat((_m_glove.albedo_color as Color).darkened(0.25), 0.6)
+		_box(elbow, Vector3(0.012, 0.024, 0.066), Vector3(0.017 * side, wrist - 0.05, -0.002), shell).name = "KnuckleGuard"
+		_box(elbow, Vector3(0.01, 0.03, 0.05), Vector3(0.016 * side, wrist - 0.022, 0.0), shell)
+		for j in 4:
+			var knuckle := joints[j * 2] as Node3D
+			_box(knuckle, Vector3(0.007, 0.014, 0.012), Vector3(0.007 * side, -0.016, 0.0), shell)
+		_ellipsoid(elbow, 0.033, Vector3(0.3, 0.9, 0.95), Vector3(-0.015 * side, wrist - 0.024, 0.0), shell)
 
 
 ## Doigts : 0 = main ouverte, 1 = poing serré (sur une arme, un objet).

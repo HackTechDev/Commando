@@ -2518,3 +2518,10 @@
 ## Cible du lance-grenades MGL
 
 - **Tir sur un point.** En tir libre, le MGL vise n'importe quel point de la carte. Une cible au sol (cercle de souffle de l'obus et croix) suit le curseur : verte si l'opérateur l'atteint d'où il est (6 à 35 m), rouge sinon ; hors de portée, le tir est refusé (« Hors de portée » ou « Trop près »).
+
+## Tenue Multicam
+
+- **Motif.** Camouflage « Multicam » (`GearCatalog.multicam_image`) relevé sur les photos (`CommandoAsset/military/multicam`) : fond kaki fondu du clair au verdâtre, grandes taches olive et brunes aux bords doux, petites brindilles brun foncé étirées en hauteur, éclats crème ; plaqué plus grand que les autres motifs.
+- **Tenue.** « Multicam » dans l'écran Opérateurs, militaire : chemise, pantalon, gilet et couvre-casque en Multicam, cagoule cache-cou, casque audio et rails coyote, lunettes balistiques enveloppantes à verres rouges, rangers coyote.
+- **Protections et accessoires.** Protège-cou fixé au gilet (col rembourré jusqu'au menton, bavette et écusson), protège-bras rembourrés avec leurs écussons (drapeau basse visibilité, bandeau d'unité, écussons ronds), protection d'entrejambe sous la boucle, ceinturon de combat rembourré (porte-chargeurs de pistolet, poche utilitaire, poche de vidage), poche radio et antenne, chargeurs coyote qui dépassent des porte-chargeurs ouverts, écussons cousus sur la plaque, montre, gants renforcés (coques des jointures), écussons du casque.
+

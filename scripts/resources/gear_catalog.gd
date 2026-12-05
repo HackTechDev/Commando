@@ -32,6 +32,13 @@ const CAMOS: Dictionary = {
 		"vest": Color(0.8, 0.82, 0.83),
 		"headwear": Color(0.88, 0.9, 0.91),
 	},
+	&"multicam": {
+		"name": "Multicam",
+		"colors": [Color(0.66, 0.6, 0.45), Color(0.43, 0.46, 0.31), Color(0.48, 0.37, 0.26), Color(0.25, 0.19, 0.13)],
+		"vest": Color(0.55, 0.5, 0.37),
+		"headwear": Color(0.6, 0.54, 0.4),
+		"style": &"multicam",
+	},
 	&"night": {
 		"name": "Nuit",
 		"colors": [Color(0.12, 0.14, 0.2), Color(0.07, 0.08, 0.11), Color(0.19, 0.21, 0.27), Color(0.04, 0.04, 0.05)],
@@ -40,7 +47,7 @@ const CAMOS: Dictionary = {
 	},
 }
 
-## Tenues : treillis (militaire) ou civiles, faites pour se fondre dans la
+## Tenues : treillis et Multicam (militaires, `military`) ou civiles, faites pour se fondre dans la
 ## foule selon l'occasion (`LevelRoot.dress_code`). Une tenue civile choisie
 ## habille l'opérateur (`look` : propriétés du profil) et retire l'équipement
 ## militaire voyant.
@@ -49,6 +56,17 @@ const CLOTHING: Dictionary = {
 		"name": "Treillis",
 		"description": "Tenue de combat. Ne trompe personne.",
 		"look": {},
+		"military": true,
+	},
+	&"multicam": {
+		"name": "Multicam",
+		"description": "Tenue de combat complète en Multicam : chemise à poches de bras et écussons, cache-cou, casque couvert, lunettes balistiques teintées, gilet garni, ceinturon de combat, gants renforcés, rangers coyote. Ne trompe personne non plus.",
+		"look": {
+			"camo": &"multicam", "pants_camo": &"=", "vest_camo": &"multicam", "headwear_camo": &"multicam",
+			"vest_color": Color(0.55, 0.5, 0.37), "headwear_color": Color(0.6, 0.54, 0.4),
+			"headwear": &"helmet", "balaclava": true, "sunglasses": true, "headset": true, "vest": true, "knee_pads": true,
+		},
+		"military": true,
 	},
 	&"suit": {
 		"name": "Costume-cravate",
@@ -503,6 +521,9 @@ static func apply_load_and_specialty(stats: UnitStats, weight: float, specialty:
 static func camo_texture(camo: StringName) -> Texture2D:
 	if _camo_textures.has(camo):
 		return _camo_textures[camo]
+	if CAMOS[camo].get("style", &"") == &"multicam":
+		_camo_textures[camo] = ImageTexture.create_from_image(multicam_image())
+		return _camo_textures[camo]
 	var colors: Array = CAMOS[camo]["colors"]
 	var layers: Array[Image] = []
 	for i in 3:
@@ -524,3 +545,54 @@ static func camo_texture(camo: StringName) -> Texture2D:
 	var texture := ImageTexture.create_from_image(image)
 	_camo_textures[camo] = texture
 	return texture
+
+
+## Taille (pixels) de la texture Multicam, plus fine que les autres motifs.
+const MULTICAM_SIZE := 256
+## Couleurs du Multicam, relevées sur les photos de référence : fond kaki
+## (clair et verdâtre, fondus), olive, brun, brun foncé, crème.
+const MULTICAM_COLORS := {
+	"tan": Color(0.7, 0.64, 0.49), "khaki": Color(0.6, 0.58, 0.42),
+	"olive": Color(0.44, 0.47, 0.32), "brown": Color(0.5, 0.39, 0.27),
+	"dark": Color(0.26, 0.2, 0.14), "cream": Color(0.8, 0.76, 0.64),
+}
+
+
+## Motif Multicam (répétable) : fond kaki qui passe en douceur du clair au
+## verdâtre, grandes taches olive et brunes aux bords fondus, petites taches
+## brun foncé étirées en hauteur (« brindilles ») et éclats crème.
+static func multicam_image() -> Image:
+	var size := MULTICAM_SIZE
+	var layer := func(seed: int, frequency: float, stretch: int, type: FastNoiseLite.NoiseType = FastNoiseLite.TYPE_SIMPLEX_SMOOTH) -> Image:
+		var noise := FastNoiseLite.new()
+		noise.seed = seed
+		noise.noise_type = type
+		noise.frequency = frequency
+		noise.fractal_octaves = 3
+		var image := noise.get_seamless_image(size, size / stretch)
+		if stretch > 1:
+			# Étirée en hauteur : les taches deviennent verticales.
+			image.resize(size, size, Image.INTERPOLATE_BILINEAR)
+		return image
+	var ground: Image = layer.call(101, 0.008, 1)
+	var olive: Image = layer.call(202, 0.011, 1)
+	var brown: Image = layer.call(303, 0.013, 2)
+	var dark: Image = layer.call(404, 0.045, 2)
+	var dark_mask: Image = layer.call(505, 0.012, 1)
+	var cream: Image = layer.call(606, 0.03, 1)
+	var c := MULTICAM_COLORS
+	var image := Image.create(size, size, false, Image.FORMAT_RGB8)
+	for y in size:
+		for x in size:
+			var color: Color = (c["tan"] as Color).lerp(c["khaki"], smoothstep(0.3, 0.7, ground.get_pixel(x, y).r))
+			color = color.lerp(c["olive"], smoothstep(0.58, 0.66, olive.get_pixel(x, y).r))
+			color = color.lerp(c["brown"], smoothstep(0.6, 0.67, brown.get_pixel(x, y).r))
+			# Brindilles : petites, isolées, seulement par endroits (masque).
+			var twig := dark.get_pixel(x, y).r > 0.7 and dark_mask.get_pixel(x, y).r > 0.42
+			if twig:
+				color = c["dark"]
+			elif cream.get_pixel(x, y).r > 0.74:
+				color = color.lerp(c["cream"], 0.85)
+			image.set_pixel(x, y, color)
+	image.generate_mipmaps()
+	return image

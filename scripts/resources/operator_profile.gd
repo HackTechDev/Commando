@@ -177,9 +177,10 @@ func set_clothing(id: StringName) -> void:
 			set(key, false)
 
 
-## Vrai en tenue civile (costume ou décontractée).
+## Vrai en tenue civile (costume ou décontractée) ; faux en treillis ou en
+## Multicam.
 func is_civilian() -> bool:
-	return clothing != &"uniform"
+	return not GearCatalog.CLOTHING.get(clothing, {}).get("military", false)
 
 
 ## Copie conforme du profil.

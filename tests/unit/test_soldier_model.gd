@@ -237,3 +237,21 @@ func test_switch_to_sidearm_slings_the_rifle_then_draws_the_pistol() -> void:
 	assert_false(model.is_weapon_ready(), "le fusil remonte de la bretelle")
 	_run(1.0)
 	assert_true(model.is_weapon_ready(), "fusil en main")
+
+
+## Tenue Multicam : militaire (pas civile), motif Multicam, protections et
+## accessoires des photos de référence.
+func test_multicam_outfit_wears_its_protections() -> void:
+	var profile := OperatorProfile.new()
+	profile.set_clothing(&"multicam")
+	assert_false(profile.is_civilian(), "tenue militaire")
+	assert_eq(profile.camo, &"multicam")
+	var soldier := SoldierModel.new()
+	soldier.silent = true
+	soldier.outfit = profile
+	add_child_autofree(soldier)
+	for part in ["NeckGuard", "ThroatGuard", "ArmGuard", "GroinGuard", "BattleBelt", "Watch", "KnuckleGuard", "Magazine", "Vest", "Balaclava"]:
+		assert_not_null(soldier.find_child(part, true, false), part)
+	assert_null(soldier.find_child("AdminPouch", true, false), "écussons cousus à la place")
+	var texture := GearCatalog.camo_texture(&"multicam")
+	assert_eq(texture.get_width(), GearCatalog.MULTICAM_SIZE)
