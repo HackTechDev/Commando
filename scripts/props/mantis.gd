@@ -894,13 +894,20 @@ static func _send_trooper(enemy: Enemy, at: Vector3, yaw: float) -> void:
 
 # --- Sauvegarde rapide ------------------------------------------------------------
 
+## Les renforts débarqués, créés en cours de partie, sont gardés ici (leur
+## propre état, `Enemy.save_state`) : au chargement, ils sont recréés puis
+## le reprennent (morts, blessés, ligotés, où ils étaient).
 func save_state() -> Dictionary:
+	var troopers: Array = []
+	for enemy in _spawned:
+		troopers.append(enemy.save_state() if is_instance_valid(enemy) else null)
 	return {"lift": lift_down, "away": is_away, "left": arrival_left, "warned": _warned,
-		"arrived": arrived or is_inbound}
+		"arrived": arrived or is_inbound, "troopers": troopers}
 
 
 ## Un Mantis en approche est rechargé posé ; ses renforts reviennent à leur
-## poste (ceux tombés entre-temps reviennent aussi).
+## poste, puis reprennent l'état sauvegardé (ceux en approche n'en ont pas
+## encore : ils restent à leur poste).
 func load_state(data: Dictionary) -> void:
 	arrival_left = data.get("left", arrival_left)
 	_warned = data.get("warned", false)
@@ -919,6 +926,13 @@ func load_state(data: Dictionary) -> void:
 			_spawned[i].global_position = posts[i][0]
 			_spawned[i].global_rotation.y = posts[i][1]
 			_spawned[i].set_post(posts[i][0], posts[i][1])
+		var troopers: Array = data.get("troopers", [])
+		for i in mini(troopers.size(), _spawned.size()):
+			if troopers[i] is Dictionary:
+				_spawned[i].load_state(troopers[i])
+			elif troopers[i] == null and i < troopers.size():
+				# Disparu de la partie (corps retiré) : il ne revient pas.
+				_spawned[i].queue_free()
 	var down: bool = data.get("lift", lift_down)
 	if down != lift_down and not is_away:
 		_set_lift(down, false)

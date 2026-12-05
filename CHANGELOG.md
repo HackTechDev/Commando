@@ -2436,3 +2436,7 @@
 ## Renforts en Mantis (10.11 b)
 
 - **Nouvel appareil de renforts.** Les renforts (`Reinforcements`) peuvent arriver en Mantis : il se pose au point des renforts, ses soldats descendent par l'ascenseur et prennent position autour de la cible. La radio ennemie annonce sa pose.
+
+## Mantis, renforts sauvegardés (10.5 f)
+
+- **Sauvegarde rapide.** Les soldats débarqués par un Mantis reviennent au chargement tels qu'ils étaient : morts, blessés, ligotés ou déplacés, au lieu d'être recréés vivants à leur poste.
