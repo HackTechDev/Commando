@@ -2432,3 +2432,7 @@
 - **Vulnérable.** Sa coque arrête les balles et la vue. Il encaisse les tirs comme un appareil du joueur, et une explosion contre la coque le détruit. Abattu en vol, il tombe, explose et brûle : les soldats encore à bord ne débarquent pas.
 - **Survol du relief.** Son approche se relève au-dessus des obstacles qu'elle croise au lieu de les traverser.
 - **Sauvegarde rapide.** Une sauvegarde faite pendant son vol le remet en vol au même point au chargement, avec les soldats déjà débarqués au sol.
+
+## Renforts en Mantis (10.11 b)
+
+- **Nouvel appareil de renforts.** Les renforts (`Reinforcements`) peuvent arriver en Mantis : il se pose au point des renforts, ses soldats descendent par l'ascenseur et prennent position autour de la cible. La radio ennemie annonce sa pose.

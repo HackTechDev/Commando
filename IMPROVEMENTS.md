@@ -135,5 +135,3 @@ Greffon `addons/mission_editor`, première version décrite dans `MISSION_EDITOR
   - **a)** nacelles fixes : pas de vraie conversion (nacelles qui basculent avec la vitesse) ni de vol rapide comme l'Osprey ;
   - **b)** ses durées de vol réaliste (décollage, approche, départ) remplacent les anciennes : revoir les missions qui le chronomètrent (fenêtres d'extraction, `pickup_window`) ;
   - **c)** pas de porte d'équipage ni de potence de corde : la corde pend au bout de la rampe.
-- **10.11 Appareils, commun** :
-  - **b)** le Mantis ennemi pourrait aussi amener ses renforts par `EnemyTransport` (`Reinforcements.aircraft`) ;

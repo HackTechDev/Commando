@@ -18,6 +18,12 @@ extends Node3D
 ## (`EnemyTransport`), l'appareil se pose au point du nœud (cap de son -Z ;
 ## prévoir la place), ouvre sa rampe ou ses portes et ils en sortent un à
 ## un ; pas de pick-up.
+##
+## `aircraft` Mantis : un Mantis ennemi (`Mantis`, renforts `count`, cible
+## `target`), créé en attente au lancement de la mission, arrive et se pose
+## au point du nœud, nez vers son -Z ; ses soldats descendent par
+## l'ascenseur et prennent position autour de la cible. Il se sauvegarde
+## lui-même. Prévoir sa place (35 × 13 m environ).
 
 const ENEMY_SCENE := "res://scenes/enemies/enemy.tscn"
 ## Écart entre deux soldats à l'arrivée (m).
@@ -26,6 +32,7 @@ const SPREAD := 1.6
 const TRUCK_AHEAD := 6.0
 ## Écart entre deux soldats qui sortent d'un appareil (s).
 const DISEMBARK_STAGGER := 0.6
+const MANTIS := 3
 
 @export var start_objective: StringName = &"depot"
 @export var objective_id: StringName = &"raid_in_time"
@@ -35,7 +42,7 @@ const DISEMBARK_STAGGER := 0.6
 ## Compte à rebours et arrivée affichés en haut de l'écran.
 @export var announce: bool = true
 ## Appareil qui amène les renforts : aucun (à pied, pick-up), Osprey, DAP.
-@export_enum("Aucun:0", "Osprey:1", "DAP:2") var aircraft: int = 0
+@export_enum("Aucun:0", "Osprey:1", "DAP:2", "Mantis:3") var aircraft: int = 0
 ## Point vers lequel les renforts foncent (le dépôt).
 @export var target: NodePath
 
@@ -50,6 +57,8 @@ var _spawned: Array[Node3D] = []
 ## Appareil en route (`aircraft`), et soldats déjà débarqués.
 var _transport: EnemyTransport
 var _delivered: int = 0
+## Mantis de renforts (`aircraft` Mantis), en attente jusqu'à l'arrivée.
+var _mantis: Mantis
 var _layer: CanvasLayer
 var _label: Label
 var _banner_left: float = 0.0
@@ -78,6 +87,33 @@ func _ready() -> void:
 	_label.add_theme_color_override(&"font_outline_color", Color(0, 0, 0, 0.85))
 	_layer.add_child(_label)
 	_update_label()
+	if aircraft == MANTIS:
+		_prepare_mantis()
+
+
+## Mantis en attente (absent, sans échéance) : sous la région de navigation
+## si possible (solide une fois posé, il en sort les chemins), nez (-X du
+## Mantis) vers le -Z du nœud. Créé à chaque lancement sous le même nom :
+## la sauvegarde rapide le retrouve.
+func _prepare_mantis() -> void:
+	_mantis = Mantis.new()
+	_mantis.name = "%sMantis" % name
+	_mantis.hull_number = "M-9"
+	_mantis.arrives = true
+	_mantis.arrival_time = 1.0e9
+	_mantis.arrive_on_alarm = false
+	_mantis.reinforcements = mini(count, 8)
+	var scene := get_tree().current_scene
+	var region := scene.get_node_or_null(^"NavigationRegion3D") as Node3D if scene else null
+	var parent: Node3D = region if region else get_parent() as Node3D
+	var frame := global_transform * Transform3D(Basis(Vector3.UP, -PI * 0.5), Vector3.ZERO)
+	_mantis.transform = parent.global_transform.affine_inverse() * frame if parent else frame
+	parent.add_child.call_deferred(_mantis)
+	var aim := get_node_or_null(target) as Node3D if not target.is_empty() else null
+	if aim:
+		(func() -> void:
+			if is_instance_valid(_mantis) and is_instance_valid(aim):
+				_mantis.reinforcement_target = _mantis.get_path_to(aim)).call_deferred()
 
 
 func _on_objective(id: StringName) -> void:
@@ -176,6 +212,12 @@ func _fly_in(start_at: float = 0.0) -> void:
 ## `immediate` : au chargement d'une sauvegarde, les renforts aéroportés
 ## déjà débarqués (`soldiers`, tous par défaut) sont remis au sol.
 func _spawn(immediate: bool = false, soldiers: int = -1) -> void:
+	if aircraft == MANTIS:
+		# Le Mantis amène et recharge lui-même ses soldats.
+		if not immediate and is_instance_valid(_mantis) and _mantis.is_away:
+			_mantis._warned = true
+			_mantis._fly_in()
+		return
 	if aircraft != 0 and not immediate:
 		_fly_in()
 		return
@@ -217,7 +259,7 @@ func save_state() -> Dictionary:
 	var data := {"left": time_left, "arrived": arrived}
 	if _goal != Vector3.INF:
 		data["goal"] = [_goal.x, _goal.y, _goal.z]
-	if aircraft != 0 and arrived:
+	if aircraft != 0 and aircraft != MANTIS and arrived:
 		data["delivered"] = _delivered
 		if is_instance_valid(_transport) and not _transport.destroyed:
 			data["flight"] = _transport.elapsed()
