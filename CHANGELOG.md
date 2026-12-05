@@ -2396,4 +2396,4 @@
 
 - **En visée**, l'opérateur ou le garde ferme l'œil gauche et fronce les sourcils.
 - **En courant chargé** (palier de charge moyen ou lourd, ou un corps sur les épaules), il grimace : sourcils froncés, lèvres étirées et serrées, yeux plissés.
-- **Le garde qui donne l'alerte** crie : bouche grande ouverte et sourcils levés pendant un peu plus d'une seconde.
+- **Le garde qui donne l'alerte** crie : mâchoire tombante, bouche grande ouverte en ovale et sourcils levés pendant un peu plus d'une seconde.

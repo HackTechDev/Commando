@@ -845,6 +845,9 @@ var _squint: float = 0.0
 var _cosmetic := RandomNumberGenerator.new()
 var _mouth: MeshInstance3D
 var _mouth_inner: MeshInstance3D
+## Hauteur de la bouche au repos (elle descend quand il crie).
+var _mouth_rest_y: float = 0.0
+var _mouth_inner_z: float = 0.0
 ## Expression : effort (frappe, lancer, escalade, caisse) et douleur (coup
 ## encaissé, prise, déséquilibre), de 0 à 1, visées puis lissées.
 var effort: float = 0.0
@@ -3326,11 +3329,13 @@ func _build_face() -> void:
 	lips_depth += 0.003
 	_mouth = _mesh(_head, _lips_mesh(_female), Vector3(0.0, MOUTH_HEIGHT, lips_depth), _m_lip)
 	_mouth.scale = MOUTH_REST
+	_mouth_rest_y = MOUTH_HEIGHT
 	_mouth.name = "Mouth"
 	# Intérieur de la bouche, visible quand elle s'ouvre (douleur).
 	# Disque sombre entre les lèvres, en retrait de leur bombé : il apparaît
 	# quand elles s'écartent.
 	_mouth_inner = _ellipsoid(_head, 0.016, Vector3(1.2, 0.01, 0.15), Vector3(0.0, MOUTH_HEIGHT - 0.001, lips_depth - 0.0022), _m_dark)
+	_mouth_inner_z = _mouth_inner.position.z
 	_mouth_inner.visible = false
 	var style: StringName = _guard_look.get("hair_style", &"short") if outfit == null else outfit.hair_style
 	# Sous un couvre-chef, seuls l'arrière du crâne et la queue de cheval
@@ -3936,10 +3941,16 @@ func _animate_expression() -> void:
 		_brows[i].position.y = 0.211 - 0.004 * strain + 0.003 * _pain - 0.003 * _aim_face + 0.005 * _shout
 		_brows[i].rotation.z = side * (-0.12 + 0.42 * strain - 0.35 * _pain + 0.25 * _aim_face - 0.15 * _shout)
 	if _mouth:
-		var open := maxf(_pain, 1.6 * _shout)
-		_mouth.scale = MOUTH_REST + Vector3(0.25 * strain + 0.15 * _strain - 0.2 * _pain + 0.1 * _shout, -0.12 * strain + 0.4 * open, 0.05 * open)
-		_mouth_inner.visible = open > 0.1
-		_mouth_inner.scale.y = maxf(0.75 * open, 0.01)
+		# Au cri, la mâchoire tombe : bouche haute et ouverte, en ovale.
+		var open := maxf(0.4 * _pain, 1.1 * _shout)
+		_mouth.scale = MOUTH_REST + Vector3(0.25 * strain + 0.15 * _strain - 0.2 * _pain + 0.05 * _shout, -0.12 * strain + open, 0.05 * _pain + 0.15 * _shout)
+		_mouth.position.y = _mouth_rest_y - 0.006 * _shout
+		_mouth_inner.visible = maxf(_pain, _shout) > 0.1
+		# Au cri, l'ouverture passe devant le bombé des lèvres : un ovale
+		# sombre bordé par elles.
+		_mouth_inner.position.y = _mouth.position.y - 0.001
+		_mouth_inner.position.z = _mouth_inner_z - 0.0045 * _shout
+		_mouth_inner.scale = Vector3(1.2 - 0.1 * _shout, maxf(maxf(0.75 * _pain, 1.6 * _shout), 0.01), 0.15)
 
 
 ## Crie (alerte donnée) : bouche grande ouverte pendant `duration` s.
