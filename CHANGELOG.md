@@ -2477,3 +2477,7 @@
 
 - **Charge.** L'opérateur qui pose une charge se penche, mains au sol devant lui, et tapote le détonateur.
 - **Soins.** Il tend les mains vers le blessé et enroule le pansement ; sur lui-même, il bande son propre avant-bras.
+
+## Effet visuel du soin (5.3 d)
+
+- **Croix vertes.** À la fin des soins, des croix vertes lumineuses montent autour du blessé, visibles même derrière un obstacle.

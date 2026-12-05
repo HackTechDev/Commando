@@ -56,7 +56,6 @@ Pistes classées par priorité. Chaque point a un numéro (section.point, puis u
 
 - **5.3 Équipement, suite** :
   - **b)** grenade qui rebondit et roule selon le relief ;
-  - **d)** effet visuel de soin ;
 - **5.8 Traduction** : passer tous les textes par `tr()` (français et anglais, M10).
 - **5.11 Touches du README** : les tableaux de touches du README sont écrits à la main et montrent les touches d'origine. Les générer depuis l'InputMap, comme l'aide en jeu.
 
