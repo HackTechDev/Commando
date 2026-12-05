@@ -2429,7 +2429,7 @@ func save_state() -> Dictionary:
 		"launcher_smoke": launcher_smoke, "launcher_gas": launcher_gas, "tasers": tasers, "jammers": jammers, "hatchets": hatchets, "explosives": explosives,
 		"medkits": medkits, "shields": shields, "grapnels": grapnels,
 		"carried_body": String(carried_body.get_path()) if carried_body else "",
-		"disguise": _disguise, "stamina": stamina, "winded": winded,
+		"disguise": _disguise, "stamina": stamina, "winded": winded, "lamp_on": lamp_on,
 	})
 	return data
 
@@ -2486,6 +2486,12 @@ func load_state(data: Dictionary) -> void:
 	grapnels = data.get("grapnels", grapnels)
 	weapon_slung = data.get("weapon_slung", weapon_slung)
 	set_shield(data.get("shield_raised", false))
+	# Lampe du HK45 : rendue telle qu'elle était (signale le changement).
+	var lamp: bool = data.get("lamp_on", false) and has_lamp()
+	if lamp != lamp_on:
+		lamp_on = lamp
+		_model.lamp_on = lamp
+		weapon_changed.emit(using_secondary)
 	EventBus.unit_ammo_changed.emit(self)
 
 

@@ -2485,3 +2485,7 @@
 ## Grenade qui rebondit et roule (5.3 b)
 
 - **Relief.** Une grenade à main (explosive, fumigène, assourdissante) rebondit à la chute puis roule : un mètre environ sur le plat, elle dévale une pente, ricoche contre un mur et tombe d'un rebord avant d'éclater.
+
+## Sauvegarde rapide : lampe du HK45 (7.14 a)
+
+- **Lampe.** La lampe de l'arme de poing revient allumée si elle l'était.

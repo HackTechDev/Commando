@@ -95,7 +95,6 @@ Pistes classées par priorité. Chaque point a un numéro (section.point, puis u
 - **7.12 Sauvegarde complète** : plusieurs emplacements avec vignette, en plus de la sauvegarde rapide.
 - **7.13 Performances des grandes cartes** : regrouper les tests de vue des gardes (aujourd'hui un par garde et par image) pour tenir une soixantaine de gardes.
 - **7.14 Sauvegarde rapide, oublis** :
-  - **a)** l'état allumé ou éteint de la lampe du HK45 (`Commando.lamp_on`) n'est pas sauvegardé ; au chargement, elle est toujours éteinte ;
   - **b)** une mission de garde en cours (`EnemyErrand` : ampoule à changer, relève, poste muet à visiter) est rechargée comme un simple retour : la tâche est perdue ;
   - **c)** les annonces de l'aube déjà faites (`DayCycle`) et le retour à pied d'un garde posté (`Enemy.walking_home`) ne sont pas gardés.
 - **7.15 Heure qui avance, suite** (10.3) : les véhicules et appareils (phares du Sabre, pick-up, hexapode, avion ennemi et son projecteur, feux du convertible) et les mines lisent jour ou nuit au chargement seulement ; les faire basculer à l'aube et au crépuscule. Éteindre les lampadaires le jour, ainsi que les plafonniers de la soute du Mantis (allumés en permanence, `hold_lights`).
