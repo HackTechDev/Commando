@@ -202,7 +202,8 @@ func _drive(delta: float) -> void:
 	if _noise_left <= 0.0:
 		_noise_left = NOISE_INTERVAL
 		EventBus.noise_emitted.emit(global_position, SERVO_NOISE, &"distraction")
-	if _path_index >= _path.size():
+	# Rangement sur une place de soute (`_park_at`) en cours : il suit.
+	if is_maneuvering() or _path_index >= _path.size():
 		_carry_crew()
 		return
 	var next := _path[_path_index]
@@ -221,10 +222,15 @@ func _drive(delta: float) -> void:
 	_blocked_left = BLOCK_GIVE_UP
 	if to_next.length() <= WAYPOINT_REACH:
 		_path_index += 1
-		if _path_index >= _path.size() and not _next_waypoint():
-			stop_driving()
-			if dismount_on_arrival:
-				assault_dismount()
+		if _path_index >= _path.size():
+			if _then.is_valid():
+				var follow := _then
+				_then = Callable()
+				follow.call()
+			elif not _next_waypoint():
+				stop_driving()
+				if dismount_on_arrival:
+					assault_dismount()
 		return
 	var speed := 0.0 if absf(turn) > PIVOT_ANGLE else WALK_SPEED * (1.0 - absf(turn) / PIVOT_ANGLE * 0.6)
 	if reverse:

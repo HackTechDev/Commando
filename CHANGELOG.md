@@ -2454,3 +2454,8 @@
 ## Mantis, lampes (10.5 b)
 
 - **Lampes.** Les plafonniers de la soute et le feu de la porte latérale comptent comme des lampes : la nuit, ils exposent l'opérateur qui passe dessous ; une balle les brise (un garde vient changer l'ampoule), et la sauvegarde rapide s'en souvient. L'épave d'un Mantis abattu est éteinte.
+
+## Mantis, parking de la soute (10.5 d)
+
+- **Places de parking.** La soute du Mantis a quatre places peintes au sol : une large à l'avant pour l'hexapode, trois sur les côtés pour les Sabre, l'allée du milieu restant libre.
+- **Rangement automatique.** Un véhicule envoyé dans la soute va à la place libre la plus proche à sa taille et s'y range de lui-même : l'hexapode passe toujours, même un Sabre déjà garé.

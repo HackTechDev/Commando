@@ -75,6 +75,16 @@ const CUT_HEIGHT := FLOOR_TOP + 2.6
 ## dessus de la plateforme en bas, durée d'une course. Comme
 ## `tools/mantis_mesh.py`.
 const LIFT := Rect2(10.4, -4.5, 7.6, 9.0)
+## Places de parking de la soute (x, z du centre ; demi-largeur en z,
+## demi-longueur en x), nez vers l'avant : la large, à l'avant, pour un
+## hexapode ; trois sur les côtés pour un Sabre, l'allée du milieu restant
+## libre jusqu'à l'avant, et la porte latérale (+z, à l'arrière) dégagée.
+const PARKING: Array[Vector4] = [
+	Vector4(-5.6, 0.0, 2.8, 2.4),
+	Vector4(-0.5, -4.0, 1.35, 2.85),
+	Vector4(-0.5, 4.0, 1.35, 2.85),
+	Vector4(5.0, -4.0, 1.35, 2.85),
+]
 const LIFT_BOTTOM := 0.05
 const LIFT_TIME := 5.0
 ## Bout arrière de la coque (sous la queue, le terrain est libre).
@@ -624,6 +634,52 @@ func _leave_lift() -> void:
 		if is_instance_valid(thing):
 			thing.process_mode = _lift_riders[thing][1]
 	_lift_riders.clear()
+
+
+## Place où ranger `vehicle` envoyé en `target` dans la soute d'un Mantis
+## posé (transformation au plancher, nez vers l'avant), ou null : la place
+## libre à sa taille la plus proche de `target`, les places étroites
+## d'abord (la large reste à un hexapode).
+static func parking_for(vehicle: Sabre, target: Vector3) -> Variant:
+	for node in vehicle.get_tree().get_nodes_in_group(GROUP):
+		var ship := node as Mantis
+		if ship == null or not ship.contains(target + Vector3.UP * 0.3):
+			continue
+		var half := vehicle.half_extent()
+		var best := -1
+		var best_score := INF
+		var local := ship.to_local(target)
+		for i in PARKING.size():
+			var slot := PARKING[i]
+			if half.x > slot.z + 0.05 or half.y > slot.w + 0.05 or not ship._slot_free(i, vehicle):
+				continue
+			var score := Vector2(local.x - slot.x, local.z - slot.y).length() + (100.0 if slot.z > 2.0 else 0.0)
+			if score < best_score:
+				best_score = score
+				best = i
+		if best < 0:
+			return null
+		var chosen := PARKING[best]
+		return ship.global_transform * Transform3D(Basis(Vector3.UP, PI * 0.5), Vector3(chosen.x, FLOOR_TOP, chosen.y))
+	return null
+
+
+## Vrai si aucun autre véhicule n'occupe la place `index` ni ne s'y rend.
+func _slot_free(index: int, vehicle: Sabre) -> bool:
+	var slot := PARKING[index]
+	var area := Rect2(slot.x - slot.w, slot.y - slot.z, slot.w * 2.0, slot.z * 2.0).grow(0.3)
+	for node in get_tree().get_nodes_in_group(Sabre.GROUP):
+		var other := node as Sabre
+		if other == null or other == vehicle:
+			continue
+		var spots: Array[Vector3] = [other.global_position]
+		if other.has_meta(&"parking"):
+			spots.append((other.get_meta(&"parking") as Transform3D).origin)
+		for spot in spots:
+			var local := to_local(spot)
+			if area.has_point(Vector2(local.x, local.z)) and absf(local.y - FLOOR_TOP) < 1.5:
+				return false
+	return true
 
 
 ## Unités, corps et véhicules qui peuvent se trouver sur la plateforme ou
@@ -1282,6 +1338,12 @@ func _build_floor() -> void:
 	# Rails d'arrimage, bandes jaunes au bord du puits.
 	for z: float in [-3.6, -1.2, 1.2, 3.6]:
 		_mesh(body, Vector3(LIFT.position.x - x0 - 0.9, 0.03, 0.12), Vector3((x0 + LIFT.position.x) * 0.5, FLOOR_TOP + 0.02, z), _mat(DARK))
+	# Places de parking, peintes au sol.
+	for slot: Vector4 in PARKING:
+		var y := FLOOR_TOP + 0.022
+		for side: float in [-1.0, 1.0]:
+			_mesh(body, Vector3(slot.w * 2.0, 0.02, 0.1), Vector3(slot.x, y, slot.y + side * slot.z), _mat(YELLOW))
+			_mesh(body, Vector3(0.1, 0.02, slot.z * 2.0), Vector3(slot.x + side * slot.w, y, slot.y), _mat(YELLOW))
 	for i in 7:
 		var z := LIFT.position.y + 0.64 + i * 1.29
 		_mesh(body, Vector3(0.5, 0.03, 0.6), Vector3(LIFT.position.x - 0.3, FLOOR_TOP + 0.025, z), _mat(YELLOW if i % 2 == 0 else DARK))

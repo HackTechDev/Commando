@@ -97,6 +97,9 @@ const SPEED := 8.0
 const TURN_RATE := 1.8
 const SLOW_SHARE := 0.2
 const WAYPOINT_REACH := 1.4
+## Distance (m) au-delà de laquelle un véhicule arrivé au bout de son chemin
+## ne se range pas sur sa place de soute (chemin qui n'y mène pas).
+const PARK_REACH := 4.5
 ## Nuit : vitesse tous feux éteints (part de `SPEED`), distance à laquelle
 ## les phares allumés font repérer le véhicule (m), portée des phares (m).
 const NIGHT_DARK_SHARE := 0.55
@@ -901,12 +904,38 @@ func drive_to(target: Vector3) -> String:
 				driver().flash_message("Pas de chemin")
 				stop_driving())
 		return ""
+	# Dans la soute d'un Mantis : à la place libre la plus proche, où il se
+	# range de lui-même.
+	remove_meta(&"parking")
+	var parking: Variant = Mantis.parking_for(self, target)
+	if parking != null:
+		target = (parking as Transform3D).origin
 	problem = _set_path(target)
 	if problem != "":
 		return problem
 	_then = Callable()
+	if parking != null:
+		set_meta(&"parking", parking)
+		_then = _park_at.bind(parking)
 	_begin_driving()
 	return ""
+
+
+## Fin du chemin vers une place de la soute d'un Mantis : il s'y range
+## (recentré, redressé dans l'axe, nez du côté où il arrive), puis s'arrête.
+func _park_at(slot: Transform3D) -> void:
+	if global_position.distance_to(slot.origin) > PARK_REACH:
+		remove_meta(&"parking")
+		stop_driving()
+		return
+	if (-global_basis.z).dot(-slot.basis.z) < 0.0:
+		slot.basis = slot.basis.rotated(Vector3.UP, PI)
+	var start := global_transform
+	_ramp_tween = create_tween()
+	_ramp_tween.tween_method(func(t: float) -> void:
+		global_transform = start.interpolate_with(slot, t)
+		_carry_crew(), 0.0, 1.0, clampf(start.origin.distance_to(slot.origin) * 0.6, 0.5, 2.5)).set_trans(Tween.TRANS_SINE)
+	_ramp_tween.tween_callback(stop_driving)
 
 
 ## Ajoute `target` au bout de l'itinéraire : en route, le véhicule l'atteint
