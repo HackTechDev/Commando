@@ -2505,3 +2505,7 @@
 
 - **Case « Coupe ».** Dans la section Carte du dock, elle efface dans la vue 3D le toit des bâtiments et du Mantis (soute et cabine) et les étages des immeubles au-dessus de l'étage choisi pour l'outil Plan : on voit où l'on pose. Rien n'est enregistré.
 - **Vérification.** Scénario `tools/editor_check/cut.gd`.
+
+## Modèle du lance-grenades MGL
+
+- **Modèle.** Milkor M32A1 en teinte sable, relevé sur la vue de profil des références (`CommandoAsset/weapons/mgl`) : tube à bouche renforcée, garde-main à quatre rails et poignée verticale, barillet de six chambres en lobes entre deux flasques, tige supérieure, viseur à réflexion sur rail, carcasse arrière avec pontet, poignée pistolet, crosse télescopique. Main gauche sur la poignée verticale (`MGL_LEFT_GRIP`). Construit par `SoldierModel` pour l'arme `mgl`, pas encore proposée dans l'équipement.

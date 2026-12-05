@@ -88,6 +88,8 @@ const LEFT_GRIP_PRONE := Vector3(0.0, -0.06, -0.12)
 const RIGHT_GRIP := Vector3(0.0, -0.05, 0.05)
 ## Main gauche sous la droite, autour de la poignée du pistolet.
 const PISTOL_LEFT_GRIP := Vector3(-0.03, -0.09, 0.02)
+## Main gauche sur la poignée verticale du lance-grenades MGL.
+const MGL_LEFT_GRIP := Vector3(0.0, -0.075, -0.33)
 const MAG_WELL := Vector3(0.0, -0.17, -0.1)
 const MAG_DROP := Vector3(0.0, -0.32, -0.08)
 const MAG_BELOW := Vector3(0.0, -0.28, -0.12)
@@ -4361,7 +4363,7 @@ func _build_rifle_and_arms() -> void:
 		_build_thermal_scope(rifle, primary)
 	var pump := _pump
 	var tube_fed := _tube_fed
-	_left_grip = PISTOL_LEFT_GRIP if drawn else LEFT_GRIP
+	_left_grip = PISTOL_LEFT_GRIP if drawn else (MGL_LEFT_GRIP if primary == &"mgl" else LEFT_GRIP)
 	if drawn:
 		# Arme principale pendue à sa bretelle 3 points, sur le flanc droit,
 		# canon vers le bas : là où l'a laissée le geste de la bretelle.
@@ -4500,6 +4502,8 @@ func _build_weapon(rifle: Node3D, kind: StringName) -> float:
 			return _build_m249(rifle)
 		&"hecate":
 			return _build_hecate(rifle)
+		&"mgl":
+			return _build_mgl(rifle)
 	if kind == &"rifle":
 		# Fusil d'assaut des ennemis : crosse et garde-main en bois, chargeur
 		# courbe, frein de bouche, sans optique.
@@ -4705,6 +4709,119 @@ func _build_scar(rifle: Node3D, heavy: bool) -> float:
 	var length := 0.2 if heavy else 0.17
 	_barrel(rifle, 0.024 if heavy else 0.021, length, Vector3(0.0, 0.05, front - 0.08 - length * 0.5), _m_weapon)
 	return front - 0.1 - length
+
+
+## Lance-grenades multiple MGL (Milkor M32A1, teinte sable des Marines),
+## relevé sur la vue de profil des références (`CommandoAsset/weapons/mgl`)
+## à l'échelle des autres armes : tube court à bouche épaisse, garde-main à
+## quatre rails et poignée verticale, barillet de six obus de 40 mm à lobes
+## entre ses deux flasques, tige supérieure qui relie les flasques à la
+## carcasse arrière, rail et viseur à réflexion (M2) au-dessus du barillet,
+## carcasse arrière avec pontet et poignée pistolet, tube de crosse et crosse
+## télescopique. L'axe du tube passe par la chambre du haut du barillet.
+func _build_mgl(rifle: Node3D) -> float:
+	var tan := _mat(Color(0.56, 0.48, 0.35), 0.75)
+	var dark := _mat(Color(0.11, 0.11, 0.1), 0.6, 0.2)
+	var bore := _mat(Color(0.02, 0.02, 0.02), 0.9)
+	# La poignée commune (inclinée autrement) laisse place à la sienne.
+	for child in rifle.get_children():
+		if child is MeshInstance3D:
+			rifle.remove_child(child)
+			child.free()
+	# Relevé : pixels de la vue de profil (bouche à gauche) → repère de l'arme ;
+	# poignée pistolet en (600, 215), axe du tube à y = 135.
+	const K := 0.00087
+	var at := func(x: float, y: float) -> Vector3:
+		return Vector3(0.0, 0.025 - (y - 135.0) * K, 0.04 + (x - 600.0) * K)
+	var span := func(width: float, x0: float, x1: float, y0: float, y1: float) -> Vector3:
+		return Vector3(width, (y1 - y0) * K, (x1 - x0) * K)
+	var mid := func(x0: float, x1: float, y0: float, y1: float) -> Vector3:
+		return at.call((x0 + x1) * 0.5, (y0 + y1) * 0.5)
+	var block := func(material: Material, width: float, x0: float, x1: float, y0: float, y1: float) -> MeshInstance3D:
+		return _box(rifle, span.call(width, x0, x1, y0, y1), mid.call(x0, x1, y0, y1), material)
+	var tube := func(material: Material, radius: float, x0: float, x1: float, y: float) -> MeshInstance3D:
+		return _barrel(rifle, radius, (x1 - x0) * K, at.call((x0 + x1) * 0.5, y), material)
+
+	# Tube : bouche renforcée qui dépasse du garde-main, âme noire.
+	tube.call(tan, 0.027, 75.0, 280.0, 135.0)
+	tube.call(tan, 0.031, 63.0, 118.0, 135.0)
+	tube.call(bore, 0.02, 61.0, 64.0, 135.0)
+	# Garde-main à quatre rails : corps, rails crantés dessus, dessous et sur
+	# les flancs, lumières des flancs.
+	block.call(tan, 0.07, 115.0, 275.0, 92.0, 186.0)
+	for x in range(122, 272, 10):
+		block.call(tan, 0.024, x, x + 6.0, 82.0, 92.0)
+		block.call(tan, 0.024, x, x + 6.0, 186.0, 194.0)
+		for side: float in [-1.0, 1.0]:
+			var tooth: MeshInstance3D = block.call(tan, 0.01, x, x + 6.0, 128.0, 150.0)
+			tooth.position.x = 0.04 * side
+	for x in range(130, 262, 22):
+		for y: float in [100.0, 160.0]:
+			for side: float in [-1.0, 1.0]:
+				var slot: MeshInstance3D = block.call(bore, 0.002, x, x + 14.0, y, y + 14.0)
+				slot.position.x = 0.0352 * side
+	# Poignée verticale striée sous le garde-main.
+	var fore: MeshInstance3D = block.call(tan, 0.034, 152.0, 198.0, 192.0, 312.0)
+	fore.rotation.x = deg_to_rad(-4.0)
+	for y in range(205, 305, 14):
+		block.call(tan, 0.037, 152.0, 198.0, y, y + 5.0).rotation.x = deg_to_rad(-4.0)
+	block.call(tan, 0.04, 148.0, 202.0, 306.0, 318.0)
+	# Barillet : flasque avant (et son montant jusqu'à la tige), six chambres
+	# en lobes autour du noyau, flasque arrière.
+	var axis := 185.0
+	var plate := _barrel(rifle, 0.078, 34.0 * K, at.call(290.0, axis), tan)
+	plate.name = "FrontPlate"
+	block.call(tan, 0.05, 275.0, 312.0, 62.0, 130.0)
+	var drum := _pivot(rifle, at.call(382.0, axis), "Cylinder")
+	var core := _barrel(drum, 0.058, 150.0 * K, Vector3.ZERO, tan)
+	core.name = "Core"
+	var pitch := (axis - 135.0) * K
+	for i in 6:
+		var angle := TAU * i / 6.0
+		var chamber := _barrel(drum, 0.026, 150.0 * K, Vector3(sin(angle) * pitch, cos(angle) * pitch, 0.0), tan)
+		chamber.name = "Chamber%d" % i
+	_barrel(rifle, 0.074, 18.0 * K, at.call(466.0, axis), tan)
+	# Ressort du barillet : chapeau au centre de la flasque avant.
+	_barrel(rifle, 0.022, 10.0 * K, at.call(268.0, axis), dark)
+	# Tige supérieure (flasques → carcasse), rail et viseur à réflexion.
+	tube.call(_m_weapon, 0.009, 300.0, 500.0, 78.0)
+	block.call(tan, 0.03, 470.0, 505.0, 66.0, 96.0)
+	block.call(tan, 0.022, 318.0, 430.0, 52.0, 62.0)
+	for x in range(322, 428, 9):
+		block.call(tan, 0.026, x, x + 5.0, 47.0, 53.0)
+	block.call(dark, 0.06, 318.0, 430.0, -15.0, 47.0)
+	block.call(dark, 0.05, 330.0, 420.0, -24.0, -15.0)
+	tube.call(dark, 0.022, 300.0, 318.0, 10.0)
+	tube.call(bore, 0.017, 298.0, 301.0, 10.0)
+	var knob := _cylinder(rifle, 0.012, 0.016, at.call(380.0, 15.0) + Vector3(0.036, 0.0, 0.0), dark)
+	knob.rotation.z = PI / 2.0
+	# Fil de verrouillage sous le barillet.
+	block.call(_m_weapon, 0.008, 300.0, 470.0, 270.0, 275.0)
+	# Carcasse arrière : partie haute qui reçoit le tube de crosse, boîtier de
+	# détente en biseau, pontet, détente.
+	block.call(tan, 0.045, 470.0, 560.0, 92.0, 135.0)
+	var housing: MeshInstance3D = block.call(tan, 0.04, 480.0, 565.0, 130.0, 182.0)
+	housing.rotation.x = deg_to_rad(8.0)
+	block.call(tan, 0.03, 540.0, 575.0, 132.0, 168.0)
+	block.call(tan, 0.012, 485.0, 548.0, 210.0, 216.0)
+	block.call(tan, 0.012, 485.0, 492.0, 180.0, 214.0)
+	var trigger: MeshInstance3D = block.call(dark, 0.006, 515.0, 522.0, 180.0, 205.0)
+	trigger.rotation.x = deg_to_rad(-15.0)
+	# Poignée pistolet noire, inclinée vers l'arrière.
+	var grip: MeshInstance3D = block.call(dark, 0.036, 572.0, 628.0, 150.0, 290.0)
+	grip.rotation.x = deg_to_rad(-22.0)
+	# Tube de crosse et crosse télescopique : corps, appui-joue, renfort
+	# incliné, plaque de couche.
+	tube.call(dark, 0.016, 500.0, 680.0, 110.0)
+	block.call(tan, 0.042, 640.0, 815.0, 94.0, 132.0)
+	var brace: MeshInstance3D = block.call(tan, 0.034, 650.0, 812.0, 168.0, 186.0)
+	brace.rotation.x = deg_to_rad(36.0)
+	block.call(tan, 0.04, 690.0, 812.0, 130.0, 170.0)
+	block.call(dark, 0.046, 806.0, 834.0, 98.0, 252.0)
+	# Obus dans la chambre du haut (culot visible quand on recharge).
+	_rifle_mag = _barrel(rifle, 0.021, 0.012, at.call(462.0, 135.0) + Vector3(0.0, 0.0, 0.005), _mat(Color(0.75, 0.6, 0.25), 0.4, 0.7))
+	_rifle_mag.name = "Shell"
+	return (at.call(61.0, 135.0) as Vector3).z
 
 
 ## PGM Hécate II : fusil lourd à verrou en 12,7 mm. Boîtier massif, long
