@@ -75,6 +75,14 @@ const CUT_HEIGHT := FLOOR_TOP + 2.6
 ## dessus de la plateforme en bas, durée d'une course. Comme
 ## `tools/mantis_mesh.py`.
 const LIFT := Rect2(10.4, -4.5, 7.6, 9.0)
+## Cabine de pilotage, dans la tête (plancher au niveau de la soute, jusqu'à
+## la cloison avant) ; sa porte dans la cloison avant (centre en z, largeur,
+## hauteur) ; le journal de bord, sur le poste de pilotage, et la distance
+## (m) d'où un opérateur le prend.
+const COCKPIT := Rect2(-23.5, -4.2, 13.0, 8.4)
+const COCKPIT_DOOR := Vector3(2.4, 2.0, 2.4)
+const LOGBOOK := Vector3(-22.55, FLOOR_TOP + 1.12, -0.7)
+const LOGBOOK_REACH := 1.8
 ## Places de parking de la soute (x, z du centre ; demi-largeur en z,
 ## demi-longueur en x), nez vers l'avant : la large, à l'avant, pour un
 ## hexapode ; trois sur les côtés pour un Sabre, l'allée du milieu restant
@@ -214,6 +222,12 @@ const CAMO_TINT := Color(0.8, 0.68, 0.98)
 @export var extraction: bool = false
 ## Objectif rempli au décollage avec l'équipe.
 @export var objective_id: StringName = &"mantis_stolen"
+## Objectif rempli quand un opérateur prend le journal de bord, dans la
+## cabine de pilotage (vide : pas de journal).
+@export var logbook_objective: StringName = &"":
+	set(value):
+		logbook_objective = value
+		_queue_rebuild()
 ## Véhicules (Sabre, hexapode) qui doivent être garés dans la soute pour
 ## décoller.
 @export var required_cargo: Array[NodePath] = []
@@ -307,6 +321,9 @@ static var _camo: Texture2D
 var _cut_bodies: Array[StaticBody3D] = []
 ## Supports des lampes de l'appareil (plafonniers, feu de porte).
 var _lamps: Array[Node3D] = []
+## Journal de bord : maillage, pris.
+var _logbook: Node3D
+var logbook_taken: bool = false
 var _cut_meshes: Array[MeshInstance3D] = []
 var _fade: float = 0.0
 var _check_left: float = 0.0
@@ -351,13 +368,14 @@ static func is_cut_body(collider: Object) -> bool:
 	return ship != null and ship._cut_bodies.has(body)
 
 
-## Vrai si `point` est dans la soute (entre les flancs, sous le plafond),
-## appareil posé.
+## Vrai si `point` est à bord, dans la soute ou la cabine de pilotage
+## (entre les flancs, sous le plafond), appareil posé.
 func contains(point: Vector3) -> bool:
 	if is_away or is_inbound or is_flying:
 		return false
 	var local := to_local(point)
-	return HOLD.has_point(Vector2(local.x, local.z)) and local.y > FLOOR_TOP - 0.5 and local.y < CEILING
+	var flat := Vector2(local.x, local.z)
+	return (HOLD.has_point(flat) or COCKPIT.has_point(flat)) and local.y > FLOOR_TOP - 0.5 and local.y < CEILING
 
 
 ## Point à atteindre pour l'objectif (vérification des chemins de
@@ -441,7 +459,7 @@ func _physics_process(delta: float) -> void:
 			var unit := node as Commando
 			if unit and not unit.is_dead and contains(unit.global_position + Vector3.UP * 0.3):
 				occupied = true
-				break
+				_check_logbook(unit)
 		is_cut = occupied
 	var goal := 1.0 if is_cut else 0.0
 	if not is_equal_approx(_fade, goal):
@@ -859,6 +877,25 @@ func _update_attitude(delta: float) -> void:
 	global_basis = _flight_basis * Basis(Vector3.BACK, _pitch) * Basis(Vector3.RIGHT, _roll)
 
 
+## Un opérateur au poste de pilotage prend le journal de bord.
+func _check_logbook(unit: Commando) -> void:
+	if logbook_taken or logbook_objective == &"" or unit.riding != null:
+		return
+	var at := to_global(LOGBOOK)
+	if Vector2(unit.global_position.x - at.x, unit.global_position.z - at.z).length() > LOGBOOK_REACH:
+		return
+	_take_logbook(true)
+	unit.flash_message("Journal de bord récupéré")
+	Sfx.play_at(&"clink", at, -6.0)
+	EventBus.objective_completed.emit(logbook_objective)
+
+
+func _take_logbook(taken: bool) -> void:
+	logbook_taken = taken
+	if is_instance_valid(_logbook):
+		_logbook.visible = not taken
+
+
 ## Tout ce qui est dans la soute part avec l'appareil : opérateurs, VIP,
 ## ennemis (corps compris) et véhicules garés, figés.
 func _grab_cargo() -> void:
@@ -1251,7 +1288,7 @@ func save_state() -> Dictionary:
 		troopers.append(enemy.save_state() if is_instance_valid(enemy) else null)
 	return {"lift": lift_down, "away": is_away, "left": arrival_left, "warned": _warned,
 		"arrived": arrived or is_inbound, "troopers": troopers, "structure": structure,
-		"destroyed": destroyed, "departed": departed or _leaving,
+		"destroyed": destroyed, "departed": departed or _leaving, "logbook": logbook_taken,
 		"wreck": [global_position.x, global_position.y, global_position.z] if destroyed else []}
 
 
@@ -1286,6 +1323,7 @@ func load_state(data: Dictionary) -> void:
 	var down: bool = data.get("lift", lift_down)
 	if down != lift_down and not is_away:
 		_set_lift(down, false)
+	_take_logbook(data.get("logbook", false))
 	structure = data.get("structure", STRUCTURE)
 	if structure <= STRUCTURE * SMOKE_SHARE and structure > 0.0 and _smoke == null:
 		_smoke = _make_fire(false)
@@ -1319,6 +1357,7 @@ func _build() -> void:
 	_build_walls()
 	_build_roof()
 	_build_interior()
+	_build_cockpit()
 	_build_model()
 	_build_gear()
 
@@ -1455,10 +1494,21 @@ func _build_walls() -> void:
 		_lamp_light(holder, door_lamp - holder.position + Vector3(0, -0.2, 0.5), 7.0, 1.0)
 	else:
 		_mesh(low, Vector3(0.3, 0.15, 0.12), door_lamp, _glow(LAMP, 2.0))
-	# Cloisons avant et arrière.
-	for x: float in [x0 - WALL * 0.5, x1 + WALL * 0.5]:
-		_box(low, Vector3(WALL, low_h, HOLD.size.y + WALL * 2.0), Vector3(x, low_y, 0), _mat(SAND))
-		_box(high, Vector3(WALL, high_h, HOLD.size.y + WALL * 2.0), Vector3(x, CUT_HEIGHT + high_h * 0.5, 0), _mat(SAND))
+	# Cloisons avant et arrière ; l'avant est percée de la porte de la cabine
+	# de pilotage.
+	var span := HOLD.size.y + WALL * 2.0
+	var xf := x0 - WALL * 0.5
+	var d0 := COCKPIT_DOOR.x - COCKPIT_DOOR.y * 0.5
+	var d1 := COCKPIT_DOOR.x + COCKPIT_DOOR.y * 0.5
+	_box(low, Vector3(WALL, low_h, d0 + span * 0.5), Vector3(xf, low_y, (d0 - span * 0.5) * 0.5), _mat(SAND))
+	_box(low, Vector3(WALL, low_h, span * 0.5 - d1), Vector3(xf, low_y, (d1 + span * 0.5) * 0.5), _mat(SAND))
+	var top := FLOOR_TOP + COCKPIT_DOOR.z
+	_box(low, Vector3(WALL, CUT_HEIGHT - top, COCKPIT_DOOR.y), Vector3(xf, (top + CUT_HEIGHT) * 0.5, COCKPIT_DOOR.x), _mat(SAND))
+	for z: float in [d0 - 0.06, d1 + 0.06]:
+		_mesh(low, Vector3(0.6, COCKPIT_DOOR.z, 0.12), Vector3(xf, FLOOR_TOP + COCKPIT_DOOR.z * 0.5, z), _mat(YELLOW))
+	_box(low, Vector3(WALL, low_h, span), Vector3(x1 + WALL * 0.5, low_y, 0), _mat(SAND))
+	for x: float in [xf, x1 + WALL * 0.5]:
+		_box(high, Vector3(WALL, high_h, span), Vector3(x, CUT_HEIGHT + high_h * 0.5, 0), _mat(SAND))
 	# Haut des flancs.
 	for z: float in [-zw, zw]:
 		_box(high, Vector3(x1 - x0, high_h, WALL), Vector3((x0 + x1) * 0.5, CUT_HEIGHT + high_h * 0.5, z), _mat(SAND))
@@ -1516,6 +1566,68 @@ func _build_interior() -> void:
 		_lamp_light(holder, Vector3(0, CEILING - 0.6 - FLOOR_TOP, 0), 8.0, 1.4)
 
 
+# --- Cabine de pilotage ------------------------------------------------------------
+
+## Cabine de pilotage, dans la tête : plancher au niveau de la soute (jusque
+## sous la cloison avant, où est sa porte), poste de pilotage et deux sièges
+## face au nez, banquettes d'équipage le long des flancs, plafonnier,
+## journal de bord sur le poste (`logbook_objective`). Le dessus de la tête
+## et de ses flancs s'efface en coupe, comme celui de la soute.
+func _build_cockpit() -> void:
+	var floor_body := _body("CockpitFloor", LAYER_FLOOR)
+	_floor_slab(floor_body, Rect2(COCKPIT.position, Vector2(HOLD.position.x - COCKPIT.position.x, COCKPIT.size.y)))
+	var x0 := COCKPIT.position.x
+	var x1 := COCKPIT.end.x
+	var half := COCKPIT.end.y
+	var cx := COCKPIT.get_center().x
+	# Haut des flancs, dessus de la tête et du nez : effacés en coupe.
+	var top := _body("CockpitTop", LAYER_OBSTACLE)
+	_mark_cut(top)
+	for side: float in [-1.0, 1.0]:
+		_collide(top, Vector3(COCKPIT.size.x, 18.0 - CUT_HEIGHT, 7.5 - half), Vector3(cx, (CUT_HEIGHT + 18.0) * 0.5, side * (7.5 + half) * 0.5))
+	_collide(top, Vector3(COCKPIT.size.x, 8.5, half * 2.0), Vector3(cx, 10.0 + 4.25, 0))
+	_collide(top, Vector3(3.5, 7.0, 9.0), Vector3(x0 - 1.75, 8.0 + 3.5, 0))
+	# Cloisons basses le long des flancs et du nez (intérieur de la tête).
+	var body := _body("Cockpit", LAYER_OBSTACLE)
+	var wall_h := CUT_HEIGHT - FLOOR_TOP
+	for side: float in [-1.0, 1.0]:
+		_mesh(body, Vector3(COCKPIT.size.x, wall_h, 0.1), Vector3(cx, FLOOR_TOP + wall_h * 0.5, side * (half + 0.05)), _mat(INTERIOR))
+	_mesh(body, Vector3(0.1, wall_h, half * 2.0), Vector3(x0 - 0.05, FLOOR_TOP + wall_h * 0.5, 0), _mat(INTERIOR))
+	# Poste de pilotage contre le nez : pupitre et écrans.
+	var console_x := x0 + 0.7
+	_box(body, Vector3(1.4, 1.05, 6.4), Vector3(console_x, FLOOR_TOP + 0.525, 0), _mat(DARK))
+	_mesh(body, Vector3(0.5, 0.9, 6.2), Vector3(x0 + 0.25, FLOOR_TOP + 1.5, 0), _mat(DARK))
+	for z: float in [-2.2, -0.7, 0.8, 2.3]:
+		_mesh(body, Vector3(0.06, 0.5, 1.1), Vector3(x0 + 0.52, FLOOR_TOP + 1.55, z), _glow(Color(0.3, 0.75, 0.9), 1.3))
+	_mesh(body, Vector3(0.9, 0.04, 5.8), Vector3(console_x + 0.1, FLOOR_TOP + 1.07, 0), _glow(Color(0.9, 0.6, 0.2), 0.6))
+	# Sièges des pilotes, face au nez.
+	for z: float in [-1.4, 1.4]:
+		var sx := x0 + 2.4
+		_box(body, Vector3(0.7, 0.5, 0.7), Vector3(sx, FLOOR_TOP + 0.25, z), _mat(STEEL, 0.5))
+		_mesh(body, Vector3(0.65, 0.12, 0.65), Vector3(sx, FLOOR_TOP + 0.56, z), _mat(Color(0.2, 0.22, 0.2)))
+		_mesh(body, Vector3(0.14, 0.9, 0.62), Vector3(sx + 0.32, FLOOR_TOP + 1.05, z), _mat(Color(0.2, 0.22, 0.2)))
+	# Banquettes d'équipage le long des flancs.
+	for side: float in [-1.0, 1.0]:
+		var bz := side * (half - 0.35)
+		_box(body, Vector3(6.0, 0.45, 0.6), Vector3(x1 - 5.0, FLOOR_TOP + 0.225, bz), _mat(STEEL, 0.5))
+		_mesh(body, Vector3(6.0, 0.08, 0.55), Vector3(x1 - 5.0, FLOOR_TOP + 0.49, bz), _mat(Color(0.25, 0.27, 0.22)))
+		_mesh(body, Vector3(6.0, 0.7, 0.08), Vector3(x1 - 5.0, FLOOR_TOP + 0.95, side * (half - 0.04)), _mat(Color(0.25, 0.27, 0.22)))
+	# Journal de bord, sur le pupitre.
+	_logbook = null
+	if logbook_objective != &"":
+		_logbook = _mesh(body, Vector3(0.32, 0.05, 0.42), LOGBOOK, _mat(Color(0.45, 0.12, 0.1)))
+		_logbook.name = "Logbook"
+		_mesh(_logbook, Vector3(0.34, 0.01, 0.08), Vector3(0, 0.03, 0.12), _mat(YELLOW))
+		_logbook.visible = not logbook_taken
+	# Plafonnier (`StreetLamp`), effacé en coupe.
+	if hold_lights:
+		var crane := get_node_or_null(^"Crane") as StaticBody3D
+		if crane:
+			var holder := _lamp(crane, "CockpitLamp", Vector3(cx, FLOOR_TOP, 0))
+			_cut_meshes.append(_bulb(holder, Vector3(1.2, 0.1, 0.3), Vector3(0, CEILING - 0.06 - FLOOR_TOP, 0), _glow(LAMP, 2.0)))
+			_lamp_light(holder, Vector3(0, CEILING - 0.6 - FLOOR_TOP, 0), 8.0, 1.2)
+
+
 # --- Coque d'après la maquette ------------------------------------------------------
 
 ## Coque d'après la maquette STL (`tools/mantis_mesh.py`) : tout le dehors
@@ -1528,8 +1640,14 @@ func _build_interior() -> void:
 func _build_model() -> void:
 	var hull := _body("Hull", LAYER_OBSTACLE)
 	_shell(hull, HULL_MESH)
-	_collide(hull, Vector3(12.0, 8.0, 10.0), Vector3(-23.0, 4.0, 0))
-	_collide(hull, Vector3(11.0, 20.0, 15.0), Vector3(-16.0, 10.0, 0))
+	# Tête : nez plein, dessous de la cabine de pilotage et ses flancs (bas ;
+	# le haut est dans `_build_cockpit`, effacé en coupe).
+	var cockpit_x := COCKPIT.get_center().x
+	var under := FLOOR_TOP - FLOOR_THICKNESS
+	_collide(hull, Vector3(COCKPIT.position.x + 29.0, 8.0, 10.0), Vector3((COCKPIT.position.x - 29.0) * 0.5, 4.0, 0))
+	_collide(hull, Vector3(COCKPIT.size.x, under, 15.0), Vector3(cockpit_x, under * 0.5, 0))
+	for side: float in [-1.0, 1.0]:
+		_collide(hull, Vector3(COCKPIT.size.x, CUT_HEIGHT - under, 7.5 - COCKPIT.end.y), Vector3(cockpit_x, (under + CUT_HEIGHT) * 0.5, side * (7.5 + COCKPIT.end.y) * 0.5))
 	_collide(hull, Vector3(17.0, 17.0, 7.0), Vector3(30.0, 15.5, 0))
 	# Turbines ventrales, puis le carénage jusqu'au puits de l'ascenseur.
 	var belly := FLOOR_TOP - FLOOR_THICKNESS

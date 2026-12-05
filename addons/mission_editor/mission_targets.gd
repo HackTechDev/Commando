@@ -7,7 +7,7 @@ extends RefCounted
 ## Propriétés qui portent l'identifiant d'un objectif rempli par le nœud.
 const OBJECTIVE_PROPERTIES: Array[StringName] = [
 	&"objective_id", &"hover_objective", &"rappel_objective", &"documents_objective",
-	&"arrival_objective", &"stow_objective",
+	&"arrival_objective", &"stow_objective", &"logbook_objective",
 ]
 ## Objectifs suivis par le jeu lui-même, sans cible sur la carte.
 const NO_TARGET: Array[String] = ["no_operator_lost", "no_alert", "before_dawn"]

@@ -2459,3 +2459,8 @@
 
 - **Places de parking.** La soute du Mantis a quatre places peintes au sol : une large à l'avant pour l'hexapode, trois sur les côtés pour les Sabre, l'allée du milieu restant libre.
 - **Rangement automatique.** Un véhicule envoyé dans la soute va à la place libre la plus proche à sa taille et s'y range de lui-même : l'hexapode passe toujours, même un Sabre déjà garé.
+
+## Mantis, cabine de pilotage (10.5 c)
+
+- **Cabine.** La tête du Mantis est une cabine praticable : porte dans la cloison avant de la soute, poste de pilotage à écrans, deux sièges face au nez, banquettes d'équipage, plafonnier. Son dessus s'efface en coupe quand un opérateur y entre ; elle compte comme à bord (décollage, passagers).
+- **Journal de bord.** Nouvel objectif `logbook` (`logbook_objective` du Mantis) : un opérateur qui passe au poste de pilotage prend le journal ; la sauvegarde rapide s'en souvient.

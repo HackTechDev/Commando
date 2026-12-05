@@ -14,7 +14,8 @@ l'arrière, porte tribord) est construite en code par
    petits ailerons arrière et le carénage entre eux) descend d'autant ;
 3. mise à l'échelle et au repère du jeu (`SCALE`, soute de x = -10 à 18) ;
 4. soute, porte et puits de l'ascenseur évidés ;
-5. découpe : le dessus de la soute (effacé en coupe, `upper`), les deux
+5. découpe : le dessus de la soute et de la tête, où est la cabine de
+   pilotage (effacés en coupe, `upper`), les deux
    panneaux-moteurs (`panel_left`, `panel_right`, autour de leur
    articulation, ils pivotent au décollage) et le reste (`hull`) ;
    normales lissées sous `SMOOTH_ANGLE`.
@@ -55,6 +56,9 @@ CEILING, CUT_HEIGHT = FLOOR_TOP + 5.2, FLOOR_TOP + 2.6
 WALL = 0.5
 DOOR = (7.0, 1.6, 2.4)               # x, largeur, hauteur (flanc +Z), comme mantis.gd
 LIFT = (10.4, 18.0, 4.5)             # puits de l'ascenseur : x0, x1, demi-largeur
+# Cabine de pilotage, dans la tête (creuse) : son dessus, au-dessus de
+# CUT_HEIGHT, s'efface en coupe avec celui de la soute (x0, x1, demi-largeur).
+HEAD = (-27.0, -10.0, 6.9)
 # Ailes : pivot à l'emplanture, relevées de WING_LIFT degrés.
 WING_PIVOT = (9.0, 8.0)              # |dx|, z
 WING_LIFT = 32.0
@@ -192,9 +196,12 @@ def carve(tri: np.ndarray) -> np.ndarray:
 
 def split_upper(tri: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
     x0, x1, half = HOLD
+    h0, h1, head = HEAD
     tri = subdivide(tri, (x0 - WALL - 0.6, x1 + 0.6, CUT_HEIGHT - 0.01, CUT_HEIGHT + 0.01, -half - WALL - 1.2, half + WALL + 1.2), 0.4)
+    tri = subdivide(tri, (h0, h1, CUT_HEIGHT - 0.01, CUT_HEIGHT + 0.01, -head, head), 0.4)
     c = tri.mean(axis=1)
     upper = (c[:, 0] > x0 - WALL - 0.6) & (c[:, 0] < x1 + 0.6) & (np.abs(c[:, 2]) < half + WALL + 1.2) & (c[:, 1] > CUT_HEIGHT)
+    upper |= (c[:, 0] > h0) & (c[:, 0] < h1) & (np.abs(c[:, 2]) < head) & (c[:, 1] > CUT_HEIGHT)
     return tri[~upper], tri[upper]
 
 
