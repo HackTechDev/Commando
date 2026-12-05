@@ -138,6 +138,16 @@ const APPROACH_DISTANCE := 110.0
 const APPROACH_HEIGHT := 40.0
 const APPROACH_TIME := 14.0
 const DESCENT_TIME := 5.0
+## Assiette en vol, déduite du mouvement (comme l'Osprey et le DAP) : nez en
+## avant à l'accélération et un peu en croisière (rad par m/s), cabré au
+## freinage (arrondi de l'arrivée), incliné en glissade ; bornes (rad),
+## rattrapage (1/s) et lissage de l'accélération mesurée (1/s).
+const ATTITUDE_GAIN := 1.0
+const CRUISE_PITCH := 0.003
+const PITCH_LIMIT := 0.16
+const ROLL_LIMIT := 0.1
+const ATTITUDE_RATE := 2.0
+const ACCEL_SMOOTHING := 4.0
 const ARRIVAL_WARNING := 30.0
 const ALARM_DELAY := 20.0
 ## Renforts : écart entre deux départs (s), rayon autour du point visé (m).
@@ -241,6 +251,18 @@ var _engine_tween: Tween
 ## Emportés en vol : nœud -> place dans le repère de l'appareil.
 var _carried: Dictionary = {}
 var _spawned: Array[Enemy] = []
+## Vol : cap de référence (posé), dernière position, vitesse et
+## accélération mesurées, assiette (tangage autour de Z, nez en -X ; roulis
+## autour de X).
+var _flight_basis := Basis.IDENTITY
+var _last_pos := Vector3.INF
+var _vel := Vector3.ZERO
+## Images de vol où l'on relève la vitesse sans en tirer d'accélération
+## (le trajet démarre déjà lancé, ou une image plus tard).
+var _settle_frames: int = 0
+var _acc := Vector3.ZERO
+var _pitch: float = 0.0
+var _roll: float = 0.0
 var _noise_left: float = 0.0
 
 var _rebuild_queued: bool = false
@@ -387,6 +409,17 @@ func _physics_process(delta: float) -> void:
 		for mesh in _cut_meshes:
 			MeshFade.apply(mesh, _fade)
 			mesh.visible = _fade < 0.999
+
+
+## Assiette en vol : mesurée au rythme des trajets (tweens, images
+## d'affichage), sans quoi la vitesse relevée aux images de physique
+## alterne entre zéro et le double.
+func _process(delta: float) -> void:
+	if Engine.is_editor_hint():
+		return
+	if is_flying or is_inbound:
+		_update_attitude(delta)
+		_carry()
 
 
 ## Souffle des turbines et des panneaux-moteurs : il monte avec les
@@ -680,6 +713,7 @@ func take_off(pilot: Commando = null) -> bool:
 		pilot.stop()
 	# Avant `is_flying` : la soute ne contient plus rien en vol.
 	_grab_cargo()
+	_start_attitude(global_basis)
 	is_flying = true
 	if lift_down:
 		_set_lift(false, true)
@@ -698,6 +732,43 @@ func take_off(pilot: Commando = null) -> bool:
 	flight.parallel().tween_property(self, "panel_tilt", 0.0, CLIMB_TIME * 0.6).set_trans(Tween.TRANS_SINE)
 	flight.tween_callback(_flown_away)
 	return true
+
+
+## Début d'un vol : assiette à plat sur le cap `basis`.
+func _start_attitude(basis: Basis) -> void:
+	_flight_basis = basis.orthonormalized()
+	_last_pos = Vector3.INF
+	_vel = Vector3.ZERO
+	_settle_frames = 4
+	_acc = Vector3.ZERO
+	_pitch = 0.0
+	_roll = 0.0
+
+
+## Assiette d'après le mouvement mesuré : nez en avant au départ, cabré à
+## l'arrondi de l'arrivée, à plat en montée ou descente verticale.
+func _update_attitude(delta: float) -> void:
+	if delta <= 0.0:
+		return
+	var here := global_position
+	if _last_pos == Vector3.INF:
+		_last_pos = here
+	var measured := (here - _last_pos) / delta
+	_last_pos = here
+	# Premières images (approche déjà lancée) : pas d'accélération.
+	if _settle_frames > 0:
+		_settle_frames -= 1
+	else:
+		_acc = _acc.lerp((measured - _vel) / delta, 1.0 - exp(-ACCEL_SMOOTHING * delta))
+	_vel = measured
+	var forward := -_flight_basis.x.normalized()
+	var side := _flight_basis.z.normalized()
+	var pitch := atan(_acc.dot(forward) / 9.81) * ATTITUDE_GAIN + _vel.dot(forward) * CRUISE_PITCH
+	var roll := -atan(_acc.dot(side) / 9.81) * ATTITUDE_GAIN
+	var blend := 1.0 - exp(-ATTITUDE_RATE * delta)
+	_pitch = lerpf(_pitch, clampf(pitch, -PITCH_LIMIT, PITCH_LIMIT), blend)
+	_roll = lerpf(_roll, clampf(roll, -ROLL_LIMIT, ROLL_LIMIT), blend)
+	global_basis = _flight_basis * Basis(Vector3.BACK, _pitch) * Basis(Vector3.RIGHT, _roll)
 
 
 ## Tout ce qui est dans la soute part avec l'appareil : opérateurs, VIP,
@@ -774,6 +845,7 @@ func _fly_in() -> void:
 	is_away = false
 	is_inbound = true
 	visible = true
+	_start_attitude(_landing.basis)
 	_set_jets(true)
 	_engine_spool(true, 1.0)
 	var forward := -_landing.basis.x.normalized()

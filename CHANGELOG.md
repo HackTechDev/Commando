@@ -2440,3 +2440,7 @@
 ## Mantis, renforts sauvegardés (10.5 f)
 
 - **Sauvegarde rapide.** Les soldats débarqués par un Mantis reviennent au chargement tels qu'ils étaient : morts, blessés, ligotés ou déplacés, au lieu d'être recréés vivants à leur poste.
+
+## Mantis, assiette en vol (10.5 h)
+
+- **Assiette.** Le Mantis ne vole plus à plat : il pique du nez en partant, garde un léger piqué en croisière et se cabre à l'arrondi de l'arrivée, avant de descendre à plat. Ce qui est dans la soute suit.
