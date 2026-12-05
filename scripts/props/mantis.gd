@@ -152,6 +152,20 @@ const ARRIVAL_WARNING := 30.0
 const ALARM_DELAY := 20.0
 ## Renforts : écart entre deux départs (s), rayon autour du point visé (m).
 const UNLOAD_STAGGER := 0.8
+## Mantis de renforts (`arrives`) sous le feu : structure, part des balles,
+## part de la structure qu'emporte une explosion au contact (moins avec la
+## distance), demi-longueur prise pour la distance (m), fumée sous cette
+## part de structure, chute d'un appareil abattu (s).
+const STRUCTURE := 1500.0
+const BULLET_SHARE := 0.15
+const BLAST_SHARE := 0.45
+const BLAST_REACH := 14.0
+const SMOKE_SHARE := 0.5
+const FALL_TIME := 3.0
+## Départ à vide : délai après le débarquement (s), nouvel essai si un
+## opérateur est à bord ou dessous (s).
+const DEPART_DELAY := 25.0
+const DEPART_RETRY := 2.0
 const POST_SPREAD := 4.0
 const ENEMY_SCENE := "res://scenes/enemies/enemy.tscn"
 
@@ -202,6 +216,8 @@ const CAMO_TINT := Color(0.8, 0.68, 0.98)
 @export var arrive_on_alarm: bool = true
 ## Soldats qui descendent par l'ascenseur.
 @export_range(0, 8) var reinforcements: int = 4
+## Repart à vide une fois ses renforts débarqués (`DEPART_DELAY`).
+@export var departs_after_unload: bool = true
 ## Point autour duquel ils prennent position (vide : derrière l'appareil).
 @export var reinforcement_target: NodePath
 
@@ -251,6 +267,14 @@ var _engine_tween: Tween
 ## Emportés en vol : nœud -> place dans le repère de l'appareil.
 var _carried: Dictionary = {}
 var _spawned: Array[Enemy] = []
+## Mantis de renforts : structure, abattu, reparti (absent pour de bon),
+## départ en cours ; trajet de vol en cours ; feux de l'épave et fumée.
+var structure: float = STRUCTURE
+var destroyed: bool = false
+var departed: bool = false
+var _leaving: bool = false
+var _flight: Tween
+var _smoke: Node3D
 ## Vol : cap de référence (posé), dernière position, vitesse et
 ## accélération mesurées, assiette (tangage autour de Z, nez en -X ; roulis
 ## autour de X).
@@ -342,6 +366,8 @@ func _enter_tree() -> void:
 		return
 	add_to_group(GROUP)
 	add_to_group(QuickSave.GROUP)
+	if arrives:
+		add_to_group(Explosion.VEHICLES_GROUP)
 
 
 func _ready() -> void:
@@ -384,13 +410,15 @@ func _physics_process(delta: float) -> void:
 	if Engine.is_editor_hint():
 		return
 	_update_dust(delta)
+	if departed:
+		return
 	if is_away:
 		_count_down(delta)
 		return
 	if is_flying or is_inbound:
 		_carry()
 		_noise_left -= delta
-		if _noise_left <= 0.0 and is_flying:
+		if _noise_left <= 0.0 and is_flying and not _leaving:
 			_noise_left = NOISE_INTERVAL
 			EventBus.noise_emitted.emit(global_position, ENGINE_NOISE, &"help")
 	_check_left -= delta
@@ -852,6 +880,7 @@ func _fly_in() -> void:
 	var hover := _landing.origin + Vector3.UP * HOVER_HEIGHT
 	global_position = hover - forward * APPROACH_DISTANCE + Vector3.UP * (APPROACH_HEIGHT - HOVER_HEIGHT)
 	var flight := create_tween()
+	_flight = flight
 	flight.tween_property(self, "global_position", hover, APPROACH_TIME).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
 	flight.tween_callback(_over_landing)
 
@@ -859,10 +888,13 @@ func _fly_in() -> void:
 ## Au-dessus de sa place : il attend qu'aucun opérateur ne soit dessous,
 ## puis descend.
 func _over_landing() -> void:
+	if destroyed:
+		return
 	if _commando_below():
 		get_tree().create_timer(0.5, false).timeout.connect(_over_landing)
 		return
 	var flight := create_tween()
+	_flight = flight
 	flight.tween_property(self, "global_position", _landing.origin, DESCENT_TIME).set_trans(Tween.TRANS_SINE)
 	flight.parallel().tween_property(self, "panel_tilt", 1.0, PANEL_TIME).set_trans(Tween.TRANS_SINE)
 	flight.tween_callback(_touched_down)
@@ -944,6 +976,8 @@ func _spawn_reinforcements() -> void:
 ## Les renforts quittent la plateforme, l'un après l'autre : vers leur
 ## poste, ou vers l'alerte en cours.
 func _unload() -> void:
+	if departs_after_unload:
+		get_tree().create_timer(DEPART_DELAY, false).timeout.connect(_depart)
 	var posts := reinforcement_posts()
 	for i in _spawned.size():
 		var enemy := _spawned[i]
@@ -951,6 +985,175 @@ func _unload() -> void:
 			continue
 		var post: Array = posts[i]
 		get_tree().create_timer(UNLOAD_STAGGER * i, false).timeout.connect(_send_trooper.bind(enemy, post[0], post[1]))
+
+
+## Départ à vide : plateforme remontée, montée à la verticale, puis départ
+## nez en avant jusqu'à disparaître ; pas tant qu'un opérateur est à bord,
+## sur la plateforme ou dessous.
+func _depart() -> void:
+	if destroyed or departed or _leaving or not arrived:
+		return
+	if _commando_aboard() or _commando_below():
+		get_tree().create_timer(DEPART_RETRY, false).timeout.connect(_depart)
+		return
+	_leaving = true
+	if lift_down:
+		_set_lift(false, true)
+	_set_jets(true)
+	_engine_spool(true, SPIN_UP)
+	EventBus.radio_message.emit("(ennemie) le Mantis %s repart." % hull_number)
+	var flight := create_tween()
+	_flight = flight
+	flight.tween_property(self, "panel_tilt", 1.0, PANEL_TIME).set_trans(Tween.TRANS_SINE)
+	flight.tween_interval(maxf(SPIN_UP, LIFT_TIME + 0.2) - PANEL_TIME)
+	flight.tween_callback(func() -> void:
+		_start_attitude(global_basis)
+		is_flying = true
+		_set_solid(false))
+	flight.tween_property(self, "global_position", _landing.origin + Vector3.UP * HOVER_HEIGHT, HOVER_TIME).set_trans(Tween.TRANS_SINE)
+	var goal := _landing.origin + Vector3.UP * (HOVER_HEIGHT + CLIMB_HEIGHT) - _landing.basis.x.normalized() * CLIMB_DISTANCE * 2.0
+	flight.tween_property(self, "global_position", goal, CLIMB_TIME * 1.4).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	flight.parallel().tween_property(self, "panel_tilt", 0.0, CLIMB_TIME * 0.6).set_trans(Tween.TRANS_SINE)
+	flight.tween_callback(_gone)
+
+
+## Reparti : absent pour de bon (invisible, sans collision, silencieux).
+func _gone() -> void:
+	_leaving = false
+	is_flying = false
+	departed = true
+	visible = false
+	_set_jets(false)
+	if _engine:
+		_engine.stop()
+	_set_solid(false)
+
+
+func _commando_aboard() -> bool:
+	for node in get_tree().get_nodes_in_group(&"commandos"):
+		var unit := node as Commando
+		if unit and not unit.is_dead and (contains(unit.global_position + Vector3.UP * 0.3) or on_lift(unit.global_position + Vector3.UP * 0.3)):
+			return true
+	return false
+
+
+# --- Dégâts (Mantis de renforts) ------------------------------------------------
+
+## Balle reçue sur la coque : seul le Mantis de renforts (`arrives`)
+## l'encaisse ; celui qu'on vient voler reste intact (objectif).
+func take_shot(damage: float, _at: Vector3, _from: Vector3) -> void:
+	_damage(damage * BULLET_SHARE)
+
+
+## Souffle d'une explosion (`Explosion`) : d'autant plus fort qu'il est
+## proche de la coque.
+func blast(at: Vector3, radius: float) -> void:
+	var distance := maxf(Vector2(at.x - global_position.x, at.z - global_position.z).length() - BLAST_REACH, 0.0)
+	if distance > radius:
+		return
+	_damage(STRUCTURE * BLAST_SHARE * (1.0 - distance / maxf(radius, 0.1)))
+
+
+func _damage(amount: float) -> void:
+	if not arrives or destroyed or departed or is_away or amount <= 0.0:
+		return
+	var before := structure
+	structure = maxf(structure - amount, 0.0)
+	if before >= STRUCTURE and structure < STRUCTURE:
+		EventBus.radio_message.emit("(ennemie) le Mantis %s est touché !" % hull_number)
+	if structure <= STRUCTURE * SMOKE_SHARE and _smoke == null:
+		_smoke = _make_fire(false)
+		add_child(_smoke)
+	if structure <= 0.0:
+		destroy()
+
+
+## Abattu : en vol, il tombe là où il est (ceux encore à bord sont perdus) ;
+## au sol, il explose et brûle. L'épave reste, solide.
+func destroy() -> void:
+	if destroyed:
+		return
+	destroyed = true
+	structure = 0.0
+	if _flight:
+		_flight.kill()
+		_flight = null
+	_leaving = false
+	_set_jets(false)
+	_engine_spool(false, 1.5)
+	EventBus.radio_message.emit("(ennemie) le Mantis %s est abattu !" % hull_number)
+	if global_position.y - _landing.origin.y > 0.5:
+		var fall := create_tween()
+		fall.tween_property(self, "global_position", Vector3(global_position.x, _landing.origin.y, global_position.z), FALL_TIME).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+		fall.tween_callback(_crash)
+	else:
+		_crash()
+
+
+## Au sol : explosions, coque calcinée, feux ; solide (la navigation le
+## contourne).
+func _crash() -> void:
+	is_inbound = false
+	is_flying = false
+	global_basis = _flight_basis if _flight_basis != Basis.IDENTITY else _landing.basis
+	for x: float in [-14.0, 2.0, 20.0]:
+		Explosion.detonate(get_parent(), to_global(Vector3(x, 3.0, 0.0)), 9.0, 120.0, 60.0)
+	_set_wreck_look()
+	_set_solid(true)
+
+
+func _set_wreck_look() -> void:
+	var hull := _hull_material()
+	hull.albedo_texture = null
+	hull.albedo_color = Color(0.13, 0.12, 0.11)
+	hull.metallic = 0.0
+	hull.roughness = 1.0
+	for x: float in [-14.0, 2.0, 20.0]:
+		var fire := _make_fire(true)
+		fire.position = Vector3(x, 6.0, 0.0)
+		add_child(fire)
+	if _smoke:
+		_smoke.queue_free()
+		_smoke = null
+
+
+## Feu (flammes et fumée) ou fumée seule.
+func _make_fire(flames: bool) -> Node3D:
+	var root := Node3D.new()
+	root.name = "Fire" if flames else "Smoke"
+	root.position = Vector3(0.0, 8.0, 0.0)
+	if flames:
+		var fire := Viper.make_fire()
+		fire.scale = Vector3.ONE * 2.5
+		root.add_child(fire)
+		fire.emitting = true
+	var smoke := CPUParticles3D.new()
+	smoke.amount = 24
+	smoke.lifetime = 4.0
+	smoke.direction = Vector3.UP
+	smoke.spread = 12.0
+	smoke.gravity = Vector3(0.6, 2.0, 0.0)
+	smoke.initial_velocity_min = 1.0
+	smoke.initial_velocity_max = 2.0
+	smoke.scale_amount_min = 2.0
+	smoke.scale_amount_max = 4.0
+	var ramp := Gradient.new()
+	ramp.set_color(0, Color(0.15, 0.14, 0.13, 0.7))
+	ramp.set_color(1, Color(0.3, 0.3, 0.3, 0.0))
+	smoke.color_ramp = ramp
+	var puff := SphereMesh.new()
+	puff.radius = 0.5
+	puff.height = 1.0
+	puff.radial_segments = 6
+	puff.rings = 3
+	var material := StandardMaterial3D.new()
+	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	material.vertex_color_use_as_albedo = true
+	material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	puff.material = material
+	smoke.mesh = puff
+	root.add_child(smoke)
+	return root
 
 
 static func _send_trooper(enemy: Enemy, at: Vector3, yaw: float) -> void:
@@ -974,7 +1177,9 @@ func save_state() -> Dictionary:
 	for enemy in _spawned:
 		troopers.append(enemy.save_state() if is_instance_valid(enemy) else null)
 	return {"lift": lift_down, "away": is_away, "left": arrival_left, "warned": _warned,
-		"arrived": arrived or is_inbound, "troopers": troopers}
+		"arrived": arrived or is_inbound, "troopers": troopers, "structure": structure,
+		"destroyed": destroyed, "departed": departed or _leaving,
+		"wreck": [global_position.x, global_position.y, global_position.z] if destroyed else []}
 
 
 ## Un Mantis en approche est rechargé posé ; ses renforts reviennent à leur
@@ -1008,6 +1213,27 @@ func load_state(data: Dictionary) -> void:
 	var down: bool = data.get("lift", lift_down)
 	if down != lift_down and not is_away:
 		_set_lift(down, false)
+	structure = data.get("structure", STRUCTURE)
+	if structure <= STRUCTURE * SMOKE_SHARE and structure > 0.0 and _smoke == null:
+		_smoke = _make_fire(false)
+		add_child(_smoke)
+	if data.get("destroyed", false) and not destroyed:
+		# Épave à sa place, sans les explosions.
+		destroyed = true
+		is_away = false
+		is_inbound = false
+		visible = true
+		global_transform = _landing
+		var at: Array = data.get("wreck", [])
+		if at.size() == 3:
+			global_position = Vector3(at[0], at[1], at[2])
+		_set_jets(false)
+		_set_wreck_look()
+		_set_solid(true)
+	elif data.get("departed", false) and not departed:
+		# Reparti (ou en train de repartir) : absent pour de bon.
+		is_away = false
+		_gone()
 
 
 func _build() -> void:
@@ -1389,8 +1615,20 @@ func _build_gear() -> void:
 ## Polygone plan convexe `points`, tourné à l'opposé de `inside`.
 ## Hublots sur le pan plan a-b-c-d (colonnes de a vers b, rangées de a vers
 ## d), tourné du côté de `out`, sur un cadre sombre.
+## Corps de l'appareil : transmet les balles reçues au Mantis.
+class HullBody extends StaticBody3D:
+	var ship: Mantis
+
+	func take_shot(damage: float, at: Vector3, from: Vector3) -> void:
+		if is_instance_valid(ship):
+			ship.take_shot(damage, at, from)
+
+
 func _body(name_hint: String, layer: int) -> StaticBody3D:
-	var body := StaticBody3D.new()
+	# Ses coups vont au Mantis (`take_shot`). Pas un `VehiclePart` : un clic
+	# sur le plancher de la soute doit rester un clic sur le plancher.
+	var body := HullBody.new()
+	body.ship = self
 	body.name = name_hint
 	body.collision_layer = layer
 	body.collision_mask = 0

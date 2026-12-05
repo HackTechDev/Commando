@@ -79,7 +79,7 @@ static func impact(parent: Node3D, point: Vector3, normal: Vector3, collider: No
 ## portes) ou &"stone" (murs, sol, le reste).
 static func material_of(collider: Node) -> StringName:
 	if collider is Tiltrotor or collider is TrafficCar or collider is Sabre or collider is Technical \
-			or collider is EnemyViper or collider is VehiclePart:
+			or collider is EnemyViper or collider is VehiclePart or collider is Mantis.HullBody:
 		return &"metal"
 	if collider is Climbable or collider is Door:
 		return &"wood"

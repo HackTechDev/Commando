@@ -2444,3 +2444,9 @@
 ## Mantis, assiette en vol (10.5 h)
 
 - **Assiette.** Le Mantis ne vole plus à plat : il pique du nez en partant, garde un léger piqué en croisière et se cabre à l'arrondi de l'arrivée, avant de descendre à plat. Ce qui est dans la soute suit.
+
+## Mantis ennemi, feu et départ (10.5 e)
+
+- **Sous le feu.** Le Mantis des renforts encaisse balles et explosions : il fume à mi-structure et, abattu en approche, tombe avec ses soldats ; l'épave reste, calcinée et en feu. Les messages radio ennemis annoncent qu'il est touché puis abattu. Le Mantis à voler reste intact.
+- **Départ à vide.** Ses renforts débarqués, il remonte sa plateforme et repart 25 s plus tard (réglable : `departs_after_unload`), sauf si un opérateur est à bord ou dessous.
+- **Sauvegarde rapide.** Structure, épave (à sa place) et départ sont gardés.

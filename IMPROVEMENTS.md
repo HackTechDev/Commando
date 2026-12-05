@@ -128,7 +128,6 @@ Greffon `addons/mission_editor`, première version décrite dans `MISSION_EDITOR
   - **b)** les plafonniers de la soute et les feux de l'appareil ne comptent pas comme des lampes (`StreetLamp`) : un opérateur dans la soute éclairée n'est pas plus visible la nuit, et on ne peut pas les briser ;
   - **c)** la cabine de pilotage est un bloc plein : la rendre praticable (sièges, poste de pilotage, porte depuis la soute), avec un objectif « documents de vol » ou « journal de bord ».
   - **d)** un véhicule large (hexapode) ne passe pas dans la soute à côté d'un autre garé au milieu : garer l'hexapode d'abord, à l'avant de la soute, puis le Sabre sur un côté, sans empiéter sur le puits de l'ascenseur. Montrer les places de parking dans la soute, ou ranger le véhicule de lui-même ;
-  - **e)** vol du Mantis : l'appareil ennemi ne réagit pas aux tirs ; le décollage des renforts vides (repartir après les avoir déposés) n'existe pas ;
 - **10.10 Convertible quadrirotor, suite** :
   - **a)** nacelles fixes : pas de vraie conversion (nacelles qui basculent avec la vitesse) ni de vol rapide comme l'Osprey ;
   - **b)** ses durées de vol réaliste (décollage, approche, départ) remplacent les anciennes : revoir les missions qui le chronomètrent (fenêtres d'extraction, `pickup_window`) ;
