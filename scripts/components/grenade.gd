@@ -1,7 +1,8 @@
 class_name Grenade
 extends Node3D
 ## Grenade lancée par un opérateur : vole en cloche jusqu'au point visé,
-## roule un instant, puis explose (`Explosion`) ; fumigène (`smoke`), elle
+## rebondit et roule selon le relief (pente, murs) jusqu'à la fin de sa
+## mèche, puis explose (`Explosion`) ; fumigène (`smoke`), elle
 ## libère à la place un nuage (`SmokeCloud`) qui coupe la vue des ennemis ;
 ## assourdissante (`stun`), un éclair et une détonation qui sonnent les
 ## ennemis proches (`StunBurst`).
@@ -18,6 +19,18 @@ const LAUNCHED_RADIUS := 3.5
 const LAUNCHED_DAMAGE := 140.0
 ## Ce qui arrête un obus en vol : sol et obstacles.
 const MASK_IMPACT := 0b11
+## Grenade à main au sol : vitesse gardée à la chute (m/s), premier rebond
+## (m/s vers le haut) et part gardée à chaque rebond, freinage (m/s²),
+## entraînement par la pente (m/s² par unité de pente : roulement d'une
+## boule), part de vitesse gardée contre un mur, pesanteur, rayon.
+const ROLL_SPEED := 2.0
+const BOUNCE := 1.6
+const BOUNCE_KEEP := 0.35
+const ROLL_FRICTION := 1.5
+const SLOPE_PULL := 7.0
+const WALL_KEEP := 0.4
+const GRAVITY := 9.8
+const BALL_RADIUS := 0.05
 ## Obus de 40 mm en vol, par type : couleur du corps, de la bande d'ogive et
 ## de la traînée (explosif olive à bande jaune, fumigène clair à bande
 ## blanche, lacrymogène gris à bande rouge).
@@ -45,6 +58,8 @@ var gas: bool = false
 ## Corps que l'obus traverse (véhicule du tireur).
 var _exclude: Array[RID] = []
 var _ball: MeshInstance3D
+## Vitesse au sol (rebonds, roulement).
+var _velocity := Vector3.ZERO
 
 
 ## Lance une grenade de `from` vers `to`, avec les réglages de `stats`.
@@ -203,10 +218,61 @@ func _physics_process(delta: float) -> void:
 		if t >= 1.0:
 			_landed = true
 			_time = 0.0
+			var along := Vector3(_to.x - _from.x, 0.0, _to.z - _from.z)
+			_velocity = (along.normalized() * ROLL_SPEED if along.length() > 0.01 else Vector3.ZERO) + Vector3.UP * BOUNCE
 			Sfx.play_at(&"clink", global_position, -8.0)
 		return
 	if _time >= _fuse:
 		_burst()
+		return
+	_roll(delta)
+
+
+## Au sol : rebonds qui s'amortissent, roulement freiné, entraîné par la
+## pente, renvoyé par les murs ; elle tombe d'un rebord.
+func _roll(delta: float) -> void:
+	var space := get_world_3d().direct_space_state
+	var flat := Vector3(_velocity.x, 0.0, _velocity.z)
+	var step := flat * delta
+	if step.length() > 1e-5:
+		var lift := Vector3.UP * BALL_RADIUS
+		var query := PhysicsRayQueryParameters3D.create(global_position + lift, global_position + lift + step + step.normalized() * BALL_RADIUS, MASK_IMPACT)
+		var hit := space.intersect_ray(query)
+		var normal: Vector3 = hit.get("normal", Vector3.UP)
+		if not hit.is_empty() and normal.y < 0.6:
+			# Contre un mur : renvoyée, amortie.
+			var wall := Vector3(normal.x, 0.0, normal.z).normalized()
+			flat = flat.bounce(wall) * WALL_KEEP
+			_velocity = Vector3(flat.x, _velocity.y, flat.z)
+			step = Vector3.ZERO
+			if flat.length() > 0.5:
+				Sfx.play_at(&"clink", global_position, -14.0)
+		global_position += step
+	_velocity.y -= GRAVITY * delta
+	global_position.y += _velocity.y * delta
+	var down := PhysicsRayQueryParameters3D.create(global_position + Vector3.UP * 0.5, global_position + Vector3.DOWN * 3.0, MASK_IMPACT)
+	var ground := space.intersect_ray(down)
+	if not ground.is_empty() and global_position.y <= (ground["position"] as Vector3).y + BALL_RADIUS:
+		global_position.y = (ground["position"] as Vector3).y + BALL_RADIUS
+		if _velocity.y < -1.0:
+			_velocity.y = -_velocity.y * BOUNCE_KEEP
+			Sfx.play_at(&"clink", global_position, -12.0)
+		else:
+			_velocity.y = 0.0
+		# Pente : la composante horizontale de la normale pointe vers le bas.
+		var n: Vector3 = ground["normal"]
+		var downhill := Vector3(n.x, 0.0, n.z)
+		flat = Vector3(_velocity.x, 0.0, _velocity.z) + downhill * SLOPE_PULL * delta
+		var speed := flat.length()
+		if speed > 0.0:
+			flat *= maxf(speed - ROLL_FRICTION * delta, 0.0) / speed
+		if downhill.length() < 0.05 and flat.length() < 0.05:
+			flat = Vector3.ZERO
+		_velocity = Vector3(flat.x, _velocity.y, flat.z)
+	# Elle roule : rotation autour de l'axe perpendiculaire au mouvement.
+	var rolling := Vector3(_velocity.x, 0.0, _velocity.z)
+	if rolling.length() > 0.01:
+		_ball.rotate(rolling.cross(Vector3.DOWN).normalized(), rolling.length() * delta / BALL_RADIUS)
 
 
 ## Fin de la grenade : explosion, nuage ou éclair, selon son type.

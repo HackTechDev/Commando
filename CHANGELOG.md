@@ -2481,3 +2481,7 @@
 ## Effet visuel du soin (5.3 d)
 
 - **Croix vertes.** À la fin des soins, des croix vertes lumineuses montent autour du blessé, visibles même derrière un obstacle.
+
+## Grenade qui rebondit et roule (5.3 b)
+
+- **Relief.** Une grenade à main (explosive, fumigène, assourdissante) rebondit à la chute puis roule : un mètre environ sur le plat, elle dévale une pente, ricoche contre un mur et tombe d'un rebord avant d'éclater.
