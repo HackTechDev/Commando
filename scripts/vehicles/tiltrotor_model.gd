@@ -14,7 +14,9 @@ extends FacetModel
 ## rotors tournent à `rotor_speed` tours par seconde (disque flou au-delà de
 ## `BLUR_SPEED`).
 
-enum Livery { OLIVE, GREY, WINTER }
+## ENEMY : livrée de l'ennemi (sable et brun), pour ses appareils de
+## renforts (`EnemyTransport`).
+enum Livery { OLIVE, GREY, WINTER, ENEMY }
 
 ## Nacelles : centre au sol (x, z) ; les rotors tournent en sens contraires
 ## d'un côté à l'autre.
@@ -76,6 +78,7 @@ const COLORS := {
 	Livery.OLIVE: Color(0.46, 0.47, 0.39),
 	Livery.GREY: Color(0.56, 0.57, 0.55),
 	Livery.WINTER: Color(0.75, 0.76, 0.78),
+	Livery.ENEMY: Color(0.55, 0.47, 0.34),
 }
 
 @export var livery: Livery = Livery.OLIVE

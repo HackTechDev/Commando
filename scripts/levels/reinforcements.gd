@@ -47,6 +47,9 @@ var _over: bool = false
 ## le nœud lui-même).
 var _goal := Vector3.INF
 var _spawned: Array[Node3D] = []
+## Appareil en route (`aircraft`), et soldats déjà débarqués.
+var _transport: EnemyTransport
+var _delivered: int = 0
 var _layer: CanvasLayer
 var _label: Label
 var _banner_left: float = 0.0
@@ -149,14 +152,16 @@ func _goal_point() -> Vector3:
 	return goal
 
 
-## Arrivée par les airs : l'appareil se pose ici, les soldats sortent.
-func _fly_in() -> void:
-	EnemyTransport.dispatch(get_parent(), global_transform, aircraft, func(exits: Array[Vector3]) -> void:
+## Arrivée par les airs : l'appareil se pose ici, les soldats sortent un à
+## un (ceux qui ne sont pas encore sortis). Abattu, il n'en débarque plus.
+## `start_at` : vol repris d'une sauvegarde, avancé d'autant.
+func _fly_in(start_at: float = 0.0) -> void:
+	_transport = EnemyTransport.dispatch(get_parent(), global_transform, aircraft, func(exits: Array[Vector3]) -> void:
 		var scene := load(ENEMY_SCENE) as PackedScene
 		var goal := _goal_point()
-		for i in count:
-			get_tree().create_timer(DISEMBARK_STAGGER * i, false).timeout.connect(func() -> void:
-				if _over:
+		for i in range(_delivered, count):
+			get_tree().create_timer(DISEMBARK_STAGGER * (i - _delivered), false).timeout.connect(func() -> void:
+				if _over or (is_instance_valid(_transport) and _transport.destroyed):
 					return
 				var enemy := scene.instantiate() as Enemy
 				get_parent().add_child(enemy)
@@ -164,19 +169,20 @@ func _fly_in() -> void:
 				enemy.global_position = exits[0] + side
 				enemy.look_at(Vector3(goal.x, enemy.global_position.y, goal.z) + Vector3(0.001, 0, 0))
 				enemy.hear_alarm.call_deferred(goal)
-				_spawned.append(enemy)))
+				_spawned.append(enemy)
+				_delivered += 1), start_at)
 
 
 ## `immediate` : au chargement d'une sauvegarde, les renforts aéroportés
-## sont déjà au sol (sans l'appareil).
-func _spawn(immediate: bool = false) -> void:
+## déjà débarqués (`soldiers`, tous par défaut) sont remis au sol.
+func _spawn(immediate: bool = false, soldiers: int = -1) -> void:
 	if aircraft != 0 and not immediate:
 		_fly_in()
 		return
 	var goal := _goal_point()
 	var spots := spawn_spots(global_transform, count, technical)
 	var scene := load(ENEMY_SCENE) as PackedScene
-	for i in count:
+	for i in (count if soldiers < 0 else mini(soldiers, count)):
 		var enemy := scene.instantiate() as Enemy
 		get_parent().add_child(enemy)
 		enemy.global_position = spots[i]
@@ -205,11 +211,18 @@ static func spawn_spots(frame: Transform3D, count: int, technical: bool) -> Arra
 	return spots
 
 
-## Sauvegarde rapide (`QuickSave`).
+## Sauvegarde rapide (`QuickSave`). Appareil en route : temps de vol écoulé
+## et soldats déjà débarqués ; abattu : les débarqués seulement.
 func save_state() -> Dictionary:
 	var data := {"left": time_left, "arrived": arrived}
 	if _goal != Vector3.INF:
 		data["goal"] = [_goal.x, _goal.y, _goal.z]
+	if aircraft != 0 and arrived:
+		data["delivered"] = _delivered
+		if is_instance_valid(_transport) and not _transport.destroyed:
+			data["flight"] = _transport.elapsed()
+		elif is_instance_valid(_transport):
+			data["shot_down"] = true
 	return data
 
 
@@ -218,11 +231,25 @@ func load_state(data: Dictionary) -> void:
 		if is_instance_valid(node):
 			node.queue_free()
 	_spawned.clear()
+	if is_instance_valid(_transport):
+		_transport.queue_free()
+	_transport = null
 	time_left = data.get("left", -1.0)
 	arrived = data.get("arrived", false)
 	var goal: Array = data.get("goal", [])
 	_goal = Vector3(goal[0], goal[1], goal[2]) if goal.size() == 3 else Vector3.INF
 	_banner_left = 0.0
 	if arrived:
-		_spawn(true)
+		if data.has("delivered"):
+			# Appareil en route : les débarqués au sol, et l'appareil reprend
+			# son vol là où il en était (les autres sortiront à la pose).
+			# Abattu : seuls les débarqués (l'épave n'est pas refaite).
+			var out: int = data["delivered"]
+			_spawn(true, out)
+			_delivered = out
+			if data.has("flight"):
+				_fly_in(float(data["flight"]))
+		else:
+			_spawn(true)
+			_delivered = count
 	_update_label()

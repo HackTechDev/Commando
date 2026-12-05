@@ -129,11 +129,13 @@ const DISC_BLOWBACK := 0.0012
 const DISC_LIMIT := 0.12
 const DISC_RATE := 6.0
 
-## Livrées : noir des « Night Stalkers » (gris), vert armée, hiver.
+## Livrées : noir des « Night Stalkers » (gris), vert armée, hiver, ennemie
+## (sable).
 const DAP_COLORS := {
 	Livery.OLIVE: Color(0.25, 0.28, 0.22),
 	Livery.GREY: Color(0.12, 0.13, 0.13),
 	Livery.WINTER: Color(0.75, 0.76, 0.78),
+	Livery.ENEMY: Color(0.5, 0.43, 0.31),
 }
 
 var _main_blades: Array[Node3D] = []

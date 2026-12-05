@@ -2425,3 +2425,10 @@
 - **Regard.** Pilotes et chefs de bord tournent la tête de temps en temps vers un autre point de leur secteur ; en vol, ils regardent aussi vers le sol.
 - **Blessures.** En vol, une balle qui frappe la coque près d'un membre d'équipage peut l'atteindre : il sursaute, puis il est tué au coup suivant. Si tous les pilotes sont tués, l'appareil est abattu.
 - **Évacuation.** Quand l'appareil devient une épave au sol, l'équipage survivant sort et court s'accroupir à l'écart, face à l'épave.
+
+## Appareil ennemi de renforts (10.11 a)
+
+- **Livrée ennemie.** L'Osprey ou le DAP qui amène des renforts ennemis est maintenant sable, sans numéro de queue ; cette livrée est aussi au choix des appareils dans l'éditeur.
+- **Vulnérable.** Sa coque arrête les balles et la vue. Il encaisse les tirs comme un appareil du joueur, et une explosion contre la coque le détruit. Abattu en vol, il tombe, explose et brûle : les soldats encore à bord ne débarquent pas.
+- **Survol du relief.** Son approche se relève au-dessus des obstacles qu'elle croise au lieu de les traverser.
+- **Sauvegarde rapide.** Une sauvegarde faite pendant son vol le remet en vol au même point au chargement, avec les soldats déjà débarqués au sol.

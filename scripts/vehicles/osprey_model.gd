@@ -190,11 +190,13 @@ const BANK_LIMIT := 28.0
 const ATTITUDE_CENTER := Vector3(0, 2.2, 0)
 const ATTITUDE_RATE := 1.8
 
-## Livrées : gris « gunship » des forces spéciales, gris-vert, hiver.
+## Livrées : gris « gunship » des forces spéciales, gris-vert, hiver,
+## ennemie (sable).
 const OSPREY_COLORS := {
 	Livery.OLIVE: Color(0.4, 0.42, 0.37),
 	Livery.GREY: Color(0.31, 0.33, 0.34),
 	Livery.WINTER: Color(0.75, 0.76, 0.78),
+	Livery.ENEMY: Color(0.55, 0.48, 0.35),
 }
 
 ## Angle des nacelles (degrés : 90 hélicoptère, 0 avion).
