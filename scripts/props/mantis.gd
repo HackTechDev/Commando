@@ -102,15 +102,19 @@ const HULL_END := 19.6
 ## des unités).
 const GANGWAY_RUN := 8.0
 const GANGWAY_WIDTH := 2.6
-## Escalier escamotable de la porte latérale : palier fixe devant la porte
+## Escalier escamotable de la porte latérale : palier devant la porte
 ## (profondeur), marches (nombre), volée du haut (marches), décalage de
 ## l'articulation entre les volées sous la volée du haut (pliée, celle du
-## bas s'y range dessous), durée d'une manœuvre.
+## bas s'y range dessous), durée d'une manœuvre. Rentré, il est logé à plat
+## sous le plancher de la soute : ligne des marches à `STAIR_BAY_LINE` sous
+## le dessus du plancher, poussé de `STAIR_BAY_DEPTH` vers l'intérieur.
 const STAIR_LANDING := 0.6
 const STAIR_STEPS := 16
 const STAIR_UPPER_STEPS := 8
-const STAIR_FOLD_DROP := 0.7
-const STAIR_TIME := 2.8
+const STAIR_FOLD_DROP := 0.35
+const STAIR_TIME := 5.0
+const STAIR_BAY_LINE := 0.9
+const STAIR_BAY_DEPTH := 5.2
 ## Porte latérale (flanc +Z) : x de début et largeur, hauteur de passage.
 const DOOR_X := 7.0
 const DOOR_WIDTH := 1.6
@@ -284,6 +288,8 @@ var _solid: bool = true
 ## volées, mains courantes repliables, sol de marche et dessous.
 var stair_out: float = 1.0
 var _stair_landing: Node3D
+var _stair_door: Node3D
+var _stair_flap: Node3D
 var _stair_upper: Node3D
 var _stair_lower: Node3D
 var _stair_rails: Array[Node3D] = []
@@ -1437,8 +1443,9 @@ func _build_floor() -> void:
 ## marches horizontales en caillebotis à nez jaunes, entre deux limons, et
 ## mains courantes à montants. Pour le vol (`set_stair_out`), les mains
 ## courantes se couchent sur les marches, la volée du bas se replie sous
-## celle du haut, puis l'ensemble pivote au bord du palier et se dresse
-## contre le flanc, devant la porte. On y marche sur une pente (sol de
+## celle du haut, l'ensemble se met à plat sous le seuil et coulisse dans
+## sa soute, sous le plancher ; la trappe de la soute et la porte
+## coulissante se ferment ensuite. On y marche sur une pente (sol de
 ## marche invisible, `_stair_floor`) ; le dessous est fermé à la navigation.
 func _build_airstair(half: float) -> void:
 	var door_mid := DOOR_X + DOOR_WIDTH * 0.5
@@ -1546,6 +1553,40 @@ func _build_airstair(half: float) -> void:
 		var height := FLOOR_TOP * (1.0 - float(b + 1) / blocks) - 0.25
 		if height > 0.1:
 			_collide(_stair_base, Vector3(w - 0.1, height, zb1 - zb0), Vector3(door_mid, height * 0.5, (zb0 + zb1) * 0.5))
+	# Soute de l'escalier sous le seuil (fond sombre) et sa trappe, qui
+	# bascule vers le bas ; porte coulissante sur le flanc, qui glisse vers
+	# l'arrière le long de ses rails.
+	var bay_top := FLOOR_TOP - FLOOR_THICKNESS
+	var bay_bottom := FLOOR_TOP - STAIR_BAY_LINE - 1.15
+	var bay_mid := (bay_top + bay_bottom) * 0.5
+	var bay_back := half - STAIR_BAY_DEPTH - 0.5
+	var bay_len := half - bay_back
+	var recess := _mat(DARK)
+	# Caisson fermé (fond, côtés, cloison du bout) : l'escalier rentré ne se
+	# voit pas sous la coque.
+	_mesh(self, Vector3(w + 0.3, 0.06, bay_len), Vector3(door_mid, bay_bottom - 0.03, (half + bay_back) * 0.5), _mat(SAND_DARK))
+	for jamb: float in [-1.0, 1.0]:
+		_mesh(self, Vector3(0.06, bay_top - bay_bottom, bay_len), Vector3(door_mid + jamb * (w * 0.5 + 0.12), bay_mid, (half + bay_back) * 0.5), _mat(SAND_DARK))
+	_mesh(self, Vector3(w + 0.1, bay_top - bay_bottom, 0.06), Vector3(door_mid, bay_mid, bay_back), recess)
+	for jamb: float in [-1.0, 1.0]:
+		_mesh(self, Vector3(0.1, bay_top - bay_bottom + 0.1, 0.12), Vector3(door_mid + jamb * (w * 0.5 + 0.1), bay_mid, half + 0.02), yellow)
+	_stair_flap = Node3D.new()
+	_stair_flap.name = "StairFlap"
+	_stair_flap.position = Vector3(door_mid, bay_bottom, half + 0.06)
+	add_child(_stair_flap)
+	_mesh(_stair_flap, Vector3(w + 0.1, bay_top - bay_bottom, 0.06), Vector3(0, (bay_top - bay_bottom) * 0.5, 0), _mat(SAND))
+	_mesh(_stair_flap, Vector3(w - 0.3, 0.06, 0.03), Vector3(0, (bay_top - bay_bottom) * 0.5, 0.04), yellow)
+	var leaf_z := half + 0.14
+	_mesh(self, Vector3(DOOR_WIDTH * 2.0 + 0.5, 0.08, 0.1), Vector3(DOOR_X + DOOR_WIDTH, FLOOR_TOP + DOOR_HEIGHT + 0.12, leaf_z), steel)
+	_mesh(self, Vector3(DOOR_WIDTH * 2.0 + 0.5, 0.06, 0.08), Vector3(DOOR_X + DOOR_WIDTH, FLOOR_TOP - 0.06, leaf_z - 0.02), steel)
+	_stair_door = Node3D.new()
+	_stair_door.name = "SideDoor"
+	add_child(_stair_door)
+	_mesh(_stair_door, Vector3(DOOR_WIDTH + 0.16, DOOR_HEIGHT + 0.1, 0.08), Vector3(door_mid, FLOOR_TOP + DOOR_HEIGHT * 0.5, leaf_z), _mat(SAND))
+	_mesh(_stair_door, Vector3(0.35, 0.45, 0.03), Vector3(door_mid, FLOOR_TOP + DOOR_HEIGHT * 0.72, leaf_z + 0.05), _mat(DARK))
+	_mesh(_stair_door, Vector3(0.06, 0.4, 0.06), Vector3(door_mid - DOOR_WIDTH * 0.5 + 0.15, FLOOR_TOP + DOOR_HEIGHT * 0.45, leaf_z + 0.07), _mat(DARK))
+	for y: float in [0.25, DOOR_HEIGHT - 0.25]:
+		_mesh(_stair_door, Vector3(DOOR_WIDTH, 0.05, 0.03), Vector3(door_mid, FLOOR_TOP + y, leaf_z + 0.05), yellow)
 	_stair_upper.set_meta(&"slope", slope)
 	_pose_stair(stair_out)
 
@@ -1559,13 +1600,23 @@ func _pose_stair(out: float) -> void:
 	stair_out = out
 	if _stair_upper == null:
 		return
-	var rails := clampf((out - 0.75) / 0.25, 0.0, 1.0)
-	var fold := clampf((out - 0.4) / 0.35, 0.0, 1.0)
-	var raise := clampf(out / 0.4, 0.0, 1.0)
+	var rails := clampf((out - 0.85) / 0.15, 0.0, 1.0)
+	var fold := clampf((out - 0.65) / 0.2, 0.0, 1.0)
+	var swing := smoothstep(0.0, 1.0, clampf((out - 0.42) / 0.23, 0.0, 1.0))
+	var slide := smoothstep(0.0, 1.0, clampf((out - 0.15) / 0.27, 0.0, 1.0))
+	var shut := 1.0 - smoothstep(0.0, 1.0, clampf(out / 0.15, 0.0, 1.0))
 	var slope: float = _stair_upper.get_meta(&"slope", 0.55)
-	var swing := smoothstep(0.0, 1.0, raise)
-	_stair_landing.basis = Basis(Vector3.RIGHT, lerpf(-PI * 0.5, 0.0, swing))
+	var half := HOLD.size.y * 0.5 + WALL
+	var sill := Vector3(DOOR_X + DOOR_WIDTH * 0.5, FLOOR_TOP, half)
+	# À plat sous le seuil (en même temps que la volée se couche), puis
+	# poussé dans sa soute.
+	var low := sill + Vector3(0, -STAIR_BAY_LINE, 0)
+	_stair_landing.position = low.lerp(sill, swing) + Vector3(0, 0, -STAIR_BAY_DEPTH * (1.0 - slide))
+	_stair_landing.basis = Basis.IDENTITY
 	_stair_upper.basis = Basis(Vector3.RIGHT, lerpf(0.0, slope, swing))
+	_stair_door.position = Vector3(DOOR_WIDTH + 0.2, 0, 0) * (1.0 - shut)
+	_stair_flap.basis = Basis(Vector3.RIGHT, PI * 0.5 * (1.0 - shut))
+	_stair_landing.visible = slide > 0.0
 	_stair_lower.basis = Basis(Vector3.RIGHT, lerpf(PI, 0.0, smoothstep(0.0, 1.0, fold)))
 	for rail in _stair_rails:
 		if is_instance_valid(rail):

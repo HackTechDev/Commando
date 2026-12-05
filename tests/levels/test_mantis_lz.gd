@@ -188,8 +188,11 @@ func test_side_stair_folds_and_unfolds() -> void:
 	assert_eq(gangway.collision_layer, 0, "pas pendant la manœuvre")
 	await wait_seconds(Mantis.STAIR_TIME + 0.3)
 	assert_eq(ship.stair_out, 0.0)
-	var upper := ship.get_node(^"StairLanding/StairUpper") as Node3D
-	assert_gt(upper.global_position.y, ship.global_position.y + Mantis.FLOOR_TOP + 0.4, "dressé contre le flanc")
+	var stair := ship.get_node(^"StairLanding") as Node3D
+	assert_lt(stair.position.y, Mantis.FLOOR_TOP - Mantis.FLOOR_THICKNESS, "rangé sous le plancher")
+	assert_lt(stair.position.z, Mantis.HOLD.size.y * 0.5 - 3.0, "à l'intérieur du Mantis")
+	assert_false(stair.visible)
+	assert_eq((ship.get_node(^"SideDoor") as Node3D).position, Vector3.ZERO, "porte fermée")
 	ship.set_stair_out(true, false)
 	assert_eq(gangway.collision_layer, Mantis.LAYER_FLOOR, "ressorti")
 

@@ -2529,4 +2529,4 @@
 ## Escalier escamotable du Mantis
 
 - **Modèle.** La passerelle de la porte latérale (arrière gauche) devient un vrai escalier : palier au seuil, deux volées de seize marches horizontales en caillebotis à nez jaunes entre deux limons, mains courantes jaunes à montants, charnières et patins au pied.
-- **Escamotage.** Au décollage (vol de l'équipe ou départ du Mantis de renforts), l'escalier rentre en 2,8 s : mains courantes couchées sur les marches, volée du bas repliée sous celle du haut, puis palier et volée relevés debout contre le flanc, devant la porte. Le Mantis de renforts arrive escalier rentré et le sort une fois posé. On n'y marche qu'une fois sorti.
+- **Escamotage.** Au décollage (vol de l'équipe ou départ du Mantis de renforts), l'escalier rentre en 5 s : mains courantes couchées sur les marches, volée du bas repliée sous celle du haut, mise à plat sous le seuil, puis il coulisse dans sa soute sous le plancher ; la trappe de la soute se relève et la porte coulissante de la soute se ferme. Le Mantis de renforts arrive escalier rentré et porte fermée, et fait l'inverse une fois posé. On n'y marche qu'une fois sorti.
