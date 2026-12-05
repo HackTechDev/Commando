@@ -57,7 +57,6 @@ Pistes classées par priorité. Chaque point a un numéro (section.point, puis u
 - **5.3 Équipement, suite** :
   - **a)** gestes propres à la pose d'une charge et aux soins (aujourd'hui, l'opérateur reste simplement accroupi ou debout) ;
   - **b)** grenade qui rebondit et roule selon le relief ;
-  - **c)** munitions de l'arme secondaire visibles en même temps que celles de la principale ;
   - **d)** effet visuel de soin ;
   - **e)** obus de 40 mm du M320 : une apparence propre à chaque type en vol (explosif, fumigène, lacrymogène).
 - **5.8 Traduction** : passer tous les textes par `tr()` (français et anglais, M10).

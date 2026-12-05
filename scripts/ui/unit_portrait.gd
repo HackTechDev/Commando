@@ -24,6 +24,8 @@ var _fill: StyleBoxFlat
 @onready var _health_text: Label = %HealthText
 @onready var _status: Label = %Status
 @onready var _ammo: Label = %Ammo
+## Munitions de l'arme rangée (principale ou secondaire), en plus petit.
+@onready var _ammo_holstered: Label = %AmmoHolstered
 @onready var _no_knife: Label = %NoKnife
 ## Équipement restant (grenades, charges, trousses), sous la vie.
 var _gear: Label
@@ -148,6 +150,7 @@ func _refresh() -> void:
 	if _unit.is_dead or _unit.is_evacuated:
 		_status.text = "Évacué" if _unit.is_evacuated else "Mort"
 		_ammo.text = ""
+		_ammo_holstered.visible = false
 		_gear.visible = false
 		_no_knife.visible = false
 		modulate = Color(1.0, 1.0, 1.0, 0.45)
@@ -160,6 +163,10 @@ func _refresh() -> void:
 		_ammo.text = "À sec"
 	else:
 		_ammo.text = "%s%d / %d" % ["Sec. " if _unit.using_secondary else "", _unit.ammo_in_magazine, _unit.ammo_reserve]
+	var holstered := _unit.holstered_ammo()
+	_ammo_holstered.visible = holstered.x >= 0
+	if holstered.x >= 0:
+		_ammo_holstered.text = "· %s %d/%d" % ["princ." if _unit.using_secondary else "sec.", holstered.x, holstered.y]
 	var gear: Array[String] = []
 	if _unit.grenades > 0:
 		gear.append("Grenades %d" % _unit.grenades)

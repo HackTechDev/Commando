@@ -962,6 +962,12 @@ func take_supplies(kind: SupplyPickup.Kind, amount: int) -> int:
 	return taken
 
 
+## Munitions (chargeur, réserve) de l'arme rangée : la secondaire quand la
+## principale est en main, et inversement ; (-1, -1) sans arme secondaire.
+func holstered_ammo() -> Vector2i:
+	return _holstered_ammo if _secondary_stats else Vector2i(-1, -1)
+
+
 ## Vrai si l'unité a une arme secondaire.
 func has_secondary() -> bool:
 	return _secondary_stats != null

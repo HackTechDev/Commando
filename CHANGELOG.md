@@ -2464,3 +2464,7 @@
 
 - **Cabine.** La tête du Mantis est une cabine praticable : porte dans la cloison avant de la soute, poste de pilotage à écrans, deux sièges face au nez, banquettes d'équipage, plafonnier. Son dessus s'efface en coupe quand un opérateur y entre ; elle compte comme à bord (décollage, passagers).
 - **Journal de bord.** Nouvel objectif `logbook` (`logbook_objective` du Mantis) : un opérateur qui passe au poste de pilotage prend le journal ; la sauvegarde rapide s'en souvient.
+
+## Portrait, munitions de l'arme rangée (5.3 c)
+
+- **Deux armes.** Le portrait d'un opérateur montre, en petit à côté des munitions de l'arme en main, celles de l'arme rangée (« sec. 8/16 », ou « princ. 10/20 » arme de poing en main).
