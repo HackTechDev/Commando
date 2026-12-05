@@ -1217,6 +1217,7 @@ func _update_state() -> void:
 		Sfx.play_at(&"suspicious", global_position + Vector3.UP * 2.0, -4.0)
 	if state == State.ALERT:
 		alert_age = 0.0
+		_model.shout()
 		if kind == Kind.DOG:
 			bark()
 		elif kind == Kind.OFFICER:

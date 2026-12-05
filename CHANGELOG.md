@@ -2391,3 +2391,9 @@
 ## Gardes de toutes corpulences
 
 - **Plus de jumeaux.** Chaque garde tire une corpulence parmi cinq : mince, moyen (le plus fréquent), trapu, grand ou costaud avec du ventre. Le buste et les membres s'élargissent ou s'affinent, la taille varie de 96 à 105 %, et le gilet à chargeurs se cale sur le ventre. Un même garde garde la même silhouette d'une partie à l'autre, comme son visage.
+
+## Expressions des visages
+
+- **En visée**, l'opérateur ou le garde ferme l'œil gauche et fronce les sourcils.
+- **En courant chargé** (palier de charge moyen ou lourd, ou un corps sur les épaules), il grimace : sourcils froncés, lèvres étirées et serrées, yeux plissés.
+- **Le garde qui donne l'alerte** crie : bouche grande ouverte et sourcils levés pendant un peu plus d'une seconde.

@@ -435,6 +435,9 @@ func _apply_profile(operator: OperatorProfile) -> void:
 	var sidearm := GearCatalog.secondary_stats(base, operator.secondary)
 	_secondary_stats = _equip(sidearm, operator) if sidearm else null
 	_model.outfit = operator
+	# Visage : grimace en courant, selon le palier de charge.
+	var tier := GearCatalog.load_tier(GearCatalog.load_of(operator))
+	_model.burden = float(GearCatalog.LOAD_TIERS.find(tier)) / float(GearCatalog.LOAD_TIERS.size() - 1)
 
 
 ## Facteur (1 : aucun effet) appliqué à la vitesse à laquelle un ennemi le

@@ -851,6 +851,15 @@ var effort: float = 0.0
 var pain: float = 0.0
 var _effort: float = 0.0
 var _pain: float = 0.0
+## Charge portée (0 : légère, 1 : lourde, ou un corps sur les épaules) : en
+## courant, il grimace d'autant.
+var burden: float = 0.0
+## Visée (œil gauche fermé, sourcils froncés), grimace de la course chargée,
+## cri (`shout`), lissés de 0 à 1.
+var _aim_face: float = 0.0
+var _strain: float = 0.0
+var _shout: float = 0.0
+var _shout_left: float = 0.0
 var _curl := Vector2(0.4, 0.4)
 var _time: float = 0.0
 
@@ -3319,7 +3328,9 @@ func _build_face() -> void:
 	_mouth.scale = MOUTH_REST
 	_mouth.name = "Mouth"
 	# Intérieur de la bouche, visible quand elle s'ouvre (douleur).
-	_mouth_inner = _ellipsoid(_head, 0.016, Vector3(1.2, 0.01, 0.4), Vector3(0.0, MOUTH_HEIGHT - 0.001, lips_depth - 0.004), _m_dark)
+	# Disque sombre entre les lèvres, en retrait de leur bombé : il apparaît
+	# quand elles s'écartent.
+	_mouth_inner = _ellipsoid(_head, 0.016, Vector3(1.2, 0.01, 0.15), Vector3(0.0, MOUTH_HEIGHT - 0.001, lips_depth - 0.0022), _m_dark)
 	_mouth_inner.visible = false
 	var style: StringName = _guard_look.get("hair_style", &"short") if outfit == null else outfit.hair_style
 	# Sous un couvre-chef, seuls l'arrière du crâne et la queue de cheval
@@ -3879,13 +3890,22 @@ func _animate_face(delta: float) -> void:
 	var blink := 1.0 - absf(_blink_time / BLINK_DURATION * 2.0 - 1.0) if _blink_time < BLINK_DURATION else 0.0
 	_effort = lerpf(_effort, effort, 1.0 - exp(-10.0 * delta))
 	_pain = lerpf(_pain, pain, 1.0 - exp(-(16.0 if pain > _pain else 4.0) * delta))
-	_squint = 0.55 * _pain + 0.3 * _effort
+	var sighting := aiming and is_armed and not is_dead and _sling < 0.5
+	_aim_face = move_toward(_aim_face, 1.0 if sighting else 0.0, delta * 5.0)
+	var load := maxf(burden, 1.0 if carrying else 0.0)
+	var strain := clampf((move_ratio - 1.2) / 0.6, 0.0, 1.0) * load if not is_dead else 0.0
+	_strain = lerpf(_strain, strain, 1.0 - exp(-4.0 * delta))
+	_shout_left = maxf(_shout_left - delta, 0.0)
+	_shout = move_toward(_shout, 1.0 if _shout_left > 0.0 and not is_dead else 0.0, delta * 8.0)
+	_squint = 0.55 * _pain + 0.3 * maxf(_effort, _strain) + 0.2 * _aim_face
 	_animate_expression()
 	var closed := maxf(blink, _squint)
 	if is_dead:
 		closed = 1.0
-	for lid in _lids:
-		lid.scale.y = lerpf(_lid_open, 1.0, closed)
+	for i in _lids.size():
+		# En visée, l'œil gauche se ferme (l'œil droit est au viseur).
+		var lid_closed := maxf(closed, 0.85 * _aim_face) if i == 0 else closed
+		_lids[i].scale.y = lerpf(_lid_open, 1.0, lid_closed)
 	# Regard : vers la cible, ou petits mouvements au hasard.
 	_gaze_wait -= delta
 	if _gaze_wait <= 0.0:
@@ -3905,15 +3925,26 @@ func _animate_face(delta: float) -> void:
 
 ## Sourcils froncés (effort) ou relevés au milieu (douleur), lèvres serrées
 ## ou bouche ouverte.
+## Effort (sourcils froncés, lèvres serrées), douleur (sourcils relevés au
+## milieu, bouche entrouverte), visée (sourcils bas et froncés), course
+## chargée (grimace : lèvres étirées et serrées), cri (bouche grande
+## ouverte, sourcils levés).
 func _animate_expression() -> void:
+	var strain := maxf(_effort, _strain)
 	for i in _brows.size():
 		var side := -1.0 if i == 0 else 1.0
-		_brows[i].position.y = 0.211 - 0.004 * _effort + 0.003 * _pain
-		_brows[i].rotation.z = side * (-0.12 + 0.42 * _effort - 0.35 * _pain)
+		_brows[i].position.y = 0.211 - 0.004 * strain + 0.003 * _pain - 0.003 * _aim_face + 0.005 * _shout
+		_brows[i].rotation.z = side * (-0.12 + 0.42 * strain - 0.35 * _pain + 0.25 * _aim_face - 0.15 * _shout)
 	if _mouth:
-		_mouth.scale = MOUTH_REST + Vector3(0.25 * _effort - 0.2 * _pain, -0.12 * _effort + 0.4 * _pain, 0.05 * _pain)
-		_mouth_inner.visible = _pain > 0.1
-		_mouth_inner.scale.y = maxf(0.75 * _pain, 0.01)
+		var open := maxf(_pain, 1.6 * _shout)
+		_mouth.scale = MOUTH_REST + Vector3(0.25 * strain + 0.15 * _strain - 0.2 * _pain + 0.1 * _shout, -0.12 * strain + 0.4 * open, 0.05 * open)
+		_mouth_inner.visible = open > 0.1
+		_mouth_inner.scale.y = maxf(0.75 * open, 0.01)
+
+
+## Crie (alerte donnée) : bouche grande ouverte pendant `duration` s.
+func shout(duration: float = 1.4) -> void:
+	_shout_left = duration
 
 
 ## Lacet de la tête vers `look_target` (repère du modèle), borné à ±`limit`.
