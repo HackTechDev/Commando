@@ -125,7 +125,6 @@ Greffon `addons/mission_editor`, première version décrite dans `MISSION_EDITOR
 - **10.2 Objectifs secondaires et notation** : aucun mort, aucune alerte, temps limite, documents en bonus ; note en fin de mission.
 - **10.4 Rondes tirées au hasard** : même carte, gardes et rondes différents à chaque partie (graine de `GameRng`), pour la rejouabilité.
 - **10.5 Mantis, suite** :
-  - **b)** les plafonniers de la soute et les feux de l'appareil ne comptent pas comme des lampes (`StreetLamp`) : un opérateur dans la soute éclairée n'est pas plus visible la nuit, et on ne peut pas les briser ;
   - **c)** la cabine de pilotage est un bloc plein : la rendre praticable (sièges, poste de pilotage, porte depuis la soute), avec un objectif « documents de vol » ou « journal de bord ».
   - **d)** un véhicule large (hexapode) ne passe pas dans la soute à côté d'un autre garé au milieu : garer l'hexapode d'abord, à l'avant de la soute, puis le Sabre sur un côté, sans empiéter sur le puits de l'ascenseur. Montrer les places de parking dans la soute, ou ranger le véhicule de lui-même ;
 - **10.10 Convertible quadrirotor, suite** :

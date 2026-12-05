@@ -295,6 +295,8 @@ var _materials: Dictionary = {}
 static var _camo: Texture2D
 ## Corps et maillages effacés en coupe (toit, échine, haut des flancs).
 var _cut_bodies: Array[StaticBody3D] = []
+## Supports des lampes de l'appareil (plafonniers, feu de porte).
+var _lamps: Array[Node3D] = []
 var _cut_meshes: Array[MeshInstance3D] = []
 var _fade: float = 0.0
 var _check_left: float = 0.0
@@ -436,7 +438,9 @@ func _physics_process(delta: float) -> void:
 		_fade = move_toward(_fade, goal, delta / FADE_TIME)
 		for mesh in _cut_meshes:
 			MeshFade.apply(mesh, _fade)
-			mesh.visible = _fade < 0.999
+			# Ampoule brisée : elle reste cachée.
+			var lamp := mesh.get_parent().get_node_or_null(^"StreetLamp") as StreetLamp if mesh.name == &"Bulb" else null
+			mesh.visible = _fade < 0.999 and not (lamp and lamp.broken)
 
 
 ## Assiette en vol : mesurée au rythme des trajets (tweens, images
@@ -844,6 +848,11 @@ func _set_solid(solid: bool) -> void:
 		if not body.has_meta(&"layer"):
 			body.set_meta(&"layer", body.collision_layer)
 		body.collision_layer = int(body.get_meta(&"layer")) if solid else 0
+	# Ampoules : on ne brise pas celles d'un appareil absent ou en vol.
+	for holder in _lamps:
+		var lamp := _lamp_of(holder)
+		if lamp:
+			lamp.collision_layer = StreetLamp.LAYER if solid else 0
 	if lift_body:
 		_pose_lift(_lift_up)
 	EventBus.navigation_obstacle_moved.emit()
@@ -1103,6 +1112,14 @@ func _crash() -> void:
 
 
 func _set_wreck_look() -> void:
+	# Plus de courant : lampes éteintes.
+	for holder in _lamps:
+		var light := holder.get_node_or_null(^"Light") as Light3D
+		if light:
+			light.visible = false
+		var bulb := holder.get_node_or_null(^"Bulb") as Node3D
+		if bulb:
+			bulb.visible = false
 	var hull := _hull_material()
 	hull.albedo_texture = null
 	hull.albedo_color = Color(0.13, 0.12, 0.11)
@@ -1238,6 +1255,7 @@ func load_state(data: Dictionary) -> void:
 
 func _build() -> void:
 	_exhausts.clear()
+	_lamps.clear()
 	_panel_pivots.clear()
 	_jacks.clear()
 	_build_floor()
@@ -1367,7 +1385,14 @@ func _build_walls() -> void:
 	# Encadrement jaune de la porte et feu au-dessus.
 	for x: float in [DOOR_X - 0.06, door_end + 0.06]:
 		_mesh(low, Vector3(0.12, DOOR_HEIGHT, 0.1), Vector3(x, FLOOR_TOP + DOOR_HEIGHT * 0.5, zw + WALL * 0.5), _mat(YELLOW))
-	_mesh(low, Vector3(0.3, 0.15, 0.12), Vector3(DOOR_X + DOOR_WIDTH * 0.5, lintel + 0.25, zw + WALL * 0.5), _glow(LAMP, 2.0))
+	var door_lamp := Vector3(DOOR_X + DOOR_WIDTH * 0.5, lintel + 0.25, zw + WALL * 0.5)
+	if hold_lights:
+		# Au pied de la porte, sur la passerelle (où un garde vient la changer).
+		var holder := _lamp(low, "DoorLamp", Vector3(door_lamp.x, FLOOR_TOP, zw + WALL * 0.5 + 0.9))
+		_bulb(holder, Vector3(0.3, 0.15, 0.12), door_lamp - holder.position, _glow(LAMP, 2.0))
+		_lamp_light(holder, door_lamp - holder.position + Vector3(0, -0.2, 0.5), 7.0, 1.0)
+	else:
+		_mesh(low, Vector3(0.3, 0.15, 0.12), door_lamp, _glow(LAMP, 2.0))
 	# Cloisons avant et arrière.
 	for x: float in [x0 - WALL * 0.5, x1 + WALL * 0.5]:
 		_box(low, Vector3(WALL, low_h, HOLD.size.y + WALL * 2.0), Vector3(x, low_y, 0), _mat(SAND))
@@ -1417,18 +1442,16 @@ func _build_interior() -> void:
 	_strut(crane, Vector3(-2.0, CEILING - 0.8, 0.5), Vector3(-2.0, FLOOR_TOP + 3.0, 0.5), 0.03, _mat(DARK))
 	_mesh(crane, Vector3(0.3, 0.3, 0.3), Vector3(-2.0, FLOOR_TOP + 2.9, 0.5), _mat(DARK))
 	# Plafonniers.
+	# Lampes (`StreetLamp`) : le support est au plancher, là où un garde
+	# vient changer l'ampoule ; l'ampoule s'efface avec le plafond en coupe.
 	for i in 4:
 		var x := x0 + 3.5 + i * 7.0
-		_mesh(crane, Vector3(1.6, 0.1, 0.3), Vector3(x, CEILING - 0.06, 0), _glow(LAMP, 2.0))
-		if hold_lights:
-			var light := OmniLight3D.new()
-			light.name = "HoldLamp%d" % (i + 1)
-			light.light_color = LAMP
-			light.light_energy = 1.4
-			light.omni_range = 8.0
-			light.omni_attenuation = 1.2
-			light.position = Vector3(x, CEILING - 0.6, 0)
-			add_child(light)
+		if not hold_lights:
+			_mesh(crane, Vector3(1.6, 0.1, 0.3), Vector3(x, CEILING - 0.06, 0), _glow(LAMP, 2.0))
+			continue
+		var holder := _lamp(crane, "HoldLamp%d" % (i + 1), Vector3(x, FLOOR_TOP, 0))
+		_cut_meshes.append(_bulb(holder, Vector3(1.6, 0.1, 0.3), Vector3(0, CEILING - 0.06 - FLOOR_TOP, 0), _glow(LAMP, 2.0)))
+		_lamp_light(holder, Vector3(0, CEILING - 0.6 - FLOOR_TOP, 0), 8.0, 1.4)
 
 
 # --- Coque d'après la maquette ------------------------------------------------------
@@ -1673,6 +1696,43 @@ func _slab(body: StaticBody3D, high: Vector3, low: Vector3, width: float, thickn
 	if solid:
 		_collide(body, size_, at, basis)
 	_mesh(body, size_, at, material, basis)
+
+
+## Support d'une lampe (`StreetLamp`, posé en jeu) : il porte l'ampoule
+## « Bulb » et la lumière « Light ».
+func _lamp(parent: Node3D, lamp_name: String, at: Vector3) -> Node3D:
+	var holder := Node3D.new()
+	holder.name = lamp_name
+	holder.position = at
+	parent.add_child(holder)
+	_lamps.append(holder)
+	return holder
+
+
+func _bulb(holder: Node3D, size_: Vector3, at: Vector3, material: Material) -> MeshInstance3D:
+	var bulb := _mesh(holder, size_, at, material)
+	bulb.name = "Bulb"
+	return bulb
+
+
+func _lamp_light(holder: Node3D, at: Vector3, reach: float, energy: float) -> void:
+	var light := OmniLight3D.new()
+	light.name = "Light"
+	light.light_color = LAMP
+	light.light_energy = energy
+	light.omni_range = reach
+	light.omni_attenuation = 1.2
+	light.position = at
+	holder.add_child(light)
+	if not Engine.is_editor_hint():
+		var controller := StreetLamp.new()
+		controller.name = "StreetLamp"
+		holder.add_child(controller)
+
+
+## Lampe d'un support : null dans l'éditeur.
+static func _lamp_of(holder: Node3D) -> StreetLamp:
+	return holder.get_node_or_null(^"StreetLamp") as StreetLamp
 
 
 func _mesh(parent: Node3D, size_: Vector3, at: Vector3, material: Material, basis: Basis = Basis.IDENTITY) -> MeshInstance3D:

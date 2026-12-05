@@ -2450,3 +2450,7 @@
 - **Sous le feu.** Le Mantis des renforts encaisse balles et explosions : il fume à mi-structure et, abattu en approche, tombe avec ses soldats ; l'épave reste, calcinée et en feu. Les messages radio ennemis annoncent qu'il est touché puis abattu. Le Mantis à voler reste intact.
 - **Départ à vide.** Ses renforts débarqués, il remonte sa plateforme et repart 25 s plus tard (réglable : `departs_after_unload`), sauf si un opérateur est à bord ou dessous.
 - **Sauvegarde rapide.** Structure, épave (à sa place) et départ sont gardés.
+
+## Mantis, lampes (10.5 b)
+
+- **Lampes.** Les plafonniers de la soute et le feu de la porte latérale comptent comme des lampes : la nuit, ils exposent l'opérateur qui passe dessous ; une balle les brise (un garde vient changer l'ampoule), et la sauvegarde rapide s'en souvient. L'épave d'un Mantis abattu est éteinte.
