@@ -25,6 +25,8 @@ enum ArmPose { RIFLE, REACH, PUSH, STRIKE, LIMP, LIMP_PRONE, FREE }
 ## Corde verticale sous un appareil en vol : glissade vers le sol
 ## (`FAST_ROPE`) ou montée main après main (`CLIMB`).
 enum RopeMove { NONE, FAST_ROPE, CLIMB }
+## Travail des mains (`hand_work`) : pose d'une charge, soins.
+enum HandWork { NONE, PLANT, HEAL }
 
 # Images clés de l'escalade, par paires (instant 0..1, valeur), calculées pour
 # une caisse de 1,2 m sans que les membres ne traversent la caisse ni le sol
@@ -534,6 +536,16 @@ const MOUTH_REST := Vector3(1.5, 0.32, 0.5)
 const PICKUP_DURATION := 0.7
 ## Main au sol pendant le ramassage (repère du modèle, côté droit).
 const PICKUP_HAND := Vector3(0.2, 0.15, -0.45)
+## Travail des mains : mise en place (s⁻¹), mains de la pose d'une charge
+## (au sol devant soi), hauteur des mains pour soigner (debout, baissé),
+## rythme (rad/s) et ampleur (m) du tapotement et du pansement enroulé.
+const WORK_RATE := 3.0
+const PLANT_LEFT := Vector3(-0.13, 0.1, -0.48)
+const PLANT_RIGHT := Vector3(0.11, 0.13, -0.46)
+const HEAL_HEIGHT := Vector2(1.2, 0.72)
+const WORK_TAP := 9.0
+const WORK_WRAP := 7.0
+const WORK_SWING := 0.05
 
 @export var uniform_color := Color(0.30, 0.33, 0.24)
 @export var gear_color := Color(0.16, 0.17, 0.14)
@@ -828,6 +840,12 @@ var _guard_look: Dictionary = {}
 var _motion := Vector2.ZERO
 var _last_position := Vector3.INF
 var _pickup_time: float = 10.0
+## Travail des mains en cours (`HandWork`), sur soi-même (soins) ; part de
+## la pose (0 à 1) et dernier travail (pour revenir en douceur).
+var hand_work: HandWork = HandWork.NONE
+var self_care: bool = false
+var _work: float = 0.0
+var _work_kind: HandWork = HandWork.NONE
 var _guard: float = 0.0
 ## Visage animé (absent sous un casque fermé : listes vides).
 var _irises: Array[Node3D] = []
@@ -1425,6 +1443,16 @@ func _animate_alive(delta: float) -> void:
 		knee -= Vector2.ONE * 2.0 * _knee_bend(dip)
 		lean -= 0.85 * pickup
 		head_pitch += 0.35 * pickup
+	# Travail des mains : buste penché vers l'ouvrage (la charge au sol, le
+	# blessé ou son propre bras).
+	if hand_work != HandWork.NONE:
+		_work_kind = hand_work
+	_work = move_toward(_work, 1.0 if hand_work != HandWork.NONE and not prone and not is_dead else 0.0, delta * WORK_RATE)
+	var work := smoothstep(0.0, 1.0, _work) if not prone else 0.0
+	if work > 0.0:
+		var planting := _work_kind == HandWork.PLANT
+		lean -= (0.55 if planting else 0.2) * work
+		head_pitch += (0.35 if planting else 0.25) * work
 	# Boiterie : la jambe droite porte mal, la hanche plonge à chaque appui.
 	if limp > 0.0 and not prone and moving > 0.05:
 		var hobble := maxf(-s, 0.0) * limp * moving
@@ -1804,6 +1832,13 @@ func _animate_alive(delta: float) -> void:
 		for i in target.size():
 			if (i < 2) == left_hand:
 				target[i] = (target[i] as Quaternion).slerp(reach[i], pickup)
+	if work > 0.0:
+		var to_torso := (_body.transform * _hips.transform * _torso.transform).affine_inverse()
+		var hands := _work_hands()
+		var reach := _solve_arms(to_torso * hands[0], to_torso * hands[1])
+		target = target.duplicate()
+		for i in target.size():
+			target[i] = (target[i] as Quaternion).slerp(reach[i], work)
 	# Un coup de poing est rapide : les bras suivent sans retard.
 	var arm_blend := 1.0 - exp(-(60.0 if unarmed_strike or grapple or shove or defend or throwing else 25.0) * delta)
 	for i in _arm_joints.size():
@@ -1847,6 +1882,8 @@ func _animate_alive(delta: float) -> void:
 		curl.y = 1.0
 	elif guard > 0.0:
 		curl = curl.lerp(Vector2.ONE, guard)
+	if work > 0.5:
+		curl = Vector2(0.5, 0.6)
 	if reloading:
 		curl.x = 0.85
 	if pickup > 0.0:
@@ -1911,6 +1948,19 @@ func _play_steps(walk: float, moving: float, prone: bool) -> void:
 
 ## Angle de flexion des cuisses (genoux à deux fois cet angle) qui abaisse le
 ## bassin de `dip` sans décoller les pieds du sol.
+## Mains du travail en cours (repère du modèle) : à plat au sol devant soi
+## pour une charge (la droite tapote) ; tendues vers le blessé, ou sur son
+## propre avant-bras, pour un pansement que la droite enroule.
+func _work_hands() -> Array[Vector3]:
+	if _work_kind == HandWork.PLANT:
+		return [PLANT_LEFT, PLANT_RIGHT + Vector3(0.0, WORK_SWING * 0.6 * sin(_time * WORK_TAP), 0.0)]
+	var height := HEAL_HEIGHT.x if posture == Posture.STANDING else HEAL_HEIGHT.y
+	var wrap := Vector2(cos(_time * WORK_WRAP), sin(_time * WORK_WRAP)) * WORK_SWING
+	if self_care:
+		return [Vector3(-0.18, height - 0.08, -0.3), Vector3(-0.06 + wrap.x, height - 0.02 + wrap.y, -0.36)]
+	return [Vector3(-0.1, height, -0.46), Vector3(0.1 + wrap.x, height + wrap.y, -0.44)]
+
+
 func _knee_bend(dip: float) -> float:
 	return acos(clampf((THIGH_LENGTH + SHIN_LENGTH - dip) / (THIGH_LENGTH + SHIN_LENGTH), -1.0, 1.0))
 

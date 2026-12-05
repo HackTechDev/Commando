@@ -560,6 +560,9 @@ func _physics_process(delta: float) -> void:
 	# reste comme le joueur l'a choisie (crosse ou mains nues).
 	var hands_free := (_order != null and _order.hands_free()) or (_gesture != null and _gesture.hands_free())
 	_model.weapon_slung = not is_dead and (weapon_slung or _climbing or hands_free or is_traversing())
+	_model.hand_work = SoldierModel.HandWork.PLANT if _gesture is PlantGesture \
+			else SoldierModel.HandWork.HEAL if _gesture is HealGesture else SoldierModel.HandWork.NONE
+	_model.self_care = _gesture is HealGesture and (_gesture as HealGesture).patient == self
 	_update_reload(delta)
 	_update_documents(delta)
 	_model.aiming = not is_dead and ((_order is AttackOrder and (_order as AttackOrder).is_aiming()) or (_order is FireAtOrder and (_order as FireAtOrder).is_aiming()) \

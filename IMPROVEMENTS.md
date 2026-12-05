@@ -55,7 +55,6 @@ Pistes classées par priorité. Chaque point a un numéro (section.point, puis u
 ## 5. Interface
 
 - **5.3 Équipement, suite** :
-  - **a)** gestes propres à la pose d'une charge et aux soins (aujourd'hui, l'opérateur reste simplement accroupi ou debout) ;
   - **b)** grenade qui rebondit et roule selon le relief ;
   - **d)** effet visuel de soin ;
 - **5.8 Traduction** : passer tous les textes par `tr()` (français et anglais, M10).

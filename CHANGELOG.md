@@ -2472,3 +2472,8 @@
 ## Obus de 40 mm reconnaissables en vol (5.3 e)
 
 - **Apparence par type.** Les obus du M320 volent dans l'axe de leur trajectoire, avec une bande de couleur et une traînée propres à leur type : explosif olive à bande jaune et traînée grise, fumigène clair à bande blanche et traînée blanche, lacrymogène gris à bande rouge et traînée jaunâtre.
+
+## Gestes de pose d'une charge et de soin (5.3 a)
+
+- **Charge.** L'opérateur qui pose une charge se penche, mains au sol devant lui, et tapote le détonateur.
+- **Soins.** Il tend les mains vers le blessé et enroule le pansement ; sur lui-même, il bande son propre avant-bras.
