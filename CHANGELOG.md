@@ -2383,3 +2383,7 @@
 ## Mains nues plus fines
 
 - **Civils et tenues civiles.** Les mains nues (VIP, otages, opérateurs en costume ou en tenue décontractée) ne reprennent plus la forme d'un gant : paume plus mince, doigts plus fins et plus longs (auriculaire plus court), jointures sur le dos de la main, ongles au bout des doigts et du pouce.
+
+## Plis du tissu selon la posture
+
+- **Au creux des articulations.** Quand un genou, une hanche ou un coude se plie (accroupi, assis, en visée), le tissu fait des plis derrière le genou, à l'aine et au creux du coude ; jambes et bras tendus, ils disparaissent.

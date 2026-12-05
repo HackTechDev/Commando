@@ -809,6 +809,9 @@ var _grab_time: float = 0.0
 var _mag_dropped: bool = false
 ## Pivots des bras : [épaule gauche, coude gauche, épaule droite, coude droit].
 var _arm_joints: Array[Node3D] = []
+## Plis du tissu au creux des articulations (`_update_folds`) : {"kind",
+## "joint", "ridges"}.
+var _folds: Array[Dictionary] = []
 ## Poses des bras (une rotation par pivot), indexées par `ArmPose`.
 var _arm_poses: Array = []
 ## Phalanges de chaque main (gauche, droite) : 4 doigts × 2, puis le pouce.
@@ -891,6 +894,7 @@ func _rebuild() -> void:
 	remove_child(old)
 	old.free()
 	_arm_joints.clear()
+	_folds.clear()
 	_arm_poses.clear()
 	_fingers.clear()
 	_irises.clear()
@@ -987,6 +991,7 @@ func _process(delta: float) -> void:
 			return
 		_editor_posed = true
 		silent = true
+	_update_folds()
 	_time += delta
 	_shot_time += delta
 	_update_weapon_switch(delta)
@@ -2434,6 +2439,17 @@ func _build_legs() -> void:
 			_tapered(knee, 0.066, 0.066, 0.016, Vector3(0.0, -0.07, 0.0), _m_weapon)
 		var ankle := _pivot(knee, Vector3(0.0, -SHIN_LENGTH, 0.0), "Ankle")
 		_build_boot(knee, ankle)
+		# Plis : derrière le genou (des deux côtés de la pliure) et à l'aine.
+		_add_folds(FoldKind.KNEE, knee, [
+			[leg, Vector3(0.0, -THIGH_LENGTH + 0.045, 0.04), 0.05, 0.0],
+			[leg, Vector3(0.0, -THIGH_LENGTH + 0.07, 0.042), 0.052, 0.0],
+			[knee, Vector3(0.0, -0.035, 0.041), 0.05, 0.0],
+			[knee, Vector3(0.0, -0.06, 0.044), 0.05, 0.0],
+		], _m_pants)
+		_add_folds(FoldKind.HIP, leg, [
+			[leg, Vector3(0.008 * side, -0.035, -0.072), 0.06, 0.35 * side],
+			[leg, Vector3(0.012 * side, -0.07, -0.07), 0.058, 0.3 * side],
+		], _m_pants)
 		if side < 0.0:
 			_leg_l = leg
 			_knee_l = knee
@@ -4702,6 +4718,12 @@ func _build_arm(side: float) -> void:
 	var elbow := _pivot(shoulder, Vector3(0.0, -UPPER_ARM_LENGTH, 0.0), "Elbow")
 	_sphere(elbow, 0.046 * arm, Vector3.ZERO, _m_top)
 	_limb(elbow, BodyMesh.limb(&"forearm", side, arm), _m_top)
+	# Plis de la manche au creux du coude.
+	_add_folds(FoldKind.ELBOW, elbow, [
+		[shoulder, Vector3(0.0, -UPPER_ARM_LENGTH + 0.04, -0.03 * arm), 0.042 * arm, 0.0],
+		[elbow, Vector3(0.0, -0.035, -0.032 * arm), 0.042 * arm, 0.0],
+		[elbow, Vector3(0.0, -0.062, -0.032 * arm), 0.04 * arm, 0.0],
+	], _m_top)
 	# Poignet nu (civil) ou manchette du gant, qui sort de la manche.
 	if _civil:
 		_tapered(elbow, 0.027, 0.025, 0.05, Vector3(0.0, -FOREARM_LENGTH + 0.025, 0.0), _m_glove).scale.x = 0.85
@@ -4892,6 +4914,47 @@ func _capsule(parent: Node3D, radius: float, height: float, at: Vector3, materia
 
 
 ## Sphère déformée (`proportions` : facteurs par axe).
+enum FoldKind { KNEE, HIP, ELBOW }
+
+
+## Plis du tissu : bourrelets aplatis (centre, rayon, inclinaison autour de
+## l'axe avant-arrière), un par entrée [pivot, position, rayon, roulis],
+## qui n'apparaissent que si l'articulation `joint` se plie.
+func _add_folds(kind: FoldKind, joint: Node3D, specs: Array, material: Material) -> void:
+	var ridges: Array[MeshInstance3D] = []
+	for spec: Array in specs:
+		var ridge := _ellipsoid(spec[0], spec[2], FOLD_SHAPE, spec[1], material)
+		ridge.name = "Fold"
+		ridge.rotation.z = spec[3]
+		ridge.visible = false
+		ridges.append(ridge)
+	_folds.append({"kind": kind, "joint": joint, "ridges": ridges})
+
+
+## Bourrelet d'un pli : large autour du membre, mince, peu profond.
+const FOLD_SHAPE := Vector3(1.0, 0.11, 0.42)
+
+
+## Les plis se creusent avec la flexion du genou, de la hanche (cuisse vers
+## l'avant) et du coude.
+func _update_folds() -> void:
+	for fold in _folds:
+		var joint: Node3D = fold["joint"]
+		var bend := 0.0
+		match fold["kind"]:
+			FoldKind.KNEE:
+				bend = -joint.rotation.x / 1.6
+			FoldKind.HIP:
+				bend = joint.rotation.x / 1.4
+			FoldKind.ELBOW:
+				bend = joint.quaternion.get_angle() / 1.8
+		bend = clampf(bend, 0.0, 1.0)
+		for ridge: MeshInstance3D in fold["ridges"]:
+			ridge.visible = bend > 0.12
+			if ridge.visible:
+				ridge.scale = FOLD_SHAPE * Vector3(1.0, lerpf(0.4, 1.0, bend), lerpf(0.7, 1.0, bend))
+
+
 ## Volume sculpté (`BodyMesh`) posé au pivot `parent`.
 func _limb(parent: Node3D, mesh: ArrayMesh, material: Material) -> MeshInstance3D:
 	return _mesh(parent, mesh, Vector3.ZERO, material)
