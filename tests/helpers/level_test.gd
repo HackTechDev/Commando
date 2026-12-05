@@ -22,6 +22,8 @@ func before_each() -> void:
 	Roof.hovered = null
 	# Pas d'écran de fin : les tests continuent après une mort.
 	EndScreen.enabled = false
+	# Pas de cinématique d'ouverture : la partie commence aussitôt.
+	IntroCinematic.enabled = false
 	# Parade à la touche, comme par défaut (les tests de défense au hasard
 	# l'activent eux-mêmes).
 	Commando.auto_parry = false

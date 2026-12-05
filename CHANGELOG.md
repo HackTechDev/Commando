@@ -2530,3 +2530,9 @@
 
 - **Modèle.** La passerelle de la porte latérale (arrière gauche) devient un vrai escalier : palier au seuil, deux volées de seize marches horizontales en caillebotis à nez jaunes entre deux limons, mains courantes jaunes à montants, charnières et patins au pied.
 - **Escamotage.** Au décollage (vol de l'équipe ou départ du Mantis de renforts), l'escalier rentre en 5 s : mains courantes couchées sur les marches, volée du bas repliée sous celle du haut, mise à plat sous le seuil, puis il coulisse dans sa soute sous le plancher ; la trappe de la soute se relève et la porte coulissante de la soute se ferme. Le Mantis de renforts arrive escalier rentré et porte fermée, et fait l'inverse une fois posé. On n'y marche qu'une fois sorti.
+
+## Cinématique d'ouverture : insertion par l'Osprey
+
+- **Scène.** « Convoi de nuit » s'ouvre sur une insertion de nuit d'une trentaine de secondes, vue aux jumelles : l'Osprey arrive en rase-mottes, nacelles basculées, et passe au-dessus de la caméra ; dans la soute, sous la lumière rouge, Alpha, Bravo et Charlie attendent sur les banquettes puis se lèvent, la rampe s'ouvre ; l'appareil arrondit, pivote et se pose dans la poussière ; les opérateurs dévalent la rampe et courent un par un jusqu'à leur place, où ils mettent un genou à terre ; l'Osprey referme la rampe et repart vers le sud ; la caméra s'élève au-dessus de l'équipe, fondu, et la partie commence. Bandes noires, titre de la mission et heure, échanges radio en sous-titres, coupes au noir entre les plans.
+- **Commandes.** Échap passe la cinématique. Option « Cinématique d'ouverture » (Options) pour ne plus la voir.
+- **Pour une autre carte.** Poser un nœud `IntroCinematic` à l'endroit où l'Osprey se pose (nez vers -Z, rampe vers l'équipe) ; l'équipe court jusqu'à ses places de départ.

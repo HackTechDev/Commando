@@ -116,6 +116,12 @@ func _build() -> void:
 	parry.button_pressed = Settings.auto_parry()
 	parry.toggled.connect(func(on: bool) -> void: Settings.set_value("gameplay", "auto_parry", on))
 	column.add_child(parry)
+	var intro := CheckBox.new()
+	intro.name = "IntroCinematic"
+	intro.text = "Cinématique d'ouverture (%s pour la passer)" % KeyNames.label(&"skip_cinematic")
+	intro.button_pressed = Settings.intro_cinematic()
+	intro.toggled.connect(func(on: bool) -> void: Settings.set_value("gameplay", "intro_cinematic", on))
+	column.add_child(intro)
 	var keys_button := Button.new()
 	keys_button.name = "KeyBindings"
 	keys_button.text = "Touches du clavier…"

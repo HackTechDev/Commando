@@ -157,6 +157,7 @@ Le script copie les cartes choisies et les seules textures qu'elles utilisent (p
 | Zoom | Molette |
 | Rotation de la caméra | A / E (maintenir) |
 | Centrer sur l'unité | Origine |
+| Passer la cinématique d'ouverture (« Convoi de nuit » ; option « Cinématique d'ouverture » pour la désactiver) | Échap |
 | Pause tactique (ordres possibles) | Espace |
 | Ordres simultanés (un ordre par unité : déplacement, attaque, lancers, charge, mise à feu, soins, roulade…) | Tab (préparer / abandonner), Entrée (exécuter) |
 | Étage affiché (cartes à bâtiments) | Page suiv. (descendre), Page préc. (monter ; au-dessus du dernier étage, tout s'affiche) |

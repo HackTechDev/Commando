@@ -101,6 +101,11 @@ func auto_parry() -> bool:
 	return value("gameplay", "auto_parry", false)
 
 
+## Cinématique d'ouverture des missions qui en ont une (`IntroCinematic`).
+func intro_cinematic() -> bool:
+	return value("gameplay", "intro_cinematic", true)
+
+
 ## Applique volumes, mode d'affichage, parade automatique et touches.
 func apply() -> void:
 	Commando.auto_parry = auto_parry()
