@@ -18,6 +18,14 @@ const LAUNCHED_RADIUS := 3.5
 const LAUNCHED_DAMAGE := 140.0
 ## Ce qui arrête un obus en vol : sol et obstacles.
 const MASK_IMPACT := 0b11
+## Obus de 40 mm en vol, par type : couleur du corps, de la bande d'ogive et
+## de la traînée (explosif olive à bande jaune, fumigène clair à bande
+## blanche, lacrymogène gris à bande rouge).
+const SHELL_LOOKS := {
+	Commando.SHELL_EXPLOSIVE: [Color(0.27, 0.31, 0.18), Color(0.95, 0.8, 0.15), Color(0.55, 0.53, 0.5, 0.45)],
+	Commando.SHELL_SMOKE: [Color(0.72, 0.76, 0.7), Color(0.97, 0.97, 0.95), Color(0.92, 0.92, 0.9, 0.7)],
+	Commando.SHELL_GAS: [Color(0.42, 0.44, 0.46), Color(0.85, 0.15, 0.12), Color(0.85, 0.82, 0.55, 0.6)],
+}
 
 var _from: Vector3
 var _to: Vector3
@@ -70,6 +78,7 @@ static func launch(parent: Node, from: Vector3, to: Vector3, stats: UnitStats, e
 	shell._fuse = 0.0
 	shell._radius = LAUNCHED_RADIUS
 	shell._damage = LAUNCHED_DAMAGE
+	shell._dress_shell(kind)
 	return shell
 
 
@@ -99,6 +108,73 @@ func _ready() -> void:
 	add_child(_ball)
 
 
+## Obus de 40 mm : corps à ogive dans l'axe du vol, bande de couleur et
+## traînée selon le type (`SHELL_LOOKS`), à la place de la grenade.
+func _dress_shell(kind: StringName) -> void:
+	var look: Array = SHELL_LOOKS.get(kind, SHELL_LOOKS[Commando.SHELL_EXPLOSIVE])
+	if _ball:
+		_ball.queue_free()
+	_ball = MeshInstance3D.new()
+	_ball.name = "Shell"
+	var body := CapsuleMesh.new()
+	body.radius = 0.03
+	body.height = 0.12
+	body.radial_segments = 10
+	body.rings = 3
+	_ball.mesh = body
+	# Capsule couchée dans l'axe -Z (sens du vol, `look_at`).
+	_ball.rotation.x = PI * 0.5
+	var material := StandardMaterial3D.new()
+	material.albedo_color = look[0]
+	material.roughness = 0.5
+	material.metallic = 0.3
+	_ball.material_override = material
+	add_child(_ball)
+	var band := MeshInstance3D.new()
+	var ring := CylinderMesh.new()
+	ring.top_radius = 0.032
+	ring.bottom_radius = 0.032
+	ring.height = 0.018
+	ring.radial_segments = 10
+	band.mesh = ring
+	band.position.y = -0.03
+	var paint := StandardMaterial3D.new()
+	paint.albedo_color = look[1]
+	paint.emission_enabled = true
+	paint.emission = look[1]
+	paint.emission_energy_multiplier = 0.4
+	band.material_override = paint
+	_ball.add_child(band)
+	var trail := CPUParticles3D.new()
+	trail.name = "Trail"
+	trail.amount = 40 if kind == Commando.SHELL_EXPLOSIVE else 90
+	trail.lifetime = 0.35 if kind == Commando.SHELL_EXPLOSIVE else 0.6
+	trail.local_coords = false
+	trail.direction = Vector3.UP
+	trail.spread = 30.0
+	trail.gravity = Vector3(0, 0.5, 0)
+	trail.initial_velocity_min = 0.1
+	trail.initial_velocity_max = 0.4
+	trail.scale_amount_min = 0.6
+	trail.scale_amount_max = 1.0
+	var fade := Gradient.new()
+	fade.set_color(0, look[2])
+	fade.set_color(1, Color(look[2].r, look[2].g, look[2].b, 0.0))
+	trail.color_ramp = fade
+	var puff := SphereMesh.new()
+	puff.radius = 0.05 if kind == Commando.SHELL_EXPLOSIVE else 0.08
+	puff.height = puff.radius * 2.0
+	puff.radial_segments = 6
+	puff.rings = 3
+	var smoke_material := StandardMaterial3D.new()
+	smoke_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	smoke_material.vertex_color_use_as_albedo = true
+	smoke_material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	puff.material = smoke_material
+	trail.mesh = puff
+	add_child(trail)
+
+
 func _physics_process(delta: float) -> void:
 	_time += delta
 	if not _landed:
@@ -114,8 +190,13 @@ func _physics_process(delta: float) -> void:
 				global_position = hit["position"] + (hit["normal"] as Vector3) * 0.15
 				_burst()
 				return
+		if launched:
+			# L'obus file dans l'axe de sa trajectoire.
+			if next.distance_squared_to(global_position) > 1e-6:
+				look_at(next, Vector3.UP if absf((next - global_position).normalized().y) < 0.99 else Vector3.RIGHT)
+		else:
+			_ball.rotation.x += delta * 15.0
 		global_position = next
-		_ball.rotation.x += delta * 15.0
 		if launched and t >= 1.0:
 			_burst()
 			return

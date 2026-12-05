@@ -58,7 +58,6 @@ Pistes classées par priorité. Chaque point a un numéro (section.point, puis u
   - **a)** gestes propres à la pose d'une charge et aux soins (aujourd'hui, l'opérateur reste simplement accroupi ou debout) ;
   - **b)** grenade qui rebondit et roule selon le relief ;
   - **d)** effet visuel de soin ;
-  - **e)** obus de 40 mm du M320 : une apparence propre à chaque type en vol (explosif, fumigène, lacrymogène).
 - **5.8 Traduction** : passer tous les textes par `tr()` (français et anglais, M10).
 - **5.11 Touches du README** : les tableaux de touches du README sont écrits à la main et montrent les touches d'origine. Les générer depuis l'InputMap, comme l'aide en jeu.
 

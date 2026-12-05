@@ -2468,3 +2468,7 @@
 ## Portrait, munitions de l'arme rangée (5.3 c)
 
 - **Deux armes.** Le portrait d'un opérateur montre, en petit à côté des munitions de l'arme en main, celles de l'arme rangée (« sec. 8/16 », ou « princ. 10/20 » arme de poing en main).
+
+## Obus de 40 mm reconnaissables en vol (5.3 e)
+
+- **Apparence par type.** Les obus du M320 volent dans l'axe de leur trajectoire, avec une bande de couleur et une traînée propres à leur type : explosif olive à bande jaune et traînée grise, fumigène clair à bande blanche et traînée blanche, lacrymogène gris à bande rouge et traînée jaunâtre.
