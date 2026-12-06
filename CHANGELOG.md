@@ -2623,3 +2623,7 @@
 - **Bruit du DAP.** Le DAP du générique se fait entendre malgré l'Osprey, plus proche de la caméra : bruit de rotor plus fort (+6 dB) et claquement de ses pales. Volumes réglables sur chaque escorte (`rotor_boost_db`, `blade_slap_db`).
 - **Second DAP.** Un second DAP (« 12 ») vole à droite de l'Osprey, plus près de lui que le premier (10 m) et plus haut, pour garder 12 m entre ses pales et les façades au début du boulevard.
 - **Plan du titre.** Caméra reculée dans l'axe du boulevard et focale resserrée : l'Osprey et ses deux DAP sont cadrés ensemble au-dessus du titre, le soleil couchant et le fleuve à droite.
+
+## Générique : feux des appareils
+
+- **Feux de navigation.** Dans le générique, l'Osprey et les deux DAP volent tous feux allumés : feux de position rouge, vert et blanc, feux anticollision rouges dessus et dessous qui clignotent une fois par seconde (décalés d'un appareil à l'autre), stroboscope blanc en double éclat. Option `aircraft_lights` de la cinématique (éteints par défaut : vol tactique de nuit des missions).

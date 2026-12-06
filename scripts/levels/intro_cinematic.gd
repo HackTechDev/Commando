@@ -58,6 +58,13 @@ static var enabled: bool = true
 	set(value):
 		tail_number = value
 		_rebuild_preview()
+## Feux de navigation allumés, feux anticollision rouges et stroboscope
+## blanc clignotants, sur la tête et les escortes (vol de jour ou de
+## soirée ; éteints : vol tactique de nuit).
+@export var aircraft_lights: bool = false:
+	set(value):
+		aircraft_lights = value
+		_rebuild_preview()
 
 @export_group("Déroulement")
 ## Faux : sans équipe (générique du jeu, `OpeningCredits`) ; l'option
@@ -120,6 +127,9 @@ var _model: TiltrotorModel
 ## Escortes : [{"node": CinematicEscort, "holder": Node3D, "model":
 ## TiltrotorModel}].
 var _escorts: Array[Dictionary] = []
+## Feux anticollision : [{"meshes": Array[Node3D], "strobe": Node3D,
+## "phase": float}].
+var _beacons: Array[Dictionary] = []
 ## Fin `HOVER` : le vrai appareil d'insertion (masqué pendant la scène) et
 ## sa hauteur de vol stationnaire.
 var _real_aircraft: Tiltrotor
@@ -321,7 +331,8 @@ func _build_aircraft() -> void:
 	_model.tail_number = tail_number
 	_holder.add_child(_model)
 	_model.rotor_speed = 0.0 if Engine.is_editor_hint() else Tiltrotor.FLIGHT_ROTOR_SPEED
-	_model.set_lights(false)
+	_beacons.clear()
+	_light_up(_model, 0.0)
 	_model.prepare_arrival(_entry_speed())
 	# Lumière rouge de la soute (vol tactique).
 	_cabin_light = OmniLight3D.new()
@@ -331,6 +342,61 @@ func _build_aircraft() -> void:
 	_cabin_light.position = Vector3(0, _model.floor_height + 1.6, _model.cabin_back - 3.8)
 	_model.add_child(_cabin_light)
 	_build_escorts()
+
+
+## Feux de `model` selon `aircraft_lights` : position fixes, anticollision
+## (dessus et dessous) et stroboscope, qui clignotent décalés de `phase` s.
+func _light_up(model: TiltrotorModel, phase: float) -> void:
+	model.set_lights(aircraft_lights)
+	if not aircraft_lights:
+		return
+	var top := model.ir_strobe.position if model.ir_strobe else Vector3(0, 4.0, 0)
+	var meshes: Array[Node3D] = []
+	for at: Vector3 in [top + Vector3(0, 0.12, -0.6), Vector3(top.x, 0.42, top.z - 0.6)]:
+		var bulb := MeshInstance3D.new()
+		var sphere := SphereMesh.new()
+		sphere.radius = 0.2
+		sphere.height = 0.4
+		bulb.mesh = sphere
+		# Émission au-dessus du seuil de lueur : le feu se voit de loin.
+		var glow := StandardMaterial3D.new()
+		glow.albedo_color = Color(0.2, 0.0, 0.0)
+		glow.emission_enabled = true
+		glow.emission = Color(1.0, 0.12, 0.06)
+		glow.emission_energy_multiplier = 14.0
+		bulb.material_override = glow
+		bulb.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		bulb.position = at
+		var light := OmniLight3D.new()
+		light.light_color = Color(1.0, 0.15, 0.1)
+		light.light_energy = 2.0
+		light.omni_range = 6.0
+		bulb.add_child(light)
+		model.add_child(bulb)
+		meshes.append(bulb)
+	if model.ir_strobe:
+		var flash := StandardMaterial3D.new()
+		flash.albedo_color = Color.WHITE
+		flash.emission_enabled = true
+		flash.emission = Color.WHITE
+		flash.emission_energy_multiplier = 20.0
+		model.ir_strobe.material_override = flash
+	_beacons.append({"meshes": meshes, "strobe": model.ir_strobe, "phase": phase})
+
+
+## Clignotement des feux à `t` : anticollision une fois par seconde,
+## stroboscope en double éclat toutes les 1,6 s.
+func _blink(t: float) -> void:
+	for beacon in _beacons:
+		var phase: float = beacon["phase"]
+		var on := fmod(t + phase, 1.0) < 0.14
+		for bulb: Node3D in beacon["meshes"]:
+			if is_instance_valid(bulb):
+				bulb.visible = on
+		var strobe := beacon["strobe"] as Node3D
+		if is_instance_valid(strobe):
+			var cycle := fmod(t + phase * 1.7, 1.6)
+			strobe.visible = cycle < 0.05 or (cycle > 0.16 and cycle < 0.21)
 
 
 static func _make_model(cell: Tiltrotor.Airframe) -> TiltrotorModel:
@@ -364,7 +430,7 @@ func _build_escorts() -> void:
 		model.tail_number = escort.tail_number
 		holder.add_child(model)
 		model.rotor_speed = 0.0 if Engine.is_editor_hint() else Tiltrotor.FLIGHT_ROTOR_SPEED
-		model.set_lights(false)
+		_light_up(model, 0.37 * (_escorts.size() + 1))
 		model.prepare_arrival(_entry_speed())
 		_escorts.append({"node": escort, "holder": holder, "model": model})
 
@@ -533,6 +599,7 @@ func _seat(figure: SoldierModel) -> void:
 
 func _update(t: float, delta: float) -> void:
 	_fly(t, delta)
+	_blink(t)
 	_animate_crew(t)
 	_shoot(t)
 	if _overlay:

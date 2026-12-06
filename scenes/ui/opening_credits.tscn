@@ -20,6 +20,7 @@ script = ExtResource("credits")
 [node name="Cinematic" type="Node3D" parent="."]
 script = ExtResource("intro")
 with_team = false
+aircraft_lights = true
 duration = 19.0
 fade_out = 17.8
 stand_up = 100.0

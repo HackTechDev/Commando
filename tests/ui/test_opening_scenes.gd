@@ -77,6 +77,19 @@ func test_dap_escorts_the_osprey() -> void:
 	assert_gt(right.x, 5.0, "à droite de l'Osprey")
 
 
+func test_aircraft_fly_with_their_lights_on() -> void:
+	var credits := _open(CREDITS) as OpeningCredits
+	var cinematic := credits.get_node(^"Cinematic") as IntroCinematic
+	await wait_physics_frames(3)
+	assert_true(cinematic.aircraft_lights)
+	assert_eq(cinematic._beacons.size(), 3, "feux anticollision sur l'Osprey et les deux DAP")
+	var seen := {}
+	for i in 40:
+		await wait_physics_frames(2)
+		seen[(cinematic._beacons[0]["meshes"][0] as Node3D).visible] = true
+	assert_eq(seen.size(), 2, "ils clignotent")
+
+
 func test_credits_play_once_per_launch() -> void:
 	OpeningCredits.played = true
 	var credits := _open(CREDITS) as OpeningCredits

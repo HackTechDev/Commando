@@ -8,7 +8,6 @@ Priorités conseillées : 1.1 et 2.2 (ambiance du soir), 1.2 (finir sur un mouve
 
 ## 1. Appareils
 
-- **1.1 Feux de navigation** : rouge à gauche, vert à droite, feux anticollision clignotants sur l'Osprey et les DAP ; en début de soirée, ils détachent les appareils du ciel.
 - **1.2 Formation qui se défait au titre** : les deux DAP s'écartent chacun de leur côté pendant que l'Osprey reste en stationnaire, comme un départ en mission.
 - **1.3 Souffle des rotors** : les arbres du terre-plein ploient au passage de la formation ; feuilles et papiers volent sur la chaussée.
 
