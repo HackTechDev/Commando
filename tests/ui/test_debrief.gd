@@ -6,6 +6,7 @@ var hud: Hud
 
 func _setup() -> void:
 	EndScreen.enabled = true
+	MissionRecords.clear()
 	await load_level()
 	hud = node("HUD")
 	park(node("Enemies/Soldier1"))
@@ -15,6 +16,7 @@ func _setup() -> void:
 func after_each() -> void:
 	EndScreen.enabled = false
 	get_tree().paused = false
+	MissionRecords.clear()
 	super()
 
 
@@ -62,16 +64,18 @@ func test_quiet_success_is_a_ghost_run() -> void:
 	assert_eq(report.grade(true), MissionReport.Grade.SURGICAL)
 
 
-func test_success_shows_the_report() -> void:
+func test_success_shows_the_report_and_records_it() -> void:
 	await _setup()
 	await frames(80)
 	EventBus.mission_ended.emit(true, "RÉUSSITE — test")
 	assert_true(await _wait_open())
 	var screen := hud.end_screen
 	assert_eq(screen.grade, MissionReport.Grade.GHOST)
-	for part in ["OBJECTIFS", "CHRONOLOGIE", "ÉQUIPE", "ALPHA", "BILAN", "FANTÔME"]:
+	assert_eq(screen.new_records, {"grade": true, "time": true}, "première réussite")
+	for part in ["OBJECTIFS", "CHRONOLOGIE", "ÉQUIPE", "ALPHA", "BILAN", "FANTÔME", "NOUVEAU RECORD"]:
 		assert_string_contains(screen.report_text, part)
 	assert_false(screen.is_typed(), "le texte se tape")
 	screen.finish_typing()
 	assert_true(screen.is_typed())
+	assert_false(MissionRecords.best(level.level_key()).is_empty(), "record enregistré")
 

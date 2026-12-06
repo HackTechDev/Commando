@@ -5,8 +5,9 @@ extends Control
 ## message de la mission, puis, tapés lettre à lettre : objectifs (remplis,
 ## manqués), chronologie (heure H, fin, durée, première alerte), état de
 ## chaque opérateur, bilan (ennemis tués ou assommés, repérages, corps
-## découverts, tirs et précision) et appréciation de l'état-major. Le
-## relevé vient de `MissionReport`.
+## découverts, tirs et précision), appréciation de l'état-major et
+## nouveaux records (`MissionRecords`). Le relevé vient de
+## `MissionReport`.
 ##
 ## Propose de recommencer, de revenir au menu, ou de continuer à jouer (la
 ## partie n'est pas bloquée). Le jeu est en pause tant qu'il est affiché.
@@ -29,8 +30,9 @@ static var enabled: bool = true
 
 var success: bool = false
 var message: String = ""
-## Appréciation de cette fin (après `show_result`).
+## Appréciation et records de cette fin (après `show_result`).
 var grade: MissionReport.Grade = MissionReport.Grade.REVIEW
+var new_records: Dictionary = {}
 var report_text: String = ""
 var _title: Label
 var _message: Label
@@ -78,6 +80,11 @@ func show_result() -> void:
 		_duration.text = "Opération du %s — durée %s" % [clock.date_text(), clock.duration_text()]
 	var report := MissionReport.of(get_tree())
 	grade = report.grade(success) if report else (MissionReport.Grade.EFFECTIVE if success else MissionReport.Grade.REVIEW)
+	var level := get_tree().current_scene
+	new_records = {}
+	if success and level is LevelRoot:
+		var time := clock.elapsed if clock else (report.elapsed() if report else 0.0)
+		new_records = MissionRecords.record((level as LevelRoot).level_key(), grade, time)
 	report_text = compose(report, clock)
 	_report.text = report_text
 	_report.visible_characters = 0
@@ -163,6 +170,14 @@ func compose(report: MissionReport, clock: OperationClock) -> String:
 	lines.append("")
 	lines.append("APPRÉCIATION DE L'ÉTAT-MAJOR : %s" % MissionReport.GRADE_NAMES[grade])
 	lines.append("  « %s »" % MissionReport.GRADE_WORDS[grade])
+	var records: Array[String] = []
+	if new_records.get("grade", false):
+		records.append("APPRÉCIATION")
+	if new_records.get("time", false):
+		records.append("TEMPS")
+	if not records.is_empty():
+		lines.append("")
+		lines.append("NOUVEAU RECORD : %s" % ", ".join(records))
 	return "\n".join(lines)
 
 

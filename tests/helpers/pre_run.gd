@@ -8,3 +8,5 @@ func run() -> void:
 	OperatorRoster.use(OperatorRoster.new())
 	# Les tests qui lancent une mission depuis le menu y entrent directement.
 	StaffTransmission.enabled = false
+	MissionRecords.path = "user://test_records.cfg"
+	MissionRecords.clear()

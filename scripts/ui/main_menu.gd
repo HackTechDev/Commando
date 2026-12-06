@@ -193,7 +193,13 @@ func _add_level(level: Dictionary, is_last: bool = false) -> Button:
 	var title := Label.new()
 	title.text = level["title"] + ("   — dernière partie" if is_last else "")
 	title.add_theme_font_size_override(&"font_size", 22)
-	texts.add_child(title)
+	var heading := HBoxContainer.new()
+	heading.add_theme_constant_override(&"separation", 12)
+	texts.add_child(heading)
+	heading.add_child(title)
+	var badge := record_badge(LevelCatalog.key_of(level))
+	if badge:
+		heading.add_child(badge)
 	# Résumé de trois lignes au plus : le texte complet est en infobulle et
 	# dans la préparation de la mission.
 	var description := Label.new()
@@ -225,6 +231,28 @@ func _add_level(level: Dictionary, is_last: bool = false) -> Button:
 		warning.add_theme_font_size_override(&"font_size", 13)
 		texts.add_child(warning)
 	return button
+
+
+## Couleurs des insignes, de « À revoir » à « Fantôme ».
+const BADGE_COLORS: Array[Color] = [Color(0.6, 0.6, 0.6), Color(0.8, 0.55, 0.3), Color(0.75, 0.82, 0.9), Color(1.0, 0.82, 0.3)]
+
+
+## Insigne de la mission `key` réussie (meilleure appréciation et meilleur
+## temps, `MissionRecords`), ou null.
+static func record_badge(key: String) -> Label:
+	var best := MissionRecords.best(key)
+	if best.is_empty():
+		return null
+	var badge := Label.new()
+	badge.name = "Record"
+	var grade := clampi(int(best["grade"]), 0, MissionReport.GRADE_NAMES.size() - 1)
+	badge.text = "★ %s — %s" % [MissionReport.GRADE_NAMES[grade].substr(0, 1) + MissionReport.GRADE_NAMES[grade].substr(1).to_lower(), OperationClock.format_duration(best["time"])]
+	badge.tooltip_text = "Meilleure appréciation et meilleur temps (%d réussite%s)" % [best["wins"], "s" if int(best["wins"]) > 1 else ""]
+	badge.mouse_filter = Control.MOUSE_FILTER_PASS
+	badge.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	badge.add_theme_font_size_override(&"font_size", 15)
+	badge.add_theme_color_override(&"font_color", BADGE_COLORS[grade])
+	return badge
 
 
 ## Vignette d'aperçu du niveau `level` (vue du dessus enregistrée après une

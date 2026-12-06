@@ -2572,3 +2572,8 @@
 - **Fin de mission.** L'écran de fin devient un compte rendu de l'état-major, sur le terminal de la transmission du départ (texte vert à chasse fixe, tapé lettre à lettre) : résultat et message, objectifs remplis ou manqués (bonus compris), chronologie (heure H, heure de fin, durée, première alerte générale, alerte maximale), état de chaque opérateur (indemne, blessé, tué, points de vie), bilan (ennemis tués et assommés, fois où l'équipe a été repérée, corps découverts, tirs et précision).
 - **Appréciation de l'état-major.** « Fantôme » (ni alerte, ni mort, ni repérage), « Chirurgical » (sans alerte générale ni perte), « Bruyant mais efficace » (réussie malgré l'alerte générale ou une perte), « À revoir » (échec), avec un mot du commandement.
 - **Commandes.** Échap ou un clic sur le texte le tapent d'un coup ; boutons inchangés (recommencer, continuer à jouer, menu).
+
+## Records des missions
+
+- **Records.** Chaque réussite est enregistrée par mission (`user://records.cfg`) : meilleure appréciation, meilleur temps, nombre de réussites. Le compte rendu annonce « NOUVEAU RECORD » (appréciation, temps).
+- **Menu.** Une mission réussie porte un insigne à côté de son titre : étoile, meilleure appréciation (couleur de l'or pour « Fantôme » au gris pour « À revoir ») et meilleur temps ; le nombre de réussites en infobulle.
