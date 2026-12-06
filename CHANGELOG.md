@@ -2730,3 +2730,7 @@
 - **Tableau de mission.** Tableau blanc sur pieds, éclairé par une baladeuse : vue du dessus de la mission survolée dans le menu (ou ouverte en préparation ; papier quadrillé si elle n'a jamais été jouée), son nom, un itinéraire au feutre rouge, photos et notes aimantées. L'opérateur assis l'étudie, le marcheur s'y arrête à chaque bout de son trajet.
 - **Râtelier d'armes.** À droite de la rampe : six armes principales debout (carabine, FAMAS, SCAR-L, fusil de précision, mitrailleuse, fusil à pompe), deux pistolets et des boîtes de munitions sur l'étagère, sous une réglette au néon. Les armes sont celles des opérateurs (`SoldierModel.weapon_prop`).
 - Tableau et râtelier se déplacent dans l'éditeur (marqueurs `Board` et `Rack` de `menu_hangar.tscn`).
+
+## Cinématique de sortie : décollage rotors à plat
+
+- L'Osprey décolle du toit nacelles verticales, rotors à l'horizontale, et monte tout droit pendant 4 s ; la conversion vers le mode avion ne commence qu'ensuite, à la vitesse des vérins. Nouveau réglage `vertical_climb` de `IntroCinematic` (groupe « Déroulement »).

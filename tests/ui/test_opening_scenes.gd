@@ -275,6 +275,25 @@ func test_title_is_written_then_swept() -> void:
 	assert_true(credit, "crédits « Un jeu de… »")
 
 
+func test_closing_credits_lift_off_with_rotors_level() -> void:
+	var closing := _open("res://scenes/ui/closing_credits.tscn") as OpeningCredits
+	var cinematic := closing.get_node(^"Cinematic") as IntroCinematic
+	await wait_physics_frames(3)
+	var model := cinematic._model as OspreyModel
+	var lift_off: float = cinematic._keys(&"Departure")[0][0]
+	assert_gt(cinematic.vertical_climb, 0.0)
+	var t := lift_off - 1.0
+	while t < lift_off + cinematic.vertical_climb:
+		t += 0.1
+		cinematic._update(t, 0.1)
+		assert_almost_eq(model.nacelle_angle, 90.0, 0.5, "nacelles verticales à %.1f s" % t)
+	assert_gt(cinematic._holder.global_position.y - 28.2, 8.0, "il a pris de la hauteur")
+	while t < lift_off + cinematic.vertical_climb + 3.0:
+		t += 0.1
+		cinematic._update(t, 0.1)
+	assert_lt(model.nacelle_angle, 85.0, "puis la conversion commence")
+
+
 func test_closing_credits_board_the_team_and_fly_away() -> void:
 	var closing := _open("res://scenes/ui/closing_credits.tscn") as OpeningCredits
 	var cinematic := closing.get_node(^"Cinematic") as IntroCinematic

@@ -111,6 +111,10 @@ static var enabled: bool = true
 @export_range(0.0, 120.0, 0.05, "or_greater", "suffix:s") var rope_drop: float = 16.0
 @export_range(0.0, 200.0, 0.1, "or_greater", "suffix:m") var rope_floor: float = 0.0
 @export_range(0.5, 10.0, 0.1, "suffix:m/s") var rope_speed: float = 4.0
+## Décollage (`Departure`) : nacelles tenues à la verticale, rotors à
+## plat, pendant ces premières secondes après le premier point ; la
+## conversion vers le mode avion ne commence qu'ensuite.
+@export_range(0.0, 30.0, 0.05, "or_greater", "suffix:s") var vertical_climb: float = 0.0
 
 @export_group("Textes")
 ## Titre affiché au début (vide : titre de la mission et heure).
@@ -717,6 +721,7 @@ func _fly(t: float, delta: float) -> void:
 	if keys.is_empty():
 		return
 	_fly_model(_holder, _model, keys, t, delta, null)
+	_hold_nacelles(_model, t - lift_off)
 	for entry in _escorts:
 		var escort := entry["node"] as CinematicEscort
 		if not is_instance_valid(escort):
@@ -724,6 +729,7 @@ func _fly(t: float, delta: float) -> void:
 		var late := t - escort.delay
 		var escort_keys := approach if late < lift_off or departure.is_empty() else departure
 		_fly_model(entry["holder"], entry["model"], escort_keys, late, delta, escort)
+		_hold_nacelles(entry["model"], late - lift_off)
 	if _dust:
 		_dust.update_blow(_holder.global_position, 1.0, maxf(delta, 0.001))
 	_pose_ramp(_ramp_open_at(t))
@@ -751,6 +757,15 @@ func _fly_model(holder: Node3D, model: TiltrotorModel, keys: Array, t: float, de
 		# Aperçu : on laisse l'assiette, les nacelles et le train s'établir.
 		for k in 80:
 			model.update_flight(to_local * vel, (to_local * acc).limit_length(30.0), yaw_rate, height, 0.05)
+
+
+## Montée verticale (`vertical_climb`) : nacelles de `model` (convertible
+## seulement) relevées à `since` s du décollage ; ensuite, elles se
+## couchent à la vitesse des vérins.
+func _hold_nacelles(model: TiltrotorModel, since: float) -> void:
+	var osprey := model as OspreyModel
+	if osprey and since >= 0.0 and since < vertical_climb:
+		osprey.nacelle_angle = 90.0
 
 
 ## Point du trajet `keys` à `t` (retard de l'escorte déjà déduit), décalé
