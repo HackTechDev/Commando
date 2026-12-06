@@ -189,6 +189,24 @@ func test_towers_carry_blinking_obstacle_lights() -> void:
 	assert_false(OpeningCredits.obstacle_lit(1.2), "ils clignotent")
 
 
+func test_city_details_bridge_boat_and_birds() -> void:
+	var credits := _open(CREDITS) as OpeningCredits
+	await wait_physics_frames(2)
+	assert_not_null(credits.get_node_or_null(^"World/Bridge"), "pont")
+	assert_not_null(credits.get_node_or_null(^"World/Boat"), "bateau")
+	assert_gt(OpeningCredits.boat_at(10.0).z, OpeningCredits.boat_at(0.0).z, "il remonte le fleuve")
+	assert_eq(credits._bird_state.size(), OpeningCredits.BIRDS)
+	var craft := Node3D.new()
+	add_child(craft)
+	craft.global_position = credits._bird_state[0]["rest"] + Vector3(0, 20, 0)
+	var aircraft: Array[Node3D] = [craft]
+	for k in 30:
+		credits._fly_birds(0.1, aircraft)
+	assert_true(credits._bird_state[0]["flying"], "envol au passage d'un appareil")
+	assert_gt((credits._bird_state[0]["at"] as Vector3).y, (credits._bird_state[0]["rest"] as Vector3).y, "il monte")
+	craft.free()
+
+
 func test_credits_play_once_per_launch() -> void:
 	OpeningCredits.played = true
 	var credits := _open(CREDITS) as OpeningCredits

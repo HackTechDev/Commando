@@ -2653,3 +2653,10 @@
 ## Générique : feux d'obstacle
 
 - **Feux d'obstacle.** Les tours portent un balisage rouge en haut de leur mât et à deux angles de leur couronnement ; tous les feux clignotent ensemble (0,8 s allumés toutes les 1,5 s).
+
+## Générique : enseignes, pont, bateau, pigeons
+
+- **Enseignes lumineuses.** Une boutique sur deux a son enseigne au néon (rouge, bleu, ambre, vert ou blanc) dans le bandeau au-dessus de la vitrine.
+- **Pont.** Un pont de pierre franchit le fleuve dans l'axe d'une rue : tablier sur piles, parapets, lampadaires allumés.
+- **Bateau.** Un bateau de croisière fluviale, rouf éclairé et feu de mât, remonte lentement le fleuve.
+- **Pigeons.** Posés sur l'acrotère de l'immeuble du rappel, ils s'envolent en battant des ailes quand la formation approche.

@@ -73,6 +73,12 @@ var _clock: float = 0.0
 ## copies (caisse, habitacle, phares, feux arrière).
 var _cars: Array[Dictionary] = []
 var _car_parts: Array[MultiMeshInstance3D] = []
+## Bateau qui remonte le fleuve.
+var _boat: Node3D
+## Pigeons de l'acrotère : copies, et pour chacun [repos, vitesse, phase,
+## envolé].
+var _birds: MultiMeshInstance3D
+var _bird_state: Array[Dictionary] = []
 ## Feux d'obstacle des tours (clignotent ensemble).
 var _obstacle_lights: MultiMeshInstance3D
 
@@ -111,6 +117,9 @@ func _process(delta: float) -> void:
 	_drive_traffic(delta, aircraft)
 	if _obstacle_lights:
 		_obstacle_lights.visible = obstacle_lit(_clock)
+	if _boat:
+		_boat.position = boat_at(_clock)
+	_fly_birds(delta, aircraft)
 
 
 ## Feux d'obstacle allumés à `time` (s) : 0,8 s sur 1,5 s, tous ensemble.
@@ -258,6 +267,9 @@ func _build_world() -> void:
 	_build_street(random)
 	_build_traffic(random)
 	_build_buildings(random)
+	_build_bridge()
+	_build_boat()
+	_build_birds()
 
 
 func _build_sky() -> void:
@@ -614,6 +626,130 @@ func _drive_traffic(delta: float, aircraft: Array[Node3D]) -> void:
 	_place_cars()
 
 
+## Pont sur le fleuve, dans l'axe d'une rue (z = `BRIDGE_Z`) : tablier
+## sur piles, parapets, lampadaires allumés.
+const BRIDGE_Z := 279.0
+const BRIDGE_HALF := 9.0
+const BRIDGE_DECK := 9.0
+
+
+func _build_bridge() -> void:
+	var start := CITY_END
+	var end := FAR_BANK + 20.0
+	var stone := _box(Color(0.5, 0.47, 0.43), 0.9)
+	var deck: Array[Transform3D] = [Transform3D(Basis.from_scale(Vector3(end - start, 1.4, BRIDGE_HALF * 2.0)), Vector3((start + end) * 0.5, BRIDGE_DECK, BRIDGE_Z))]
+	for side: float in [-1.0, 1.0]:
+		deck.append(Transform3D(Basis.from_scale(Vector3(end - start, 1.0, 0.4)), Vector3((start + end) * 0.5, BRIDGE_DECK + 1.2, BRIDGE_Z + side * (BRIDGE_HALF - 0.2))))
+	var x := RIVER_START + 60.0
+	while x < FAR_BANK - 20.0:
+		deck.append(Transform3D(Basis.from_scale(Vector3(5.0, BRIDGE_DECK + 2.0, BRIDGE_HALF * 2.0 - 4.0)), Vector3(x, (BRIDGE_DECK - 2.0) * 0.5, BRIDGE_Z)))
+		x += 90.0
+	_instances("Bridge", stone, deck)
+	var poles: Array[Transform3D] = []
+	var lamps: Array[Transform3D] = []
+	x = start + 10.0
+	while x < end:
+		for side: float in [-1.0, 1.0]:
+			var foot := Vector3(x, BRIDGE_DECK + 0.7, BRIDGE_Z + side * (BRIDGE_HALF - 0.6))
+			poles.append(Transform3D(Basis.from_scale(Vector3(0.18, 6.0, 0.18)), foot + Vector3.UP * 3.0))
+			lamps.append(Transform3D(Basis.from_scale(Vector3(0.5, 0.3, 0.5)), foot + Vector3.UP * 6.1))
+		x += 28.0
+	_instances("BridgePoles", _box(Color(0.15, 0.15, 0.16), 0.6), poles)
+	_instances("BridgeLamps", _lamp_box(Color(1.0, 0.8, 0.5), 9.0), lamps)
+
+
+## Bateau de croisière fluviale : coque, rouf vitré éclairé, feu de mât.
+func _build_boat() -> void:
+	_boat = Node3D.new()
+	_boat.name = "Boat"
+	_built.add_child(_boat)
+	var parts: Array[Array] = [
+		[Vector3(9.0, 1.6, 34.0), Vector3(0, -0.6, 0), _box(Color(0.12, 0.13, 0.16), 0.6)],
+		[Vector3(7.0, 2.4, 22.0), Vector3(0, 1.4, 1.0), _lamp_box(Color(1.0, 0.82, 0.55), 2.2)],
+		[Vector3(7.4, 0.3, 22.6), Vector3(0, 2.75, 1.0), _box(Color(0.85, 0.85, 0.82), 0.5)],
+		[Vector3(0.15, 3.0, 0.15), Vector3(0, 4.3, -8.0), _box(Color(0.2, 0.2, 0.2), 0.5)],
+		[Vector3(0.4, 0.4, 0.4), Vector3(0, 5.9, -8.0), _lamp_box(Color(1.0, 1.0, 0.95), 12.0)],
+	]
+	for part in parts:
+		var mesh := MeshInstance3D.new()
+		mesh.mesh = part[2]
+		mesh.scale = part[0]
+		mesh.position = part[1]
+		_boat.add_child(mesh)
+	_boat.position = boat_at(0.0)
+
+
+## Place du bateau à `time` : il remonte le fleuve (vers +Z) à 4 m/s,
+## dans le champ des plans du toit à la fin du générique.
+static func boat_at(time: float) -> Vector3:
+	return Vector3(RIVER_START + 230.0, -1.0, -20.0 + time * 4.0)
+
+
+## Pigeons posés sur l'acrotère de l'immeuble du rappel, côté boulevard ;
+## ils s'envolent quand un appareil approche.
+const BIRDS := 18
+const BIRD_SCARE := 70.0
+
+
+func _build_birds() -> void:
+	var tool := SurfaceTool.new()
+	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+	# Deux ailes en V (bout des ailes en y = 1 : l'échelle en y les bat).
+	for side: float in [-1.0, 1.0]:
+		tool.add_vertex(Vector3(0, 0, -0.12))
+		tool.add_vertex(Vector3(side * 0.32, 1.0, 0.02))
+		tool.add_vertex(Vector3(0, 0, 0.14))
+	tool.generate_normals()
+	var material := StandardMaterial3D.new()
+	material.albedo_color = Color(0.2, 0.2, 0.22)
+	material.cull_mode = BaseMaterial3D.CULL_DISABLED
+	material.roughness = 1.0
+	var mesh := tool.commit()
+	mesh.surface_set_material(0, material)
+	var random := RandomNumberGenerator.new()
+	random.seed = SEED + 5
+	_bird_state.clear()
+	var transforms: Array[Transform3D] = []
+	var edge := ROOF_CENTER.z - ROOF_SIZE.y * 0.5 + 0.2
+	for i in BIRDS:
+		var rest := Vector3(ROOF_CENTER.x + random.randf_range(-24.0, 20.0), roof_height() + 0.95, edge + random.randf_range(-0.05, 0.05))
+		var away := Vector3(random.randf_range(-1.0, 0.3), random.randf_range(0.5, 0.9), random.randf_range(-1.0, -0.4)).normalized() * random.randf_range(7.0, 10.0)
+		_bird_state.append({"rest": rest, "at": rest, "velocity": away, "phase": random.randf() * TAU, "flying": false, "delay": random.randf_range(0.0, 0.8)})
+		transforms.append(_bird_pose(rest, Vector3.FORWARD, 0.15))
+	_birds = _instances("Birds", mesh, transforms)
+
+
+## Pose d'un pigeon en `at`, cap `heading`, ailes à `flap` (-1 à 1).
+static func _bird_pose(at: Vector3, heading: Vector3, flap: float) -> Transform3D:
+	var flat := Vector3(heading.x, 0.0, heading.z)
+	var facing := Basis.looking_at(flat.normalized() if flat.length() > 0.01 else Vector3.FORWARD, Vector3.UP)
+	return Transform3D(facing * Basis.from_scale(Vector3(1.0, 0.3 * flap + 0.001, 1.0)), at)
+
+
+## Pigeons : posés (ailes repliées) jusqu'à ce qu'un appareil passe à moins
+## de `BIRD_SCARE` m, puis envol en battant des ailes, en s'écartant.
+func _fly_birds(delta: float, aircraft: Array[Node3D]) -> void:
+	if _birds == null:
+		return
+	for i in _bird_state.size():
+		var bird := _bird_state[i]
+		if not bird["flying"]:
+			for craft in aircraft:
+				if craft.global_position.distance_to(bird["rest"]) < BIRD_SCARE:
+					bird["flying"] = true
+			if not bird["flying"]:
+				continue
+		bird["delay"] = float(bird["delay"]) - delta
+		if bird["delay"] > 0.0:
+			continue
+		var velocity: Vector3 = bird["velocity"]
+		velocity.y = maxf(velocity.y - delta * 0.6, 0.6)
+		bird["velocity"] = velocity
+		bird["at"] = (bird["at"] as Vector3) + velocity * delta
+		bird["phase"] = float(bird["phase"]) + delta * 22.0
+		_birds.multimesh.set_instance_transform(i, _bird_pose(bird["at"], velocity, sin(bird["phase"])))
+
+
 ## Immeubles : îlots de part et d'autre du boulevard, de plus en plus
 ## hauts vers le centre (tours), sur des étages entiers ; tours en socle,
 ## fût et couronnement ; corniches, équipements des toits ; rive d'en face
@@ -933,6 +1069,19 @@ void fragment() {
 				color = mix(vec3(0.12, 0.13, 0.14), vec3(0.35, 0.12, 0.10), step(0.6, sign_tint));
 				color = mix(color, vec3(0.10, 0.20, 0.30), step(0.85, sign_tint));
 				roughness = 0.5;
+				// Enseignes lumineuses : lettres au néon sur une boutique sur
+				// deux, couleur tirée par boutique.
+				float sx = (f - 0.18) / 0.64;
+				float sy = (y - 3.68) / 0.55;
+				if (inside && hash(id + 11.0) < 0.5 && sx > 0.0 && sx < 1.0 && sy > 0.0 && sy < 1.0) {
+					float letters = max(floor(sx * 9.0 * 0.999), 0.0);
+					float stroke = step(0.25, fract(sx * 9.0)) * step(0.3, hash(id + letters + 13.0));
+					stroke *= step(0.15, sy) * step(sy, 0.85);
+					float pick = hash(id + 17.0);
+					vec3 neon = pick < 0.3 ? vec3(1.0, 0.18, 0.22) : (pick < 0.5 ? vec3(0.25, 0.6, 1.0) : (pick < 0.7 ? vec3(1.0, 0.7, 0.25) : (pick < 0.85 ? vec3(0.3, 1.0, 0.5) : vec3(1.0, 0.95, 0.9))));
+					color = mix(color, neon * 0.6, stroke);
+					glow = neon * stroke * 1.5;
+				}
 			} else if (inside && f > 0.07 && f < 0.93 && y > 0.35 && y < 3.3) {
 				glazed = true;
 				wx = (f - 0.07) / 0.86;
