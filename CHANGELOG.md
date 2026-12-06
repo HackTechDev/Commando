@@ -2641,3 +2641,11 @@
 ## Générique : circulation sur le boulevard
 
 - **Circulation.** Des voitures de couleurs variées roulent dans les deux sens sur le boulevard, phares blancs et feux arrière rouges allumés ; elles gardent leurs distances et s'arrêtent quand un appareil passe bas juste devant elles, puis repartent.
+
+## Générique : descente en rappel sur un toit
+
+- **Fin du générique.** L'Osprey quitte le boulevard et s'immobilise au-dessus du toit d'un immeuble de brique au bord du fleuve, nacelles à la verticale et train rentré ; la rampe s'ouvre, la corde tombe de dessous la queue. Les trois opérateurs descendent l'un après l'autre, courent à leur place et s'y mettent un genou à terre, en joue. Le titre apparaît sur ce dernier plan.
+- **Plans.** Arrivée vue du coin du toit, corde vue d'en bas, plan large du toit, puis l'équipe prête au premier plan, l'Osprey et un DAP en stationnaire au-dessus ; durée portée à 32 s.
+- **Opérateurs.** Ce sont ceux de l'équipe (visage, corps, couleurs), en tenue d'assaut complète quelle que soit leur tenue du moment : treillis, casque balistique à JVN relevées, cagoule, casque radio, porte-plaques, sac, genouillères, arme longue (`OperatorProfile.assault_kit`).
+- **Cinématique.** Troisième fin `FAST_ROPE` (corde, glissade, places marquées par le nœud `Team`) ; option `gear_up` (train rentré pendant tout le vol) ; deux points de passage à la même place font un stationnaire, rejoint à vitesse nulle.
+- **Ville.** Un immeuble repère remplace l'îlot tiré au hasard à cet endroit : toit plat sombre, acrotère, cage d'escalier et climatiseurs côté fleuve.

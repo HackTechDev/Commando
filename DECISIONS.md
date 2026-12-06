@@ -487,3 +487,10 @@
 ## Escortes de cinématique
 
 - **Sur le trajet de la tête.** Une escorte n'a pas de trajet à elle : elle suit celui de l'appareil de tête, décalée dans son repère (la position du nœud) et en retard (`delay`), et son assiette se déduit de son propre mouvement, virages compris. Un seul trajet à régler ; l'escorte reste en formation quoi qu'on déplace. Dans le générique, elle vole à gauche (à droite, elle frôlerait les façades au début du boulevard).
+
+## Générique : descente en rappel
+
+- **Accroche de la corde.** Sur l'Osprey, la corde lisse pend du dessous de la carlingue sous la queue (`OspreyModel.FAST_ROPE_HOOK`), juste au-dessus et en arrière du bout de la rampe : elle pend sans toucher la rampe, l'opérateur la saisit depuis le bout de la rampe. Réservé pour l'instant à la cinématique (`fast_rope_hook`) : le rappel en jeu part toujours du bout de la rampe.
+- **Train rentré.** Au-dessus d'un toit, l'appareil est à moins de 12 m de la surface et à l'arrêt : la règle automatique sortirait le train. Le générique le verrouille rentré (`gear_up`, `TiltrotorModel.gear_locked_up`) ; les missions gardent la règle automatique.
+- **Opérateurs équipés.** Les figurants reprennent les profils de l'équipe du joueur (on reconnaît ses opérateurs), mais toujours en tenue d'assaut complète : un opérateur habillé en civil pour une mission d'infiltration ne descendrait pas en rappel ainsi.
+- **Stationnaire.** Deux points de passage identiques font un stationnaire ; le segment qui y mène arrive à vitesse nulle (Hermite), sinon l'interpolation cubique prolongeait la vitesse et l'appareil dépassait sa place de plusieurs dizaines de mètres.

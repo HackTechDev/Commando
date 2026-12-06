@@ -32,6 +32,13 @@ extends Node3D
 ## place, hauteur, cellule, livrée), masqué pendant la scène, et rend la
 ## main au moment du rappel.
 ##
+## Troisième fin, `FAST_ROPE` (générique) : stationnaire au-dessus d'un toit,
+## la corde tombe du bout de la rampe (`rope_drop`), les opérateurs
+## descendent l'un après l'autre (`run_start`, `run_stagger`), courent à
+## leur place et s'y mettent un genou à terre, en joue. Sans équipe en jeu,
+## les places sont les marqueurs enfants du nœud `Team`, et les opérateurs
+## des figurants équipés selon les profils de l'équipe (`OperatorRoster`).
+##
 ## L'appareil est un décor (modèle de la cellule `airframe`, sans collision ni règles) ; en
 ## jeu, les opérateurs sont les vrais, figés (arbre en pause), leur modèle
 ## animé par la cinématique. Échap (`skip_cinematic`) la passe ; l'option
@@ -39,7 +46,7 @@ extends Node3D
 
 signal finished
 
-enum Ending { LANDING, HOVER }
+enum Ending { LANDING, HOVER, FAST_ROPE }
 
 ## Faux : jamais de cinématique (tests, pilotes de rendu).
 static var enabled: bool = true
@@ -65,6 +72,11 @@ static var enabled: bool = true
 	set(value):
 		aircraft_lights = value
 		_rebuild_preview()
+## Train rentré pendant tout le vol, stationnaire compris (fin sans pose).
+@export var gear_up: bool = false:
+	set(value):
+		gear_up = value
+		_rebuild_preview()
 
 @export_group("Déroulement")
 ## Faux : sans équipe (générique du jeu, `OpeningCredits`) ; l'option
@@ -88,6 +100,12 @@ static var enabled: bool = true
 ## Vitesses de course (m/s) : sur la rampe, au sol.
 @export_range(0.5, 10.0, 0.1, "suffix:m/s") var ramp_speed: float = 3.6
 @export_range(0.5, 10.0, 0.1, "suffix:m/s") var run_speed: float = 5.4
+## Fin `FAST_ROPE` : corde jetée du bout de la rampe à `rope_drop` (s),
+## jusqu'au toit à `rope_floor` m au-dessus du nœud ; vitesse de glissade
+## le long de la corde (m/s).
+@export_range(0.0, 120.0, 0.05, "or_greater", "suffix:s") var rope_drop: float = 16.0
+@export_range(0.0, 200.0, 0.1, "or_greater", "suffix:m") var rope_floor: float = 0.0
+@export_range(0.5, 10.0, 0.1, "suffix:m/s") var rope_speed: float = 4.0
 
 @export_group("Textes")
 ## Titre affiché au début (vide : titre de la mission et heure).
@@ -115,6 +133,9 @@ const SEATS: Array[int] = [2, 5, 8]
 const LETTERBOX := 0.11
 ## Écart (s) pour estimer vitesse et accélération sur le trajet.
 const PROBE := 0.05
+## Glissade : mains sur la corde (s) ; la corde tombe en `ROPE_FALL` s.
+const ROPE_GRAB := 0.45
+const ROPE_FALL := 0.6
 ## Durées d'ouverture et de fermeture de la rampe.
 const RAMP_OPENING := 3.0
 const RAMP_CLOSING := 2.2
@@ -145,6 +166,8 @@ var _title: Label
 var _subtitle: Label
 var _hint: Label
 var _path_line: MeshInstance3D
+## Corde de la fin `FAST_ROPE`.
+var _rope: MeshInstance3D
 ## Calques d'interface masqués pendant la cinématique (pas la vue des
 ## jumelles).
 var _hidden_layers: Array[CanvasLayer] = []
@@ -196,6 +219,8 @@ func start() -> void:
 		return
 	_crew.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
 		return (a["body"] as Commando).unit_index < (b["body"] as Commando).unit_index)
+	if _crew.is_empty():
+		_add_figures(_team_markers())
 	if ending == Ending.HOVER:
 		_align_on_real_aircraft()
 	_running = true
@@ -206,6 +231,7 @@ func start() -> void:
 	_hide_interface()
 	_previous_camera = get_viewport().get_camera_3d()
 	_build_aircraft()
+	_build_rope()
 	_build_sound_and_dust()
 	_camera = _camera_node()
 	_camera.make_current()
@@ -334,6 +360,7 @@ func _build_aircraft() -> void:
 	_beacons.clear()
 	_light_up(_model, 0.0)
 	_model.prepare_arrival(_entry_speed())
+	_lock_gear(_model)
 	# Lumière rouge de la soute (vol tactique).
 	_cabin_light = OmniLight3D.new()
 	_cabin_light.light_color = Color(1.0, 0.18, 0.12)
@@ -342,6 +369,14 @@ func _build_aircraft() -> void:
 	_cabin_light.position = Vector3(0, _model.floor_height + 1.6, _model.cabin_back - 3.8)
 	_model.add_child(_cabin_light)
 	_build_escorts()
+
+
+## Train de `model` rentré d'emblée si `gear_up`.
+func _lock_gear(model: TiltrotorModel) -> void:
+	model.gear_locked_up = gear_up
+	if gear_up and model is OspreyModel:
+		(model as OspreyModel).gear_out = 0.0
+		(model as OspreyModel).gear_goal = 0.0
 
 
 ## Feux de `model` selon `aircraft_lights` : position fixes, anticollision
@@ -432,6 +467,7 @@ func _build_escorts() -> void:
 		model.rotor_speed = 0.0 if Engine.is_editor_hint() else Tiltrotor.FLIGHT_ROTOR_SPEED
 		_light_up(model, 0.37 * (_escorts.size() + 1))
 		model.prepare_arrival(_entry_speed())
+		_lock_gear(model)
 		_escorts.append({"node": escort, "holder": holder, "model": model})
 
 
@@ -570,19 +606,45 @@ func _mission_info() -> MissionInfo:
 	return load(path) as MissionInfo if ResourceLoader.exists(path) else null
 
 
+## Places de l'équipe sans opérateurs en jeu : marqueurs enfants de `Team`.
+func _team_markers() -> Array[Node3D]:
+	var markers: Array[Node3D] = []
+	var team := get_node_or_null(^"Team")
+	if team:
+		for child in team.get_children():
+			if child is Node3D:
+				markers.append(child)
+	return markers
+
+
+## Figurants (pas de vrais opérateurs) aux places `homes` : les opérateurs
+## de l'équipe, en tenue d'assaut complète (`OperatorProfile.assault_kit`).
+func _add_figures(homes: Array[Node3D]) -> void:
+	for i in homes.size():
+		var figure := SoldierModel.new()
+		figure.name = "Figure%d" % i
+		figure.outfit = OperatorRoster.current().profile(i % OperatorRoster.SIZE + 1).assault_kit()
+		figure.silent = true
+		add_child(figure)
+		figure.top_level = true
+		figure.global_transform = homes[i].global_transform
+		_crew.append({"body": figure, "figure": figure, "home": homes[i].global_transform, "hidden": []})
+
+
 ## Opérateurs figés (arbre en pause), modèles animés par la cinématique ;
 ## anneau de sélection et étiquettes masqués.
 func _prepare_crew() -> void:
 	for entry in _crew:
 		var unit := entry["body"] as Commando
-		unit.velocity = Vector3.ZERO
-		var hidden: Array = []
-		for child in unit.get_children():
-			var shown := child as Node3D
-			if shown and shown.name != &"SoldierModel" and shown.visible:
-				shown.visible = false
-				hidden.append(shown)
-		entry["hidden"] = hidden
+		if unit:
+			unit.velocity = Vector3.ZERO
+			var hidden: Array = []
+			for child in unit.get_children():
+				var shown := child as Node3D
+				if shown and shown.name != &"SoldierModel" and shown.visible:
+					shown.visible = false
+					hidden.append(shown)
+			entry["hidden"] = hidden
 		var figure := entry["figure"] as SoldierModel
 		figure.process_mode = Node.PROCESS_MODE_ALWAYS
 		_seat(figure)
@@ -628,6 +690,7 @@ func _fly(t: float, delta: float) -> void:
 		_dust.update_blow(_holder.global_position, 1.0, maxf(delta, 0.001))
 	_pose_ramp(_ramp_open_at(t))
 	_cabin_light.visible = t < ramp_close
+	_hang_rope(t)
 
 
 ## Place `holder` sur le trajet `keys` à `t`, décalé comme l'escorte
@@ -691,6 +754,9 @@ func _sample(keys: Array, t: float) -> Array:
 		i += 1
 	var a: Array = keys[i]
 	var b: Array = keys[i + 1]
+	# Deux points à la même place : stationnaire entre les deux.
+	if _same_place(a, b):
+		return [a[1], a[2]]
 	var pre: Array = keys[maxi(i - 1, 0)]
 	var post: Array = keys[mini(i + 2, last)]
 	var span: float = maxf(b[0] - a[0], 0.001)
@@ -701,6 +767,13 @@ func _sample(keys: Array, t: float) -> Array:
 	# le champ lancé, pas à l'arrêt.
 	var pre_pos: Vector3 = pre[1] if i > 0 else (a[1] as Vector3) * 2.0 - (b[1] as Vector3)
 	var pos := (a[1] as Vector3).cubic_interpolate_in_time(b[1], pre_pos, post[1], weight, span, pre_t, post_t)
+	if i + 2 <= last and _same_place(b, post):
+		# Arrivée en stationnaire : vitesse nulle au point `b` (Hermite,
+		# vitesse au départ comme la courbe voisine).
+		var start_speed: Vector3 = ((b[1] as Vector3) - pre_pos) / maxf(span - pre_t, 0.001)
+		var w2 := weight * weight
+		var w3 := w2 * weight
+		pos = (a[1] as Vector3) * (2.0 * w3 - 3.0 * w2 + 1.0) + start_speed * span * (w3 - 2.0 * w2 + weight) + (b[1] as Vector3) * (3.0 * w2 - 2.0 * w3)
 	# Caps dépliés autour de celui du point `a` (pas de tour complet).
 	var yaw_a: float = a[2]
 	var yaw_b: float = yaw_a + angle_difference(yaw_a, b[2])
@@ -710,8 +783,141 @@ func _sample(keys: Array, t: float) -> Array:
 	return [pos, yaw]
 
 
+## Corde de la fin `FAST_ROPE` (aucune sinon), masquée jusqu'à `rope_drop`.
+func _build_rope() -> void:
+	if _rope:
+		_rope.queue_free()
+		_rope = null
+	if ending != Ending.FAST_ROPE:
+		return
+	_rope = MeshInstance3D.new()
+	_rope.name = "Rope"
+	var cylinder := CylinderMesh.new()
+	cylinder.top_radius = 0.03
+	cylinder.bottom_radius = 0.03
+	cylinder.height = 1.0
+	cylinder.radial_segments = 6
+	_rope.mesh = cylinder
+	var material := StandardMaterial3D.new()
+	material.albedo_color = Color(0.32, 0.3, 0.24)
+	material.roughness = 0.9
+	_rope.material_override = material
+	_rope.top_level = true
+	_rope.visible = false
+	add_child(_rope)
+
+
+## Point d'accroche de la corde (monde) : sous la carlingue (Osprey :
+## sous la queue, au-dessus du bout de la rampe), ou bout de la rampe.
+func rope_top() -> Vector3:
+	var anchor := _model.fast_rope_hook()
+	if anchor != Vector3.INF:
+		return _model.to_global(anchor)
+	return ramp_end()
+
+
+## Bout de la rampe abaissée (monde).
+func ramp_end() -> Vector3:
+	if _model.ramp_pivot:
+		return _model.ramp_pivot.to_global(Vector3(0, 0, _model.ramp_length()))
+	return (_holder.global_transform * _model.transform) * _model.ramp_tip_local()
+
+
+## Pied de la corde (monde) : sur le toit, à l'aplomb de l'accroche.
+func rope_foot() -> Vector3:
+	var top := rope_top()
+	return Vector3(top.x, global_position.y + rope_floor, top.z)
+
+
+## Côté de la corde où se tient l'opérateur (horizontal, vers l'extérieur).
+func _rope_out() -> Vector3:
+	var out := ramp_end() - _holder.global_position
+	out.y = 0.0
+	return out.normalized() if out.length() > 0.1 else _holder.global_basis.z
+
+
+## Corde tombée à `t` : elle se déroule en `ROPE_FALL` s.
+func _hang_rope(t: float) -> void:
+	if _rope == null:
+		return
+	var unrolled := clampf((t - rope_drop) / ROPE_FALL, 0.0, 1.0)
+	_rope.visible = unrolled > 0.0
+	if not _rope.visible:
+		return
+	var top := rope_top()
+	var bottom := top.lerp(rope_foot(), unrolled)
+	_rope.global_transform = Transform3D(Basis.from_scale(Vector3(1.0, maxf(top.y - bottom.y, 0.01), 1.0)), (top + bottom) * 0.5)
+
+
+## Opérateur `i` de la fin `FAST_ROPE`, `run` s après avoir quitté
+## l'allée (`aisle`, monde) : jusqu'au bout de la rampe, mains sur la
+## corde (accrochée au-dessus), glissade jusqu'au toit, course à sa place
+## et genou à terre, en joue.
+func _rope_down(body: Node3D, figure: SoldierModel, home: Transform3D, aisle: Vector3, run: float) -> void:
+	var frame := _holder.global_transform * _model.transform
+	var top := rope_top()
+	var out := _rope_out()
+	var steps: Array[Vector3] = [aisle, frame * Vector3(0, _model.floor_height, _model.cabin_back), ramp_end() + Vector3.UP * 0.05]
+	var paces: Array[float] = [ramp_speed * 0.7, ramp_speed * 0.7]
+	var walk := _along([steps, paces], run)
+	figure.aiming = false
+	if not walk[2]:
+		body.global_transform = Transform3D(Basis.looking_at(walk[1], Vector3.UP), walk[0])
+		figure.posture = SoldierModel.Posture.STANDING
+		figure.move_ratio = 0.6
+		figure.rope_move = SoldierModel.RopeMove.NONE
+		return
+	var on_rope: float = walk[3]
+	var hang := top + out * SoldierModel.ROPE_GAP + Vector3.DOWN * SoldierModel.ROPE_HAND_HEIGHT
+	var landing := rope_foot() + out * SoldierModel.ROPE_GAP
+	var slide := maxf(hang.y - landing.y, 0.1) / rope_speed
+	if on_rope < ROPE_GRAB + slide:
+		# Face à l'appareil, la corde devant la poitrine.
+		var facing := Basis(Vector3.UP, atan2(out.x, out.z))
+		var at: Vector3
+		if on_rope < ROPE_GRAB:
+			# Du bout de la rampe, il saisit la corde sous l'accroche.
+			at = (ramp_end() + Vector3.UP * 0.05).lerp(hang, ease(on_rope / ROPE_GRAB, 0.5))
+		else:
+			at = hang.lerp(landing, ease((on_rope - ROPE_GRAB) / slide, 1.6))
+		body.global_transform = Transform3D(facing, at)
+		figure.posture = SoldierModel.Posture.STANDING
+		figure.move_ratio = 0.0
+		figure.rope_move = SoldierModel.RopeMove.FAST_ROPE
+		return
+	figure.rope_move = SoldierModel.RopeMove.NONE
+	var dash: Array[Vector3] = [landing, home.origin]
+	var dash_speed: Array[float] = [run_speed]
+	var placed := _along([dash, dash_speed], on_rope - ROPE_GRAB - slide)
+	_settle(body, figure, home, placed)
+
+
+## Opérateur sur son trajet ou à sa place (`placed` : voir `_along`) :
+## arrivé, il se tourne comme sa place, un genou à terre, en joue.
+func _settle(body: Node3D, figure: SoldierModel, home: Transform3D, placed: Array) -> void:
+	var heading: Vector3 = placed[1]
+	if placed[2]:
+		var settle := clampf((placed[3] as float) / 0.5, 0.0, 1.0)
+		var facing := Basis.looking_at(heading, Vector3.UP).slerp(home.basis.orthonormalized(), smoothstep(0.0, 1.0, settle))
+		body.global_transform = Transform3D(facing, home.origin)
+		figure.move_ratio = 0.0
+		figure.posture = SoldierModel.Posture.CROUCHED
+		figure.aiming = settle >= 1.0
+	else:
+		body.global_transform = Transform3D(Basis.looking_at(heading, Vector3.UP), placed[0])
+		figure.posture = SoldierModel.Posture.STANDING
+		figure.move_ratio = 1.9
+		figure.aiming = false
+
+
+## Vrai si les points de passage `a` et `b` sont à la même place, même cap.
+static func _same_place(a: Array, b: Array) -> bool:
+	return (a[1] as Vector3).is_equal_approx(b[1]) and is_equal_approx(a[2], b[2])
+
+
 ## Opérateurs : assis, levés dans l'allée, puis course jusqu'à leur place
-## (fin `HOVER` : ils restent dans l'allée, face à la rampe).
+## (fin `HOVER` : ils restent dans l'allée, face à la rampe ; fin
+## `FAST_ROPE` : ils descendent par la corde).
 func _animate_crew(t: float) -> void:
 	var seats := _model.seat_points()
 	var frame := _holder.global_transform * _model.transform
@@ -725,7 +931,7 @@ func _animate_crew(t: float) -> void:
 		seat = seat.translated_local(Vector3(0, 0, -_seated_reach(seat)))
 		var aisle := Transform3D(Basis(Vector3.UP, PI), Vector3(0, floor_y, _model.cabin_back - 2.3 - 1.0 * i))
 		var rise := stand_up + 0.15 * i
-		var leave := run_start + run_stagger * i if ending == Ending.LANDING else INF
+		var leave := run_start + run_stagger * i if ending != Ending.HOVER else INF
 		if t < rise:
 			body.global_transform = _place(frame, seat)
 			_seat(figure)
@@ -735,24 +941,14 @@ func _animate_crew(t: float) -> void:
 			var blend := smoothstep(0.0, 1.0, clampf((t - rise) / 0.7, 0.0, 1.0))
 			body.global_transform = _place(frame, seat.interpolate_with(aisle, blend))
 			# Stationnaire : debout face à la rampe, prêts au rappel.
-			figure.posture = SoldierModel.Posture.STANDING if ending == Ending.HOVER and blend >= 1.0 else SoldierModel.Posture.CROUCHED
+			figure.posture = SoldierModel.Posture.STANDING if ending != Ending.LANDING and blend >= 1.0 else SoldierModel.Posture.CROUCHED
 			figure.move_ratio = 0.6 if blend < 1.0 else 0.0
 			figure.aiming = false
 			continue
-		var placed := _along(_run_path(i, frame * aisle.origin, home), t - leave)
-		var heading: Vector3 = placed[1]
-		if placed[2]:
-			var settle := clampf((placed[3] as float) / 0.5, 0.0, 1.0)
-			var facing := Basis.looking_at(heading, Vector3.UP).slerp(home.basis.orthonormalized(), smoothstep(0.0, 1.0, settle))
-			body.global_transform = Transform3D(facing, home.origin)
-			figure.move_ratio = 0.0
-			figure.posture = SoldierModel.Posture.CROUCHED
-			figure.aiming = settle >= 1.0
-		else:
-			body.global_transform = Transform3D(Basis.looking_at(heading, Vector3.UP), placed[0])
-			figure.posture = SoldierModel.Posture.STANDING
-			figure.move_ratio = 1.9
-			figure.aiming = false
+		if ending == Ending.FAST_ROPE:
+			_rope_down(body, figure, home, frame * aisle.origin, t - leave)
+			continue
+		_settle(body, figure, home, _along(_run_path(i, frame * aisle.origin, home), t - leave))
 
 
 ## Opérateur placé (monde) au point `local` du modèle : la position suit
@@ -945,6 +1141,9 @@ func _rebuild_preview() -> void:
 			if node.is_in_group(&"commandos") and node is Node3D:
 				homes.append(node)
 	homes.sort_custom(func(a: Node3D, b: Node3D) -> bool: return _unit_index(a) < _unit_index(b))
+	if homes.is_empty():
+		homes = _team_markers()
+	_build_rope()
 	for home in homes:
 		var figure := SoldierModel.new()
 		figure.name = "Preview%s" % home.name

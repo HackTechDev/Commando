@@ -307,3 +307,20 @@ static func from_dict(data: Dictionary, index: int) -> OperatorProfile:
 			if entry is Dictionary and entry.get("name") is String and entry.get("outfit") is Dictionary:
 				profile.saved_outfits.append({"name": (entry["name"] as String).left(24), "outfit": entry["outfit"]})
 	return profile
+
+
+## Copie en tenue d'assaut complète (générique) : même personne (visage,
+## corps, couleurs d'un treillis choisi), mais en treillis, casque balistique
+## à JVN relevées, cagoule, casque radio, porte-plaques, sac, radio,
+## genouillères, sans lunettes de soleil ; arme longue.
+func assault_kit() -> OperatorProfile:
+	var kit := duplicate() as OperatorProfile
+	if kit.is_civilian():
+		kit.set_clothing(&"uniform")
+	kit.headwear = &"helmet"
+	for key: String in ["nvg", "headset", "vest", "backpack", "radio", "knee_pads"]:
+		kit.set(key, true)
+	kit.sunglasses = false
+	if not GearCatalog.PRIMARY.has(kit.primary):
+		kit.primary = &"carbine"
+	return kit

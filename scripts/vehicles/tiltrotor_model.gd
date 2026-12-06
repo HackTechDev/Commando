@@ -92,6 +92,9 @@ const COLORS := {
 ## (`OspreyModel`) les redéfinit dans `_init`.
 var game_scale: float = 1.25
 var floor_height: float = FLOOR
+## Train rentré quoi qu'il arrive (stationnaire loin du sol, générique) ;
+## cellules à train escamotable seulement.
+var gear_locked_up: bool = false
 var cabin_front: float = CABIN_FRONT
 var cabin_back: float = CABIN_BACK
 var cabin_half_width: float = CABIN_HALF_WIDTH
@@ -386,6 +389,12 @@ func rest_frame() -> Transform3D:
 ## `Vector3.INF` pour le bout de la rampe abaissée.
 func rope_anchor() -> Vector3:
 	return Vector3.INF
+
+
+## Point (repère du modèle) où s'accroche la corde lisse d'une descente
+## rapide (générique) : comme `rope_anchor` sauf cellule qui a mieux.
+func fast_rope_hook() -> Vector3:
+	return rope_anchor()
 
 
 ## Allure au début d'une arrivée à `speed` m/s (cellules réelles).

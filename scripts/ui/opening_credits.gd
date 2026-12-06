@@ -50,6 +50,14 @@ const STYLE_BRICK := 2
 const STYLE_CURTAIN := 3
 ## Graine de la ville (la même à chaque lancement).
 const SEED := 1972
+## Immeuble du rappel (fin du générique), au bord du fleuve, côté +Z : centre
+## au sol, emprise (m), étages au-dessus du rez-de-chaussée. Toit plat,
+## dégagé au milieu ; la cinématique s'y cale (`roof_height`).
+const ROOF_CENTER := Vector3(121.0, 0.0, 80.0)
+const ROOF_SIZE := Vector2(54.0, 50.0)
+const ROOF_FLOORS := 7
+## Le dessus de la corniche dépasse le haut du volume de 0,6 m.
+const CORNICE_RISE := 0.6
 
 var _built: Node3D
 ## Arbres du terre-plein : copies des troncs et houppiers, et leurs
@@ -610,7 +618,14 @@ func _build_buildings(random: RandomNumberGenerator) -> void:
 			var row := 0
 			var z := FACADE
 			while z < CITY_DEPTH:
-				_fill_block(random, Rect2(x, z if side > 0.0 else -z - BLOCK, width, BLOCK), row, x, city)
+				var area := Rect2(x, z if side > 0.0 else -z - BLOCK, width, BLOCK)
+				if area.has_point(Vector2(ROOF_CENTER.x, ROOF_CENTER.z)):
+					# Îlot tiré pour rien (même suite de hasard pour le reste
+					# de la ville), remplacé par l'immeuble du rappel.
+					_fill_block(random, area, row, x, _City.new())
+					_add_landmark(city)
+				else:
+					_fill_block(random, area, row, x, city)
 				z += BLOCK + STREET
 				row += 1
 		x += BLOCK + STREET
@@ -629,6 +644,7 @@ func _build_buildings(random: RandomNumberGenerator) -> void:
 	for i in city.cornice_colors.size():
 		cornices.multimesh.set_instance_color(i, city.cornice_colors[i])
 	_instances("RoofRooms", _box(Color(0.33, 0.32, 0.31), 0.9), city.rooms)
+	_instances("RoofDecks", _box(Color(0.17, 0.17, 0.18), 1.0), city.decks)
 	_instances("AirUnits", _box(Color(0.62, 0.63, 0.62), 0.5), city.units)
 	_instances("Antennas", _box(Color(0.25, 0.25, 0.27), 0.5), city.antennas)
 	var tank := CylinderMesh.new()
@@ -639,6 +655,33 @@ func _build_buildings(random: RandomNumberGenerator) -> void:
 	tank.material = _material(Color(0.36, 0.27, 0.2), 0.9)
 	_instances("WaterTanks", tank, city.tanks)
 	_instances("TankLegs", _box(Color(0.2, 0.18, 0.16), 0.8), city.legs)
+
+
+## Hauteur du toit de l'immeuble du rappel, où se posent les opérateurs (m).
+static func roof_height() -> float:
+	return _floors_height(ROOF_FLOORS) + CORNICE_RISE
+
+
+## Immeuble du rappel : brique, toit plat (étanchéité sombre, acrotère),
+## cage d'escalier et climatiseurs côté fleuve, le milieu dégagé.
+func _add_landmark(city: _City) -> void:
+	var height := _floors_height(ROOF_FLOORS)
+	var foot := Vector3(ROOF_SIZE.x, height, ROOF_SIZE.y)
+	city.add_volume(ROOF_CENTER, foot, Color(0.35, 0.6, _style_code(STYLE_BRICK), 0.3))
+	var stone := RandomNumberGenerator.new()
+	stone.seed = SEED
+	city.add_cornice(ROOF_CENTER, foot, STYLE_BRICK, stone)
+	var roof := ROOF_CENTER + Vector3.UP * roof_height()
+	city.decks.append(Transform3D(Basis.from_scale(Vector3(ROOF_SIZE.x - 0.6, 0.04, ROOF_SIZE.y - 0.6)), roof + Vector3.UP * 0.01))
+	# Acrotère : muret de 0,9 m sur le pourtour.
+	for side: float in [-1.0, 1.0]:
+		city.rooms.append(Transform3D(Basis.from_scale(Vector3(ROOF_SIZE.x, 0.9, 0.35)), roof + Vector3(0, 0.45, side * (ROOF_SIZE.y * 0.5 - 0.17))))
+		city.rooms.append(Transform3D(Basis.from_scale(Vector3(0.35, 0.9, ROOF_SIZE.y)), roof + Vector3(side * (ROOF_SIZE.x * 0.5 - 0.17), 0.45, 0)))
+	var stairs := Vector3(6.0, 3.4, 5.0)
+	city.rooms.append(Transform3D(Basis.from_scale(stairs), roof + Vector3(ROOF_SIZE.x * 0.5 - 5.0, stairs.y * 0.5, -ROOF_SIZE.y * 0.5 + 4.5)))
+	for k in 3:
+		var unit := Vector3(2.2, 1.3, 1.6)
+		city.units.append(Transform3D(Basis.from_scale(unit), roof + Vector3(ROOF_SIZE.x * 0.5 - 3.5, unit.y * 0.5, ROOF_SIZE.y * 0.5 - 4.0 - k * 3.0)))
 
 
 ## Hauteur de `floors` étages au-dessus du rez-de-chaussée (m).
@@ -735,6 +778,8 @@ class _City:
 	var tanks: Array[Transform3D] = []
 	var legs: Array[Transform3D] = []
 	var antennas: Array[Transform3D] = []
+	## Étanchéité des toits plats (immeuble du rappel).
+	var decks: Array[Transform3D] = []
 
 	## Boîte de `size` posée en `at` (pied au centre).
 	func add_volume(at: Vector3, size: Vector3, look: Color) -> void:

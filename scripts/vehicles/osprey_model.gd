@@ -64,6 +64,10 @@ const OSPREY_CABIN_BACK := 3.2
 const OSPREY_CABIN_HALF_WIDTH := 0.9
 const OSPREY_CABIN_HEIGHT := 1.83
 const OSPREY_RAMP_END := 5.6
+## Accroche de la corde lisse : sous la carlingue, en dessous de la queue,
+## juste au-dessus et en arrière du bout de la rampe (la corde pend sans la
+## toucher).
+const FAST_ROPE_HOOK := Vector3(0.0, 2.2, 6.0)
 ## Porte d'équipage : de l'avant à l'arrière, du seuil au linteau ; course
 ## du haut qui remonte, angle du bas rabattu en marchepied (rad) ; course
 ## de la porte supérieure de la rampe dans la queue.
@@ -954,7 +958,7 @@ func update_flight(velocity: Vector3, acceleration: Vector3, yaw_rate: float, he
 	_disc = _disc.lerp(lead, 1.0 - exp(-DISC_RATE * delta))
 	# Train : rentré en vol d'avion, sorti à l'approche ; amortisseurs qui se
 	# détendent dès que l'appareil quitte le sol.
-	if forward > GEAR_UP_SPEED and height > GEAR_UP_HEIGHT:
+	if gear_locked_up or (forward > GEAR_UP_SPEED and height > GEAR_UP_HEIGHT):
 		gear_goal = 0.0
 	elif forward < GEAR_DOWN_SPEED or height < GEAR_DOWN_HEIGHT:
 		gear_goal = 1.0
@@ -1053,3 +1057,7 @@ func _process(delta: float) -> void:
 	for disc in _blur_discs:
 		var rotor := disc.get_parent() as Node3D
 		disc.basis = rotor.basis.inverse() * Basis.from_euler(Vector3(tilt.x, 0.0, tilt.y))
+
+
+func fast_rope_hook() -> Vector3:
+	return FAST_ROPE_HOOK

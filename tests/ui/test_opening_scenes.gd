@@ -133,6 +133,52 @@ func test_cars_stop_under_low_aircraft() -> void:
 	craft.free()
 
 
+func test_credits_end_with_a_fast_rope_onto_a_roof() -> void:
+	var credits := _open(CREDITS) as OpeningCredits
+	var cinematic := credits.get_node(^"Cinematic") as IntroCinematic
+	await wait_physics_frames(3)
+	assert_eq(cinematic.ending, IntroCinematic.Ending.FAST_ROPE)
+	assert_almost_eq(cinematic.rope_floor, OpeningCredits.roof_height(), 0.01, "corde jusqu'au toit de l'immeuble")
+	assert_eq(cinematic._crew.size(), 3, "trois opérateurs")
+	for entry in cinematic._crew:
+		var outfit := (entry["figure"] as SoldierModel).outfit
+		assert_eq(outfit.headwear, &"helmet", "casqués")
+		assert_true(outfit.vest and outfit.backpack and outfit.headset, "équipés")
+		assert_false(outfit.is_civilian(), "en treillis")
+	# Fin de la scène : stationnaire, train rentré, nacelles verticales,
+	# chacun à sa place sur le toit, un genou à terre, en joue.
+	for k in 40:
+		cinematic._update(cinematic.duration - 0.5, 0.1)
+	var model := cinematic._model as OspreyModel
+	assert_eq(model.gear_out, 0.0, "train rentré")
+	assert_almost_eq(model.nacelle_angle, 90.0, 8.0, "nacelles relevées")
+	var top := cinematic.rope_top()
+	assert_gt(top.y - cinematic.ramp_end().y, 1.5, "corde accrochée sous la queue, au-dessus du bout de la rampe")
+	var roof := OpeningCredits.ROOF_CENTER
+	for entry in cinematic._crew:
+		var body := entry["body"] as Node3D
+		var figure := entry["figure"] as SoldierModel
+		assert_almost_eq(body.global_position.distance_to((entry["home"] as Transform3D).origin), 0.0, 0.05, "à sa place")
+		assert_almost_eq(body.global_position.y, OpeningCredits.roof_height(), 0.05, "sur le toit")
+		assert_lt(absf(body.global_position.x - roof.x), OpeningCredits.ROOF_SIZE.x * 0.5, "dans l'emprise")
+		assert_lt(absf(body.global_position.z - roof.z), OpeningCredits.ROOF_SIZE.y * 0.5, "dans l'emprise")
+		assert_eq(figure.posture, SoldierModel.Posture.CROUCHED)
+		assert_true(figure.aiming, "en joue")
+
+
+func test_assault_kit_keeps_the_person() -> void:
+	var casual := OperatorProfile.defaults(0)
+	casual.set_clothing(&"casual")
+	casual.sunglasses = true
+	var kit := casual.assault_kit()
+	assert_false(kit.is_civilian())
+	assert_eq(kit.headwear, &"helmet")
+	assert_true(kit.vest and kit.nvg and kit.knee_pads)
+	assert_false(kit.sunglasses)
+	assert_eq(kit.name, casual.name, "même personne")
+	assert_eq(casual.clothing, &"casual", "profil d'origine intact")
+
+
 func test_credits_play_once_per_launch() -> void:
 	OpeningCredits.played = true
 	var credits := _open(CREDITS) as OpeningCredits
