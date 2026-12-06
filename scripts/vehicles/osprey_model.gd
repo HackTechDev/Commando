@@ -541,18 +541,28 @@ func _build_tail() -> void:
 
 
 func _build_details() -> void:
-	# Perche de ravitaillement en vol, à droite du nez : carénage plaqué
-	# contre le flanc, à l'extérieur de la coque (pas dans le poste).
-	_cylinder(&"panel", Vector3(1.2, 2.1, -5.0), Vector3(1.12, 2.12, -6.4), 0.1, 10)
-	_cylinder(&"metal", Vector3(1.12, 2.12, -6.4), Vector3(0.9, 2.02, -10.1), 0.06, 8)
-	_cylinder(&"dark", Vector3(0.9, 2.02, -10.1), Vector3(0.89, 2.015, -10.3), 0.1, 8)
+	# Perche de ravitaillement en vol, à droite du nez : carénage qui suit le
+	# flanc du nez (à moitié noyé dans la coque, hors du poste) ; le tube
+	# en sort là où le nez se resserre et dépasse loin devant.
+	var fairing: Array[Vector3] = [Vector3(1.25, 2.1, -5.0), Vector3(1.17, 2.1, -6.0), Vector3(1.07, 2.09, -6.7), Vector3(0.95, 2.08, -7.25)]
+	for k in fairing.size() - 1:
+		_cylinder(&"panel", fairing[k], fairing[k + 1], 0.1, 10)
+	# Coudes du carénage, puis embout d'où sort le tube.
+	for k in range(1, fairing.size()):
+		_cylinder(&"panel", fairing[k] + Vector3(0, -0.1, 0), fairing[k] + Vector3(0, 0.1, 0), 0.1, 10)
+	_cylinder(&"dark", Vector3(0.95, 2.08, -7.25), Vector3(0.945, 2.077, -7.35), 0.075, 8)
+	_cylinder(&"metal", Vector3(0.945, 2.077, -7.35), Vector3(0.86, 2.0, -10.1), 0.055, 8)
+	_cylinder(&"dark", Vector3(0.86, 2.0, -10.1), Vector3(0.855, 1.995, -10.3), 0.1, 8)
 	# Tourelle infrarouge sous le menton.
 	_cylinder(&"dark", Vector3(0, 0.95, -7.2), Vector3(0, 0.75, -7.2), 0.2, 12)
 	_cylinder(&"glass", Vector3(-0.22, 0.6, -7.2), Vector3(0.22, 0.6, -7.2), 0.24, 12)
 	# Essuie-glaces, antennes, tubes de Pitot.
 	for side: float in [-1.0, 1.0]:
 		_box(&"dark", Vector3(side * 0.45, 2.62, -7.1), Vector3(0.03, 0.03, 0.5))
-		_cylinder(&"metal", Vector3(side * 0.75, 2.3, -7.6), Vector3(side * 0.8, 2.3, -8.1), 0.025, 6)
+		# Tube de Pitot sur le flanc du nez (sous le champ du pilote) : mât
+		# planté dans la coque, tube vers l'avant.
+		_cylinder(&"metal", Vector3(side * 0.62, 1.72, -7.5), Vector3(side * 0.8, 1.7, -7.65), 0.02, 6)
+		_cylinder(&"metal", Vector3(side * 0.8, 1.7, -7.65), Vector3(side * 0.82, 1.7, -8.05), 0.018, 6)
 	for at: Vector3 in [Vector3(0, 3.42, -3.0), Vector3(0, 3.4, 5.8), Vector3(0, 0.58, -2.0), Vector3(0, 0.58, 2.6)]:
 		var up := 1.0 if at.y > 1.0 else -1.0
 		_box(&"dark", at + Vector3(0, up * 0.14, 0), Vector3(0.04, 0.28, 0.32))

@@ -2714,3 +2714,8 @@
 ## Cinématique de sortie : l'équipe reste à bord
 
 - Correction : une fois l'Osprey en l'air, les opérateurs tombaient de l'appareil. Leur trajet jusqu'à la soute était recalculé à chaque image depuis le toit ; l'appareil s'élevant, il s'allongeait et l'opérateur, déjà assis, se retrouvait replacé entre le toit et l'appareil. Le trajet est maintenant fixé à son départ, l'appareil posé.
+
+## Osprey : perche et tubes de Pitot rattachés au nez
+
+- La perche de ravitaillement a un carénage qui suit le flanc droit du nez jusqu'à l'endroit où le tube en sort ; elle ne part plus dans le vide quand le nez se resserre.
+- Les tubes de Pitot, qui flottaient à 30 cm du nez (vus du poste de pilotage dans le générique), sont plantés sur les flancs du nez, sous le champ du pilote.
