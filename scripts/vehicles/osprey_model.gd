@@ -541,10 +541,11 @@ func _build_tail() -> void:
 
 
 func _build_details() -> void:
-	# Perche de ravitaillement en vol, à droite du nez.
-	_cylinder(&"panel", Vector3(0.78, 2.12, -5.4), Vector3(0.9, 2.14, -6.4), 0.13, 10)
-	_cylinder(&"metal", Vector3(0.9, 2.14, -6.4), Vector3(0.72, 2.02, -10.1), 0.06, 8)
-	_cylinder(&"dark", Vector3(0.72, 2.02, -10.1), Vector3(0.71, 2.015, -10.3), 0.1, 8)
+	# Perche de ravitaillement en vol, à droite du nez : carénage plaqué
+	# contre le flanc, à l'extérieur de la coque (pas dans le poste).
+	_cylinder(&"panel", Vector3(1.2, 2.1, -5.0), Vector3(1.12, 2.12, -6.4), 0.1, 10)
+	_cylinder(&"metal", Vector3(1.12, 2.12, -6.4), Vector3(0.9, 2.02, -10.1), 0.06, 8)
+	_cylinder(&"dark", Vector3(0.9, 2.02, -10.1), Vector3(0.89, 2.015, -10.3), 0.1, 8)
 	# Tourelle infrarouge sous le menton.
 	_cylinder(&"dark", Vector3(0, 0.95, -7.2), Vector3(0, 0.75, -7.2), 0.2, 12)
 	_cylinder(&"glass", Vector3(-0.22, 0.6, -7.2), Vector3(0.22, 0.6, -7.2), 0.24, 12)

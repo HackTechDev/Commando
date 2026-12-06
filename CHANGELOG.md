@@ -2684,3 +2684,7 @@
 - **Échanges radio (4.2).** Six messages sous-titrés entre Dagger 21 (l'Osprey), Venom 07 et 12 (les escortes) et Alpha au sol, chacun ouvert par un grésillement (`CinematicLine.radio`).
 - **Nappe musicale (4.3).** Drone grave (bus Musique) qui monte jusqu'au titre, voix aiguës dans les dernières secondes, coup sourd à l'apparition du titre.
 - **Titre (5.1).** « COMMANDO » s'écrit lettre à lettre, puis un reflet doré le traverse (`IntroCinematic.title_reveal`) ; sous-titres « Infiltration tactique en temps réel » puis « Un jeu du Sanglier des Ardennes ».
+
+## Osprey : perche de ravitaillement hors du poste
+
+- La perche de ravitaillement en vol traversait le poste de pilotage (son carénage était à l'intérieur du nez) : elle est maintenant plaquée contre le flanc droit, à l'extérieur. Le plan cockpit du générique est pris du siège de gauche.
