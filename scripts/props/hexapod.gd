@@ -490,3 +490,8 @@ func set_coasting(_value: bool) -> bool:
 
 func cover_points(count: int) -> Array[Vector3]:
 	return CoverSpots.points(get_world_3d(), global_transform, HALF + 0.4, 2.2, threat_direction(), count)
+
+
+## Pas de moteur thermique : les pas et les servos s'entendent.
+func _make_engine_sound() -> EngineSound:
+	return null

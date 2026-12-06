@@ -591,3 +591,8 @@ func unload_problem() -> String:
 
 func load_problem(_aircraft: Tiltrotor) -> String:
 	return "trop lourd pour la soute"
+
+
+## Diesel du MRAP, plus grave que le moteur du Sabre.
+func _make_engine_sound() -> EngineSound:
+	return EngineSound.new(self, &"diesel", Vector3(0.0, 1.4, -2.2), MRAP_SPEED, 80.0).tune(-10.0, 1.0, 0.85, 1.15)

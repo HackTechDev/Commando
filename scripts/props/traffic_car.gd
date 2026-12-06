@@ -61,6 +61,8 @@ const BODY_COLORS: Array[Color] = [
 ]
 
 var speed: float = 0.0
+## Bruit du moteur, discret (`EngineSound`).
+var _engine: EngineSound
 var _lengths: PackedFloat32Array = PackedFloat32Array()
 var _total: float = 0.0
 var _at: float = 0.0
@@ -127,6 +129,9 @@ func _process(delta: float) -> void:
 		return
 	if points.size() < 2 or _total <= 0.0:
 		return
+	if _engine == null:
+		_engine = EngineSound.new(self, &"car_engine", Vector3(0.0, 0.6, 0.0), cruise, 50.0).tune(-18.0, -7.0, 1.0, 1.4)
+	_engine.update(delta, true)
 	var held := _update_hold(delta)
 	var unit_gap := minf(minf(_gap_ahead(UNIT_GROUPS), _halted_car_gap()), _vehicle_gap())
 	var other_gap := _gap_ahead([Passerby.GROUP, GROUP])

@@ -234,6 +234,10 @@ var is_driving: bool = false
 ## La 12,7 tire à volonté (si quelqu'un est à la tourelle).
 var gun_firing: bool = false
 var _gun: MountedGun
+## Bruit du moteur (`EngineSound`), créé à la première image ; null pour
+## les véhicules qui ont le leur (Viper) ou n'en ont pas (hexapode).
+var _engine_sound: EngineSound
+var _engine_sound_made: bool = false
 ## 7,62 : armes et feu à volonté (dans l'ordre de `SIDE_GUN_SEATS`).
 var _side_guns: Array[MountedGun] = []
 var side_firing: Array[bool] = [false, false]
@@ -1544,6 +1548,7 @@ func _physics_process(delta: float) -> void:
 			seats[index] = null
 			if index == GUNNER_SEAT:
 				gun_firing = false
+	_update_engine_sound(delta)
 	if is_driving:
 		_drive(delta)
 	else:
@@ -1560,6 +1565,21 @@ func _physics_process(delta: float) -> void:
 		if side_firing[index] and crew_member == null:
 			side_firing[index] = false
 		_side_guns[index].update(delta, side_firing[index] and stowed_in == null and not is_wrecked)
+
+
+## Bruit du moteur : il tourne avec quelqu'un au volant ou au ralenti,
+## pas dans une soute ni en épave.
+func _update_engine_sound(delta: float) -> void:
+	if not _engine_sound_made:
+		_engine_sound_made = true
+		_engine_sound = _make_engine_sound()
+	if _engine_sound:
+		_engine_sound.update(delta, not is_wrecked and stowed_in == null and (driver() != null or idling))
+
+
+## Bruit du moteur de ce véhicule (null : aucun).
+func _make_engine_sound() -> EngineSound:
+	return EngineSound.new(self, &"car_engine", Vector3(0.0, 1.0, -1.8), SPEED).tune(-12.0, 0.0, 0.85, 1.3)
 
 
 ## Moteur au ralenti : bruit qui attire les gardes, tant qu'il tourne.

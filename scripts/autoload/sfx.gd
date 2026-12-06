@@ -307,6 +307,16 @@ func _build_library() -> void:
 		_pulsed_noise(loop, 8.0 * 4.0, 10.0, 0.12, 0.35),
 		_tone([2240.0, 2240.0], loop, 0.025, 0.001, 1.0e6),
 	]), int(ENGINE_CROSSFADE * MIX_RATE))
+	# Moteur à essence (Sabre, voitures, pick-up), en boucle : ronflement
+	# grave, explosions des cylindres (24 Hz sur la boucle : raccord propre),
+	# souffle de l'échappement et sifflement léger.
+	_streams[&"car_engine"] = _wav_loop(_mix([
+		_noise(loop, 0.001, 1.0e6, 0.05, 0.7),
+		_throb(loop, 48.0, 24.0, 0.45),
+		_throb(loop, 96.0, 24.0, 0.2),
+		_pulsed_noise(loop, 24.0, 4.0, 0.2, 0.45),
+		_tone([1600.0, 1600.0], loop, 0.015, 0.001, 1.0e6),
+	]), int(ENGINE_CROSSFADE * MIX_RATE))
 	# Moteur de rotation de la coupole, en boucle : bourdonnement d'engrenage
 	# et sifflement électrique.
 	_streams[&"turret_motor"] = _wav_loop(_mix([

@@ -83,6 +83,8 @@ var _materials: Array[StandardMaterial3D] = []
 var _gun_pivot: Node3D
 var _crew: Array[Node3D] = []
 var _smoke: CPUParticles3D
+## Bruit du moteur (`EngineSound`).
+var _engine: EngineSound
 
 
 func _enter_tree() -> void:
@@ -261,6 +263,9 @@ func _drive(delta: float, speed: float) -> bool:
 func _physics_process(delta: float) -> void:
 	if Engine.is_editor_hint():
 		return
+	if _engine == null:
+		_engine = EngineSound.new(self, &"car_engine", Vector3(0.0, 1.0, -1.6), CHASE_SPEED).tune(-11.0, 0.0, 0.75, 1.15)
+	_engine.update(delta, not is_wrecked)
 	if is_wrecked:
 		return
 	_alarm_left -= delta

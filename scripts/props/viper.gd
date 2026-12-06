@@ -1016,3 +1016,8 @@ func unload_problem() -> String:
 
 func load_problem(_aircraft: Tiltrotor) -> String:
 	return "trop lourd pour la soute"
+
+
+## Le Viper a ses propres sons (`ViperSounds`).
+func _make_engine_sound() -> EngineSound:
+	return null

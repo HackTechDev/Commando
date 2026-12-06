@@ -2589,3 +2589,8 @@
 ## Cliquetis du téléscripteur
 
 - **Son de frappe.** Les lettres de la transmission d'état-major et du compte rendu de fin s'affichent au cliquetis discret d'un téléscripteur (son généré, rien sur les espaces et retours à la ligne, une frappe toutes les 30 ms au plus).
+
+## Bruit de moteur des véhicules
+
+- **Moteurs.** Le Sabre, le MRAP, les voitures de la circulation et les pick-up ennemis font entendre leur moteur : au ralenti quand il tourne à l'arrêt, plus fort et plus aigu à mesure qu'ils prennent de la vitesse, éteint en fondu quand on le coupe. Le Sabre et le pick-up ont un moteur à essence (nouveau son généré), le MRAP le diesel du Viper, les voitures un moteur plus discret.
+- **Quand il tourne.** Sabre et MRAP : avec quelqu'un au volant ou laissés au ralenti ; pas dans une soute ni en épave. Pick-up : tant qu'il n'est pas détruit. Voitures : toujours.
