@@ -73,6 +73,7 @@ func _ready() -> void:
 	add_child(model)
 	model.scale = Vector3.ONE * Tiltrotor.SCALE
 	model.set_ramp_closed(true)
+	_build_rotor_sound()
 	_disc = MeshInstance3D.new()
 	var disc := CylinderMesh.new()
 	disc.top_radius = 1.0
@@ -240,3 +241,21 @@ func load_state(data: Dictionary) -> void:
 	_cooldown = data.get("cooldown", 0.0)
 	exposure = 0.0
 	_place(0.0)
+
+
+## Bruit des rotors, en boucle tant qu'il patrouille (même son que les
+## convertibles de l'équipe, `Tiltrotor`).
+func _build_rotor_sound() -> void:
+	if not Sfx.has_sound(model.rotor_sound):
+		return
+	var sound := AudioStreamPlayer3D.new()
+	sound.name = "RotorSound"
+	sound.stream = Sfx.stream(model.rotor_sound)
+	sound.bus = &"SFX"
+	sound.position = Vector3(0, 4.5, 0)
+	sound.unit_size = 22.0
+	sound.max_distance = Tiltrotor.ROTOR_SOUND_RANGE
+	sound.volume_db = Tiltrotor.ROTOR_VOLUME
+	sound.attenuation_model = AudioStreamPlayer3D.ATTENUATION_INVERSE_DISTANCE
+	add_child(sound)
+	sound.play(randf() * 1.5)

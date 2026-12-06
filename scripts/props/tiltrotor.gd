@@ -604,7 +604,8 @@ func _ready() -> void:
 	_ramp_shape.transform = _ramp_transform(false)
 	if model.realistic_flight:
 		_build_downwash()
-		_build_rotor_sound()
+	# Son des rotors pour toutes les cellules, vol réaliste ou non.
+	_build_rotor_sound()
 	_build_crew()
 	passes_left = model.fire_passes
 	_landing = global_position
@@ -2525,6 +2526,8 @@ func _physics_process(delta: float) -> void:
 	if model.realistic_flight:
 		_update_flight_model(delta)
 		_tilt_shapes()
+	else:
+		_update_rotor_sound()
 	var carried := global_transform * model.attitude()
 	for unit: Node3D in _passengers:
 		if is_instance_valid(unit):

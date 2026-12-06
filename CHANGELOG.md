@@ -2594,3 +2594,8 @@
 
 - **Moteurs.** Le Sabre, le MRAP, les voitures de la circulation et les pick-up ennemis font entendre leur moteur : au ralenti quand il tourne à l'arrêt, plus fort et plus aigu à mesure qu'ils prennent de la vitesse, éteint en fondu quand on le coupe. Le Sabre et le pick-up ont un moteur à essence (nouveau son généré), le MRAP le diesel du Viper, les voitures un moteur plus discret.
 - **Quand il tourne.** Sabre et MRAP : avec quelqu'un au volant ou laissés au ralenti ; pas dans une soute ni en épave. Pick-up : tant qu'il n'est pas détruit. Voitures : toujours.
+
+## Bruit des rotors en vol
+
+- **Convertible ennemi.** Le convertible ennemi en patrouille (« Blackout », « Nuit sans lune ») fait entendre ses rotors, en boucle, comme les appareils de l'équipe : on l'entend venir avant de voir son cercle de détection.
+- **Tous les convertibles.** Le son des rotors ne dépend plus du vol réaliste : toute cellule dont les rotors tournent s'entend.
