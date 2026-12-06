@@ -2649,3 +2649,7 @@
 - **Opérateurs.** Ce sont ceux de l'équipe (visage, corps, couleurs), en tenue d'assaut complète quelle que soit leur tenue du moment : treillis, casque balistique à JVN relevées, cagoule, casque radio, porte-plaques, sac, genouillères, arme longue (`OperatorProfile.assault_kit`).
 - **Cinématique.** Troisième fin `FAST_ROPE` (corde, glissade, places marquées par le nœud `Team`) ; option `gear_up` (train rentré pendant tout le vol) ; deux points de passage à la même place font un stationnaire, rejoint à vitesse nulle.
 - **Ville.** Un immeuble repère remplace l'îlot tiré au hasard à cet endroit : toit plat sombre, acrotère, cage d'escalier et climatiseurs côté fleuve.
+
+## Générique : feux d'obstacle
+
+- **Feux d'obstacle.** Les tours portent un balisage rouge en haut de leur mât et à deux angles de leur couronnement ; tous les feux clignotent ensemble (0,8 s allumés toutes les 1,5 s).

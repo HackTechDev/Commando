@@ -179,6 +179,16 @@ func test_assault_kit_keeps_the_person() -> void:
 	assert_eq(casual.clothing, &"casual", "profil d'origine intact")
 
 
+func test_towers_carry_blinking_obstacle_lights() -> void:
+	var credits := _open(CREDITS) as OpeningCredits
+	await wait_physics_frames(2)
+	var lights := credits.get_node_or_null(^"World/ObstacleLights") as MultiMeshInstance3D
+	assert_not_null(lights)
+	assert_gt(lights.multimesh.instance_count, 10, "un balisage par tour")
+	assert_true(OpeningCredits.obstacle_lit(0.2))
+	assert_false(OpeningCredits.obstacle_lit(1.2), "ils clignotent")
+
+
 func test_credits_play_once_per_launch() -> void:
 	OpeningCredits.played = true
 	var credits := _open(CREDITS) as OpeningCredits

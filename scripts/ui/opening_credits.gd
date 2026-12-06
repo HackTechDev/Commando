@@ -73,6 +73,8 @@ var _clock: float = 0.0
 ## copies (caisse, habitacle, phares, feux arrière).
 var _cars: Array[Dictionary] = []
 var _car_parts: Array[MultiMeshInstance3D] = []
+## Feux d'obstacle des tours (clignotent ensemble).
+var _obstacle_lights: MultiMeshInstance3D
 
 
 func _ready() -> void:
@@ -107,6 +109,13 @@ func _process(delta: float) -> void:
 	_blow_trees(aircraft)
 	_blow_litter(aircraft)
 	_drive_traffic(delta, aircraft)
+	if _obstacle_lights:
+		_obstacle_lights.visible = obstacle_lit(_clock)
+
+
+## Feux d'obstacle allumés à `time` (s) : 0,8 s sur 1,5 s, tous ensemble.
+static func obstacle_lit(time: float) -> bool:
+	return fmod(time, 1.5) < 0.8
 
 
 ## Souffle des rotors (m) : portée au sol autour de l'appareil, hauteur
@@ -647,6 +656,21 @@ func _build_buildings(random: RandomNumberGenerator) -> void:
 	_instances("RoofDecks", _box(Color(0.17, 0.17, 0.18), 1.0), city.decks)
 	_instances("AirUnits", _box(Color(0.62, 0.63, 0.62), 0.5), city.units)
 	_instances("Antennas", _box(Color(0.25, 0.25, 0.27), 0.5), city.antennas)
+	var lamps: Array[Transform3D] = []
+	for at in city.beacons:
+		lamps.append(Transform3D(Basis.from_scale(Vector3.ONE * 1.1), at))
+	var bulb := SphereMesh.new()
+	bulb.radius = 0.5
+	bulb.height = 1.0
+	bulb.radial_segments = 8
+	bulb.rings = 4
+	var red := StandardMaterial3D.new()
+	red.albedo_color = Color(0.3, 0.0, 0.0)
+	red.emission_enabled = true
+	red.emission = Color(1.0, 0.08, 0.04)
+	red.emission_energy_multiplier = 16.0
+	bulb.material = red
+	_obstacle_lights = _instances("ObstacleLights", bulb, lamps)
 	var tank := CylinderMesh.new()
 	tank.top_radius = 0.5
 	tank.bottom_radius = 0.5
@@ -764,7 +788,13 @@ func _add_tower(random: RandomNumberGenerator, city: _City, at: Vector3, foot: V
 	city.add_volume(at + Vector3.UP * shaft_top, Vector3(crown.x, height - shaft_top, crown.z), look)
 	city.add_cornice(at, Vector3(crown.x, height, crown.z), style, random)
 	city.add_roof(at, Vector3(crown.x, height, crown.z), style, random)
-	city.antennas.append(Transform3D(Basis.from_scale(Vector3(0.4, random.randf_range(8.0, 22.0), 0.4)), at + Vector3(crown.x * 0.2, height + 6.0, 0.0)))
+	var mast := random.randf_range(8.0, 22.0)
+	var mast_foot := at + Vector3(crown.x * 0.2, height + 6.0 - mast * 0.5, 0.0)
+	city.antennas.append(Transform3D(Basis.from_scale(Vector3(0.4, mast, 0.4)), mast_foot + Vector3.UP * mast * 0.5))
+	# Balisage d'obstacle : en haut du mât et aux angles du couronnement.
+	city.beacons.append(mast_foot + Vector3.UP * (mast + 0.3))
+	for corner: Vector2 in [Vector2(-1, -1), Vector2(1, 1)]:
+		city.beacons.append(at + Vector3(corner.x * crown.x * 0.5, height + 0.9, corner.y * crown.z * 0.5))
 
 
 ## Volumes de la ville, réunis pour les `MultiMesh`.
@@ -778,6 +808,8 @@ class _City:
 	var tanks: Array[Transform3D] = []
 	var legs: Array[Transform3D] = []
 	var antennas: Array[Transform3D] = []
+	## Feux d'obstacle (sommet des tours, mâts).
+	var beacons: Array[Vector3] = []
 	## Étanchéité des toits plats (immeuble du rappel).
 	var decks: Array[Transform3D] = []
 

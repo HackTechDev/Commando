@@ -11,7 +11,6 @@ Priorités conseillées : 1.1 et 2.2 (ambiance du soir), 1.2 (finir sur un mouve
 
 ## 2. Ville vivante
 
-- **2.2 Feux d'obstacle** : lumières rouges clignotantes au sommet des tours.
 - **2.3 Détails** : enseignes lumineuses au rez-de-chaussée, un pont sur le fleuve, un bateau, des oiseaux qui s'envolent d'un toit au passage de la formation.
 - **2.4 Nuages qui dérivent** lentement : animation dans le shader du ciel, pour un coût de rendu modéré.
 
