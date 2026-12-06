@@ -106,6 +106,11 @@ func opening_credits() -> bool:
 	return value("gameplay", "opening_credits", true)
 
 
+## Cinématique de sortie quand on quitte le jeu (bouton « Quitter »).
+func closing_credits() -> bool:
+	return value("gameplay", "closing_credits", true)
+
+
 ## Transmission d'état-major pendant le chargement d'une mission
 ## (`StaffTransmission`).
 func staff_transmission() -> bool:

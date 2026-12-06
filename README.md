@@ -160,6 +160,7 @@ Le script copie les cartes choisies et les seules textures qu'elles utilisent (p
 | Centrer sur l'unité | Origine |
 | Passer la cinématique d'ouverture (« Convoi de nuit » ; option « Cinématique d'ouverture » pour la désactiver) | Échap |
 | Passer le générique du lancement (option « Générique au lancement du jeu » pour le désactiver) | Échap, Entrée ou clic gauche |
+| Passer la cinématique de sortie, jouée en quittant le jeu (option « Cinématique en quittant le jeu » pour la désactiver) | Échap |
 | Transmission d'état-major (au chargement d'une mission ; option pour la désactiver) : taper tout le message, puis la fermer une fois la mission chargée | Échap, Entrée ou clic gauche |
 | Passer la scène de départ de l'appareil d'extraction | Échap |
 | Compte rendu de fin de mission : taper tout le texte d'un coup | Échap ou clic sur le texte |

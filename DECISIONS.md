@@ -511,3 +511,8 @@
 
 - **Même modèle que le générique.** `TrafficCar` monte la caisse `CarModel` (maillage partagé par gabarit, peinture en matériau de surface) et quatre roues à part (`wheel_mesh`), qui tournent avec la distance parcourue.
 - **Abri selon le gabarit.** Les formes de collision suivent la caisse et le pavillon du gabarit : un véhicule haut (SUV, fourgon, pick-up) cache un opérateur debout, une berline ou une citadine non. Les distances de suivi et les places d'abri (`CoverSpots`) prennent la demi-longueur et la demi-largeur du gabarit.
+
+## Cinématique de sortie
+
+- **Même scène que le générique.** `closing_credits.tscn` reprend `OpeningCredits` (ville, son) avec `closing` : pas de passage au menu, le jeu se ferme quand la cinématique finit ou qu'on la passe. Ainsi la ville et l'ambiance restent les mêmes à l'entrée et à la sortie.
+- **Seulement sur « Quitter ».** Elle passe par `OpeningCredits.quit_game` (boutons « Quitter » du menu et du jeu) ; la fermeture de la fenêtre quitte tout de suite : on ne retient pas un joueur qui ferme la fenêtre.

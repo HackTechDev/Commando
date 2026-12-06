@@ -2693,3 +2693,10 @@
 
 - Les voitures civiles des niveaux (`TrafficCar`) prennent les modèles du générique : berline, citadine, SUV, fourgon, pick-up ou taxi, tirés de la graine de chaque voiture, roues qui tournent.
 - Leur encombrement suit le gabarit : la caisse arrête toujours le regard d'un opérateur accroupi ou couché ; derrière un SUV, un fourgon ou un pick-up, un opérateur debout est caché lui aussi (il dépasse d'une berline ou d'une citadine).
+
+## Cinématique de sortie (6.1, 6.8, 6.9)
+
+- **Exfiltration.** Quand on quitte le jeu (« Quitter » au menu ou en mission, après confirmation), une cinématique de 27 s : l'Osprey posé sur le toit du générique, rampe ouverte, les escortes en couverture ; les trois opérateurs quittent leur poste l'un après l'autre, remontent la rampe et s'assoient ; vue de la soute pendant que la rampe se referme ; décollage, conversion, départ vers le soleil couchant avec les escortes ; titre sur le toit vide, « Merci d'avoir joué ». Le jeu se ferme à la fin.
+- **Radio.** Quatre messages sous-titrés, jusqu'à « Ici Dagger 21. Mission terminée. Fin de transmission. »
+- **Déclenchement.** Option « Cinématique en quittant le jeu » (cochée par défaut) ; Échap la passe et ferme le jeu aussitôt. Une fermeture de la fenêtre ne la joue pas.
+- **Nouvelle fin `BOARDING`** de `IntroCinematic` : l'équipe embarque au lieu de débarquer.

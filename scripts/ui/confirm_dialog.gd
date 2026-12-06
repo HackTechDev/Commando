@@ -10,7 +10,7 @@ var _was_paused: bool = false
 
 ## Fenêtre « Quitter le jeu ? ».
 static func for_quit(tree_owner: Node) -> ConfirmDialog:
-	return ConfirmDialog.new("Quitter", "Quitter le jeu ?", "Quitter", func() -> void: tree_owner.get_tree().quit())
+	return ConfirmDialog.new("Quitter", "Quitter le jeu ?", "Quitter", func() -> void: OpeningCredits.quit_game(tree_owner.get_tree()))
 
 
 ## Fenêtre « Revenir au menu ? ».

@@ -39,6 +39,11 @@ extends Node3D
 ## les places sont les marqueurs enfants du nœud `Team`, et les opérateurs
 ## des figurants équipés selon les profils de l'équipe (`OperatorRoster`).
 ##
+## Fin `BOARDING` (exfiltration, cinématique de sortie) : l'inverse. Les
+## opérateurs attendent à leur place, en joue, l'appareil posé rampe
+## ouverte ; l'un après l'autre (`run_start`, `run_stagger`), ils courent à
+## la rampe, la remontent et s'assoient ; l'appareil repart (`Departure`).
+##
 ## L'appareil est un décor (modèle de la cellule `airframe`, sans collision ni règles) ; en
 ## jeu, les opérateurs sont les vrais, figés (arbre en pause), leur modèle
 ## animé par la cinématique. Échap (`skip_cinematic`) la passe ; l'option
@@ -46,7 +51,7 @@ extends Node3D
 
 signal finished
 
-enum Ending { LANDING, HOVER, FAST_ROPE }
+enum Ending { LANDING, HOVER, FAST_ROPE, BOARDING }
 
 ## Faux : jamais de cinématique (tests, pilotes de rendu).
 static var enabled: bool = true
@@ -963,6 +968,9 @@ func _animate_crew(t: float) -> void:
 		var seat: Transform3D = seats[SEATS[i] if i < SEATS.size() and SEATS[i] < seats.size() else i]
 		seat = seat.translated_local(Vector3(0, 0, -_seated_reach(seat)))
 		var aisle := Transform3D(Basis(Vector3.UP, PI), Vector3(0, floor_y, _model.cabin_back - 2.3 - 1.0 * i))
+		if ending == Ending.BOARDING:
+			_board(i, body, figure, home, frame, aisle, seat, t - run_start - run_stagger * i)
+			continue
 		var rise := stand_up + 0.15 * i
 		var leave := run_start + run_stagger * i if ending != Ending.HOVER else INF
 		if t < rise:
@@ -982,6 +990,48 @@ func _animate_crew(t: float) -> void:
 			_rope_down(body, figure, home, frame * aisle.origin, t - leave)
 			continue
 		_settle(body, figure, home, _along(_run_path(i, frame * aisle.origin, home), t - leave))
+
+
+## Opérateur `i` de la fin `BOARDING`, `run` s après son départ (négatif :
+## encore à sa place, en joue) : course jusqu'à la rampe, montée, allée,
+## puis il s'assoit à sa place (`seat`).
+func _board(i: int, body: Node3D, figure: SoldierModel, home: Transform3D, frame: Transform3D, aisle: Transform3D, seat: Transform3D, run: float) -> void:
+	if run < 0.0:
+		body.global_transform = home
+		figure.seated = false
+		figure.posture = SoldierModel.Posture.CROUCHED
+		figure.move_ratio = 0.0
+		figure.aiming = true
+		return
+	var path := _run_path(i, frame * aisle.origin, home)
+	var points: Array[Vector3] = path[0]
+	var speeds: Array[float] = path[1]
+	points.reverse()
+	speeds.reverse()
+	# Départ : il se relève et se tourne (0,3 s) avant de courir.
+	var placed := _along([points, speeds], maxf(run - 0.3, 0.0))
+	figure.aiming = false
+	if not placed[2]:
+		var heading: Vector3 = placed[1]
+		var facing := Basis.looking_at(heading, Vector3.UP)
+		if run < 0.3:
+			facing = home.basis.orthonormalized().slerp(facing, run / 0.3)
+		body.global_transform = Transform3D(facing, placed[0])
+		figure.seated = false
+		figure.posture = SoldierModel.Posture.STANDING
+		# Au pas sur la rampe et dans la soute, au pas de course dehors.
+		var inside := (placed[0] as Vector3).distance_to(frame * aisle.origin) < (frame * aisle.origin).distance_to(frame * Vector3(0, _model.floor_height, _model.cabin_back)) + 0.5
+		figure.move_ratio = 0.6 if inside else 1.9
+		return
+	# Dans l'allée : il gagne sa place et s'assoit.
+	var blend := smoothstep(0.0, 1.0, clampf((placed[3] as float) / 0.8, 0.0, 1.0))
+	body.global_transform = _place(frame, aisle.interpolate_with(seat, blend))
+	if blend >= 1.0:
+		_seat(figure)
+	else:
+		figure.seated = false
+		figure.posture = SoldierModel.Posture.CROUCHED
+		figure.move_ratio = 0.6
 
 
 ## Opérateur placé (monde) au point `local` du modèle : la position suit
@@ -1005,7 +1055,7 @@ func _run_path(i: int, aisle: Vector3, home: Transform3D) -> Array:
 	var frame := _holder.global_transform * _model.transform
 	var tip := _model.ramp_tip_local()
 	var behind := (frame * tip) + global_basis * Vector3((float(i) - 1.0) * 1.4, 0, 3.6)
-	behind.y = global_position.y
+	behind.y = home.origin.y
 	var points: Array[Vector3] = [
 		aisle,
 		frame * Vector3(0, _model.floor_height, _model.cabin_back),

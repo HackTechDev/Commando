@@ -128,6 +128,12 @@ func _build() -> void:
 	credits.button_pressed = Settings.opening_credits()
 	credits.toggled.connect(func(on: bool) -> void: Settings.set_value("gameplay", "opening_credits", on))
 	column.add_child(credits)
+	var closing := CheckBox.new()
+	closing.name = "ClosingCredits"
+	closing.text = "Cinématique en quittant le jeu"
+	closing.button_pressed = Settings.closing_credits()
+	closing.toggled.connect(func(on: bool) -> void: Settings.set_value("gameplay", "closing_credits", on))
+	column.add_child(closing)
 	var transmission := CheckBox.new()
 	transmission.name = "StaffTransmission"
 	transmission.text = "Transmission d'état-major avant les missions"

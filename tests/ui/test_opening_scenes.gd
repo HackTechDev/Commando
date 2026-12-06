@@ -275,6 +275,32 @@ func test_title_is_written_then_swept() -> void:
 	assert_true(credit, "crédits « Un jeu de… »")
 
 
+func test_closing_credits_board_the_team_and_fly_away() -> void:
+	var closing := _open("res://scenes/ui/closing_credits.tscn") as OpeningCredits
+	var cinematic := closing.get_node(^"Cinematic") as IntroCinematic
+	await wait_physics_frames(3)
+	assert_true(closing.closing)
+	assert_eq(cinematic.ending, IntroCinematic.Ending.BOARDING)
+	assert_true(Settings.closing_credits(), "option cochée par défaut")
+	cinematic._update(0.5, 0.05)
+	var landed := cinematic._holder.global_position
+	for entry in cinematic._crew:
+		var figure := entry["figure"] as SoldierModel
+		assert_true(figure.aiming, "en joue à sa place, en attendant")
+		assert_almost_eq((entry["body"] as Node3D).global_position.distance_to((entry["home"] as Transform3D).origin), 0.0, 0.01)
+	cinematic._update(cinematic.ramp_close, 0.05)
+	for entry in cinematic._crew:
+		assert_true((entry["figure"] as SoldierModel).seated, "tout le monde assis avant la fermeture de la rampe")
+	cinematic._update(cinematic.duration - 1.0, 0.05)
+	assert_gt(cinematic._holder.global_position.distance_to(landed), 150.0, "l'appareil est reparti")
+	var last_radio := ""
+	for line in cinematic.subtitles:
+		if line.radio:
+			last_radio = line.text
+	assert_string_contains(last_radio, "Fin de transmission")
+	cinematic.finished.disconnect(get_tree().quit)
+
+
 func test_credits_play_once_per_launch() -> void:
 	OpeningCredits.played = true
 	var credits := _open(CREDITS) as OpeningCredits

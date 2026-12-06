@@ -1,0 +1,181 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/ui/opening_credits.gd" id="credits"]
+[ext_resource type="Script" path="res://scripts/levels/intro_cinematic.gd" id="intro"]
+[ext_resource type="Script" path="res://scripts/levels/cinematic_key.gd" id="cine_key"]
+[ext_resource type="Script" path="res://scripts/levels/cinematic_shot.gd" id="cine_shot"]
+[ext_resource type="Script" path="res://scripts/resources/cinematic_line.gd" id="cine_line"]
+[ext_resource type="Script" path="res://scripts/levels/cinematic_escort.gd" id="cine_escort"]
+
+[sub_resource type="Resource" id="radio_1"]
+script = ExtResource("cine_line")
+start = 1.0
+end = 3.6
+text = "Alpha : « Objectif rempli. Tout le monde à l'appareil. »"
+radio = true
+
+[sub_resource type="Resource" id="radio_2"]
+script = ExtResource("cine_line")
+start = 7.0
+end = 9.4
+text = "Dagger 21 : « Alpha à bord. Rampe fermée, on décolle. »"
+radio = true
+
+[sub_resource type="Resource" id="radio_3"]
+script = ExtResource("cine_line")
+start = 13.6
+end = 16.0
+text = "Venom 07 : « Venom 07 et 12, on vous couvre. Cap à l'ouest. »"
+radio = true
+
+[sub_resource type="Resource" id="radio_4"]
+script = ExtResource("cine_line")
+start = 18.0
+end = 21.0
+text = "Dagger 21 : « Ici Dagger 21. Mission terminée. Fin de transmission. »"
+radio = true
+
+[sub_resource type="Resource" id="line_1"]
+script = ExtResource("cine_line")
+start = 23.0
+end = 25.8
+text = "Merci d'avoir joué"
+
+[node name="ClosingCredits" type="Node3D"]
+process_mode = 3
+script = ExtResource("credits")
+closing = true
+
+[node name="Cinematic" type="Node3D" parent="."]
+script = ExtResource("intro")
+with_team = false
+aircraft_lights = true
+ending = 3
+duration = 27.0
+fade_out = 25.8
+ramp_open = -4.0
+ramp_close = 9.0
+run_start = 2.0
+run_stagger = 1.0
+rope_floor = 28.2
+title_text = "COMMANDO"
+title_time = Vector2(21.5, 25.8)
+title_size = 96
+title_centered = true
+title_reveal = 1.0
+subtitles = Array[ExtResource("cine_line")]([SubResource("radio_1"), SubResource("radio_2"), SubResource("radio_3"), SubResource("radio_4"), SubResource("line_1")])
+
+[node name="Camera" type="Camera3D" parent="Cinematic"]
+top_level = true
+near = 0.05
+far = 2000.0
+
+[node name="Approach" type="Node3D" parent="Cinematic"]
+
+[node name="Key1" type="Marker3D" parent="Cinematic/Approach"]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 117, 28.2, 80)
+script = ExtResource("cine_key")
+time = 0
+
+[node name="Key2" type="Marker3D" parent="Cinematic/Approach"]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 117, 28.2, 80)
+script = ExtResource("cine_key")
+time = 12.5
+
+[node name="Departure" type="Node3D" parent="Cinematic"]
+
+[node name="Key1" type="Marker3D" parent="Cinematic/Departure"]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 117, 28.2, 80)
+script = ExtResource("cine_key")
+time = 12.5
+
+[node name="Key2" type="Marker3D" parent="Cinematic/Departure"]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 117, 28.2, 80)
+script = ExtResource("cine_key")
+time = 13
+
+[node name="Key3" type="Marker3D" parent="Cinematic/Departure"]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 119, 40, 80)
+script = ExtResource("cine_key")
+time = 16
+
+[node name="Key4" type="Marker3D" parent="Cinematic/Departure"]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 175, 60, 78)
+script = ExtResource("cine_key")
+time = 20
+
+[node name="Key5" type="Marker3D" parent="Cinematic/Departure"]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 480, 110, 70)
+script = ExtResource("cine_key")
+time = 26
+
+[node name="Team" type="Node3D" parent="Cinematic"]
+
+[node name="Op1" type="Marker3D" parent="Cinematic/Team"]
+transform = Transform3D(0.7071, 0, -0.7071, 0, 1, 0, 0.7071, 0, 0.7071, 103, 28.2, 72)
+
+[node name="Op2" type="Marker3D" parent="Cinematic/Team"]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 99, 28.2, 82)
+
+[node name="Op3" type="Marker3D" parent="Cinematic/Team"]
+transform = Transform3D(-0.7071, 0, -0.7071, 0, 1, 0, 0.7071, 0, -0.7071, 106, 28.2, 92)
+
+[node name="Escorts" type="Node3D" parent="Cinematic"]
+
+[node name="Dap" type="Marker3D" parent="Cinematic/Escorts"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -75, 16, -45)
+script = ExtResource("cine_escort")
+livery = 1
+tail_number = "07"
+break_time = 13.2
+break_duration = 6.0
+break_offset = Vector3(-20, 4, 14)
+delay = 0.4
+
+[node name="Dap2" type="Marker3D" parent="Cinematic/Escorts"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 60, 22, -40)
+script = ExtResource("cine_escort")
+livery = 1
+tail_number = "12"
+break_time = 13.6
+break_duration = 6.0
+break_offset = Vector3(10, 7, 21)
+delay = 0.7
+
+[node name="Shots" type="Node3D" parent="Cinematic"]
+
+[node name="Toit" type="Camera3D" parent="Cinematic/Shots"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 94, 29.9, 64)
+fov = 50
+far = 2000.0
+script = ExtResource("cine_shot")
+aim = 3
+aim_offset = Vector3(110, 30.2, 83)
+cut_to_black = false
+
+[node name="Soute" type="Camera3D" parent="Cinematic/Shots"]
+transform = Transform3D(-1, 0, 0, 0, 0.9848, -0.1736, 0, -0.1736, -0.9848, 0.4, 2.4, -3.2)
+fov = 70
+far = 2000.0
+script = ExtResource("cine_shot")
+start = 6.4
+frame = 1
+
+[node name="Decollage" type="Camera3D" parent="Cinematic/Shots"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 100, 29.2, 74)
+fov = 55
+far = 2000.0
+script = ExtResource("cine_shot")
+start = 12.0
+aim = 1
+aim_offset = Vector3(0, 2, 0)
+end_fov = 38
+
+[node name="ToitVide" type="Camera3D" parent="Cinematic/Shots"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 97, 30.2, 66)
+fov = 50
+far = 2000.0
+script = ExtResource("cine_shot")
+start = 19.6
+aim = 3
+aim_offset = Vector3(300, 62, 86)

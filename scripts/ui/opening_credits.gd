@@ -20,6 +20,11 @@ signal done
 
 ## Vrai une fois le générique joué (ou sauté) : pas deux fois par lancement.
 static var played: bool = false
+## Scène de sortie du jeu (`closing_credits.tscn`) : jouée à la demande
+## (`play_closing`), le jeu se ferme à la fin.
+@export var closing: bool = false
+## Scène de la cinématique de sortie.
+const CLOSING_SCENE := "res://scenes/ui/closing_credits.tscn"
 ## Vrai juste après le générique : le menu s'ouvre sur un fondu du noir.
 static var fade_menu_in: bool = false
 
@@ -91,6 +96,19 @@ func _ready() -> void:
 	if Engine.is_editor_hint():
 		return
 	var cinematic := get_node_or_null(^"Cinematic") as IntroCinematic
+	if closing:
+		if cinematic == null:
+			get_tree().quit.call_deferred()
+			return
+		get_tree().paused = false
+		_add_sound(cinematic)
+		# Rumeur de la ville jusqu'au bout, nappe vers le titre de fin.
+		_sound.city_fade = Vector2(cinematic.fade_out, cinematic.duration)
+		_sound.horns = [2.6, 7.4, 15.8]
+		_sound.siren_time = 11.0
+		get_viewport().use_debanding = true
+		cinematic.finished.connect(get_tree().quit)
+		return
 	if played or not Settings.opening_credits() or cinematic == null:
 		# Pas de générique : la cinématique ne démarre pas.
 		if cinematic:
@@ -98,12 +116,7 @@ func _ready() -> void:
 		_to_menu.call_deferred(false)
 		return
 	played = true
-	_sound = CreditsSound.new()
-	_sound.name = "Sound"
-	_sound.title_time = cinematic.title_time.x
-	_sound.fade_out = cinematic.fade_out
-	_sound.end = cinematic.duration
-	add_child(_sound)
+	_add_sound(cinematic)
 	# Ciel du soir : dégradés sans bandes.
 	get_viewport().use_debanding = true
 	cinematic.finished.connect(_to_menu.bind(true))
@@ -257,6 +270,25 @@ func _input(event: InputEvent) -> void:
 
 ## Fin du générique : le menu (si le générique est la scène en cours ; pas
 ## dans les tests).
+func _add_sound(cinematic: IntroCinematic) -> void:
+	_sound = CreditsSound.new()
+	_sound.name = "Sound"
+	_sound.title_time = cinematic.title_time.x
+	_sound.fade_out = cinematic.fade_out
+	_sound.end = cinematic.duration
+	add_child(_sound)
+
+
+## Quitte le jeu : par la cinématique de sortie si l'option est cochée,
+## sinon tout de suite.
+static func quit_game(tree: SceneTree) -> void:
+	if Settings.closing_credits() and ResourceLoader.exists(CLOSING_SCENE):
+		tree.paused = false
+		tree.change_scene_to_file(CLOSING_SCENE)
+	else:
+		tree.quit()
+
+
 func _to_menu(fade: bool) -> void:
 	played = true
 	fade_menu_in = fade
