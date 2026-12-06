@@ -121,7 +121,9 @@ func test_cars_stop_under_low_aircraft() -> void:
 	var credits := _open(CREDITS) as OpeningCredits
 	await wait_physics_frames(2)
 	assert_gt(credits._cars.size(), 10, "des voitures sur le boulevard")
-	assert_not_null(credits.get_node_or_null(^"World/Headlights"), "phares")
+	assert_not_null(credits.get_node_or_null(^"World/TrafficSedan"), "berlines")
+	assert_not_null(credits.get_node_or_null(^"World/TrafficVan"), "utilitaires")
+	assert_not_null(credits.get_node_or_null(^"World/ParkedSuv"), "SUV garés")
 	var craft := Node3D.new()
 	add_child(craft)
 	craft.global_position = Vector3(20, 20, 15)

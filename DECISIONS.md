@@ -494,3 +494,9 @@
 - **Train rentré.** Au-dessus d'un toit, l'appareil est à moins de 12 m de la surface et à l'arrêt : la règle automatique sortirait le train. Le générique le verrouille rentré (`gear_up`, `TiltrotorModel.gear_locked_up`) ; les missions gardent la règle automatique.
 - **Opérateurs équipés.** Les figurants reprennent les profils de l'équipe du joueur (on reconnaît ses opérateurs), mais toujours en tenue d'assaut complète : un opérateur habillé en civil pour une mission d'infiltration ne descendrait pas en rappel ainsi.
 - **Stationnaire.** Deux points de passage identiques font un stationnaire ; le segment qui y mène arrive à vitesse nulle (Hermite), sinon l'interpolation cubique prolongeait la vitesse et l'appareil dépassait sa place de plusieurs dizaines de mètres.
+
+## Voitures du générique
+
+- **Un maillage par gabarit.** `CarModel` (sur `FacetModel`) réunit chaque voiture en un seul maillage, une surface par matériau ; le générique en fait un `MultiMesh` par gabarit, la peinture (matériau blanc teinté par la couleur d'instance) variant d'une voiture à l'autre. Deux variantes par gabarit (feux allumés pour la circulation, éteints pour les voitures garées) : douze maillages pour toute la ville.
+- **Gabarits par sections.** Caisse et pavillon décrits par des sections (cotes réelles d'une berline, d'un fourgon…) plutôt que par des pavés : un nouveau gabarit, c'est un tableau de plus dans `SPECS`. Les passages de roue sont des demi-disques sombres posés sur le flanc, la roue devant : pas de découpe dans la caisse.
+- **Même tirage pour la ville.** Gabarits et couleurs viennent d'un tirage à part : la suite de hasard qui place immeubles et arbres reste la même.

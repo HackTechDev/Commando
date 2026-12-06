@@ -72,6 +72,7 @@ var _clock: float = 0.0
 ## Circulation : voitures [{"x", "z", "dir", "speed", "cruise"}] et leurs
 ## copies (caisse, habitacle, phares, feux arrière).
 var _cars: Array[Dictionary] = []
+## Une copie par gabarit de voiture (`CarModel.Kind`).
 var _car_parts: Array[MultiMeshInstance3D] = []
 ## Bateau qui remonte le fleuve.
 var _boat: Node3D
@@ -500,27 +501,30 @@ func _build_street(random: RandomNumberGenerator) -> void:
 	(lamp.material as StandardMaterial3D).emission = Color(1.0, 0.75, 0.45)
 	(lamp.material as StandardMaterial3D).emission_energy_multiplier = 3.0
 	_instances("Lamps", lamp, lamps)
-	# Voitures garées le long des trottoirs : caisse et habitacle.
-	var bodies: Array[Transform3D] = []
-	var cabins: Array[Transform3D] = []
-	var colors: Array[Color] = []
-	var palette: Array[Color] = [Color(0.12, 0.12, 0.13), Color(0.75, 0.75, 0.73), Color(0.45, 0.08, 0.07), Color(0.12, 0.2, 0.35), Color(0.5, 0.5, 0.52)]
+	# Voitures garées le long des trottoirs, dans le sens de la circulation,
+	# feux éteints : gabarits et couleurs variés (`CarModel`).
+	var looks := RandomNumberGenerator.new()
+	looks.seed = SEED + 7
+	var parked: Array[Array] = []
+	for k in CarModel.Kind.size():
+		parked.append([])
 	for side: float in [-1.0, 1.0]:
 		x = CITY_START + random.randf_range(0.0, 20.0)
 		while x < CITY_END - 10.0:
 			if random.randf() < 0.75:
 				var z := side * (AVENUE_HALF - 1.6)
-				bodies.append(Transform3D(Basis.from_scale(Vector3(4.4, 0.8, 1.8)), Vector3(x, 0.65, z)))
-				cabins.append(Transform3D(Basis.from_scale(Vector3(2.3, 0.6, 1.6)), Vector3(x - 0.2, 1.35, z)))
-				var color := palette[random.randi() % palette.size()]
-				colors.append(color)
-				colors.append(color.darkened(0.3))
+				random.randi()
+				var kind := _pick_car(looks)
+				var heading := Basis(Vector3.UP, -PI * 0.5 if side > 0.0 else PI * 0.5)
+				parked[kind].append([Transform3D(heading, Vector3(x, 0.0, z)), _car_paint(kind, looks)])
 			x += random.randf_range(5.5, 9.0)
-	var car_bodies := _instances("Cars", _box(Color.WHITE, 0.4, true), bodies)
-	var car_cabins := _instances("Cabins", _box(Color.WHITE, 0.2, true), cabins)
-	for i in bodies.size():
-		car_bodies.multimesh.set_instance_color(i, colors[i * 2])
-		car_cabins.multimesh.set_instance_color(i, colors[i * 2 + 1])
+	for kind in parked.size():
+		var transforms: Array[Transform3D] = []
+		for entry: Array in parked[kind]:
+			transforms.append(entry[0])
+		var cars := _instances("Parked%s" % CarModel.Kind.keys()[kind].capitalize(), CarModel.mesh_for(kind, false), transforms)
+		for i in transforms.size():
+			cars.multimesh.set_instance_color(i, parked[kind][i][1])
 
 
 ## Voies de circulation (|z|, m) : à droite dans chaque sens (+X côté +Z).
@@ -539,27 +543,56 @@ const STOP_REACH := 45.0
 ## Voitures du boulevard, phares allumés, réparties sur les voies.
 func _build_traffic(random: RandomNumberGenerator) -> void:
 	_cars.clear()
-	var palette: Array[Color] = [Color(0.12, 0.12, 0.13), Color(0.75, 0.75, 0.73), Color(0.45, 0.08, 0.07), Color(0.12, 0.2, 0.35), Color(0.5, 0.5, 0.52), Color(0.85, 0.7, 0.2)]
+	var looks := RandomNumberGenerator.new()
+	looks.seed = SEED + 11
+	var counts: Array[int] = []
+	counts.resize(CarModel.Kind.size())
+	counts.fill(0)
 	for dir: float in [1.0, -1.0]:
 		for lane in LANES:
 			var x := CITY_START + random.randf_range(0.0, 40.0)
 			while x < CITY_END - 20.0:
 				var cruise := random.randf_range(CAR_SPEED.x, CAR_SPEED.y)
-				_cars.append({"x": x, "z": lane * dir, "dir": dir, "speed": cruise, "cruise": cruise, "color": palette[random.randi() % palette.size()]})
+				random.randi()
+				var kind := _pick_car(looks)
+				_cars.append({"x": x, "z": lane * dir, "dir": dir, "speed": cruise, "cruise": cruise, "kind": kind, "slot": counts[kind], "color": _car_paint(kind, looks)})
+				counts[kind] += 1
 				x += random.randf_range(45.0, 110.0)
-	var parts: Array[Mesh] = [_box(Color.WHITE, 0.4, true), _box(Color.WHITE, 0.2, true), _lamp_box(Color(1.0, 0.95, 0.8), 7.0), _lamp_box(Color(1.0, 0.08, 0.05), 5.0)]
+	# Une copie par gabarit, phares et feux allumés.
 	_car_parts.clear()
-	var names: Array[String] = ["TrafficBodies", "TrafficCabins", "Headlights", "Taillights"]
-	for i in parts.size():
+	for kind in counts.size():
 		var empty: Array[Transform3D] = []
-		empty.resize(_cars.size())
+		empty.resize(counts[kind])
 		empty.fill(Transform3D())
-		_car_parts.append(_instances(names[i], parts[i], empty))
-	for i in _cars.size():
-		var color: Color = _cars[i]["color"]
-		_car_parts[0].multimesh.set_instance_color(i, color)
-		_car_parts[1].multimesh.set_instance_color(i, color.darkened(0.35))
+		_car_parts.append(_instances("Traffic%s" % CarModel.Kind.keys()[kind].capitalize(), CarModel.mesh_for(kind, true), empty))
+	for car in _cars:
+		(_car_parts[car["kind"]] as MultiMeshInstance3D).multimesh.set_instance_color(car["slot"], car["color"])
 	_place_cars()
+
+
+## Gabarit tiré au hasard : surtout des berlines et des citadines.
+static func _pick_car(random: RandomNumberGenerator) -> CarModel.Kind:
+	var roll := random.randf()
+	if roll < 0.3:
+		return CarModel.Kind.SEDAN
+	if roll < 0.55:
+		return CarModel.Kind.HATCHBACK
+	if roll < 0.74:
+		return CarModel.Kind.SUV
+	if roll < 0.84:
+		return CarModel.Kind.VAN
+	if roll < 0.9:
+		return CarModel.Kind.PICKUP
+	return CarModel.Kind.TAXI
+
+
+## Peinture d'une voiture : taxis noirs, utilitaires surtout blancs.
+static func _car_paint(kind: CarModel.Kind, random: RandomNumberGenerator) -> Color:
+	if kind == CarModel.Kind.TAXI:
+		return CarModel.TAXI_PAINT
+	if kind == CarModel.Kind.VAN and random.randf() < 0.7:
+		return CarModel.PAINTS[2]
+	return CarModel.PAINTS[random.randi() % CarModel.PAINTS.size()]
 
 
 ## Boîte lumineuse (phares, feux) : émission au-dessus du seuil de lueur.
@@ -575,16 +608,11 @@ func _lamp_box(color: Color, energy: float) -> BoxMesh:
 
 
 func _place_cars() -> void:
-	for i in _cars.size():
-		var car := _cars[i]
+	for car in _cars:
 		var dir: float = car["dir"]
-		var at := Vector3(car["x"], 0.0, car["z"])
-		var yaw := Basis(Vector3.UP, 0.0 if dir > 0.0 else PI)
-		var frame := Transform3D(yaw, at)
-		_car_parts[0].multimesh.set_instance_transform(i, frame * Transform3D(Basis.from_scale(Vector3(4.4, 0.8, 1.8)), Vector3(0, 0.65, 0)))
-		_car_parts[1].multimesh.set_instance_transform(i, frame * Transform3D(Basis.from_scale(Vector3(2.3, 0.6, 1.6)), Vector3(-0.2, 1.35, 0)))
-		_car_parts[2].multimesh.set_instance_transform(i, frame * Transform3D(Basis.from_scale(Vector3(0.06, 0.16, 1.5)), Vector3(2.21, 0.75, 0)))
-		_car_parts[3].multimesh.set_instance_transform(i, frame * Transform3D(Basis.from_scale(Vector3(0.06, 0.14, 1.5)), Vector3(-2.21, 0.8, 0)))
+		# Nez du modèle vers -Z : tourné vers +X ou -X selon le sens.
+		var frame := Transform3D(Basis(Vector3.UP, -PI * 0.5 if dir > 0.0 else PI * 0.5), Vector3(car["x"], 0.0, car["z"]))
+		(_car_parts[car["kind"]] as MultiMeshInstance3D).multimesh.set_instance_transform(car["slot"], frame)
 
 
 ## Vrai si un appareil vole bas juste devant (ou au-dessus d') une voiture
