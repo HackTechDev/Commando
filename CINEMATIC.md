@@ -8,7 +8,6 @@ Priorités conseillées : 1.1 et 2.2 (ambiance du soir), 1.2 (finir sur un mouve
 
 ## 1. Appareils
 
-- **1.3 Souffle des rotors** : les arbres du terre-plein ploient au passage de la formation ; feuilles et papiers volent sur la chaussée.
 
 ## 2. Ville vivante
 

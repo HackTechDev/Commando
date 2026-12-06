@@ -103,6 +103,20 @@ func test_escorts_break_formation_at_the_title() -> void:
 	assert_lt(first.break_offset.x * second.break_offset.x, 0.0, "chacun de son côté")
 
 
+func test_rotor_wash_pushes_away_from_the_aircraft() -> void:
+	var craft := Node3D.new()
+	add_child(craft)
+	craft.global_position = Vector3(0, 20, 0)
+	var aircraft: Array[Node3D] = [craft]
+	var near := OpeningCredits.wash_at(aircraft, Vector3(10, 0, 0))
+	assert_gt(near.w, 0.0, "souffle sous l'appareil")
+	assert_gt(near.x, 0.0, "il pousse vers l'extérieur")
+	assert_eq(OpeningCredits.wash_at(aircraft, Vector3(80, 0, 0)).w, 0.0, "rien au loin")
+	craft.global_position.y = 70.0
+	assert_eq(OpeningCredits.wash_at(aircraft, Vector3(10, 0, 0)).w, 0.0, "rien sous un appareil trop haut")
+	craft.free()
+
+
 func test_credits_play_once_per_launch() -> void:
 	OpeningCredits.played = true
 	var credits := _open(CREDITS) as OpeningCredits

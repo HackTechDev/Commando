@@ -52,6 +52,15 @@ const STYLE_CURTAIN := 3
 const SEED := 1972
 
 var _built: Node3D
+## Arbres du terre-plein : copies des troncs et houppiers, et leurs
+## transformations au repos (le souffle des rotors les fait ployer).
+var _trunks: MultiMeshInstance3D
+var _crowns: MultiMeshInstance3D
+var _trunk_rest: Array[Transform3D] = []
+var _crown_rest: Array[Transform3D] = []
+## Envols de feuilles et de papiers, un par appareil.
+var _litter: Dictionary = {}
+var _clock: float = 0.0
 
 
 func _ready() -> void:
@@ -69,6 +78,129 @@ func _ready() -> void:
 	# Ciel du soir : dégradés sans bandes.
 	get_viewport().use_debanding = true
 	cinematic.finished.connect(_to_menu.bind(true))
+
+
+func _process(delta: float) -> void:
+	if Engine.is_editor_hint():
+		return
+	var cinematic := get_node_or_null(^"Cinematic") as IntroCinematic
+	if cinematic == null or not cinematic.is_running():
+		return
+	_clock += delta
+	var aircraft: Array[Node3D] = []
+	for child in cinematic.get_children():
+		# Appareils : la tête et les escortes (nœuds porteurs d'un modèle).
+		if child is Node3D and child.get_node_or_null(^"Model") is TiltrotorModel:
+			aircraft.append(child)
+	_blow_trees(aircraft)
+	_blow_litter(aircraft)
+
+
+## Souffle des rotors (m) : portée au sol autour de l'appareil, hauteur
+## au-delà de laquelle il ne se sent plus, inclinaison maximale des arbres
+## (rad).
+const WASH_REACH := 34.0
+const WASH_HEIGHT := 50.0
+const WASH_BEND := 0.55
+
+
+## Force du souffle de `aircraft` en `at` (0 à 1) et sens horizontal.
+static func wash_at(aircraft: Array[Node3D], at: Vector3) -> Vector4:
+	var push := Vector3.ZERO
+	var strength := 0.0
+	for craft in aircraft:
+		var flat := Vector3(at.x - craft.global_position.x, 0.0, at.z - craft.global_position.z)
+		var reach := 1.0 - flat.length() / WASH_REACH
+		var low := 1.0 - (craft.global_position.y - at.y) / WASH_HEIGHT
+		if reach <= 0.0 or low <= 0.0:
+			continue
+		var share := reach * low
+		strength += share
+		push += flat.normalized() * share if flat.length() > 0.1 else Vector3.ZERO
+	return Vector4(push.x, 0.0, push.z, minf(strength, 1.0))
+
+
+## Arbres qui ploient sous les appareils (pied fixe), avec un frémissement.
+func _blow_trees(aircraft: Array[Node3D]) -> void:
+	if _trunks == null:
+		return
+	for i in _trunk_rest.size():
+		var rest := _trunk_rest[i]
+		var foot := rest.origin - Vector3.UP * rest.basis.get_scale().y * 0.5
+		var wash := wash_at(aircraft, foot)
+		if wash.w <= 0.0 and i < _crown_rest.size():
+			_trunks.multimesh.set_instance_transform(i, rest)
+			_crowns.multimesh.set_instance_transform(i, _crown_rest[i])
+			continue
+		var away := Vector3(wash.x, 0.0, wash.z)
+		var axis := Vector3.UP.cross(away.normalized()) if away.length() > 0.01 else Vector3.RIGHT
+		var angle := WASH_BEND * wash.w * (0.8 + 0.2 * sin(_clock * 9.0 + i * 1.7))
+		var bend := Transform3D(Basis(axis.normalized(), angle), Vector3.ZERO)
+		var around_foot := Transform3D(Basis.IDENTITY, foot) * bend * Transform3D(Basis.IDENTITY, -foot)
+		_trunks.multimesh.set_instance_transform(i, around_foot * rest)
+		if i < _crown_rest.size():
+			_crowns.multimesh.set_instance_transform(i, around_foot * _crown_rest[i])
+
+
+## Feuilles et papiers soulevés de la chaussée sous les appareils qui
+## volent assez bas au-dessus de la ville.
+func _blow_litter(aircraft: Array[Node3D]) -> void:
+	for craft in aircraft:
+		var particles := _litter.get(craft) as CPUParticles3D
+		if particles == null:
+			particles = _make_litter()
+			_litter[craft] = particles
+		var at := craft.global_position
+		particles.global_position = Vector3(at.x, 0.3, at.z)
+		particles.emitting = at.y < WASH_HEIGHT * 0.8 and at.x < CITY_END and absf(at.z) < AVENUE_HALF
+
+
+func _make_litter() -> CPUParticles3D:
+	var particles := CPUParticles3D.new()
+	particles.name = "Litter"
+	particles.top_level = true
+	particles.amount = 140
+	particles.lifetime = 2.6
+	particles.emitting = false
+	particles.local_coords = false
+	particles.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
+	particles.emission_sphere_radius = 12.0
+	particles.direction = Vector3.UP
+	particles.spread = 70.0
+	particles.initial_velocity_min = 3.0
+	particles.initial_velocity_max = 9.0
+	particles.radial_accel_min = 2.0
+	particles.radial_accel_max = 5.0
+	particles.gravity = Vector3(0, -2.5, 0)
+	particles.damping_min = 0.5
+	particles.damping_max = 1.5
+	particles.angular_velocity_min = -360.0
+	particles.angular_velocity_max = 360.0
+	particles.angle_max = 360.0
+	particles.particle_flag_align_y = false
+	particles.scale_amount_min = 0.6
+	particles.scale_amount_max = 1.4
+	var colors := Gradient.new()
+	colors.set_color(0, Color(0.32, 0.38, 0.18))
+	colors.set_color(1, Color(0.85, 0.83, 0.78))
+	colors.add_point(0.5, Color(0.5, 0.36, 0.2))
+	particles.color_initial_ramp = colors
+	var leaf := QuadMesh.new()
+	leaf.size = Vector2(0.4, 0.3)
+	var material := StandardMaterial3D.new()
+	material.vertex_color_use_as_albedo = true
+	material.cull_mode = BaseMaterial3D.CULL_DISABLED
+	material.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
+	material.roughness = 1.0
+	# Effacées près de la caméra (posée au sol) : pas de grand carré qui
+	# passe devant l'objectif.
+	material.distance_fade_mode = BaseMaterial3D.DISTANCE_FADE_PIXEL_DITHER
+	material.distance_fade_min_distance = 4.0
+	material.distance_fade_max_distance = 9.0
+	leaf.material = material
+	particles.mesh = leaf
+	_built.add_child(particles)
+	return particles
 
 
 func _input(event: InputEvent) -> void:
@@ -304,14 +436,16 @@ func _build_street(random: RandomNumberGenerator) -> void:
 		trunks.append(Transform3D(Basis.from_scale(Vector3(0.35, 3.0, 0.35)), Vector3(x, 1.5, 0.0)))
 		crowns.append(Transform3D(Basis(Vector3.UP, random.randf() * TAU).scaled(Vector3(size, size * 0.85, size)), Vector3(x, 3.0 + size * 0.6, 0.0)))
 		x += random.randf_range(11.0, 15.0)
-	_instances("Trunks", _box(Color(0.25, 0.2, 0.16), 1.0), trunks)
+	_trunks = _instances("Trunks", _box(Color(0.25, 0.2, 0.16), 1.0), trunks)
+	_trunk_rest = trunks
 	var crown := SphereMesh.new()
 	crown.radius = 0.5
 	crown.height = 1.0
 	crown.radial_segments = 8
 	crown.rings = 5
 	crown.material = _material(Color(0.20, 0.30, 0.15), 1.0)
-	_instances("Crowns", crown, crowns)
+	_crowns = _instances("Crowns", crown, crowns)
+	_crown_rest = crowns
 	# Réverbères des deux trottoirs, encore allumés.
 	var poles: Array[Transform3D] = []
 	var arms: Array[Transform3D] = []

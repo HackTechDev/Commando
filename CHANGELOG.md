@@ -2632,3 +2632,8 @@
 
 - **Rupture de formation.** Pendant le titre, les deux DAP quittent l'Osprey en stationnaire : le premier vire à gauche en montant, le second à droite, chacun en cinq secondes environ ; l'Osprey reste seul face au couchant.
 - **Escortes.** `CinematicEscort` reçoit une rupture de formation réglable : instant (`break_time`), durée, décalage d'arrivée et virage ; l'assiette suit le mouvement.
+
+## Générique : souffle des rotors
+
+- **Arbres.** Sous l'Osprey et les DAP, les arbres du terre-plein ploient en s'écartant de l'appareil, pied fixe, avec un frémissement ; d'autant plus que l'appareil est proche et bas.
+- **Feuilles et papiers.** Ils s'envolent de la chaussée sous chaque appareil qui survole le boulevard assez bas, tourbillonnent et retombent ; effacés à l'approche de la caméra.
