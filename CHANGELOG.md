@@ -2627,3 +2627,8 @@
 ## Générique : feux des appareils
 
 - **Feux de navigation.** Dans le générique, l'Osprey et les deux DAP volent tous feux allumés : feux de position rouge, vert et blanc, feux anticollision rouges dessus et dessous qui clignotent une fois par seconde (décalés d'un appareil à l'autre), stroboscope blanc en double éclat. Option `aircraft_lights` de la cinématique (éteints par défaut : vol tactique de nuit des missions).
+
+## Générique : la formation se défait au titre
+
+- **Rupture de formation.** Pendant le titre, les deux DAP quittent l'Osprey en stationnaire : le premier vire à gauche en montant, le second à droite, chacun en cinq secondes environ ; l'Osprey reste seul face au couchant.
+- **Escortes.** `CinematicEscort` reçoit une rupture de formation réglable : instant (`break_time`), durée, décalage d'arrivée et virage ; l'assiette suit le mouvement.

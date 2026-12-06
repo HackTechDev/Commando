@@ -82,6 +82,10 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -20, 4, 14)
 script = ExtResource("cine_escort")
 livery = 1
 tail_number = "07"
+break_time = 14.6
+break_duration = 5.2
+break_offset = Vector3(-75, 16, -45)
+break_turn = 40.0
 delay = 0.4
 
 [node name="Dap2" type="Marker3D" parent="Cinematic/Escorts"]
@@ -89,6 +93,10 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 10, 7, 21)
 script = ExtResource("cine_escort")
 livery = 1
 tail_number = "12"
+break_time = 15.1
+break_duration = 5.0
+break_offset = Vector3(60, 22, -40)
+break_turn = -40.0
 delay = 0.7
 
 [node name="Shots" type="Node3D" parent="Cinematic"]

@@ -616,28 +616,28 @@ func _fly(t: float, delta: float) -> void:
 	var keys := approach if t < lift_off or departure.is_empty() else departure
 	if keys.is_empty():
 		return
-	_fly_model(_holder, _model, keys, t, delta, Vector3.ZERO)
+	_fly_model(_holder, _model, keys, t, delta, null)
 	for entry in _escorts:
 		var escort := entry["node"] as CinematicEscort
 		if not is_instance_valid(escort):
 			continue
 		var late := t - escort.delay
 		var escort_keys := approach if late < lift_off or departure.is_empty() else departure
-		_fly_model(entry["holder"], entry["model"], escort_keys, late, delta, escort.position)
+		_fly_model(entry["holder"], entry["model"], escort_keys, late, delta, escort)
 	if _dust:
 		_dust.update_blow(_holder.global_position, 1.0, maxf(delta, 0.001))
 	_pose_ramp(_ramp_open_at(t))
 	_cabin_light.visible = t < ramp_close
 
 
-## Place `holder` sur le trajet `keys` à `t`, décalé de `offset` dans son
-## repère ; assiette de `model` d'après sa vitesse et son accélération
-## (`delta` nul : aperçu, assiette établie d'un coup).
-func _fly_model(holder: Node3D, model: TiltrotorModel, keys: Array, t: float, delta: float, offset: Vector3) -> void:
-	var here := _point_at(keys, t, offset)
+## Place `holder` sur le trajet `keys` à `t`, décalé comme l'escorte
+## `escort` (null : la tête) ; assiette de `model` d'après sa vitesse et son
+## accélération (`delta` nul : aperçu, assiette établie d'un coup).
+func _fly_model(holder: Node3D, model: TiltrotorModel, keys: Array, t: float, delta: float, escort: CinematicEscort) -> void:
+	var here := _point_at(keys, t, escort)
 	holder.transform = Transform3D(Basis(Vector3.UP, here[1]), here[0])
-	var before := _point_at(keys, t - PROBE, offset)
-	var after := _point_at(keys, t + PROBE, offset)
+	var before := _point_at(keys, t - PROBE, escort)
+	var after := _point_at(keys, t + PROBE, escort)
 	var to_world := global_basis
 	var vel := to_world * ((after[0] as Vector3) - (before[0] as Vector3)) / (2.0 * PROBE)
 	var acc := to_world * ((after[0] as Vector3) - 2.0 * (here[0] as Vector3) + (before[0] as Vector3)) / (PROBE * PROBE)
@@ -652,12 +652,14 @@ func _fly_model(holder: Node3D, model: TiltrotorModel, keys: Array, t: float, de
 			model.update_flight(to_local * vel, (to_local * acc).limit_length(30.0), yaw_rate, height, 0.05)
 
 
-## Point du trajet `keys` à `t`, décalé de `offset` dans le repère de
-## l'appareil : [position, cap].
-func _point_at(keys: Array, t: float, offset: Vector3) -> Array:
+## Point du trajet `keys` à `t` (retard de l'escorte déjà déduit), décalé
+## comme l'escorte `escort` dans le repère de la tête : [position, cap].
+func _point_at(keys: Array, t: float, escort: CinematicEscort) -> Array:
 	var point: Array = _sample(keys, t)
-	if offset != Vector3.ZERO:
-		point[0] = (point[0] as Vector3) + Basis(Vector3.UP, point[1]) * offset
+	if escort:
+		var now := t + escort.delay
+		point[0] = (point[0] as Vector3) + Basis(Vector3.UP, point[1]) * escort.offset_at(now)
+		point[1] = (point[1] as float) + escort.turn_at(now)
 	return point
 
 

@@ -90,6 +90,19 @@ func test_aircraft_fly_with_their_lights_on() -> void:
 	assert_eq(seen.size(), 2, "ils clignotent")
 
 
+func test_escorts_break_formation_at_the_title() -> void:
+	var credits := _open(CREDITS) as OpeningCredits
+	for name in ["Dap", "Dap2"]:
+		var escort := credits.get_node(NodePath("Cinematic/Escorts/" + name)) as CinematicEscort
+		assert_gt(escort.break_time, 0.0, "%s rompt la formation" % name)
+		assert_eq(escort.offset_at(0.0), escort.position, "en formation au départ")
+		assert_eq(escort.offset_at(escort.break_time + escort.break_duration), escort.break_offset, "écarté à la fin")
+		assert_ne(escort.turn_at(escort.break_time + escort.break_duration), 0.0, "en virage")
+	var first := credits.get_node(^"Cinematic/Escorts/Dap") as CinematicEscort
+	var second := credits.get_node(^"Cinematic/Escorts/Dap2") as CinematicEscort
+	assert_lt(first.break_offset.x * second.break_offset.x, 0.0, "chacun de son côté")
+
+
 func test_credits_play_once_per_launch() -> void:
 	OpeningCredits.played = true
 	var credits := _open(CREDITS) as OpeningCredits
