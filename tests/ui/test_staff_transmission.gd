@@ -57,3 +57,10 @@ func test_skip_closes_once_loaded() -> void:
 	_press(&"skip_cinematic")
 	await wait_physics_frames(2)
 	assert_signal_emitted(screen, "done", "deux appuis : tout le texte, puis fermer")
+
+
+func test_letters_click_but_not_blanks() -> void:
+	assert_eq(StaffTransmission.type_sound("AB", 0, 1, 1.0, -INF), 1.0, "une lettre : frappe")
+	assert_eq(StaffTransmission.type_sound("A \nB", 1, 3, 1.0, 0.0), 0.0, "blancs : rien")
+	assert_eq(StaffTransmission.type_sound("AB", 1, 2, 1.01, 1.0), 1.0, "trop tôt après la précédente")
+	assert_eq(StaffTransmission.type_sound("AB", 1, 1, 2.0, 1.0), 1.0, "aucune lettre nouvelle")

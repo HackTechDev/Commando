@@ -1,8 +1,8 @@
 class_name StaffTransmission
 extends Control
 ## Transmission d'état-major, pendant le chargement d'une mission : un
-## message chiffré se tape lettre à lettre (opération, date et heure H,
-## objectifs, autorisation), à côté de la vue satellite de la carte qui
+## message chiffré se tape lettre à lettre, au cliquetis du téléscripteur
+## (opération, date et heure H, objectifs, autorisation), à côté de la vue satellite de la carte qui
 ## zoome lentement ; la barre de réception suit le chargement.
 ##
 ## Le texte vient des informations de la mission (`LevelCatalog`, issues de
@@ -25,11 +25,15 @@ const HOLD := 1.6
 const VIEW_SIZE := Vector2(680, 480)
 const ZOOM := Vector2(1.0, 1.9)
 const ZOOM_TIME := 9.0
+## Volume de la frappe (dB) ; deux frappes au plus près (s).
+const TYPE_VOLUME := -16.0
+const TYPE_INTERVAL := 0.03
 const GREEN := Color(0.55, 1.0, 0.6)
 const DIM := Color(0.35, 0.65, 0.4)
 
 var _text: String = ""
 var _shown: float = 0.0
+var _last_type: float = -INF
 var _time: float = 0.0
 var _held: float = 0.0
 var _loaded: bool = false
@@ -46,6 +50,20 @@ static func mono_font() -> Font:
 	var mono := SystemFont.new()
 	mono.font_names = PackedStringArray(["DejaVu Sans Mono", "Liberation Mono", "Courier New", "monospace"])
 	return mono
+
+
+## Frappe du téléscripteur si de nouvelles lettres de `text` (de `from` à
+## `to`) s'affichent, hors blancs, et si la dernière (`last`, à l'instant
+## `now`) date d'au moins `TYPE_INTERVAL` ; renvoie l'instant de la
+## dernière frappe.
+static func type_sound(text: String, from: int, to: int, now: float, last: float) -> float:
+	if now - last < TYPE_INTERVAL:
+		return last
+	for i in range(from, mini(to, text.length())):
+		if text[i] != " " and text[i] != "\n":
+			Sfx.play_ui(&"type", TYPE_VOLUME)
+			return now
+	return last
 
 
 ## Message de la mission `level` (entrée de `LevelCatalog`).
@@ -234,7 +252,9 @@ func _process(delta: float) -> void:
 		return
 	_time += delta
 	if not is_typed():
+		var before := int(_shown)
 		_shown = minf(_shown + TYPE_SPEED * delta, _text.length())
+		_last_type = type_sound(_text, before, int(_shown), _time, _last_type)
 		_message.text = _text.substr(0, int(_shown)) + ("█" if fmod(_time, 0.6) < 0.35 else " ")
 	else:
 		_message.text = _text

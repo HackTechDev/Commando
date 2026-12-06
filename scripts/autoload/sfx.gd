@@ -121,6 +121,12 @@ func _build_library() -> void:
 		_noise(0.32, 0.01, 0.05, 0.55, 0.28),
 		_tone([1250.0, 1250.0], 0.09, 0.3, 0.002, 0.02),
 	]))
+	# Frappe du téléscripteur (transmission, compte rendu) : déclic sec et
+	# bref, une note de marteau à peine audible.
+	_streams[&"type"] = _wav(_mix([
+		_noise(0.022, 0.0005, 0.008, 0.9, 0.45),
+		_tone([2300.0, 1900.0], 0.018, 0.12, 0.0005, 0.008),
+	]))
 	# Tir ennemi (sans silencieux) : détonation et queue.
 	_streams[&"shot"] = _wav(_mix([
 		_noise(0.35, 0.001, 0.12, 0.8, 1.0),

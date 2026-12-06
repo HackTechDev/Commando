@@ -47,6 +47,8 @@ var _map: DebriefMap
 var _restart: Button
 var _was_paused: bool = false
 var _shown_chars: float = 0.0
+var _type_time: float = 0.0
+var _last_type: float = -INF
 ## Déjà affiché une fois : un second événement de fin ne le rouvre pas.
 var _shown: bool = false
 
@@ -137,7 +139,10 @@ func continue_playing() -> void:
 func _process(delta: float) -> void:
 	if not visible or is_typed():
 		return
+	var before := int(_shown_chars)
 	_shown_chars += TYPE_SPEED * delta
+	_type_time += delta
+	_last_type = StaffTransmission.type_sound(report_text, before, int(_shown_chars), _type_time, _last_type)
 	_report.visible_characters = int(_shown_chars) if _shown_chars < report_text.length() else -1
 
 

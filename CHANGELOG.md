@@ -2585,3 +2585,7 @@
 ## Départ de l'appareil d'extraction
 
 - **Scène de départ.** Après une extraction réussie par appareil, une scène de 7 s précède le compte rendu : l'appareil, équipe à bord, prend de la vitesse et s'éloigne en couchant ses nacelles ; plan large du côté, puis plan de poursuite, bandes noires, bruit des rotors, fondu au noir. Échap la passe.
+
+## Cliquetis du téléscripteur
+
+- **Son de frappe.** Les lettres de la transmission d'état-major et du compte rendu de fin s'affichent au cliquetis discret d'un téléscripteur (son généré, rien sur les espaces et retours à la ligne, une frappe toutes les 30 ms au plus).
