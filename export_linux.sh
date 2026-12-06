@@ -1,0 +1,151 @@
+#!/usr/bin/env bash
+# Exporte le jeu en exécutable Linux x86_64 dans build/linux/Commando.x86_64.
+#
+# Usage :
+#   ./export_linux.sh             exporte
+#   ./export_linux.sh --debug     exporte en mode débogage
+#   ./export_linux.sh --check     exporte puis lance le jeu sans affichage 10 s pour repérer les erreurs de script
+#   ./export_linux.sh --run       exporte puis lance le jeu
+#   ./export_linux.sh --archive   exporte puis range l'exécutable dans build/Commando-linux.tar.gz (sans les ressources UFO:AI)
+#
+# L'exécutable Godot est pris dans la variable GODOT, sinon dans le PATH
+# (godot, godot4), sinon à l'emplacement par défaut ci-dessous.
+
+set -euo pipefail
+
+DEFAULT_GODOT="$HOME/JEUX/GODOT/Godot_v4.7.2-stable_linux.x86_64"
+PRESET="Linux"
+PROJECT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+OUT_DIR="$PROJECT_DIR/build/linux"
+BINARY="$OUT_DIR/Commando.x86_64"
+# Textures et cartes UFO:AI : le jeu les cherche dans ../CommandoAsset à côté
+# de son dossier, donc build/CommandoAsset.
+ASSETS="$PROJECT_DIR/../CommandoAsset"
+ASSETS_LINK="$PROJECT_DIR/build/CommandoAsset"
+
+mode="--export-release"
+check=false
+run=false
+archive=false
+
+while [[ $# -gt 0 ]]; do
+	case "$1" in
+		--debug)
+			mode="--export-debug"
+			;;
+		--check)
+			check=true
+			;;
+		--run)
+			run=true
+			;;
+		--archive)
+			archive=true
+			;;
+		-h|--help)
+			sed -n '2,12p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'
+			exit 0
+			;;
+		*)
+			echo "Option inconnue : $1 (voir --help)" >&2
+			exit 2
+			;;
+	esac
+	shift
+done
+
+# --- Localisation de Godot ---------------------------------------------------
+godot="${GODOT:-}"
+if [[ -z "$godot" ]]; then
+	godot="$(command -v godot || command -v godot4 || true)"
+fi
+if [[ -z "$godot" && -x "$DEFAULT_GODOT" ]]; then
+	godot="$DEFAULT_GODOT"
+fi
+if [[ -z "$godot" || ! -x "$godot" ]]; then
+	echo "Godot introuvable. Indiquez son chemin : GODOT=/chemin/vers/godot $0" >&2
+	exit 1
+fi
+
+# --- Vérification des modèles d'export ---------------------------------------
+# « 4.7.2.stable.official.ed1daf0bf » -> « 4.7.2.stable »
+version="$("$godot" --version | cut -d. -f1-4 | sed 's/\.official$//')"
+templates="${XDG_DATA_HOME:-$HOME/.local/share}/godot/export_templates/$version"
+template="linux_release.x86_64"
+[[ "$mode" == "--export-debug" ]] && template="linux_debug.x86_64"
+if [[ ! -f "$templates/$template" ]]; then
+	echo "Modèle d'export Linux absent : $templates/$template" >&2
+	echo "Installez-le depuis l'éditeur (Éditeur > Gérer les modèles d'export)," >&2
+	echo "ou tirez-le du paquet Godot_v${version%.stable}-stable_export_templates.tpz :" >&2
+	echo "  unzip -j <paquet>.tpz templates/$template -d $templates" >&2
+	exit 1
+fi
+
+# --- Export -------------------------------------------------------------------
+echo "Godot  : $godot ($version)"
+echo "Sortie : $BINARY"
+rm -rf "$OUT_DIR"
+mkdir -p "$OUT_DIR"
+
+log="$(mktemp)"
+trap 'rm -f "$log"' EXIT
+if ! "$godot" --headless --path "$PROJECT_DIR" "$mode" "$PRESET" "$BINARY" >"$log" 2>&1; then
+	cat "$log" >&2
+	echo "Échec de l'export." >&2
+	exit 1
+fi
+# Godot peut renvoyer 0 malgré une erreur : on vérifie le fichier produit.
+if [[ ! -s "$BINARY" ]]; then
+	cat "$log" >&2
+	echo "Échec de l'export : $BINARY manquant." >&2
+	exit 1
+fi
+if grep -qE "^(ERROR|SCRIPT ERROR)" "$log"; then
+	echo "Export terminé, mais Godot a signalé des erreurs :" >&2
+	grep -E -A1 "^(ERROR|SCRIPT ERROR)" "$log" >&2
+fi
+chmod +x "$BINARY"
+echo "Export réussi : $(du -sh "$BINARY" | cut -f1) dans build/linux/"
+
+# --- Ressources UFO:AI -----------------------------------------------------------
+if [[ -d "$ASSETS" ]]; then
+	if [[ ! -e "$ASSETS_LINK" ]]; then
+		ln -s ../../CommandoAsset "$ASSETS_LINK"
+		echo "Lien build/CommandoAsset -> ../../CommandoAsset créé (textures et cartes)."
+	fi
+else
+	echo "Attention : $ASSETS introuvable ; le jeu tournera sans textures ni cartes UFO:AI" >&2
+	echo "(ou indiquez-les par COMMANDO_TEXTURES et COMMANDO_MAPS)." >&2
+fi
+
+# --- Vérification ---------------------------------------------------------------
+# Le jeu exporté refuse parfois un script que l'éditeur accepte : on le lance
+# sans affichage le temps de compiler les scripts et d'ouvrir le générique.
+if $check; then
+	echo "Vérification : lancement sans affichage…"
+	run_log="$(mktemp)"
+	timeout 120 "$BINARY" --headless --quit-after 600 >"$run_log" 2>&1 || true
+	if grep -qE "^(ERROR|SCRIPT ERROR)" "$run_log"; then
+		grep -E -A1 "^(ERROR|SCRIPT ERROR)" "$run_log" >&2
+		rm -f "$run_log"
+		echo "Le jeu exporté signale des erreurs." >&2
+		exit 1
+	fi
+	rm -f "$run_log"
+	echo "Vérification réussie : aucune erreur au lancement."
+fi
+
+# --- Archive ----------------------------------------------------------------------
+if $archive; then
+	tarball="$PROJECT_DIR/build/Commando-linux.tar.gz"
+	tar -czf "$tarball" -C "$PROJECT_DIR/build" linux
+	echo "Archive : build/Commando-linux.tar.gz ($(du -sh "$tarball" | cut -f1)), sans les ressources UFO:AI."
+fi
+
+# --- Lancement ----------------------------------------------------------------------
+if $run; then
+	cd "$OUT_DIR"
+	exec "$BINARY"
+else
+	echo "Pour jouer : ./build/linux/Commando.x86_64   (ou : ./export_linux.sh --run)"
+fi

@@ -42,10 +42,15 @@ Il faut les modèles d'export Linux de Godot 4.7.2
 tirés du paquet `Godot_v4.7.2-stable_export_templates.tpz`), puis :
 
 ```sh
-G=$HOME/JEUX/GODOT/Godot_v4.7.2-stable_linux.x86_64
-$G --headless --path . --export-release "Linux" build/linux/Commando.x86_64
-./build/linux/Commando.x86_64
+./export_linux.sh             # exporte dans build/linux/Commando.x86_64
+./export_linux.sh --check     # puis lance le jeu sans affichage pour repérer les erreurs de script
+./export_linux.sh --run       # puis lance le jeu
+./export_linux.sh --archive   # puis range l'exécutable dans build/Commando-linux.tar.gz
+./export_linux.sh --debug     # export en mode débogage
 ```
+
+Le script crée au besoin le lien `build/CommandoAsset` vers les ressources
+UFO:AI (voir plus bas).
 
 Le préréglage « Linux » (`export_presets.cfg`) produit un seul fichier (paquet
 embarqué), sans les tests, GUT, les scripts de rendu (`build/`) ni le paquet

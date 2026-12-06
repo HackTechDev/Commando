@@ -2741,5 +2741,5 @@
 
 ## Export Linux
 
-- Préréglage d'export « Linux » : un seul exécutable x86_64 (`build/linux/Commando.x86_64`), sans tests, GUT, scripts de rendu ni paquet Web ; textures et cartes lues à côté (README).
+- Préréglage d'export « Linux » : un seul exécutable x86_64 (`build/linux/Commando.x86_64`), script `export_linux.sh` (`--check`, `--run`, `--archive`, `--debug`), sans tests, GUT, scripts de rendu ni paquet Web ; textures et cartes lues à côté (README).
 - Correction : `CarModel._take_mesh` ne se libérait pas par `free.call_deferred()`, refusé par le jeu exporté (la voiture de la circulation ne se compilait pas) ; `call_deferred(&"free")`.
