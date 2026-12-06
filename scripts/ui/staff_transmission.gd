@@ -41,6 +41,13 @@ var _picture: TextureRect
 var _coords: Label
 
 
+## Police à chasse fixe du terminal (aussi pour le compte rendu de fin).
+static func mono_font() -> Font:
+	var mono := SystemFont.new()
+	mono.font_names = PackedStringArray(["DejaVu Sans Mono", "Liberation Mono", "Courier New", "monospace"])
+	return mono
+
+
 ## Message de la mission `level` (entrée de `LevelCatalog`).
 static func message_for(level: Dictionary) -> String:
 	var lines: Array[String] = [
@@ -82,8 +89,7 @@ func _build(level: Dictionary) -> void:
 	background.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	background.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(background)
-	var mono := SystemFont.new()
-	mono.font_names = PackedStringArray(["DejaVu Sans Mono", "Liberation Mono", "Courier New", "monospace"])
+	var mono := mono_font()
 	var margin := MarginContainer.new()
 	margin.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	for side: String in ["left", "right", "top", "bottom"]:

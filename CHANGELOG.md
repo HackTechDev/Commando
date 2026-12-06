@@ -2566,3 +2566,9 @@
 - **Pendant le chargement.** Après « Lancer la mission », un message chiffré de l'état-major se tape lettre à lettre (opération, date et heure H, objectifs, autorisation), à côté de la vue satellite de la carte, verdie, qui zoome lentement sous un réticule ; la barre de réception suit le chargement, lignes de balayage, grésillement radio au début et à la fin. On entre dans la mission quand le message est lu et la carte chargée.
 - **Passer.** Échap, Entrée ou un clic tapent d'un coup le reste du message, puis ferment la transmission une fois la mission chargée.
 - **Texte.** Tiré des informations de la mission : chaque mission a sa transmission. Option « Transmission d'état-major avant les missions ».
+
+## Compte rendu d'opération
+
+- **Fin de mission.** L'écran de fin devient un compte rendu de l'état-major, sur le terminal de la transmission du départ (texte vert à chasse fixe, tapé lettre à lettre) : résultat et message, objectifs remplis ou manqués (bonus compris), chronologie (heure H, heure de fin, durée, première alerte générale, alerte maximale), état de chaque opérateur (indemne, blessé, tué, points de vie), bilan (ennemis tués et assommés, fois où l'équipe a été repérée, corps découverts, tirs et précision).
+- **Appréciation de l'état-major.** « Fantôme » (ni alerte, ni mort, ni repérage), « Chirurgical » (sans alerte générale ni perte), « Bruyant mais efficace » (réussie malgré l'alerte générale ou une perte), « À revoir » (échec), avec un mot du commandement.
+- **Commandes.** Échap ou un clic sur le texte le tapent d'un coup ; boutons inchangés (recommencer, continuer à jouer, menu).

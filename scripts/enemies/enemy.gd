@@ -1436,6 +1436,7 @@ func knock_out(fall_forward: bool = false, duration: float = -1.0) -> void:
 	_vision.set_physics_process(false)
 	_update_feedback()
 	state_changed.emit(state)
+	EventBus.enemy_knocked_out.emit(self)
 	GameState.refresh_alert()
 
 

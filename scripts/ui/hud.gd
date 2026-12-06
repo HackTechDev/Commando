@@ -42,6 +42,7 @@ var help: HelpOverlay
 var pause_menu: PauseMenu
 ## Écran de fin de mission.
 var end_screen: EndScreen
+var report: MissionReport
 ## Objectifs de la mission, leur journal (F2), la minicarte (F3) et les
 ## options (menu pause).
 var objectives: Objectives
@@ -145,6 +146,9 @@ func _build_mission_panels() -> void:
 		key = (level as LevelRoot).level_key()
 	objectives = Objectives.new()
 	add_child(objectives)
+	# Relevé de la mission, pour le compte rendu de fin.
+	report = MissionReport.new()
+	add_child(report)
 	objectives.setup(LevelCatalog.objectives_of(LevelCatalog.find(key)))
 	objectives_panel = ObjectivesPanel.new()
 	_controller.add_child(objectives_panel)

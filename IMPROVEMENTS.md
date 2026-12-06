@@ -110,7 +110,7 @@ Greffon `addons/mission_editor`, première version décrite dans `MISSION_EDITOR
 ## 10. Missions et campagne
 
 - **10.1 Campagne** : carte d'opérations où les missions s'enchaînent ; opérateurs perdus pour de bon, matériel récupéré.
-- **10.2 Objectifs secondaires et notation** : aucun mort, aucune alerte, temps limite, documents en bonus ; note en fin de mission.
+- **10.2 Objectifs secondaires** : aucun mort, aucune alerte, temps limite, documents en bonus (l'appréciation de fin de mission existe : compte rendu d'opération).
 - **10.4 Rondes tirées au hasard** : même carte, gardes et rondes différents à chaque partie (graine de `GameRng`), pour la rejouabilité.
 - **10.10 Convertible quadrirotor, suite** :
   - **a)** nacelles fixes : pas de vraie conversion (nacelles qui basculent avec la vitesse) ni de vol rapide comme l'Osprey ;

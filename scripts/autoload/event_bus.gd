@@ -7,6 +7,10 @@ signal unit_damaged(unit: Node3D, amount: float)
 signal unit_ammo_changed(unit: Node3D)
 signal unit_died(unit: Node3D)
 signal enemy_killed(enemy: Node3D)
+## Un ennemi a été assommé (pas à nouveau s'il l'était déjà).
+signal enemy_knocked_out(enemy: Node3D)
+## Un opérateur a tiré : sur un ennemi (`aimed`, touché ou non) ou à volonté.
+signal shot_fired(unit: Node3D, aimed: bool, hit: bool)
 ## Un ennemi (`by`) a découvert le corps d'un camarade (`body`).
 signal body_discovered(body: Node3D, by: Node3D)
 signal alarm_raised(position: Vector3)

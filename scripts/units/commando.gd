@@ -2318,6 +2318,7 @@ func _fire(enemy: Enemy, distance: float) -> void:
 	if SmokeCloud.blocks_sight(get_tree(), muzzle, aim) and not thermal_sight():
 		chance *= SMOKE_AIM_FACTOR
 	var hit := GameRng.chance(self, chance)
+	EventBus.shot_fired.emit(self, true, hit)
 	var scene := get_tree().current_scene as Node3D
 	if not hit and last_cover.miss_hits_cover(GameRng.of(self)):
 		aim = ShotImpact.stray(scene, muzzle, last_cover.hidden_point, ignored, stats.damage_at(distance), global_position)
@@ -2385,6 +2386,7 @@ func _fire_at_point(point: Vector3) -> void:
 	var forward := -global_basis.z
 	var muzzle := global_position + Vector3.UP * _weapon_height() + forward * 0.7
 	var aim := point
+	EventBus.shot_fired.emit(self, false, false)
 	if aim.distance_to(muzzle) < 1.0:
 		aim = muzzle + forward * 2.0
 	var distance := Vector2(aim.x - muzzle.x, aim.z - muzzle.z).length()
