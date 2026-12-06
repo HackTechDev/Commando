@@ -2637,3 +2637,7 @@
 
 - **Arbres.** Sous l'Osprey et les DAP, les arbres du terre-plein ploient en s'écartant de l'appareil, pied fixe, avec un frémissement ; d'autant plus que l'appareil est proche et bas.
 - **Feuilles et papiers.** Ils s'envolent de la chaussée sous chaque appareil qui survole le boulevard assez bas, tourbillonnent et retombent ; effacés à l'approche de la caméra.
+
+## Générique : circulation sur le boulevard
+
+- **Circulation.** Des voitures de couleurs variées roulent dans les deux sens sur le boulevard, phares blancs et feux arrière rouges allumés ; elles gardent leurs distances et s'arrêtent quand un appareil passe bas juste devant elles, puis repartent.

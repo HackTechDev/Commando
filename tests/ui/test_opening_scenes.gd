@@ -117,6 +117,22 @@ func test_rotor_wash_pushes_away_from_the_aircraft() -> void:
 	craft.free()
 
 
+func test_cars_stop_under_low_aircraft() -> void:
+	var credits := _open(CREDITS) as OpeningCredits
+	await wait_physics_frames(2)
+	assert_gt(credits._cars.size(), 10, "des voitures sur le boulevard")
+	assert_not_null(credits.get_node_or_null(^"World/Headlights"), "phares")
+	var craft := Node3D.new()
+	add_child(craft)
+	craft.global_position = Vector3(20, 20, 15)
+	var aircraft: Array[Node3D] = [craft]
+	assert_true(OpeningCredits.must_stop(aircraft, 0.0, 15.5, 1.0), "appareil bas devant")
+	assert_false(OpeningCredits.must_stop(aircraft, 0.0, 15.5, -1.0), "appareil derrière")
+	craft.global_position.y = 80.0
+	assert_false(OpeningCredits.must_stop(aircraft, 0.0, 15.5, 1.0), "appareil haut")
+	craft.free()
+
+
 func test_credits_play_once_per_launch() -> void:
 	OpeningCredits.played = true
 	var credits := _open(CREDITS) as OpeningCredits

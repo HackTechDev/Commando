@@ -61,6 +61,10 @@ var _crown_rest: Array[Transform3D] = []
 ## Envols de feuilles et de papiers, un par appareil.
 var _litter: Dictionary = {}
 var _clock: float = 0.0
+## Circulation : voitures [{"x", "z", "dir", "speed", "cruise"}] et leurs
+## copies (caisse, habitacle, phares, feux arrière).
+var _cars: Array[Dictionary] = []
+var _car_parts: Array[MultiMeshInstance3D] = []
 
 
 func _ready() -> void:
@@ -94,6 +98,7 @@ func _process(delta: float) -> void:
 			aircraft.append(child)
 	_blow_trees(aircraft)
 	_blow_litter(aircraft)
+	_drive_traffic(delta, aircraft)
 
 
 ## Souffle des rotors (m) : portée au sol autour de l'appareil, hauteur
@@ -234,6 +239,7 @@ func _build_world() -> void:
 	_build_sky()
 	_build_ground()
 	_build_street(random)
+	_build_traffic(random)
 	_build_buildings(random)
 
 
@@ -486,6 +492,109 @@ func _build_street(random: RandomNumberGenerator) -> void:
 	for i in bodies.size():
 		car_bodies.multimesh.set_instance_color(i, colors[i * 2])
 		car_cabins.multimesh.set_instance_color(i, colors[i * 2 + 1])
+
+
+## Voies de circulation (|z|, m) : à droite dans chaque sens (+X côté +Z).
+const LANES: Array[float] = [15.5, 25.0]
+## Voitures : vitesse de croisière (m/s), écart minimal (m), freinage et
+## accélération (m/s²) ; un appareil plus bas que `STOP_HEIGHT` m à moins
+## de `STOP_REACH` m devant les arrête.
+const CAR_SPEED := Vector2(9.0, 14.0)
+const CAR_GAP := 9.0
+const CAR_BRAKE := 7.0
+const CAR_ACCEL := 2.5
+const STOP_HEIGHT := 45.0
+const STOP_REACH := 45.0
+
+
+## Voitures du boulevard, phares allumés, réparties sur les voies.
+func _build_traffic(random: RandomNumberGenerator) -> void:
+	_cars.clear()
+	var palette: Array[Color] = [Color(0.12, 0.12, 0.13), Color(0.75, 0.75, 0.73), Color(0.45, 0.08, 0.07), Color(0.12, 0.2, 0.35), Color(0.5, 0.5, 0.52), Color(0.85, 0.7, 0.2)]
+	for dir: float in [1.0, -1.0]:
+		for lane in LANES:
+			var x := CITY_START + random.randf_range(0.0, 40.0)
+			while x < CITY_END - 20.0:
+				var cruise := random.randf_range(CAR_SPEED.x, CAR_SPEED.y)
+				_cars.append({"x": x, "z": lane * dir, "dir": dir, "speed": cruise, "cruise": cruise, "color": palette[random.randi() % palette.size()]})
+				x += random.randf_range(45.0, 110.0)
+	var parts: Array[Mesh] = [_box(Color.WHITE, 0.4, true), _box(Color.WHITE, 0.2, true), _lamp_box(Color(1.0, 0.95, 0.8), 7.0), _lamp_box(Color(1.0, 0.08, 0.05), 5.0)]
+	_car_parts.clear()
+	var names: Array[String] = ["TrafficBodies", "TrafficCabins", "Headlights", "Taillights"]
+	for i in parts.size():
+		var empty: Array[Transform3D] = []
+		empty.resize(_cars.size())
+		empty.fill(Transform3D())
+		_car_parts.append(_instances(names[i], parts[i], empty))
+	for i in _cars.size():
+		var color: Color = _cars[i]["color"]
+		_car_parts[0].multimesh.set_instance_color(i, color)
+		_car_parts[1].multimesh.set_instance_color(i, color.darkened(0.35))
+	_place_cars()
+
+
+## Boîte lumineuse (phares, feux) : émission au-dessus du seuil de lueur.
+func _lamp_box(color: Color, energy: float) -> BoxMesh:
+	var box := BoxMesh.new()
+	var material := StandardMaterial3D.new()
+	material.albedo_color = color
+	material.emission_enabled = true
+	material.emission = color
+	material.emission_energy_multiplier = energy
+	box.material = material
+	return box
+
+
+func _place_cars() -> void:
+	for i in _cars.size():
+		var car := _cars[i]
+		var dir: float = car["dir"]
+		var at := Vector3(car["x"], 0.0, car["z"])
+		var yaw := Basis(Vector3.UP, 0.0 if dir > 0.0 else PI)
+		var frame := Transform3D(yaw, at)
+		_car_parts[0].multimesh.set_instance_transform(i, frame * Transform3D(Basis.from_scale(Vector3(4.4, 0.8, 1.8)), Vector3(0, 0.65, 0)))
+		_car_parts[1].multimesh.set_instance_transform(i, frame * Transform3D(Basis.from_scale(Vector3(2.3, 0.6, 1.6)), Vector3(-0.2, 1.35, 0)))
+		_car_parts[2].multimesh.set_instance_transform(i, frame * Transform3D(Basis.from_scale(Vector3(0.06, 0.16, 1.5)), Vector3(2.21, 0.75, 0)))
+		_car_parts[3].multimesh.set_instance_transform(i, frame * Transform3D(Basis.from_scale(Vector3(0.06, 0.14, 1.5)), Vector3(-2.21, 0.8, 0)))
+
+
+## Vrai si un appareil vole bas juste devant (ou au-dessus d') une voiture
+## en `x`, `z` roulant dans le sens `dir` : le conducteur s'arrête.
+static func must_stop(aircraft: Array[Node3D], x: float, z: float, dir: float) -> bool:
+	for craft in aircraft:
+		var ahead := (craft.global_position.x - x) * dir
+		if craft.global_position.y < STOP_HEIGHT and ahead > -12.0 and ahead < STOP_REACH and absf(craft.global_position.z - z) < 22.0:
+			return true
+	return false
+
+
+## Voitures qui avancent, gardent leurs distances et s'arrêtent sous les
+## appareils qui passent bas devant elles ; sorties de la ville, elles
+## reprennent à l'autre bout.
+func _drive_traffic(delta: float, aircraft: Array[Node3D]) -> void:
+	if _car_parts.is_empty():
+		return
+	for i in _cars.size():
+		var car := _cars[i]
+		var dir: float = car["dir"]
+		var x: float = car["x"]
+		var target: float = car["cruise"] if not must_stop(aircraft, x, car["z"], dir) else 0.0
+		for other in _cars:
+			if other == car or other["z"] != car["z"]:
+				continue
+			var gap := (float(other["x"]) - x) * dir
+			if gap > 0.0 and gap < CAR_GAP * 3.0:
+				target = minf(target, maxf(gap - CAR_GAP, 0.0) * 0.8)
+		var speed: float = car["speed"]
+		speed = move_toward(speed, target, (CAR_ACCEL if target > speed else CAR_BRAKE) * delta)
+		car["speed"] = speed
+		x += speed * dir * delta
+		if x > CITY_END - 10.0:
+			x = CITY_START
+		elif x < CITY_START:
+			x = CITY_END - 10.0
+		car["x"] = x
+	_place_cars()
 
 
 ## Immeubles : îlots de part et d'autre du boulevard, de plus en plus
