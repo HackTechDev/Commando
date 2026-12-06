@@ -2615,3 +2615,8 @@
 - **Lumière.** Le générique passe de l'aube au début de soirée : soleil bas et voilé au bout du boulevard, au-dessus du fleuve, qui n'éclaire plus que doucement ; ciel bleu profond, horizon orangé du côté du soleil et mauve ailleurs ; brume plus sombre. Bien des fenêtres et la plupart des vitrines sont déjà allumées.
 - **Nuages.** Ciel nuageux : nuages dorés du côté du soleil, gris-bleu ailleurs, liserés lumineux face au couchant ; ils se reflètent dans les vitres et le fleuve.
 - **Soleil.** Halo réduit sur le plan du titre : disque plus petit et moins éclatant, lueur du ciel autour de lui plus faible ; la lueur de l'image ne touche plus que les fenêtres et les réverbères.
+
+## MH-60L DAP dans le générique
+
+- **Escorte.** Un MH-60L DAP gris (« 07 ») escorte l'Osprey pendant tout le générique : à sa gauche, un peu en arrière et plus haut, entre les immeubles, puis en stationnaire à ses côtés au moment du titre. Assiette et rotors suivent son vol, avec son propre bruit de rotor.
+- **Escortes de cinématique.** Toute cinématique d'ouverture peut recevoir des appareils d'escorte : nœuds `CinematicEscort` sous `Escorts` (cellule, livrée, numéro, retard sur le trajet ; décalage donné par leur position dans le repère de l'appareil de tête), visibles dans l'aperçu de l'éditeur.

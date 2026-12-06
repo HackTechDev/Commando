@@ -5,6 +5,7 @@
 [ext_resource type="Script" path="res://scripts/levels/cinematic_key.gd" id="cine_key"]
 [ext_resource type="Script" path="res://scripts/levels/cinematic_shot.gd" id="cine_shot"]
 [ext_resource type="Script" path="res://scripts/resources/cinematic_line.gd" id="cine_line"]
+[ext_resource type="Script" path="res://scripts/levels/cinematic_escort.gd" id="cine_escort"]
 
 [sub_resource type="Resource" id="line_1"]
 script = ExtResource("cine_line")
@@ -72,6 +73,15 @@ time = 15
 transform = Transform3D(-0.3746, 0, -0.9272, 0, 1, 0, 0.9272, 0, -0.3746, 118, 32, -3)
 script = ExtResource("cine_key")
 time = 18.5
+
+[node name="Escorts" type="Node3D" parent="Cinematic"]
+
+[node name="Dap" type="Marker3D" parent="Cinematic/Escorts"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -20, 4, 14)
+script = ExtResource("cine_escort")
+livery = 1
+tail_number = "07"
+delay = 0.4
 
 [node name="Shots" type="Node3D" parent="Cinematic"]
 

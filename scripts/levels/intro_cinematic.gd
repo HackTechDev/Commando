@@ -17,6 +17,8 @@ extends Node3D
 ##   (le premier : décollage) ; le trajet est tracé en jaune ;
 ## - `Shots` : plans de caméra (`CinematicShot`), avec leur début, leur
 ##   cible, leur travelling (enfant `End`) ;
+## - `Escorts` (facultatif) : appareils d'escorte (`CinematicEscort`), qui
+##   suivent le trajet décalés et en retard ;
 ## - `Camera` : la caméra de la cinématique ; dans l'éditeur, elle montre
 ##   l'image à `preview_time` (case « Aperçu » de la vue 3D) ;
 ## - dans l'inspecteur : moments clés, sous-titres (`CinematicLine`), titre,
@@ -115,6 +117,9 @@ var _running: bool = false
 var _playing_preview: bool = false
 var _holder: Node3D
 var _model: TiltrotorModel
+## Escortes : [{"node": CinematicEscort, "holder": Node3D, "model":
+## TiltrotorModel}].
+var _escorts: Array[Dictionary] = []
 ## Fin `HOVER` : le vrai appareil d'insertion (masqué pendant la scène) et
 ## sa hauteur de vol stationnaire.
 var _real_aircraft: Tiltrotor
@@ -310,13 +315,7 @@ func _build_aircraft() -> void:
 	_holder = Node3D.new()
 	_holder.name = "Aircraft"
 	add_child(_holder)
-	match airframe:
-		Tiltrotor.Airframe.OSPREY:
-			_model = OspreyModel.new()
-		Tiltrotor.Airframe.DAP:
-			_model = DapModel.new()
-		_:
-			_model = TiltrotorModel.new()
+	_model = _make_model(airframe)
 	_model.name = "Model"
 	_model.livery = livery
 	_model.tail_number = tail_number
@@ -331,6 +330,43 @@ func _build_aircraft() -> void:
 	_cabin_light.omni_range = 3.2 * _model.game_scale
 	_cabin_light.position = Vector3(0, _model.floor_height + 1.6, _model.cabin_back - 3.8)
 	_model.add_child(_cabin_light)
+	_build_escorts()
+
+
+static func _make_model(cell: Tiltrotor.Airframe) -> TiltrotorModel:
+	match cell:
+		Tiltrotor.Airframe.OSPREY:
+			return OspreyModel.new()
+		Tiltrotor.Airframe.DAP:
+			return DapModel.new()
+	return TiltrotorModel.new()
+
+
+## Appareils d'escorte (enfants `CinematicEscort` du nœud `Escorts`).
+func _build_escorts() -> void:
+	for entry in _escorts:
+		if is_instance_valid(entry["holder"]):
+			(entry["holder"] as Node).queue_free()
+	_escorts.clear()
+	var group := get_node_or_null(^"Escorts")
+	if group == null:
+		return
+	for child in group.get_children():
+		var escort := child as CinematicEscort
+		if escort == null:
+			continue
+		var holder := Node3D.new()
+		holder.name = "Escort%s" % escort.name
+		add_child(holder)
+		var model := _make_model(escort.airframe)
+		model.name = "Model"
+		model.livery = escort.livery
+		model.tail_number = escort.tail_number
+		holder.add_child(model)
+		model.rotor_speed = 0.0 if Engine.is_editor_hint() else Tiltrotor.FLIGHT_ROTOR_SPEED
+		model.set_lights(false)
+		model.prepare_arrival(_entry_speed())
+		_escorts.append({"node": escort, "holder": holder, "model": model})
 
 
 ## Vitesse (m/s) entre les deux premiers points de l'arrivée : nacelles et
@@ -357,6 +393,20 @@ func _build_sound_and_dust() -> void:
 		_rotor.position = Vector3(0, 4.5, 0)
 		_holder.add_child(_rotor)
 		_rotor.play()
+	for entry in _escorts:
+		var model := entry["model"] as TiltrotorModel
+		if not Sfx.has_sound(model.rotor_sound):
+			continue
+		var rotor := AudioStreamPlayer3D.new()
+		rotor.stream = Sfx.stream(model.rotor_sound)
+		rotor.bus = &"SFX"
+		rotor.unit_size = 22.0
+		rotor.max_distance = Tiltrotor.ROTOR_SOUND_RANGE
+		rotor.attenuation_model = AudioStreamPlayer3D.ATTENUATION_INVERSE_DISTANCE
+		rotor.volume_db = Tiltrotor.ROTOR_VOLUME
+		rotor.position = Vector3(0, 4.5, 0)
+		(entry["holder"] as Node3D).add_child(rotor)
+		rotor.play(randf())
 
 
 func _hide_interface() -> void:
@@ -491,26 +541,49 @@ func _fly(t: float, delta: float) -> void:
 	var keys := approach if t < lift_off or departure.is_empty() else departure
 	if keys.is_empty():
 		return
-	var here: Array = _sample(keys, t)
-	_holder.transform = Transform3D(Basis(Vector3.UP, here[1]), here[0])
-	var before: Array = _sample(keys, t - PROBE)
-	var after: Array = _sample(keys, t + PROBE)
-	var to_world := global_basis
-	var vel := to_world * ((after[0] as Vector3) - (before[0] as Vector3)) / (2.0 * PROBE)
-	var acc := to_world * ((after[0] as Vector3) - 2.0 * (here[0] as Vector3) + (before[0] as Vector3)) / (PROBE * PROBE)
-	var yaw_rate := angle_difference(before[1], after[1]) / (2.0 * PROBE)
-	var to_local := _holder.global_basis.inverse()
-	var height: float = (here[0] as Vector3).y
-	if delta > 0.0:
-		_model.update_flight(to_local * vel, (to_local * acc).limit_length(30.0), yaw_rate, height, delta)
-	else:
-		# Aperçu : on laisse l'assiette, les nacelles et le train s'établir.
-		for k in 80:
-			_model.update_flight(to_local * vel, (to_local * acc).limit_length(30.0), yaw_rate, height, 0.05)
+	_fly_model(_holder, _model, keys, t, delta, Vector3.ZERO)
+	for entry in _escorts:
+		var escort := entry["node"] as CinematicEscort
+		if not is_instance_valid(escort):
+			continue
+		var late := t - escort.delay
+		var escort_keys := approach if late < lift_off or departure.is_empty() else departure
+		_fly_model(entry["holder"], entry["model"], escort_keys, late, delta, escort.position)
 	if _dust:
 		_dust.update_blow(_holder.global_position, 1.0, maxf(delta, 0.001))
 	_pose_ramp(_ramp_open_at(t))
 	_cabin_light.visible = t < ramp_close
+
+
+## Place `holder` sur le trajet `keys` à `t`, décalé de `offset` dans son
+## repère ; assiette de `model` d'après sa vitesse et son accélération
+## (`delta` nul : aperçu, assiette établie d'un coup).
+func _fly_model(holder: Node3D, model: TiltrotorModel, keys: Array, t: float, delta: float, offset: Vector3) -> void:
+	var here := _point_at(keys, t, offset)
+	holder.transform = Transform3D(Basis(Vector3.UP, here[1]), here[0])
+	var before := _point_at(keys, t - PROBE, offset)
+	var after := _point_at(keys, t + PROBE, offset)
+	var to_world := global_basis
+	var vel := to_world * ((after[0] as Vector3) - (before[0] as Vector3)) / (2.0 * PROBE)
+	var acc := to_world * ((after[0] as Vector3) - 2.0 * (here[0] as Vector3) + (before[0] as Vector3)) / (PROBE * PROBE)
+	var yaw_rate := angle_difference(before[1], after[1]) / (2.0 * PROBE)
+	var to_local := holder.global_basis.inverse()
+	var height: float = (here[0] as Vector3).y
+	if delta > 0.0:
+		model.update_flight(to_local * vel, (to_local * acc).limit_length(30.0), yaw_rate, height, delta)
+	else:
+		# Aperçu : on laisse l'assiette, les nacelles et le train s'établir.
+		for k in 80:
+			model.update_flight(to_local * vel, (to_local * acc).limit_length(30.0), yaw_rate, height, 0.05)
+
+
+## Point du trajet `keys` à `t`, décalé de `offset` dans le repère de
+## l'appareil : [position, cap].
+func _point_at(keys: Array, t: float, offset: Vector3) -> Array:
+	var point: Array = _sample(keys, t)
+	if offset != Vector3.ZERO:
+		point[0] = (point[0] as Vector3) + Basis(Vector3.UP, point[1]) * offset
+	return point
 
 
 ## Ouverture de la rampe à `t` (0 fermée, 1 ouverte).

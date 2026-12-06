@@ -483,3 +483,7 @@
 
 - **Un composant commun.** `EngineSound` (son en boucle posé sur le véhicule) sert à tous les véhicules à roues ; chacun choisit son son, sa place, sa vitesse de plein régime et ses volumes. Le régime vient de la vitesse mesurée d'une image à l'autre, pas de l'état de conduite : il suit aussi bien le Sabre piloté que le pick-up ennemi ou la voiture qui freine. Le Viper garde ses sons à lui (`ViperSounds`, avec la coupole) ; l'hexapode n'a pas de moteur thermique.
 - **Purement sonore.** Le bruit qui attire les gardes reste celui d'avant (`ENGINE_NOISE`, moteur au ralenti) : le son entendu par le joueur ne change pas les règles.
+
+## Escortes de cinématique
+
+- **Sur le trajet de la tête.** Une escorte n'a pas de trajet à elle : elle suit celui de l'appareil de tête, décalée dans son repère (la position du nœud) et en retard (`delay`), et son assiette se déduit de son propre mouvement, virages compris. Un seul trajet à régler ; l'escorte reste en formation quoi qu'on déplace. Dans le générique, elle vole à gauche (à droite, elle frôlerait les façades au début du boulevard).

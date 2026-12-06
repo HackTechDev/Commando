@@ -52,6 +52,21 @@ func test_credits_play_then_hand_over_to_menu() -> void:
 	assert_false(get_tree().paused)
 
 
+func test_dap_escorts_the_osprey() -> void:
+	var credits := _open(CREDITS) as OpeningCredits
+	var cinematic := credits.get_node(^"Cinematic") as IntroCinematic
+	await wait_physics_frames(3)
+	await wait_seconds(1.5)
+	var lead := cinematic.get_node(^"Aircraft") as Node3D
+	var escort := cinematic.get_node_or_null(^"EscortDap") as Node3D
+	assert_not_null(escort, "escorte construite")
+	assert_true(escort.get_node(^"Model") is DapModel, "un MH-60L DAP")
+	var offset := lead.global_basis.inverse() * (escort.global_position - lead.global_position)
+	assert_lt(offset.x, -10.0, "à gauche de l'Osprey")
+	assert_gt(offset.z, 0.0, "en arrière")
+	assert_gt(offset.y, 0.0, "plus haut")
+
+
 func test_credits_play_once_per_launch() -> void:
 	OpeningCredits.played = true
 	var credits := _open(CREDITS) as OpeningCredits
