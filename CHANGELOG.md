@@ -2719,3 +2719,8 @@
 
 - La perche de ravitaillement a un carénage qui suit le flanc droit du nez jusqu'à l'endroit où le tube en sort ; elle ne part plus dans le vide quand le nez se resserre.
 - Les tubes de Pitot, qui flottaient à 30 cm du nez (vus du poste de pilotage dans le générique), sont plantés sur les flancs du nez, sous le champ du pilote.
+
+## Hangar du menu : l'équipe réagit au menu (7.4)
+
+- **Mission survolée.** Quand la souris passe sur une mission de la liste, ou pendant sa préparation, les trois opérateurs du hangar s'interrompent et regardent le joueur : le marcheur s'arrête et se tourne, celui qui épaulait baisse son arme et pivote, l'assis lève les yeux. Ils reprennent ensuite là où ils en étaient.
+- **Mission lancée.** Les opérateurs se lèvent et montent l'un après l'autre par la rampe dans la soute de l'Osprey (4,2 s, la mission se charge pendant ce temps), puis la transmission d'état-major s'ouvre.

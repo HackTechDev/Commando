@@ -35,9 +35,34 @@ const WEAPON_CYCLE: Array[float] = [2.0, 1.6, 3.2, 2.4]
 const CRATE := Vector3(0.62, 0.45, 0.5)
 const CRATE_BEHIND := 0.3
 
+## Fin de la montée à bord (`board`) : le menu peut lancer la mission.
+signal boarded
+
+## Montée à bord : durée (s), vitesse de marche (m/s), écart entre deux
+## opérateurs (s).
+const BOARD_TIME := 4.2
+const BOARD_SPEED := 2.4
+const BOARD_STAGGER := 0.45
+## Vitesse du passage au garde-à-vous et retour (par s).
+const ATTENTION_RATE := 2.5
+
+## Faux : pas de montée à bord, la mission se lance aussitôt (tests, sauf
+## les siens).
+static var boarding_enabled: bool = true
+
 var _built: Node3D
 var _view: Camera3D
 var _time: float = 0.0
+## Horloge des gestes d'attente : arrêtée quand l'équipe regarde le joueur.
+var _idle_time: float = 0.0
+## Attention de l'équipe (0 à 1) et son but : une mission survolée ou en
+## préparation dans le menu.
+var _attention: float = 0.0
+var _attention_goal: bool = false
+## Montée à bord : temps écoulé (négatif : pas commencée), trajets.
+var _boarding: float = -1.0
+var _board_paths: Array = []
+var _osprey: OspreyModel
 ## Figurants : modèle et support (Node3D qui porte la position).
 var _figures: Array[SoldierModel] = []
 var _holders: Array[Node3D] = []
@@ -72,7 +97,132 @@ func _build() -> void:
 
 func _process(delta: float) -> void:
 	_time += delta
-	_animate(_time)
+	if _boarding >= 0.0:
+		var was := _boarding
+		_boarding += delta
+		_animate_boarding(_boarding)
+		if _view:
+			_move_camera(_time)
+		if was < BOARD_TIME and _boarding >= BOARD_TIME:
+			boarded.emit()
+		return
+	_attention = move_toward(_attention, 1.0 if _attention_goal else 0.0, delta * ATTENTION_RATE)
+	if _attention < 0.5:
+		_idle_time += delta
+	_animate(_idle_time)
+	_look_at_player()
+
+
+## Une mission survolée ou ouverte dans le menu : l'équipe s'interrompt et
+## regarde le joueur (`on`), ou reprend.
+func set_attention(on: bool) -> void:
+	_attention_goal = on
+
+
+## Mission lancée : les trois opérateurs se lèvent, prennent leur arme et
+## montent par la rampe dans la soute ; `boarded` à la fin (`BOARD_TIME`).
+## Sans montée à bord (`boarding_enabled`), `boarded` tout de suite.
+func board() -> void:
+	if _boarding >= 0.0:
+		return
+	if not boarding_enabled or _osprey == null or _figures.size() < 3:
+		boarded.emit.call_deferred()
+		return
+	_boarding = 0.0
+	_board_paths.clear()
+	var tip := _ramp_tip()
+	var floor := _osprey.to_global(Vector3(0, _osprey.floor_height, _osprey.cabin_back))
+	var across := _osprey.global_basis.x.normalized()
+	var aft := _osprey.global_basis.z.normalized()
+	for i in _figures.size():
+		var side := float(i) - 1.0
+		var start := _holders[i].global_position
+		var points: Array[Vector3] = [
+			start,
+			tip + aft * 1.4 + across * side * 0.6,
+			tip + across * side * 0.25,
+			floor + across * side * 0.25,
+			floor - aft * (1.6 + 1.1 * i),
+		]
+		_board_paths.append(points)
+	_animate_boarding(0.0)
+
+
+## Montée à bord en cours.
+func is_boarding() -> bool:
+	return _boarding >= 0.0
+
+
+## Bout de la rampe abaissée (monde).
+func _ramp_tip() -> Vector3:
+	if _osprey.ramp_pivot:
+		return _osprey.ramp_pivot.to_global(Vector3(0, 0, _osprey.ramp_length()))
+	return _osprey.global_position
+
+
+## Opérateurs pendant la montée : lever (0,4 s, le deuxième quitte sa
+## caisse), puis marche d'un bon pas le long de leur trajet, l'un après
+## l'autre, arme en main.
+func _animate_boarding(t: float) -> void:
+	for i in _figures.size():
+		var figure := _figures[i]
+		var holder := _holders[i]
+		var points: Array[Vector3] = _board_paths[i]
+		figure.look_target = Vector3.INF
+		figure.aiming = false
+		figure.reload_progress = -1.0
+		figure.seated = false
+		figure.posture = SoldierModel.Posture.STANDING
+		var walk := t - 0.4 - BOARD_STAGGER * i
+		if walk <= 0.0:
+			figure.move_ratio = 0.0
+			continue
+		var left := walk * BOARD_SPEED
+		var at := points[points.size() - 1]
+		var heading := Vector3.ZERO
+		for k in points.size() - 1:
+			var leg := points[k].distance_to(points[k + 1])
+			heading = points[k + 1] - points[k]
+			if left <= leg:
+				at = points[k].lerp(points[k + 1], left / maxf(leg, 0.001))
+				break
+			left -= leg
+		var flat := Vector3(heading.x, 0.0, heading.z)
+		var arrived := at.is_equal_approx(points[points.size() - 1])
+		holder.global_position = at
+		if flat.length() > 0.01:
+			holder.global_basis = Basis.looking_at(flat.normalized(), Vector3.UP)
+		figure.move_ratio = 0.0 if arrived else BOARD_SPEED / 3.0
+
+
+## Regard vers le joueur (la caméra) selon l'attention : le marcheur
+## s'arrête et se tourne, celui qui épaulait baisse son arme.
+func _look_at_player() -> void:
+	if _figures.size() < 3:
+		return
+	if _attention <= 0.0 or _view == null:
+		# Regards rendus (le deuxième suit le marcheur, `_animate_seated`).
+		_figures[0].look_target = Vector3.INF
+		_figures[2].look_target = Vector3.INF
+		return
+	var eye := _view.global_position
+	for i in _figures.size():
+		var figure := _figures[i]
+		figure.look_target = eye
+		if _attention >= 0.5:
+			figure.aiming = false
+			figure.reload_progress = -1.0
+			figure.move_ratio = 0.0
+	# Le marcheur se tourne vers la caméra, celui qui tenait son arme à
+	# moitié.
+	for k: int in [0, 2]:
+		var holder := _holders[k]
+		var to_eye := eye - holder.global_position
+		to_eye.y = 0.0
+		if to_eye.length() > 0.1:
+			var facing := Basis.looking_at(to_eye.normalized(), Vector3.UP)
+			var share := smoothstep(0.0, 1.0, _attention) * (0.55 if k == 0 else 1.0)
+			holder.global_basis = holder.global_basis.orthonormalized().slerp(facing, share)
 
 
 # --- Construction ------------------------------------------------------------------
@@ -289,6 +439,7 @@ func _build_aircraft() -> void:
 	var model := OspreyModel.new()
 	model.name = "Osprey"
 	_built.add_child(model)
+	_osprey = model
 	model.reset_flight(90.0)
 	model.set_gear(true)
 	model.rotor_speed = 0.0

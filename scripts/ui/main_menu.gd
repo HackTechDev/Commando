@@ -91,6 +91,10 @@ const HANGAR_SCENE := "res://scenes/ui/menu_hangar.tscn"
 const HANGAR_MENU_SHARE := 0.5
 
 var hangar: MenuHangar
+## Montée à bord de l'équipe du hangar en cours (mission lancée).
+var _boarding: bool = false
+## Mission en cours de lancement.
+var _starting_level: Dictionary = {}
 ## Transmission d'état-major pendant le chargement (`StaffTransmission`).
 var transmission: StaffTransmission
 var _loaded_scene: PackedScene
@@ -182,6 +186,9 @@ func play_button(key: String) -> Button:
 func _add_level(level: Dictionary, is_last: bool = false) -> Button:
 	var card := PanelContainer.new()
 	card.set_meta(&"key", LevelCatalog.key_of(level))
+	# Mission survolée : l'équipe du hangar lève la tête.
+	card.mouse_entered.connect(_on_mission_hovered.bind(true))
+	card.mouse_exited.connect(_on_mission_hovered.bind(false))
 	_levels.add_child(card)
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override(&"separation", 16)
@@ -321,6 +328,8 @@ func open_briefing(level: Dictionary) -> void:
 	_suggest_all.text = "Toute l'équipe en %s" % camo_name
 	_refresh_briefing()
 	briefing.visible = true
+	if hangar:
+		hangar.set_attention(true)
 	(briefing.find_child("Launch", true, false) as Button).grab_focus()
 
 
@@ -336,6 +345,15 @@ func launch_mission() -> void:
 func close_briefing() -> void:
 	if briefing:
 		briefing.visible = false
+	if hangar:
+		hangar.set_attention(false)
+
+
+## Mission survolée dans la liste (`on`) : l'équipe du hangar regarde le
+## joueur, tant que la préparation n'est pas ouverte.
+func _on_mission_hovered(on: bool) -> void:
+	if hangar and not (briefing and briefing.visible):
+		hangar.set_attention(on)
 
 
 ## Donne le camouflage conseillé à l'opérateur `index`, ou à toute l'équipe
@@ -525,12 +543,32 @@ func _start(level: Dictionary) -> void:
 	_status.text = "Chargement de « %s »…" % level["title"]
 	for button in _levels.find_children("*", "Button", true, false):
 		(button as Button).disabled = true
+	_starting_level = level
+	ResourceLoader.load_threaded_request(_loading)
+	# L'équipe du hangar monte d'abord à bord (le chargement avance) ; la
+	# transmission suit.
+	if hangar:
+		_boarding = true
+		hangar.set_attention(false)
+		hangar.boarded.connect(_after_boarding, CONNECT_ONE_SHOT)
+		hangar.board()
+	else:
+		_after_boarding()
+
+
+## Équipe à bord (ou pas de hangar) : transmission d'état-major, ou
+## entrée dans la mission si elle est chargée.
+func _after_boarding() -> void:
+	_boarding = false
 	if StaffTransmission.enabled and Settings.staff_transmission():
 		transmission = StaffTransmission.new()
 		add_child(transmission)
-		transmission.setup(level)
+		transmission.setup(_starting_level)
 		transmission.done.connect(_enter_mission)
-	ResourceLoader.load_threaded_request(_loading)
+		if _loaded_scene:
+			transmission.set_loaded()
+	elif _loaded_scene:
+		_enter_mission()
 
 
 ## Mission chargée (et transmission finie) : on y entre.
@@ -551,10 +589,12 @@ func _process(_delta: float) -> void:
 		ResourceLoader.THREAD_LOAD_LOADED:
 			_loaded_scene = ResourceLoader.load_threaded_get(_loading) as PackedScene
 			_loading = ""
-			# Transmission en cours : on entre dans la mission à sa fin.
+			# Transmission en cours : on entre dans la mission à sa fin ;
+			# équipe du hangar en train de monter à bord : à la fin de la
+			# montée (`_after_boarding`).
 			if transmission:
 				transmission.set_loaded()
-			else:
+			elif not _boarding:
 				_enter_mission()
 		_:
 			_status.text = "Échec du chargement de %s" % _loading

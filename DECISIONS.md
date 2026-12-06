@@ -522,3 +522,8 @@
 - **Dans le profil de l'opérateur.** Missions, réussites et meilleure appréciation sont sauvegardées avec le profil (`operators.json`), notées par `Commando` à la fin de mission comme la blessure. Le compte suit l'opérateur, pas la carte (les records par carte restent dans `MissionRecords`).
 - **Une mission compte quand elle se termine**, réussie ou non ; une partie quittée en cours de route ne compte pas.
 - **Portrait à visage découvert** : la fiche montre l'opérateur sans JVN ni cagoule, le reste de sa tenue tel qu'il l'a choisi.
+
+## Hangar du menu : réactions
+
+- **Le chargement n'attend pas.** La montée à bord dure 4,2 s pendant que la mission se charge en arrière-plan ; la transmission d'état-major (ou l'entrée dans la mission) vient ensuite. Sans hangar (option), rien ne change.
+- **Les gestes reprennent où ils s'étaient arrêtés.** L'horloge des gestes d'attente s'arrête quand l'équipe regarde le joueur : le marcheur ne « saute » pas à une autre place en reprenant.

@@ -23,7 +23,6 @@ Décor du menu principal (`scenes/ui/menu_hangar.tscn`, `MenuHangar`) : hangar d
 - **7.1 Gestes variés** : gestes tirés au sort qui s'enchaînent (gourde, casque, sangle, JVN, étirement, montre) au lieu d'un seul cycle.
 - **7.2 Interactions** : le marcheur s'arrête devant l'opérateur assis, ils échangent quelques mots, tape sur l'épaule.
 - **7.3 Préparation du matériel** : chargeurs remplis sur la caisse, contrôle croisé du sac d'un équipier.
-- **7.4 Réaction au menu** : une mission survolée dans la liste, ils lèvent la tête ; une mission lancée, ils se lèvent, prennent leurs armes et marchent vers la rampe.
 - **7.5 Tenue selon l'état de l'équipe** : un blessé porte un bandage et boite ; après une réussite, ambiance détendue, l'un assis sur la rampe.
 - **7.6 Mécaniciens** : un figurant sous une nacelle avec une baladeuse, un plein au tuyau, un chariot au fond.
 - **7.7 Vie de la base** : par la porte du fond, un hélicoptère qui se pose, des projecteurs, la pluie ou la brume de la prochaine mission.
@@ -33,4 +32,4 @@ Décor du menu principal (`scenes/ui/menu_hangar.tscn`, `MenuHangar`) : hangar d
 - **7.11 Ambiance sonore** : néons, outils, radio de la tour, pas sur le béton.
 - **7.12 Mise au point** : profondeur de champ qui passe d'un opérateur à l'autre.
 
-Priorités conseillées : 7.4, puis 7.1 et 7.2, puis 7.6.
+Priorités conseillées : 7.1 et 7.2, puis 7.6.

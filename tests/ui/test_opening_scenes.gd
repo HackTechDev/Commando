@@ -353,6 +353,47 @@ func test_menu_shows_the_hangar_and_the_team() -> void:
 	assert_eq(get_viewport().get_camera_3d(), menu.hangar._view, "caméra du hangar")
 
 
+func test_hangar_team_looks_up_when_a_mission_is_hovered() -> void:
+	var menu := _open(LevelCatalog.MENU_SCENE) as MainMenu
+	await wait_physics_frames(2)
+	var hangar := menu.hangar
+	var card := menu._levels.get_child(0) as Control
+	card.mouse_entered.emit()
+	await wait_seconds(1.0)
+	assert_eq(hangar._attention, 1.0, "mission survolée : l'équipe s'interrompt")
+	var eye := hangar._view.global_position
+	for figure in hangar._figures:
+		assert_eq(figure.look_target, eye, "chacun regarde le joueur")
+	assert_false(hangar._figures[0].aiming)
+	var pacing := hangar._holders[2].global_position
+	await wait_seconds(0.5)
+	assert_almost_eq(hangar._holders[2].global_position.distance_to(pacing), 0.0, 0.01, "le marcheur s'est arrêté")
+	card.mouse_exited.emit()
+	await wait_seconds(1.0)
+	assert_eq(hangar._attention, 0.0, "il reprend")
+	assert_eq(hangar._figures[2].look_target, Vector3.INF)
+
+
+func test_hangar_team_boards_when_a_mission_is_launched() -> void:
+	MenuHangar.boarding_enabled = true
+	var menu := _open(LevelCatalog.MENU_SCENE) as MainMenu
+	await wait_physics_frames(2)
+	var hangar := menu.hangar
+	var boarded := [false]
+	hangar.boarded.connect(func() -> void: boarded[0] = true)
+	hangar.board()
+	assert_true(hangar.is_boarding())
+	await wait_seconds(MenuHangar.BOARD_TIME + 0.3)
+	MenuHangar.boarding_enabled = false
+	assert_true(boarded[0], "montée à bord finie")
+	var floor := hangar._osprey.to_global(Vector3(0, hangar._osprey.floor_height, hangar._osprey.cabin_back))
+	for i in hangar._figures.size():
+		assert_false(hangar._figures[i].seated, "debout")
+		var inside := hangar._osprey.to_local(hangar._holders[i].global_position)
+		assert_lt(inside.z, hangar._osprey.cabin_back, "dans la soute")
+		assert_almost_eq(hangar._holders[i].global_position.y, floor.y, 0.05, "sur le plancher")
+
+
 func test_menu_without_hangar() -> void:
 	Settings.set_value("gameplay", "menu_hangar", false)
 	var menu := _open(LevelCatalog.MENU_SCENE) as MainMenu
