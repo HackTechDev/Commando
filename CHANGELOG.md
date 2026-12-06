@@ -2603,3 +2603,9 @@
 ## Générique en ville
 
 - **Décor urbain.** Le générique du lancement passe de la vallée désertique à une grande ville à l'aube : l'Osprey file à hauteur des toits au-dessus d'un boulevard bordé d'immeubles et de tours (béton, enduit, brique ; fenêtres qui reflètent le ciel, quelques-unes encore allumées), d'arbres sur le terre-plein, de réverbères allumés et de voitures garées ; il s'immobilise au bout de l'avenue, face au soleil qui se lève sur le fleuve, et le titre s'inscrit. Trajet et plans inchangés.
+
+## Immeubles du générique plus réalistes
+
+- **Volumes.** Hauteurs en étages entiers ; tours en socle, fût en retrait et couronnement plus étroit, avec antenne ; certains immeubles ont leurs deux derniers étages en retrait ; corniches de pierre ou acrotères métalliques.
+- **Façades.** Quatre styles : habitation (fenêtres percées à encadrement, meneau et appui), bureaux (bandeaux vitrés à meneaux entre allèges de béton), brique (fenêtres étroites sous linteau de pierre), mur-rideau des tours (verre bleuté du sol au plafond). Rez-de-chaussée en vitrines sous un bandeau d'enseigne. Fenêtres calées sur les angles, rideaux et stores à certaines, ombre du linteau, pied des façades plus sale.
+- **Toits.** Locaux des machines, climatiseurs, réservoirs d'eau sur pieds.

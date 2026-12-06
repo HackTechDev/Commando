@@ -39,6 +39,14 @@ const FAR_BANK := 900.0
 ## Îlots : côté (m) et largeur des rues entre eux.
 const BLOCK := 64.0
 const STREET := 14.0
+## Hauteur du rez-de-chaussée (vitrines) et d'un étage (m).
+const GROUND_FLOOR := 4.5
+const FLOOR := 3.3
+## Styles de façade (`_facade_material`).
+const STYLE_HOUSING := 0
+const STYLE_OFFICE := 1
+const STYLE_BRICK := 2
+const STYLE_CURTAIN := 3
 ## Graine de la ville (la même à chaque lancement).
 const SEED := 1972
 
@@ -271,12 +279,11 @@ func _build_street(random: RandomNumberGenerator) -> void:
 
 
 ## Immeubles : îlots de part et d'autre du boulevard, de plus en plus
-## hauts vers le centre (tours), façades à fenêtres dont certaines encore
-## allumées ; édicules sur les toits ; rive d'en face en silhouettes.
+## hauts vers le centre (tours), sur des étages entiers ; tours en socle,
+## fût et couronnement ; corniches, équipements des toits ; rive d'en face
+## en silhouettes. Façades dessinées par le shader (`_facade_material`).
 func _build_buildings(random: RandomNumberGenerator) -> void:
-	var boxes: Array[Transform3D] = []
-	var looks: Array[Color] = []
-	var roofs: Array[Transform3D] = []
+	var city := _City.new()
 	var x := CITY_START
 	while x < CITY_END - 10.0:
 		var width := minf(BLOCK, CITY_END - x)
@@ -284,74 +291,186 @@ func _build_buildings(random: RandomNumberGenerator) -> void:
 			var row := 0
 			var z := FACADE
 			while z < CITY_DEPTH:
-				_fill_block(random, Rect2(x, z if side > 0.0 else -z - BLOCK, width, BLOCK), row, x, boxes, looks, roofs)
+				_fill_block(random, Rect2(x, z if side > 0.0 else -z - BLOCK, width, BLOCK), row, x, city)
 				z += BLOCK + STREET
 				row += 1
 		x += BLOCK + STREET
 	# Rive d'en face : silhouettes basses dans la brume.
 	var far := -1800.0
 	while far < 1800.0:
-		var size := Vector3(random.randf_range(25.0, 60.0), random.randf_range(15.0, 70.0), random.randf_range(25.0, 60.0))
-		var at := Vector3(FAR_BANK + 40.0 + random.randf_range(0.0, 300.0), size.y * 0.5, far)
-		boxes.append(Transform3D(Basis.from_scale(size), at))
-		looks.append(Color(random.randf(), random.randf(), random.randf(), 0.1))
+		var size := Vector3(random.randf_range(25.0, 60.0), _floors_height(random.randi_range(4, 20)), random.randf_range(25.0, 60.0))
+		city.add_volume(Vector3(FAR_BANK + 40.0 + random.randf_range(0.0, 300.0), 0.0, far), size, Color(random.randf(), random.randf(), _style_code(STYLE_OFFICE), 0.0))
 		far += size.z + random.randf_range(5.0, 30.0)
 	var mesh := BoxMesh.new()
 	mesh.material = _facade_material()
-	var buildings := _instances("Buildings", mesh, boxes, true)
-	for i in looks.size():
-		buildings.multimesh.set_instance_custom_data(i, looks[i])
-	_instances("Rooftops", _box(Color(0.30, 0.29, 0.28), 0.9), roofs)
+	var buildings := _instances("Buildings", mesh, city.volumes, true)
+	for i in city.looks.size():
+		buildings.multimesh.set_instance_custom_data(i, city.looks[i])
+	var cornices := _instances("Cornices", _box(Color.WHITE, 0.85, true), city.cornices)
+	for i in city.cornice_colors.size():
+		cornices.multimesh.set_instance_color(i, city.cornice_colors[i])
+	_instances("RoofRooms", _box(Color(0.33, 0.32, 0.31), 0.9), city.rooms)
+	_instances("AirUnits", _box(Color(0.62, 0.63, 0.62), 0.5), city.units)
+	_instances("Antennas", _box(Color(0.25, 0.25, 0.27), 0.5), city.antennas)
+	var tank := CylinderMesh.new()
+	tank.top_radius = 0.5
+	tank.bottom_radius = 0.5
+	tank.height = 1.0
+	tank.radial_segments = 12
+	tank.material = _material(Color(0.36, 0.27, 0.2), 0.9)
+	_instances("WaterTanks", tank, city.tanks)
+	_instances("TankLegs", _box(Color(0.2, 0.18, 0.16), 0.8), city.legs)
+
+
+## Hauteur de `floors` étages au-dessus du rez-de-chaussée (m).
+static func _floors_height(floors: int) -> float:
+	return GROUND_FLOOR + FLOOR * floors
+
+
+## Style de façade codé dans la donnée d'instance (canal bleu).
+static func _style_code(style: int) -> float:
+	return (float(style) + 0.5) / 4.0
 
 
 ## Un îlot `area` (rang `row` depuis le boulevard) : un à quatre immeubles.
-func _fill_block(random: RandomNumberGenerator, area: Rect2, row: int, x: float, boxes: Array[Transform3D], looks: Array[Color], roofs: Array[Transform3D]) -> void:
-	var split_x := random.randf() < 0.6
-	var split_z := random.randf() < 0.5
+func _fill_block(random: RandomNumberGenerator, area: Rect2, row: int, x: float, city: _City) -> void:
 	var xs: Array[Vector2] = [Vector2(area.position.x, area.size.x)]
-	if split_x and area.size.x > 30.0:
+	if random.randf() < 0.6 and area.size.x > 30.0:
 		var cut := area.size.x * random.randf_range(0.35, 0.65)
-		xs = [Vector2(area.position.x, cut - 2.0), Vector2(area.position.x + cut + 2.0, area.size.x - cut - 2.0)]
+		xs = [Vector2(area.position.x, cut - 1.0), Vector2(area.position.x + cut + 1.0, area.size.x - cut - 1.0)]
 	var zs: Array[Vector2] = [Vector2(area.position.y, area.size.y)]
-	if split_z:
+	if random.randf() < 0.5:
 		var cut := area.size.y * random.randf_range(0.4, 0.6)
-		zs = [Vector2(area.position.y, cut - 2.0), Vector2(area.position.y + cut + 2.0, area.size.y - cut - 2.0)]
-	# Tours vers le centre (x < -200), rangs 1 à 4 ; immeubles plus bas au
-	# loin et près du fleuve.
+		zs = [Vector2(area.position.y, cut - 1.0), Vector2(area.position.y + cut + 1.0, area.size.y - cut - 1.0)]
+	# Tours vers le centre (x vers -450), rangs 1 à 4 ; immeubles plus bas au
+	# loin.
 	var center := 1.0 - clampf(absf(x + 450.0) / 600.0, 0.0, 1.0)
 	for along in xs:
 		for across in zs:
-			var height := random.randf_range(18.0, 45.0) + center * random.randf_range(0.0, 35.0)
-			if row >= 1 and row <= 4 and random.randf() < 0.18 + center * 0.3:
-				height = random.randf_range(70.0, 150.0) * (0.6 + center * 0.4)
+			var floors := random.randi_range(5, 12) + int(center * random.randf_range(0.0, 10.0))
+			var tower := row >= 1 and row <= 4 and random.randf() < 0.18 + center * 0.3
+			if tower:
+				floors = int(random.randf_range(20.0, 44.0) * (0.6 + center * 0.4))
 			if row > 5:
-				height *= 0.7
-			var size := Vector3(along.y, height, across.y)
-			# Les tours sont en retrait et plus fines.
-			if height > 70.0:
-				size.x *= 0.8
-				size.z *= 0.8
-			var at := Vector3(along.x + along.y * 0.5, height * 0.5, across.x + across.y * 0.5)
-			boxes.append(Transform3D(Basis.from_scale(size), at))
-			looks.append(Color(random.randf(), random.randf(), random.randf(), random.randf_range(0.0, 0.08)))
-			if random.randf() < 0.55:
-				var roof := Vector3(size.x * random.randf_range(0.2, 0.45), random.randf_range(2.5, 5.0), size.z * random.randf_range(0.2, 0.45))
-				roofs.append(Transform3D(Basis.from_scale(roof), at + Vector3(random.randf_range(-0.2, 0.2) * size.x, height * 0.5 + roof.y * 0.5, random.randf_range(-0.2, 0.2) * size.z)))
+				floors = maxi(3, int(floors * 0.7))
+			var foot := Vector3(along.y, 0.0, across.y)
+			var at := Vector3(along.x + along.y * 0.5, 0.0, across.x + across.y * 0.5)
+			if tower:
+				_add_tower(random, city, at, foot, floors)
+			else:
+				_add_building(random, city, at, foot, floors)
 
 
-## Façades : enduit ou béton (teinte par immeuble), fenêtres en grille
-## (une travée de 3 m, un étage de 3,3 m) qui reflètent le ciel ; à l'aube,
-## quelques-unes (alpha de la donnée d'instance) encore éclairées.
+## Immeuble de ville : habitation, bureaux ou brique ; parfois les deux
+## derniers étages en retrait.
+func _add_building(random: RandomNumberGenerator, city: _City, at: Vector3, foot: Vector3, floors: int) -> void:
+	var roll := random.randf()
+	var style := STYLE_HOUSING if roll < 0.45 else (STYLE_OFFICE if roll < 0.7 else STYLE_BRICK)
+	var look := Color(random.randf(), random.randf(), _style_code(style), random.randf_range(0.0, 0.07))
+	var height := _floors_height(floors)
+	var top := height
+	if floors >= 7 and random.randf() < 0.35:
+		top = _floors_height(floors - 2)
+		city.add_volume(at, Vector3(foot.x, top, foot.z), look)
+		city.add_cornice(at, Vector3(foot.x, top, foot.z), style, random)
+		var inset := Vector3(foot.x - 6.0, 0.0, foot.z - 6.0)
+		city.add_volume(at + Vector3.UP * top, Vector3(inset.x, height - top, inset.z), look)
+		city.add_cornice(at, Vector3(inset.x, height, inset.z), style, random)
+		city.add_roof(at, Vector3(inset.x, height, inset.z), style, random)
+		return
+	city.add_volume(at, Vector3(foot.x, height, foot.z), look)
+	city.add_cornice(at, Vector3(foot.x, height, foot.z), style, random)
+	city.add_roof(at, Vector3(foot.x, height, foot.z), style, random)
+
+
+## Tour : socle de quelques étages sur tout l'îlot, fût en retrait en mur-
+## rideau ou en bureaux, couronnement plus étroit, antenne.
+func _add_tower(random: RandomNumberGenerator, city: _City, at: Vector3, foot: Vector3, floors: int) -> void:
+	var base_floors := random.randi_range(2, 4)
+	var base := _floors_height(base_floors)
+	city.add_volume(at, Vector3(foot.x, base, foot.z), Color(random.randf(), random.randf(), _style_code(STYLE_OFFICE), random.randf_range(0.0, 0.05)))
+	city.add_cornice(at, Vector3(foot.x, base, foot.z), STYLE_OFFICE, random)
+	var style := STYLE_CURTAIN if random.randf() < 0.7 else STYLE_OFFICE
+	var look := Color(random.randf(), random.randf(), _style_code(style), random.randf_range(0.0, 0.05))
+	var shaft := Vector3(foot.x * 0.78, 0.0, foot.z * 0.78)
+	var crown_floors := random.randi_range(3, 6)
+	var shaft_top := _floors_height(floors - crown_floors)
+	city.add_volume(at + Vector3.UP * base, Vector3(shaft.x, shaft_top - base, shaft.z), look)
+	var crown := Vector3(shaft.x * 0.72, 0.0, shaft.z * 0.72)
+	var height := _floors_height(floors)
+	city.add_cornice(at, Vector3(shaft.x, shaft_top, shaft.z), style, random)
+	city.add_volume(at + Vector3.UP * shaft_top, Vector3(crown.x, height - shaft_top, crown.z), look)
+	city.add_cornice(at, Vector3(crown.x, height, crown.z), style, random)
+	city.add_roof(at, Vector3(crown.x, height, crown.z), style, random)
+	city.antennas.append(Transform3D(Basis.from_scale(Vector3(0.4, random.randf_range(8.0, 22.0), 0.4)), at + Vector3(crown.x * 0.2, height + 6.0, 0.0)))
+
+
+## Volumes de la ville, réunis pour les `MultiMesh`.
+class _City:
+	var volumes: Array[Transform3D] = []
+	var looks: Array[Color] = []
+	var cornices: Array[Transform3D] = []
+	var cornice_colors: Array[Color] = []
+	var rooms: Array[Transform3D] = []
+	var units: Array[Transform3D] = []
+	var tanks: Array[Transform3D] = []
+	var legs: Array[Transform3D] = []
+	var antennas: Array[Transform3D] = []
+
+	## Boîte de `size` posée en `at` (pied au centre).
+	func add_volume(at: Vector3, size: Vector3, look: Color) -> void:
+		volumes.append(Transform3D(Basis.from_scale(size), at + Vector3.UP * size.y * 0.5))
+		looks.append(look)
+
+	## Corniche (pierre) ou acrotère (mur-rideau : mince, métal) en haut
+	## d'un volume de `size` (hauteur : haut du volume).
+	func add_cornice(at: Vector3, size: Vector3, style: int, random: RandomNumberGenerator) -> void:
+		var curtain := style == OpeningCredits.STYLE_CURTAIN
+		var lip := 0.15 if curtain else 0.45
+		var thick := 0.5 if curtain else 0.9
+		cornices.append(Transform3D(Basis.from_scale(Vector3(size.x + lip * 2.0, thick, size.z + lip * 2.0)), at + Vector3.UP * (size.y + thick * 0.5 - 0.3)))
+		var stone := Color(0.72, 0.68, 0.6).darkened(random.randf_range(0.0, 0.25))
+		cornice_colors.append(Color(0.3, 0.32, 0.34) if curtain else stone)
+
+	## Toit d'un volume de `size` : local des machines, climatiseurs,
+	## réservoir d'eau sur pieds (habitation et brique).
+	func add_roof(at: Vector3, size: Vector3, style: int, random: RandomNumberGenerator) -> void:
+		var top := at + Vector3.UP * size.y
+		if random.randf() < 0.7:
+			var room := Vector3(minf(size.x * 0.3, 9.0), random.randf_range(2.8, 4.0), minf(size.z * 0.3, 7.0))
+			rooms.append(Transform3D(Basis.from_scale(room), top + Vector3(random.randf_range(-0.2, 0.2) * size.x, room.y * 0.5, random.randf_range(-0.2, 0.2) * size.z)))
+		for i in random.randi_range(1, 5):
+			var unit := Vector3(random.randf_range(1.2, 2.4), random.randf_range(0.9, 1.5), random.randf_range(1.0, 1.8))
+			units.append(Transform3D(Basis.from_scale(unit), top + Vector3(random.randf_range(-0.38, 0.38) * size.x, unit.y * 0.5, random.randf_range(-0.38, 0.38) * size.z)))
+		if (style == OpeningCredits.STYLE_HOUSING or style == OpeningCredits.STYLE_BRICK) and random.randf() < 0.45:
+			var spot := top + Vector3(random.randf_range(-0.3, 0.3) * size.x, 0.0, random.randf_range(-0.3, 0.3) * size.z)
+			var radius := random.randf_range(1.3, 2.0)
+			tanks.append(Transform3D(Basis.from_scale(Vector3(radius * 2.0, 3.2, radius * 2.0)), spot + Vector3.UP * (2.2 + 1.6)))
+			for corner: Vector2 in [Vector2(-1, -1), Vector2(1, -1), Vector2(1, 1), Vector2(-1, 1)]:
+				legs.append(Transform3D(Basis.from_scale(Vector3(0.2, 2.2, 0.2)), spot + Vector3(corner.x * radius * 0.6, 1.1, corner.y * radius * 0.6)))
+
+
+## Façades, selon le style (canal bleu de la donnée d'instance) : fenêtres
+## percées encadrées et appuis (habitation), bandeaux vitrés à meneaux
+## (bureaux), fenêtres étroites sous linteau de pierre (brique), verre du
+## sol au plafond (mur-rideau). Rez-de-chaussée de 4,5 m en vitrines sous un
+## bandeau d'enseigne, étages de 3,3 m, travées calées sur les angles de
+## chaque volume ; rideaux à certaines fenêtres, ombre du linteau, pied des
+## façades plus sale ; à l'aube, quelques fenêtres (canal alpha) encore
+## allumées.
 func _facade_material() -> ShaderMaterial:
 	var shader := Shader.new()
 	shader.code = """shader_type spatial;
-uniform vec3 wall_light = vec3(0.70, 0.66, 0.58);
-uniform vec3 wall_dark = vec3(0.30, 0.30, 0.32);
-uniform vec3 brick = vec3(0.45, 0.24, 0.18);
-uniform vec3 glass = vec3(0.10, 0.13, 0.17);
-uniform vec3 lit = vec3(1.0, 0.78, 0.48);
+const float GROUND = %.2f;
+const float STOREY = %.2f;
+uniform vec3 glass = vec3(0.09, 0.12, 0.15);
+uniform vec3 lit = vec3(1.0, 0.78, 0.5);
+uniform vec3 frame_light = vec3(0.82, 0.8, 0.76);
+uniform vec3 frame_dark = vec3(0.16, 0.17, 0.18);
 varying vec3 world_pos;
-varying vec3 world_normal;
+varying vec3 local;
+varying vec3 size;
+varying vec3 normal_obj;
 varying vec4 look;
 
 float hash(vec2 p) {
@@ -360,33 +479,164 @@ float hash(vec2 p) {
 
 void vertex() {
 	world_pos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
-	world_normal = normalize((MODEL_MATRIX * vec4(NORMAL, 0.0)).xyz);
+	size = vec3(length(MODEL_MATRIX[0].xyz), length(MODEL_MATRIX[1].xyz), length(MODEL_MATRIX[2].xyz));
+	local = (VERTEX + 0.5) * size;
+	normal_obj = NORMAL;
 	look = INSTANCE_CUSTOM;
 }
 
+vec3 wall_color(int style) {
+	float v = look.g;
+	if (style == 0) {
+		// Enduits : crème, gris clair, ocre, rose pâle.
+		vec3 a = mix(vec3(0.80, 0.76, 0.66), vec3(0.70, 0.70, 0.68), step(0.5, look.r));
+		vec3 b = mix(vec3(0.78, 0.62, 0.44), vec3(0.80, 0.66, 0.62), step(0.5, look.r));
+		return mix(a, b, step(0.6, v)) * mix(0.85, 1.05, fract(v * 7.0));
+	}
+	if (style == 1) {
+		return mix(vec3(0.55, 0.54, 0.52), vec3(0.72, 0.68, 0.60), look.r) * mix(0.9, 1.05, v);
+	}
+	if (style == 2) {
+		return mix(vec3(0.45, 0.22, 0.16), vec3(0.55, 0.36, 0.26), look.r) * mix(0.85, 1.05, v);
+	}
+	return mix(vec3(0.20, 0.22, 0.25), vec3(0.30, 0.31, 0.33), look.r);
+}
+
 void fragment() {
-	// Béton gris à enduit clair, un immeuble sur quatre en brique.
-	vec3 wall = mix(wall_dark, wall_light, look.r) * mix(0.85, 1.1, look.g);
-	wall = mix(wall, brick * mix(0.8, 1.15, look.g), step(0.75, look.b));
-	ALBEDO = wall;
-	ROUGHNESS = 0.9;
-	if (abs(world_normal.y) < 0.5) {
-		float u = abs(world_normal.x) > 0.5 ? world_pos.z : world_pos.x;
-		vec2 cell = vec2(u / 3.0, world_pos.y / 3.3);
-		vec2 f = fract(cell);
-		float window = step(0.16, f.x) * step(f.x, 0.84) * step(0.28, f.y) * step(f.y, 0.86);
-		window *= step(3.3, world_pos.y);
-		vec2 id = floor(cell) + look.gb * 517.0;
-		float on = step(1.0 - look.a, hash(id)) * window;
-		ALBEDO = mix(wall, glass, window);
-		ROUGHNESS = mix(0.9, 0.12, window);
-		METALLIC = window * 0.5;
-		EMISSION = lit * on * 1.6;
+	int style = int(look.b * 4.0);
+	vec3 wall = wall_color(style);
+	// Pied des façades plus sale, haut un peu plus clair.
+	float grime = mix(0.72, 1.0, smoothstep(0.0, 14.0, world_pos.y));
+	if (abs(normal_obj.y) > 0.5) {
+		ALBEDO = wall * 0.5;
+		ROUGHNESS = 0.95;
 	} else {
-		ALBEDO = wall * 0.6;
+		bool side_x = abs(normal_obj.x) > 0.5;
+		float width = side_x ? size.z : size.x;
+		float u = side_x ? local.z : local.x;
+		float y = world_pos.y;
+		float seed = look.r * 517.0 + look.g * 131.0;
+		vec3 color = wall * grime;
+		float roughness = 0.9;
+		float metal = 0.0;
+		vec3 glow = vec3(0.0);
+		bool glazed = false;
+		float wx = 0.0;
+		float wy = 0.0;
+		vec2 id = vec2(0.0);
+		if (y < GROUND) {
+			// Rez-de-chaussée : vitrines entre piliers, bandeau d'enseigne.
+			float margin = 0.8;
+			float n = max(floor((width - 2.0 * margin) / 5.0), 1.0);
+			float s = (u - margin) / ((width - 2.0 * margin) / n);
+			float f = fract(s);
+			id = vec2(floor(s), -1.0) + seed;
+			bool inside = u > margin && u < width - margin;
+			if (y > 3.5) {
+				float sign_tint = hash(id + 3.0);
+				color = mix(vec3(0.12, 0.13, 0.14), vec3(0.35, 0.12, 0.10), step(0.6, sign_tint));
+				color = mix(color, vec3(0.10, 0.20, 0.30), step(0.85, sign_tint));
+				roughness = 0.5;
+			} else if (inside && f > 0.07 && f < 0.93 && y > 0.35 && y < 3.3) {
+				glazed = true;
+				wx = (f - 0.07) / 0.86;
+				wy = (y - 0.35) / 2.95;
+				if (wy < 0.04 || wy > 0.96 || wx < 0.02 || wx > 0.98) {
+					color = frame_dark;
+					glazed = false;
+				}
+				if (glazed && hash(id + 9.0) < 0.35) {
+					glow = lit * 0.45;
+				}
+			} else {
+				color = wall * grime * 0.8;
+			}
+		} else {
+			float storey = (y - GROUND) / STOREY;
+			float fy = fract(storey);
+			float bay = style == 3 ? 1.6 : (style == 1 ? 1.5 : (style == 2 ? 2.6 : 3.2));
+			float margin = style == 3 ? 0.0 : 0.7;
+			float usable = max(width - 2.0 * margin, 1.0);
+			float n = max(floor(usable / bay), 1.0);
+			float b = (u - margin) / (usable / n);
+			float fx = fract(b);
+			bool inside = u > margin && u < width - margin;
+			id = vec2(floor(b), floor(storey)) + seed;
+			vec4 rect = vec4(0.2, 0.8, 0.26, 0.8);
+			if (style == 1) {
+				rect = vec4(0.0, 1.0, 0.3, 0.92);
+			} else if (style == 2) {
+				rect = vec4(0.28, 0.72, 0.2, 0.76);
+			} else if (style == 3) {
+				rect = vec4(0.0, 1.0, 0.1, 0.97);
+			}
+			if (inside && fx >= rect.x && fx <= rect.y && fy >= rect.z && fy <= rect.w) {
+				glazed = true;
+				wx = (fx - rect.x) / max(rect.y - rect.x, 0.01);
+				wy = (fy - rect.z) / (rect.w - rect.z);
+				// Encadrement, meneau et traverse.
+				float frame = 0.06;
+				bool edge = wy < frame || wy > 1.0 - frame;
+				if (style == 0 || style == 2) {
+					edge = edge || wx < frame || wx > 1.0 - frame || abs(wx - 0.5) < 0.025;
+				} else {
+					edge = edge || fx < 0.03 || fx > 0.97;
+				}
+				if (edge) {
+					glazed = false;
+					color = style == 3 ? vec3(0.32, 0.34, 0.36) : (style == 1 ? frame_dark : frame_light);
+					roughness = 0.5;
+					metal = style == 3 ? 0.6 : 0.0;
+				}
+			} else if (style == 0 && inside && fx >= rect.x - 0.03 && fx <= rect.y + 0.03 && fy >= rect.z - 0.06 && fy < rect.z) {
+				// Appui de fenêtre.
+				color = frame_light * 0.9;
+			} else if (style == 2 && inside && fx >= rect.x - 0.04 && fx <= rect.y + 0.04 && fy > rect.w && fy < rect.w + 0.07) {
+				// Linteau de pierre.
+				color = vec3(0.72, 0.68, 0.6);
+			} else if (style == 1 && fy < 0.3) {
+				// Allège : bandeau de béton entre les vitrages.
+				color = wall * grime * mix(0.95, 1.08, step(0.15, fy));
+			} else if (style == 3) {
+				// Nez de dalle du mur-rideau.
+				color = wall * 0.8;
+				metal = 0.4;
+				roughness = 0.4;
+			} else if (fy < 0.025) {
+				// Ligne de dalle.
+				color = wall * grime * 0.88;
+			}
+		}
+		if (glazed) {
+			float h = hash(id);
+			// Reflet : verre sombre, plus ou moins lisse ; tours plus bleues.
+			color = glass * mix(0.8, 1.3, h);
+			if (style == 3) {
+				color = mix(color, vec3(0.16, 0.22, 0.28), 0.6);
+			}
+			roughness = mix(0.04, 0.18, hash(id + 1.0));
+			metal = style == 3 ? 0.85 : 0.55;
+			// Rideaux ou stores en haut de certaines fenêtres.
+			if (y >= GROUND && hash(id + 2.0) > 0.62 && wy > mix(0.35, 0.7, hash(id + 4.0))) {
+				color = mix(vec3(0.62, 0.58, 0.52), vec3(0.45, 0.47, 0.5), step(0.5, hash(id + 5.0)));
+				roughness = 0.9;
+				metal = 0.0;
+			}
+			// Ombre du linteau sur le haut du vitrage.
+			if (style != 3 && wy > 0.86) {
+				color *= 0.55;
+			}
+			if (y >= GROUND && step(1.0 - look.a, hash(id + 7.0)) > 0.5) {
+				glow = lit * mix(0.45, 0.9, hash(id + 8.0));
+			}
+		}
+		ALBEDO = color;
+		ROUGHNESS = roughness;
+		METALLIC = metal;
+		EMISSION = glow;
 	}
 }
-"""
+""" % [GROUND_FLOOR, FLOOR]
 	var material := ShaderMaterial.new()
 	material.shader = shader
 	return material
