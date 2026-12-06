@@ -527,3 +527,4 @@
 
 - **Le chargement n'attend pas.** La montée à bord dure 4,2 s pendant que la mission se charge en arrière-plan ; la transmission d'état-major (ou l'entrée dans la mission) vient ensuite. Sans hangar (option), rien ne change.
 - **Les gestes reprennent où ils s'étaient arrêtés.** L'horloge des gestes d'attente s'arrête quand l'équipe regarde le joueur : le marcheur ne « saute » pas à une autre place en reprenant.
+- **Le tableau suit la souris.** Il montre la mission survolée et garde la dernière ; à l'ouverture du menu, la dernière mission jouée.

@@ -12,6 +12,9 @@ extends Node3D
 ## - `Weapon` : le premier opérateur, debout, vérifie et épaule son arme ;
 ## - `Seated` : le deuxième, assis sur une caisse, suit le troisième des yeux ;
 ## - `Pacing` et son enfant `End` : le troisième fait les cent pas entre eux.
+## - `Board` : tableau de mission (carte et nom de la mission survolée dans
+##   le menu, `show_mission`), que l'équipe regarde ;
+## - `Rack` : râtelier d'armes (devant vers +Z).
 ## Le hangar, les accessoires, les lumières et les figurants sont construits
 ## ici, ni enregistrés ni sélectionnables (sans propriétaire).
 
@@ -63,6 +66,13 @@ var _attention_goal: bool = false
 var _boarding: float = -1.0
 var _board_paths: Array = []
 var _osprey: OspreyModel
+## Tableau de mission : carte (matériau) et titre.
+var _board: Node3D
+var _board_map: StandardMaterial3D
+var _board_title: Label3D
+
+## Armes du râtelier, de gauche à droite.
+const RACK_WEAPONS: Array[StringName] = [&"carbine", &"famas", &"scar_l", &"dmr", &"m249", &"pump_shotgun"]
 ## Figurants : modèle et support (Node3D qui porte la position).
 var _figures: Array[SoldierModel] = []
 var _holders: Array[Node3D] = []
@@ -84,6 +94,8 @@ func _build() -> void:
 	_build_shell()
 	_build_lights()
 	_build_props()
+	_build_board()
+	_build_rack()
 	_build_aircraft()
 	_build_crew()
 	if not Engine.is_editor_hint():
@@ -434,6 +446,181 @@ func _build_props() -> void:
 		crate.transform = seated.transform * Transform3D(Basis(), Vector3(0, CRATE.y * 0.5, CRATE_BEHIND + CRATE.z * 0.5))
 
 
+## Tableau blanc sur pieds : carte de la mission, son nom, notes et
+## photos aimantées, plumier.
+func _build_board() -> void:
+	var place := get_node_or_null(^"Board") as Node3D
+	_board = Node3D.new()
+	_board.name = "Board"
+	_built.add_child(_board)
+	_board.transform = place.transform if place else Transform3D(Basis(Vector3.UP, -0.74), Vector3(2.6, 0, 2.6))
+	var metal := _material(Color(0.62, 0.64, 0.66), 0.4, 0.7)
+	var white := _material(Color(0.9, 0.9, 0.88), 0.35)
+	var dark := _material(Color(0.12, 0.12, 0.13), 0.7)
+	for side: float in [-1.0, 1.0]:
+		_box(Vector3(0.05, 1.95, 0.05), Vector3(side * 0.92, 0.98, 0), metal, _board)
+		_box(Vector3(0.06, 0.04, 0.62), Vector3(side * 0.92, 0.04, 0), metal, _board)
+		for z: float in [-0.29, 0.29]:
+			_box(Vector3(0.07, 0.07, 0.07), Vector3(side * 0.92, 0.035, z), dark, _board)
+	_box(Vector3(1.86, 1.16, 0.05), Vector3(0, 1.45, 0), metal, _board)
+	_box(Vector3(1.78, 1.08, 0.02), Vector3(0, 1.45, 0.025), white, _board)
+	# Carte (vue du dessus de la mission) à gauche.
+	var map := MeshInstance3D.new()
+	var quad := QuadMesh.new()
+	quad.size = Vector2(1.04, 0.8)
+	map.mesh = quad
+	_board_map = _material(Color.WHITE, 0.6)
+	_board_map.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	map.material_override = _board_map
+	map.position = Vector3(-0.3, 1.4, 0.037)
+	_board.add_child(map)
+	# Itinéraire au feutre rouge sur la carte, cible entourée.
+	var red := _material(Color(0.75, 0.08, 0.06), 0.6)
+	for step: Array in [[Vector3(-0.66, 1.15, 0.039), 0.5, 0.0], [Vector3(-0.42, 1.25, 0.039), 0.3, 0.9], [Vector3(-0.2, 1.42, 0.039), 0.3, 0.5]]:
+		var stroke := _box(Vector3(0.18, 0.012, 0.004), step[0], red, _board)
+		stroke.rotation.z = step[2]
+	for k in 8:
+		var angle := TAU * k / 8.0
+		var mark := _box(Vector3(0.05, 0.01, 0.004), Vector3(-0.1 + cos(angle) * 0.07, 1.5 + sin(angle) * 0.07, 0.039), red, _board)
+		mark.rotation.z = angle + PI * 0.5
+	# Photos et notes aimantées à droite.
+	var photo := _material(Color(0.32, 0.34, 0.3), 0.7)
+	var paper := _material(Color(0.95, 0.93, 0.8), 0.8)
+	var magnet := _material(Color(0.1, 0.3, 0.7), 0.4)
+	for spec: Array in [[Vector3(0.43, 1.7, 0.04), photo, Vector2(0.2, 0.15)], [Vector3(0.69, 1.68, 0.04), photo, Vector2(0.2, 0.15)],
+			[Vector3(0.45, 1.36, 0.04), paper, Vector2(0.24, 0.3)], [Vector3(0.72, 1.3, 0.04), paper, Vector2(0.2, 0.24)]]:
+		_box(Vector3(spec[2].x, spec[2].y, 0.004), spec[0], spec[1], _board)
+		_box(Vector3(0.025, 0.025, 0.012), spec[0] + Vector3(0, spec[2].y * 0.5 - 0.02, 0.006), magnet, _board)
+	for k in 4:
+		_box(Vector3(0.16 - k * 0.02, 0.008, 0.002), Vector3(0.45, 1.44 - k * 0.04, 0.043), dark, _board)
+	# Plumier et feutres.
+	_box(Vector3(1.3, 0.03, 0.08), Vector3(0, 0.89, 0.06), metal, _board)
+	for k in 3:
+		var pen := _box(Vector3(0.12, 0.018, 0.018), Vector3(-0.3 + k * 0.18, 0.915, 0.07), [red, dark, magnet][k], _board)
+		pen.rotation.y = 0.1 * k
+	# Baladeuse fixée en haut du tableau, qui l'éclaire.
+	_box(Vector3(0.05, 0.3, 0.05), Vector3(0, 2.15, 0.0), metal, _board)
+	_box(Vector3(0.22, 0.08, 0.14), Vector3(0, 2.3, 0.12), dark, _board)
+	var lamp := SpotLight3D.new()
+	lamp.light_color = Color(1.0, 0.92, 0.78)
+	lamp.light_energy = 3.0
+	lamp.spot_range = 3.5
+	lamp.spot_angle = 50.0
+	lamp.position = Vector3(0, 2.28, 0.5)
+	lamp.rotation.x = -1.2
+	_board.add_child(lamp)
+	_board_title = Label3D.new()
+	_board_title.pixel_size = 0.0022
+	_board_title.font_size = 48
+	_board_title.outline_size = 0
+	_board_title.modulate = Color(0.1, 0.12, 0.2)
+	_board_title.position = Vector3(0, 1.9, 0.04)
+	_board_title.width = 1600.0
+	_board_title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_board.add_child(_board_title)
+	if not Engine.is_editor_hint():
+		var level := LevelCatalog.find(Settings.last_level())
+		if level.is_empty() and not LevelCatalog.levels().is_empty():
+			level = LevelCatalog.levels()[0]
+		show_mission(level)
+
+
+## Affiche sur le tableau la mission `level` (entrée de `LevelCatalog`) :
+## sa vue du dessus (ou un quadrillage si elle n'a pas encore été jouée)
+## et son nom.
+func show_mission(level: Dictionary) -> void:
+	if _board_map == null or level.is_empty():
+		return
+	var texture := LevelPreview.load_texture(LevelCatalog.key_of(level))
+	_board_map.albedo_texture = texture if texture else _blank_map()
+	_board_title.text = "OPÉRATION « %s »" % String(level.get("title", "")).to_upper()
+
+
+## Carte sans aperçu : papier quadrillé.
+static func _blank_map() -> Texture2D:
+	var image := Image.create(128, 100, false, Image.FORMAT_RGB8)
+	image.fill(Color(0.82, 0.8, 0.66))
+	for x in range(0, 128, 16):
+		for y in 100:
+			image.set_pixel(x, y, Color(0.6, 0.62, 0.55))
+	for y in range(0, 100, 16):
+		for x in 128:
+			image.set_pixel(x, y, Color(0.6, 0.62, 0.55))
+	return ImageTexture.create_from_image(image)
+
+
+## Râtelier : socle à encoches, montants, barre de maintien, armes
+## debout (canon en haut) ; étagère avec deux pistolets et des boîtes de
+## munitions.
+func _build_rack() -> void:
+	var place := get_node_or_null(^"Rack") as Node3D
+	var rack := Node3D.new()
+	rack.name = "Rack"
+	_built.add_child(rack)
+	rack.transform = place.transform if place else Transform3D(Basis(Vector3.UP, 0.95), Vector3(-4.6, 0, 5.2))
+	var steel := _material(Color(0.2, 0.22, 0.2), 0.55, 0.5)
+	var rubber := _material(Color(0.06, 0.06, 0.06), 0.9)
+	var olive := _material(Color(0.26, 0.29, 0.2), 0.8)
+	var width := 0.26 * RACK_WEAPONS.size() + 0.2
+	_box(Vector3(width, 0.1, 0.42), Vector3(0, 0.05, 0), steel, rack)
+	_box(Vector3(width - 0.06, 0.03, 0.3), Vector3(0, 0.115, 0.02), rubber, rack)
+	for side: float in [-1.0, 1.0]:
+		_box(Vector3(0.05, 1.55, 0.05), Vector3(side * width * 0.5, 0.78, -0.16), steel, rack)
+	_box(Vector3(width, 0.05, 0.05), Vector3(0, 1.05, -0.16), steel, rack)
+	# Barre de maintien à l'avant, au-dessus des carcasses.
+	_box(Vector3(width, 0.03, 0.03), Vector3(0, 0.8, 0.16), steel, rack)
+	for side: float in [-1.0, 1.0]:
+		_box(Vector3(0.03, 0.8, 0.03), Vector3(side * width * 0.5, 0.4, 0.16), steel, rack)
+	# Étagère du haut.
+	_box(Vector3(width, 0.04, 0.34), Vector3(0, 1.55, -0.02), steel, rack)
+	for k in RACK_WEAPONS.size():
+		var weapon := SoldierModel.weapon_prop(RACK_WEAPONS[k])
+		# Debout : canon (-Z) vers le haut, dessus (+Y) vers l'avant, crosse
+		# posée dans l'encoche du socle.
+		weapon.basis = Basis(Vector3.RIGHT, PI * 0.5)
+		var butt := _weapon_extent(weapon).end.z
+		weapon.position = Vector3(-width * 0.5 + 0.23 + k * 0.26, 0.13 + butt, 0.0)
+		rack.add_child(weapon)
+	for k in 2:
+		var pistol := SoldierModel.weapon_prop([&"hk45", &"pistol"][k])
+		pistol.basis = Basis(Vector3.UP, PI * 0.5) * Basis(Vector3.FORWARD, PI * 0.5)
+		pistol.position = Vector3(-width * 0.5 + 0.35 + k * 0.4, 1.6, 0.0)
+		rack.add_child(pistol)
+	for k in 3:
+		_box(Vector3(0.28, 0.16, 0.18), Vector3(width * 0.5 - 0.25 - k * 0.32, 1.65, -0.04), olive, rack)
+	# Réglette au néon sous l'étagère, qui éclaire les armes.
+	_box(Vector3(width - 0.3, 0.03, 0.05), Vector3(0, 1.5, 0.1), _glow(Color(0.85, 0.95, 1.0), 2.0), rack)
+	var tube := OmniLight3D.new()
+	tube.light_color = Color(0.85, 0.95, 1.0)
+	tube.light_energy = 1.2
+	tube.omni_range = 2.2
+	tube.position = Vector3(0, 1.4, 0.45)
+	rack.add_child(tube)
+
+
+## Encombrement d'une arme (`SoldierModel.weapon_prop`) dans son propre
+## repère.
+static func _weapon_extent(weapon: Node3D) -> AABB:
+	var box := AABB()
+	var first := true
+	var stack: Array = [[weapon, Transform3D.IDENTITY]]
+	while not stack.is_empty():
+		var item: Array = stack.pop_back()
+		var node := item[0] as Node3D
+		for child in node.get_children():
+			var part := child as Node3D
+			if part == null:
+				continue
+			var frame: Transform3D = item[1] * part.transform
+			var mesh := part as MeshInstance3D
+			if mesh and mesh.mesh:
+				var piece := frame * mesh.mesh.get_aabb()
+				box = piece if first else box.merge(piece)
+				first = false
+			stack.append([part, frame])
+	return box
+
+
 func _build_aircraft() -> void:
 	var place := get_node_or_null(^"Aircraft") as Node3D
 	var model := OspreyModel.new()
@@ -524,14 +711,35 @@ func _animate_pacing(t: float) -> void:
 		holder.basis = Basis.looking_at(heading, Vector3.UP)
 		figure.move_ratio = pacing_speed / 3.0
 	else:
-		# Demi-tour sur place pendant la pause.
+		# Pause : il se tourne vers le tableau, le regarde, puis fait
+		# demi-tour.
 		holder.position = to
-		var turn := smoothstep(0.2, 1.0, (local - walk) / maxf(pacing_pause, 0.01))
-		holder.basis = Basis.looking_at(heading, Vector3.UP).slerp(Basis.looking_at(-heading, Vector3.UP), turn)
+		var pause := (local - walk) / maxf(pacing_pause, 0.01)
+		var turn := smoothstep(0.55, 1.0, pause)
+		var back := Basis.looking_at(heading, Vector3.UP).slerp(Basis.looking_at(-heading, Vector3.UP), turn)
+		var board := board_focus()
+		figure.look_target = Vector3.INF
+		if board != Vector3.INF and is_inside_tree():
+			var to_board := board - holder.global_position
+			to_board.y = 0.0
+			if to_board.length() > 0.1:
+				var study := Basis.looking_at(to_board.normalized(), Vector3.UP)
+				var share := smoothstep(0.0, 0.25, pause) * (1.0 - smoothstep(0.55, 0.8, pause))
+				back = back.slerp(holder.get_parent_node_3d().global_basis.inverse() * study, share)
+				figure.look_target = board if share > 0.3 else Vector3.INF
+		holder.basis = back
 		figure.move_ratio = 0.0
 
 
-## Deuxième : assis, il suit le troisième des yeux.
+## Point du tableau que l'équipe regarde (la carte), monde.
+func board_focus() -> Vector3:
+	if _board == null or not _board.is_inside_tree():
+		return Vector3.INF
+	return _board.to_global(Vector3(-0.25, 1.45, 0.0))
+
+
+## Deuxième : assis, il étudie le tableau et suit de temps en temps le
+## troisième des yeux.
 func _animate_seated() -> void:
 	var post := get_node_or_null(^"Seated") as Node3D
 	var figure := _figures[1]
@@ -539,7 +747,9 @@ func _animate_seated() -> void:
 	figure.posture = SoldierModel.Posture.CROUCHED
 	figure.seated = true
 	if is_inside_tree():
-		figure.look_target = _holders[2].global_position + Vector3(0, 1.6, 0)
+		var board := board_focus()
+		var at_walker := board == Vector3.INF or fmod(_idle_time, 9.0) > 6.0
+		figure.look_target = _holders[2].global_position + Vector3(0, 1.6, 0) if at_walker else board
 
 
 ## Travelling aller-retour de `Camera` à `End`, en visant `Focus` ; le

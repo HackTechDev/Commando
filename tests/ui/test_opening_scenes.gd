@@ -394,6 +394,31 @@ func test_hangar_team_boards_when_a_mission_is_launched() -> void:
 		assert_almost_eq(hangar._holders[i].global_position.y, floor.y, 0.05, "sur le plancher")
 
 
+func test_hangar_board_shows_the_hovered_mission() -> void:
+	var menu := _open(LevelCatalog.MENU_SCENE) as MainMenu
+	await wait_physics_frames(2)
+	var hangar := menu.hangar
+	assert_not_null(hangar._board, "tableau de mission")
+	assert_not_null(hangar._board_map.albedo_texture, "une carte (ou du papier quadrillé)")
+	var card := menu._levels.get_child(1) as Control
+	var level := LevelCatalog.find(card.get_meta(&"key"))
+	card.mouse_entered.emit()
+	await wait_physics_frames(1)
+	assert_string_contains(hangar._board_title.text, String(level["title"]).to_upper())
+	assert_true(hangar.board_focus().is_finite())
+
+
+func test_hangar_rack_holds_weapons() -> void:
+	var menu := _open(LevelCatalog.MENU_SCENE) as MainMenu
+	await wait_physics_frames(2)
+	var rack := menu.hangar._built.get_node(^"Rack")
+	for kind in MenuHangar.RACK_WEAPONS:
+		assert_not_null(rack.get_node_or_null(NodePath(String(kind).to_pascal_case())), "arme %s" % kind)
+	var gun := SoldierModel.weapon_prop(&"dmr")
+	assert_gt(gun.get_child_count(), 5, "arme seule construite")
+	gun.free()
+
+
 func test_menu_without_hangar() -> void:
 	Settings.set_value("gameplay", "menu_hangar", false)
 	var menu := _open(LevelCatalog.MENU_SCENE) as MainMenu

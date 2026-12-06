@@ -4600,6 +4600,23 @@ func _build_rifle_and_arms() -> void:
 		_arm_joints[i].quaternion = _arm_poses[ArmPose.RIFLE][i]
 
 
+## Arme `kind` seule, en décor (râtelier du hangar) : la même géométrie que
+## celle des opérateurs, canon vers -Z, dessus vers +Y, poignée à
+## l'origine.
+static func weapon_prop(kind: StringName) -> Node3D:
+	var builder := SoldierModel.new()
+	builder._m_weapon = builder._mat(builder.weapon_color, 0.45, 0.6)
+	builder._m_gear = builder._mat(Color(0.16, 0.17, 0.14), 0.75)
+	builder._m_lens = builder._mat(Color(0.1, 0.5, 0.3), 0.15, 0.8)
+	builder._m_steel = builder._mat(Color(0.72, 0.74, 0.78), 0.25, 0.9)
+	builder._m_dark = builder._mat(Color(0.05, 0.05, 0.05), 0.7)
+	var rifle := Node3D.new()
+	builder._build_weapon(rifle, kind)
+	rifle.name = String(kind).to_pascal_case()
+	builder.free()
+	return rifle
+
+
 ## Géométrie de l'arme principale `kind` (`GearCatalog.PRIMARY`) dans le
 ## repère `rifle` : poignée et garde-main aux mêmes endroits pour toutes, pour
 ## les mains. Renvoie la position (z) de la bouche du canon.

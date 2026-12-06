@@ -30,3 +30,9 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, -2.3, 0, 8)
 
 [node name="End" type="Marker3D" parent="Pacing"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -3.4)
+
+[node name="Board" type="Marker3D" parent="."]
+transform = Transform3D(0.8776, 0, 0.4794, 0, 1, 0, -0.4794, 0, 0.8776, -2.6, 0, 1.6)
+
+[node name="Rack" type="Marker3D" parent="."]
+transform = Transform3D(0.9211, 0, -0.3894, 0, 1, 0, 0.3894, 0, 0.9211, 1.9, 0, 0.6)

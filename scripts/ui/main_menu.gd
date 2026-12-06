@@ -186,9 +186,9 @@ func play_button(key: String) -> Button:
 func _add_level(level: Dictionary, is_last: bool = false) -> Button:
 	var card := PanelContainer.new()
 	card.set_meta(&"key", LevelCatalog.key_of(level))
-	# Mission survolée : l'équipe du hangar lève la tête.
-	card.mouse_entered.connect(_on_mission_hovered.bind(true))
-	card.mouse_exited.connect(_on_mission_hovered.bind(false))
+	# Mission survolée : sa carte au tableau du hangar, l'équipe lève la tête.
+	card.mouse_entered.connect(_on_mission_hovered.bind(true, level))
+	card.mouse_exited.connect(_on_mission_hovered.bind(false, level))
 	_levels.add_child(card)
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override(&"separation", 16)
@@ -330,6 +330,7 @@ func open_briefing(level: Dictionary) -> void:
 	briefing.visible = true
 	if hangar:
 		hangar.set_attention(true)
+		hangar.show_mission(level)
 	(briefing.find_child("Launch", true, false) as Button).grab_focus()
 
 
@@ -351,9 +352,11 @@ func close_briefing() -> void:
 
 ## Mission survolée dans la liste (`on`) : l'équipe du hangar regarde le
 ## joueur, tant que la préparation n'est pas ouverte.
-func _on_mission_hovered(on: bool) -> void:
+func _on_mission_hovered(on: bool, level: Dictionary) -> void:
 	if hangar and not (briefing and briefing.visible):
 		hangar.set_attention(on)
+		if on:
+			hangar.show_mission(level)
 
 
 ## Donne le camouflage conseillé à l'opérateur `index`, ou à toute l'équipe

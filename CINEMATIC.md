@@ -27,7 +27,6 @@ Décor du menu principal (`scenes/ui/menu_hangar.tscn`, `MenuHangar`) : hangar d
 - **7.6 Mécaniciens** : un figurant sous une nacelle avec une baladeuse, un plein au tuyau, un chariot au fond.
 - **7.7 Vie de la base** : par la porte du fond, un hélicoptère qui se pose, des projecteurs, la pluie ou la brume de la prochaine mission.
 - **7.8 Lumière** : néons qui grésillent, lampe qui se balance, gyrophare d'un tracteur, poussière dans les faisceaux.
-- **7.9 Tableau de mission** : tableau blanc avec la carte de la mission survolée.
 - **7.10 Plusieurs plans** : un changement de plan toutes les 15 à 20 s (mains qui chargent une arme, plan large depuis la rampe, contre-plongée sous l'aile).
 - **7.11 Ambiance sonore** : néons, outils, radio de la tour, pas sur le béton.
 - **7.12 Mise au point** : profondeur de champ qui passe d'un opérateur à l'autre.

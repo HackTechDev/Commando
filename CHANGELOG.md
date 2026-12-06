@@ -2724,3 +2724,9 @@
 
 - **Mission survolée.** Quand la souris passe sur une mission de la liste, ou pendant sa préparation, les trois opérateurs du hangar s'interrompent et regardent le joueur : le marcheur s'arrête et se tourne, celui qui épaulait baisse son arme et pivote, l'assis lève les yeux. Ils reprennent ensuite là où ils en étaient.
 - **Mission lancée.** Les opérateurs se lèvent et montent l'un après l'autre par la rampe dans la soute de l'Osprey (4,2 s, la mission se charge pendant ce temps), puis la transmission d'état-major s'ouvre.
+
+## Hangar du menu : tableau de mission et râtelier d'armes (7.9)
+
+- **Tableau de mission.** Tableau blanc sur pieds, éclairé par une baladeuse : vue du dessus de la mission survolée dans le menu (ou ouverte en préparation ; papier quadrillé si elle n'a jamais été jouée), son nom, un itinéraire au feutre rouge, photos et notes aimantées. L'opérateur assis l'étudie, le marcheur s'y arrête à chaque bout de son trajet.
+- **Râtelier d'armes.** À droite de la rampe : six armes principales debout (carabine, FAMAS, SCAR-L, fusil de précision, mitrailleuse, fusil à pompe), deux pistolets et des boîtes de munitions sur l'étagère, sous une réglette au néon. Les armes sont celles des opérateurs (`SoldierModel.weapon_prop`).
+- Tableau et râtelier se déplacent dans l'éditeur (marqueurs `Board` et `Rack` de `menu_hangar.tscn`).
