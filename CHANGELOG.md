@@ -2609,3 +2609,8 @@
 - **Volumes.** Hauteurs en étages entiers ; tours en socle, fût en retrait et couronnement plus étroit, avec antenne ; certains immeubles ont leurs deux derniers étages en retrait ; corniches de pierre ou acrotères métalliques.
 - **Façades.** Quatre styles : habitation (fenêtres percées à encadrement, meneau et appui), bureaux (bandeaux vitrés à meneaux entre allèges de béton), brique (fenêtres étroites sous linteau de pierre), mur-rideau des tours (verre bleuté du sol au plafond). Rez-de-chaussée en vitrines sous un bandeau d'enseigne. Fenêtres calées sur les angles, rideaux et stores à certaines, ombre du linteau, pied des façades plus sale.
 - **Toits.** Locaux des machines, climatiseurs, réservoirs d'eau sur pieds.
+
+## Générique en début de soirée
+
+- **Lumière.** Le générique passe de l'aube au début de soirée : soleil bas et voilé au bout du boulevard, au-dessus du fleuve, qui n'éclaire plus que doucement ; ciel bleu profond, horizon orangé du côté du soleil et mauve ailleurs ; brume plus sombre. Bien des fenêtres et la plupart des vitrines sont déjà allumées.
+- **Nuages.** Ciel nuageux : nuages dorés du côté du soleil, gris-bleu ailleurs, liserés lumineux face au couchant ; ils se reflètent dans les vitres et le fleuve.

@@ -1,10 +1,11 @@
 @tool
 class_name OpeningCredits
 extends Node3D
-## Générique du jeu, joué au lancement (scène principale), une fois : à
-## l'aube, un Osprey file entre les immeubles d'une grande ville, au-dessus
-## d'un boulevard, ralentit en basculant ses nacelles et s'immobilise au
-## bout de l'avenue, face au soleil qui se lève sur le fleuve ; le titre
+## Générique du jeu, joué au lancement (scène principale), une fois : en
+## début de soirée, sous un ciel nuageux, un Osprey file entre les
+## immeubles d'une grande ville, au-dessus d'un boulevard, ralentit en
+## basculant ses nacelles et s'immobilise au bout de l'avenue, face au
+## soleil bas sur le fleuve ; le titre
 ## s'inscrit, puis fondu vers le menu.
 ##
 ## Le vol, les plans et les textes sont ceux d'une `IntroCinematic` sans
@@ -65,7 +66,7 @@ func _ready() -> void:
 		_to_menu.call_deferred(false)
 		return
 	played = true
-	# Ciel de l'aube : dégradés sans bandes.
+	# Ciel du soir : dégradés sans bandes.
 	get_viewport().use_debanding = true
 	cinematic.finished.connect(_to_menu.bind(true))
 
@@ -105,43 +106,115 @@ func _build_world() -> void:
 
 
 func _build_sky() -> void:
-	var sky_material := ProceduralSkyMaterial.new()
-	sky_material.sky_top_color = Color(0.12, 0.16, 0.30)
-	sky_material.sky_horizon_color = Color(0.95, 0.58, 0.36)
-	sky_material.sky_curve = 0.12
-	sky_material.ground_bottom_color = Color(0.08, 0.08, 0.09)
-	sky_material.ground_horizon_color = Color(0.55, 0.42, 0.36)
-	sky_material.sun_angle_max = 12.0
-	sky_material.sun_curve = 0.08
+	var sky_material := ShaderMaterial.new()
+	sky_material.shader = _sky_shader()
 	var sky := Sky.new()
 	sky.sky_material = sky_material
+	sky.process_mode = Sky.PROCESS_MODE_QUALITY
 	var environment := Environment.new()
 	environment.background_mode = Environment.BG_SKY
 	environment.sky = sky
 	environment.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
-	environment.ambient_light_energy = 0.55
+	environment.ambient_light_energy = 0.35
 	environment.tonemap_mode = Environment.TONE_MAPPER_FILMIC
-	environment.tonemap_exposure = 1.05
+	environment.tonemap_exposure = 0.9
 	environment.glow_enabled = true
-	environment.glow_intensity = 0.5
+	environment.glow_intensity = 0.6
 	environment.fog_enabled = true
-	environment.fog_light_color = Color(0.74, 0.56, 0.46)
-	environment.fog_density = 0.0022
-	environment.fog_aerial_perspective = 0.6
-	environment.fog_sky_affect = 0.25
+	environment.fog_light_color = Color(0.34, 0.29, 0.34)
+	environment.fog_density = 0.0024
+	environment.fog_aerial_perspective = 0.7
+	environment.fog_sky_affect = 0.15
 	var world_environment := WorldEnvironment.new()
 	world_environment.environment = environment
 	_built.add_child(world_environment)
-	# Soleil levant, bas à l'est (+X), dans l'axe du boulevard : la lumière
-	# rasante l'enfile entre les façades.
+	# Soleil couchant, bas à l'ouest du ciel du générique (+X), dans l'axe du
+	# boulevard, voilé : lumière rasante mais douce entre les façades.
 	var sun := DirectionalLight3D.new()
 	sun.name = "Sun"
-	sun.light_color = Color(1.0, 0.72, 0.48)
-	sun.light_energy = 1.6
+	sun.light_color = Color(1.0, 0.62, 0.40)
+	sun.light_energy = 0.65
 	sun.shadow_enabled = true
+	sun.shadow_blur = 2.0
 	sun.directional_shadow_max_distance = 700.0
 	_built.add_child(sun)
-	sun.basis = Basis.looking_at(Vector3(-1.0, -0.12, 0.08).normalized(), Vector3.UP)
+	sun.basis = Basis.looking_at(Vector3(-1.0, -0.14, 0.08).normalized(), Vector3.UP)
+
+
+## Ciel de début de soirée : bleu profond en haut, horizon orangé autour du
+## soleil, nuages en couches (bruit fractal projeté sur un plafond) dorés
+## du côté du soleil, gris-bleu ailleurs, éclairés par en dessous.
+func _sky_shader() -> Shader:
+	var shader := Shader.new()
+	shader.code = """shader_type sky;
+uniform vec3 top_color = vec3(0.05, 0.08, 0.18);
+uniform vec3 horizon_color = vec3(0.36, 0.32, 0.40);
+uniform vec3 sunset_color = vec3(0.95, 0.50, 0.26);
+uniform vec3 glow_color = vec3(1.0, 0.50, 0.22);
+uniform vec3 ground_color = vec3(0.06, 0.06, 0.07);
+uniform vec3 cloud_lit = vec3(0.95, 0.52, 0.32);
+uniform vec3 cloud_shade = vec3(0.17, 0.17, 0.24);
+uniform float cover = 0.52;
+
+float hash(vec2 p) {
+	return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453);
+}
+
+float noise(vec2 p) {
+	vec2 i = floor(p);
+	vec2 f = fract(p);
+	f = f * f * (3.0 - 2.0 * f);
+	return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), f.x), mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), f.x), f.y);
+}
+
+float fbm(vec2 p) {
+	float value = 0.0;
+	float amplitude = 0.5;
+	for (int i = 0; i < 6; i++) {
+		value += amplitude * noise(p);
+		p = p * 2.03 + vec2(17.0, 9.0);
+		amplitude *= 0.5;
+	}
+	return value;
+}
+
+void sky() {
+	vec3 dir = EYEDIR;
+	vec3 sun_dir = LIGHT0_DIRECTION;
+	float toward_sun = max(dot(dir, sun_dir), 0.0);
+	float h = dir.y;
+	// Horizon orangé du côté du soleil, mauve ailleurs.
+	vec3 flat_dir = normalize(vec3(dir.x, 0.0, dir.z) + vec3(0.0001));
+	vec3 flat_sun = normalize(vec3(sun_dir.x, 0.0, sun_dir.z) + vec3(0.0001));
+	float side = pow(max(dot(flat_dir, flat_sun), 0.0), 2.5);
+	vec3 horizon = mix(horizon_color, sunset_color, side);
+	vec3 color = mix(horizon, top_color, pow(clamp(h, 0.0, 1.0), 0.4));
+	// Lueur du couchant autour du soleil, le long de l'horizon.
+	color += glow_color * pow(toward_sun, 6.0) * 0.55 * (1.0 - clamp(h * 2.0, 0.0, 1.0));
+	if (h < 0.0) {
+		color = mix(horizon * 0.7, ground_color, clamp(-h * 5.0, 0.0, 1.0));
+	}
+	// Disque du soleil, voilé.
+	color += vec3(1.0, 0.62, 0.35) * smoothstep(0.9995, 0.9998, toward_sun) * 1.1;
+	if (h > 0.0) {
+		vec2 uv = dir.xz / (h + 0.06) * 1.4;
+		float n = fbm(uv * 0.9 + vec2(3.0, 1.0));
+		float detail = fbm(uv * 3.1 - vec2(7.0, 2.0));
+		float density = smoothstep(1.0 - cover, 1.0 - cover + 0.28, n * 0.8 + detail * 0.2);
+		// Épaisseur : bord plus clair, cœur plus sombre.
+		float thick = smoothstep(1.0 - cover + 0.1, 1.0, n);
+		float lit = pow(toward_sun, 3.0);
+		vec3 cloud = mix(cloud_shade, cloud_lit, clamp(lit * 1.4 + side * 0.25, 0.0, 1.0));
+		cloud = mix(cloud, cloud_shade * 0.7, thick * (1.0 - lit) * 0.7);
+		// Liseré lumineux face au soleil.
+		cloud += glow_color * pow(toward_sun, 24.0) * (1.0 - thick) * 1.2;
+		density *= smoothstep(0.0, 0.18, h);
+		color = mix(color, cloud, density * 0.92);
+	}
+	COLOR = color;
+}
+"""
+	return shader
 
 
 ## Sol : dalles de béton de la ville, chaussée du boulevard et trottoirs,
@@ -175,7 +248,7 @@ func _build_ground() -> void:
 	ground.mesh = tool.commit()
 	ground.material_override = material
 	_built.add_child(ground)
-	# Fleuve : eau sombre et lisse, qui renvoie le ciel de l'aube.
+	# Fleuve : eau sombre et lisse, qui renvoie le ciel du soir.
 	var water := MeshInstance3D.new()
 	water.name = "River"
 	var plane := PlaneMesh.new()
@@ -299,7 +372,7 @@ func _build_buildings(random: RandomNumberGenerator) -> void:
 	var far := -1800.0
 	while far < 1800.0:
 		var size := Vector3(random.randf_range(25.0, 60.0), _floors_height(random.randi_range(4, 20)), random.randf_range(25.0, 60.0))
-		city.add_volume(Vector3(FAR_BANK + 40.0 + random.randf_range(0.0, 300.0), 0.0, far), size, Color(random.randf(), random.randf(), _style_code(STYLE_OFFICE), 0.0))
+		city.add_volume(Vector3(FAR_BANK + 40.0 + random.randf_range(0.0, 300.0), 0.0, far), size, Color(random.randf(), random.randf(), _style_code(STYLE_OFFICE), 0.2))
 		far += size.z + random.randf_range(5.0, 30.0)
 	var mesh := BoxMesh.new()
 	mesh.material = _facade_material()
@@ -366,7 +439,7 @@ func _fill_block(random: RandomNumberGenerator, area: Rect2, row: int, x: float,
 func _add_building(random: RandomNumberGenerator, city: _City, at: Vector3, foot: Vector3, floors: int) -> void:
 	var roll := random.randf()
 	var style := STYLE_HOUSING if roll < 0.45 else (STYLE_OFFICE if roll < 0.7 else STYLE_BRICK)
-	var look := Color(random.randf(), random.randf(), _style_code(style), random.randf_range(0.0, 0.07))
+	var look := Color(random.randf(), random.randf(), _style_code(style), random.randf_range(0.08, 0.35))
 	var height := _floors_height(floors)
 	var top := height
 	if floors >= 7 and random.randf() < 0.35:
@@ -388,10 +461,10 @@ func _add_building(random: RandomNumberGenerator, city: _City, at: Vector3, foot
 func _add_tower(random: RandomNumberGenerator, city: _City, at: Vector3, foot: Vector3, floors: int) -> void:
 	var base_floors := random.randi_range(2, 4)
 	var base := _floors_height(base_floors)
-	city.add_volume(at, Vector3(foot.x, base, foot.z), Color(random.randf(), random.randf(), _style_code(STYLE_OFFICE), random.randf_range(0.0, 0.05)))
+	city.add_volume(at, Vector3(foot.x, base, foot.z), Color(random.randf(), random.randf(), _style_code(STYLE_OFFICE), random.randf_range(0.1, 0.4)))
 	city.add_cornice(at, Vector3(foot.x, base, foot.z), STYLE_OFFICE, random)
 	var style := STYLE_CURTAIN if random.randf() < 0.7 else STYLE_OFFICE
-	var look := Color(random.randf(), random.randf(), _style_code(style), random.randf_range(0.0, 0.05))
+	var look := Color(random.randf(), random.randf(), _style_code(style), random.randf_range(0.15, 0.45))
 	var shaft := Vector3(foot.x * 0.78, 0.0, foot.z * 0.78)
 	var crown_floors := random.randi_range(3, 6)
 	var shaft_top := _floors_height(floors - crown_floors)
@@ -456,8 +529,8 @@ class _City:
 ## sol au plafond (mur-rideau). Rez-de-chaussée de 4,5 m en vitrines sous un
 ## bandeau d'enseigne, étages de 3,3 m, travées calées sur les angles de
 ## chaque volume ; rideaux à certaines fenêtres, ombre du linteau, pied des
-## façades plus sale ; à l'aube, quelques fenêtres (canal alpha) encore
-## allumées.
+## façades plus sale ; en début de soirée, une part des fenêtres (canal
+## alpha) déjà allumées.
 func _facade_material() -> ShaderMaterial:
 	var shader := Shader.new()
 	shader.code = """shader_type spatial;
@@ -545,8 +618,8 @@ void fragment() {
 					color = frame_dark;
 					glazed = false;
 				}
-				if (glazed && hash(id + 9.0) < 0.35) {
-					glow = lit * 0.45;
+				if (glazed && hash(id + 9.0) < 0.7) {
+					glow = lit * 0.7;
 				}
 			} else {
 				color = wall * grime * 0.8;
@@ -627,7 +700,7 @@ void fragment() {
 				color *= 0.55;
 			}
 			if (y >= GROUND && step(1.0 - look.a, hash(id + 7.0)) > 0.5) {
-				glow = lit * mix(0.45, 0.9, hash(id + 8.0));
+				glow = lit * mix(0.5, 1.0, hash(id + 8.0));
 			}
 		}
 		ALBEDO = color;
