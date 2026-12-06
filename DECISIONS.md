@@ -532,3 +532,4 @@
 ## Cinématiques : montée verticale au décollage
 
 - Le trajet interpolé avance déjà au décollage : l'assiette calculée d'après la vitesse couchait les nacelles dès que l'appareil quittait le sol. `vertical_climb` les tient à la verticale les premières secondes du départ (convertible seulement, pas les escortes), puis elles se couchent à la vitesse réelle des vérins.
+- **Conversion imposée.** Suivre la vitesse du trajet laissait les nacelles à mi-course pendant tout l'éloignement. `conversion_time` les couche en un temps donné après la montée ; elles ne remontent plus ensuite.

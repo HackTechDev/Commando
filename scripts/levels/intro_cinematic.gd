@@ -112,9 +112,11 @@ static var enabled: bool = true
 @export_range(0.0, 200.0, 0.1, "or_greater", "suffix:m") var rope_floor: float = 0.0
 @export_range(0.5, 10.0, 0.1, "suffix:m/s") var rope_speed: float = 4.0
 ## Décollage (`Departure`) : nacelles tenues à la verticale, rotors à
-## plat, pendant ces premières secondes après le premier point ; la
-## conversion vers le mode avion ne commence qu'ensuite.
+## plat, pendant ces premières secondes après le premier point ; puis, si
+## `conversion_time` est positif, elles basculent vers l'avant en autant
+## de secondes, hélices face à la route (mode avion).
 @export_range(0.0, 30.0, 0.05, "or_greater", "suffix:s") var vertical_climb: float = 0.0
+@export_range(0.0, 30.0, 0.05, "or_greater", "suffix:s") var conversion_time: float = 0.0
 
 @export_group("Textes")
 ## Titre affiché au début (vide : titre de la mission et heure).
@@ -759,13 +761,18 @@ func _fly_model(holder: Node3D, model: TiltrotorModel, keys: Array, t: float, de
 			model.update_flight(to_local * vel, (to_local * acc).limit_length(30.0), yaw_rate, height, 0.05)
 
 
-## Montée verticale (`vertical_climb`) : nacelles de `model` (convertible
-## seulement) relevées à `since` s du décollage ; ensuite, elles se
-## couchent à la vitesse des vérins.
+## Montée verticale (`vertical_climb`) puis conversion (`conversion_time`)
+## des nacelles de `model` (convertible seulement), à `since` s du
+## décollage ; sans conversion imposée, elles suivent la vitesse.
 func _hold_nacelles(model: TiltrotorModel, since: float) -> void:
 	var osprey := model as OspreyModel
-	if osprey and since >= 0.0 and since < vertical_climb:
+	if osprey == null or since < 0.0:
+		return
+	if since < vertical_climb:
 		osprey.nacelle_angle = 90.0
+	elif conversion_time > 0.0:
+		var tilt := smoothstep(0.0, 1.0, (since - vertical_climb) / conversion_time)
+		osprey.nacelle_angle = minf(osprey.nacelle_angle, 90.0 * (1.0 - tilt))
 
 
 ## Point du trajet `keys` à `t` (retard de l'escorte déjà déduit), décalé

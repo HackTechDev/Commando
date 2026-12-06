@@ -275,7 +275,7 @@ func test_title_is_written_then_swept() -> void:
 	assert_true(credit, "crédits « Un jeu de… »")
 
 
-func test_closing_credits_lift_off_with_rotors_level() -> void:
+func test_closing_credits_lift_off_then_tilt_the_nacelles() -> void:
 	var closing := _open("res://scenes/ui/closing_credits.tscn") as OpeningCredits
 	var cinematic := closing.get_node(^"Cinematic") as IntroCinematic
 	await wait_physics_frames(3)
@@ -287,11 +287,14 @@ func test_closing_credits_lift_off_with_rotors_level() -> void:
 		t += 0.1
 		cinematic._update(t, 0.1)
 		assert_almost_eq(model.nacelle_angle, 90.0, 0.5, "nacelles verticales à %.1f s" % t)
-	assert_gt(cinematic._holder.global_position.y - 28.2, 8.0, "il a pris de la hauteur")
-	while t < lift_off + cinematic.vertical_climb + 3.0:
+	assert_gt(cinematic._holder.global_position.y - 28.2, 3.0, "il a quitté le toit")
+	var last := model.nacelle_angle
+	while t < lift_off + cinematic.vertical_climb + cinematic.conversion_time:
 		t += 0.1
 		cinematic._update(t, 0.1)
-	assert_lt(model.nacelle_angle, 85.0, "puis la conversion commence")
+		assert_true(model.nacelle_angle <= last + 0.01, "les nacelles basculent vers l'avant sans revenir")
+		last = model.nacelle_angle
+	assert_lt(model.nacelle_angle, 5.0, "mode avion, hélices face à la route")
 
 
 func test_closing_credits_board_the_team_and_fly_away() -> void:

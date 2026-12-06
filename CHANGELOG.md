@@ -2734,3 +2734,7 @@
 ## Cinématique de sortie : décollage rotors à plat
 
 - L'Osprey décolle du toit nacelles verticales, rotors à l'horizontale, et monte tout droit pendant 4 s ; la conversion vers le mode avion ne commence qu'ensuite, à la vitesse des vérins. Nouveau réglage `vertical_climb` de `IntroCinematic` (groupe « Déroulement »).
+
+## Cinématique de sortie : conversion en mode avion
+
+- Après 2,5 s de montée verticale au-dessus du toit, les nacelles de l'Osprey basculent vers l'avant en 6 s : il s'éloigne en mode avion, hélices face à la route. Nouveau réglage `conversion_time` de `IntroCinematic`.
