@@ -2599,3 +2599,7 @@
 
 - **Convertible ennemi.** Le convertible ennemi en patrouille (« Blackout », « Nuit sans lune ») fait entendre ses rotors, en boucle, comme les appareils de l'équipe : on l'entend venir avant de voir son cercle de détection.
 - **Tous les convertibles.** Le son des rotors ne dépend plus du vol réaliste : toute cellule dont les rotors tournent s'entend.
+
+## Générique en ville
+
+- **Décor urbain.** Le générique du lancement passe de la vallée désertique à une grande ville à l'aube : l'Osprey file à hauteur des toits au-dessus d'un boulevard bordé d'immeubles et de tours (béton, enduit, brique ; fenêtres qui reflètent le ciel, quelques-unes encore allumées), d'arbres sur le terre-plein, de réverbères allumés et de voitures garées ; il s'immobilise au bout de l'avenue, face au soleil qui se lève sur le fleuve, et le titre s'inscrit. Trajet et plans inchangés.
