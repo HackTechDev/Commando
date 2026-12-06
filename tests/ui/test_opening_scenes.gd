@@ -71,6 +71,10 @@ func test_dap_escorts_the_osprey() -> void:
 	assert_eq(rotor.stream, Sfx.stream(&"helicopter"), "son d'hélicoptère, pas celui de l'Osprey")
 	assert_gt(rotor.volume_db, Tiltrotor.ROTOR_VOLUME, "plus fort que la tête, plus loin de la caméra")
 	assert_not_null(escort.get_node_or_null(^"BladeSlap"), "claquement des pales")
+	var second := cinematic.get_node_or_null(^"EscortDap2") as Node3D
+	assert_not_null(second, "second DAP")
+	var right := lead.global_basis.inverse() * (second.global_position - lead.global_position)
+	assert_gt(right.x, 5.0, "à droite de l'Osprey")
 
 
 func test_credits_play_once_per_launch() -> void:
