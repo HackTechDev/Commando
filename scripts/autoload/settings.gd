@@ -106,6 +106,12 @@ func opening_credits() -> bool:
 	return value("gameplay", "opening_credits", true)
 
 
+## Transmission d'état-major pendant le chargement d'une mission
+## (`StaffTransmission`).
+func staff_transmission() -> bool:
+	return value("gameplay", "staff_transmission", true)
+
+
 ## Hangar animé derrière le menu principal (`MenuHangar`).
 func menu_hangar() -> bool:
 	return value("gameplay", "menu_hangar", true)

@@ -91,6 +91,9 @@ const HANGAR_SCENE := "res://scenes/ui/menu_hangar.tscn"
 const HANGAR_MENU_SHARE := 0.5
 
 var hangar: MenuHangar
+## Transmission d'état-major pendant le chargement (`StaffTransmission`).
+var transmission: StaffTransmission
+var _loaded_scene: PackedScene
 
 
 ## Hangar animé derrière le menu (option `Settings.menu_hangar`) : le menu
@@ -494,7 +497,18 @@ func _start(level: Dictionary) -> void:
 	_status.text = "Chargement de « %s »…" % level["title"]
 	for button in _levels.find_children("*", "Button", true, false):
 		(button as Button).disabled = true
+	if StaffTransmission.enabled and Settings.staff_transmission():
+		transmission = StaffTransmission.new()
+		add_child(transmission)
+		transmission.setup(level)
+		transmission.done.connect(_enter_mission)
 	ResourceLoader.load_threaded_request(_loading)
+
+
+## Mission chargée (et transmission finie) : on y entre.
+func _enter_mission() -> void:
+	if _loaded_scene:
+		get_tree().change_scene_to_packed(_loaded_scene)
 
 
 func _process(_delta: float) -> void:
@@ -504,12 +518,21 @@ func _process(_delta: float) -> void:
 	match ResourceLoader.load_threaded_get_status(_loading, progress):
 		ResourceLoader.THREAD_LOAD_IN_PROGRESS:
 			_status.text = "Chargement… %d %%" % int(progress[0] * 100.0)
+			if transmission:
+				transmission.set_progress(progress[0])
 		ResourceLoader.THREAD_LOAD_LOADED:
-			var scene := ResourceLoader.load_threaded_get(_loading) as PackedScene
+			_loaded_scene = ResourceLoader.load_threaded_get(_loading) as PackedScene
 			_loading = ""
-			get_tree().change_scene_to_packed(scene)
+			# Transmission en cours : on entre dans la mission à sa fin.
+			if transmission:
+				transmission.set_loaded()
+			else:
+				_enter_mission()
 		_:
 			_status.text = "Échec du chargement de %s" % _loading
 			_loading = ""
+			if transmission:
+				transmission.queue_free()
+				transmission = null
 			for button in _levels.find_children("*", "Button", true, false):
 				(button as Button).disabled = not (button as Button).tooltip_text.is_empty()

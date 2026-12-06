@@ -6,3 +6,5 @@ extends GutHookScript
 func run() -> void:
 	OperatorRoster.save_path = "user://test_operators.json"
 	OperatorRoster.use(OperatorRoster.new())
+	# Les tests qui lancent une mission depuis le menu y entrent directement.
+	StaffTransmission.enabled = false

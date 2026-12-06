@@ -2560,3 +2560,9 @@
 - **Toutes les cellules.** La cinématique montre la cellule choisie (`airframe` : quadrirotor, Osprey, DAP) ; places, allée et course se déduisent du modèle.
 - **Quadrirotor.** Le dessus du carénage bas, qui traversait la soute à hauteur de taille, est retiré (invisible de l'extérieur).
 - **Aperçu dans l'éditeur.** Les silhouettes prennent leur pose (assises, debout) à l'instant montré.
+
+## Transmission d'état-major
+
+- **Pendant le chargement.** Après « Lancer la mission », un message chiffré de l'état-major se tape lettre à lettre (opération, date et heure H, objectifs, autorisation), à côté de la vue satellite de la carte, verdie, qui zoome lentement sous un réticule ; la barre de réception suit le chargement, lignes de balayage, grésillement radio au début et à la fin. On entre dans la mission quand le message est lu et la carte chargée.
+- **Passer.** Échap, Entrée ou un clic tapent d'un coup le reste du message, puis ferment la transmission une fois la mission chargée.
+- **Texte.** Tiré des informations de la mission : chaque mission a sa transmission. Option « Transmission d'état-major avant les missions ».

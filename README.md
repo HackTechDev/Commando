@@ -160,6 +160,7 @@ Le script copie les cartes choisies et les seules textures qu'elles utilisent (p
 | Centrer sur l'unité | Origine |
 | Passer la cinématique d'ouverture (« Convoi de nuit » ; option « Cinématique d'ouverture » pour la désactiver) | Échap |
 | Passer le générique du lancement (option « Générique au lancement du jeu » pour le désactiver) | Échap, Entrée ou clic gauche |
+| Transmission d'état-major (au chargement d'une mission ; option pour la désactiver) : taper tout le message, puis la fermer une fois la mission chargée | Échap, Entrée ou clic gauche |
 | Pause tactique (ordres possibles) | Espace |
 | Ordres simultanés (un ordre par unité : déplacement, attaque, lancers, charge, mise à feu, soins, roulade…) | Tab (préparer / abandonner), Entrée (exécuter) |
 | Étage affiché (cartes à bâtiments) | Page suiv. (descendre), Page préc. (monter ; au-dessus du dernier étage, tout s'affiche) |

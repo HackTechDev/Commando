@@ -128,6 +128,12 @@ func _build() -> void:
 	credits.button_pressed = Settings.opening_credits()
 	credits.toggled.connect(func(on: bool) -> void: Settings.set_value("gameplay", "opening_credits", on))
 	column.add_child(credits)
+	var transmission := CheckBox.new()
+	transmission.name = "StaffTransmission"
+	transmission.text = "Transmission d'état-major avant les missions"
+	transmission.button_pressed = Settings.staff_transmission()
+	transmission.toggled.connect(func(on: bool) -> void: Settings.set_value("gameplay", "staff_transmission", on))
+	column.add_child(transmission)
 	var hangar := CheckBox.new()
 	hangar.name = "MenuHangar"
 	hangar.text = "Hangar animé derrière le menu (au prochain retour au menu)"
