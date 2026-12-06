@@ -2666,3 +2666,7 @@
 - **Six gabarits.** Berline, citadine, SUV, fourgon utilitaire, pick-up et taxi (`CarModel`), garés le long des trottoirs ou dans la circulation, de couleurs variées (taxis noirs à lumineux allumé, utilitaires surtout blancs).
 - **Détails.** Caisse profilée à épaule marquée, pare-brise et lunette inclinés, vitres sombres et montants noirs, passages de roue, pneus et jantes en alliage à cinq branches, phares qui tournent sur l'aile, clignotants, calandre chromée à lames, boucliers, plaques, feux arrière et troisième feu stop, rétroviseurs, poignées, lignes des portes, essuie-glaces, pot d'échappement ; barres de toit et protections du SUV, vitres des portes arrière du fourgon, benne bâchée du pick-up.
 - **Feux.** Phares et feux allumés sur les voitures qui roulent, éteints sur les voitures garées.
+
+## Générique : nuages qui dérivent
+
+- **Nuages.** Ils dérivent lentement avec le vent, les petits détails un peu plus vite que les grandes masses (dérive dans le shader du ciel ; le reflet du ciel n'est pas recalculé à chaque image).

@@ -326,6 +326,9 @@ uniform vec3 ground_color = vec3(0.06, 0.06, 0.07);
 uniform vec3 cloud_lit = vec3(0.95, 0.52, 0.32);
 uniform vec3 cloud_shade = vec3(0.17, 0.17, 0.24);
 uniform float cover = 0.52;
+// Dérive des nuages (unités de texture par seconde) : le vent pousse les
+// grandes masses, les détails glissent un peu plus vite.
+uniform vec2 drift = vec2(0.006, 0.0025);
 
 float hash(vec2 p) {
 	return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453);
@@ -369,8 +372,8 @@ void sky() {
 	color += vec3(1.0, 0.62, 0.35) * smoothstep(0.99978, 0.9999, toward_sun) * 0.7;
 	if (h > 0.0) {
 		vec2 uv = dir.xz / (h + 0.06) * 1.4;
-		float n = fbm(uv * 0.9 + vec2(3.0, 1.0));
-		float detail = fbm(uv * 3.1 - vec2(7.0, 2.0));
+		float n = fbm(uv * 0.9 + vec2(3.0, 1.0) + drift * TIME);
+		float detail = fbm(uv * 3.1 - vec2(7.0, 2.0) + drift * TIME * 1.6);
 		float density = smoothstep(1.0 - cover, 1.0 - cover + 0.28, n * 0.8 + detail * 0.2);
 		// Épaisseur : bord plus clair, cœur plus sombre.
 		float thick = smoothstep(1.0 - cover + 0.1, 1.0, n);

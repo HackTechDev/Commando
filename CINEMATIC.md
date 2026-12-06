@@ -11,7 +11,6 @@ Priorités conseillées : 1.1 et 2.2 (ambiance du soir), 1.2 (finir sur un mouve
 
 ## 2. Ville vivante
 
-- **2.4 Nuages qui dérivent** lentement : animation dans le shader du ciel, pour un coût de rendu modéré.
 
 ## 3. Plans de caméra
 
