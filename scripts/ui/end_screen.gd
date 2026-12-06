@@ -10,6 +10,9 @@ extends Control
 ## avec les trajets de l'équipe (`DebriefMap`). Le relevé vient de
 ## `MissionReport`.
 ##
+## Après une extraction par appareil, une courte scène de départ
+## (`ExitCinematic`) précède le compte rendu.
+##
 ## Propose de recommencer, de revenir au menu, ou de continuer à jouer (la
 ## partie n'est pas bloquée). Le jeu est en pause tant qu'il est affiché.
 ## Échap (`skip_cinematic`) ou un clic sur le texte le tapent d'un coup.
@@ -68,6 +71,14 @@ func _on_mission_ended(won: bool, text: String) -> void:
 	await get_tree().create_timer(DELAY, true, false, true).timeout
 	if not is_inside_tree():
 		return
+	# Extraction par appareil : scène de départ, puis le compte rendu.
+	if won:
+		var exit := ExitCinematic.for_tree(get_tree())
+		if exit:
+			get_tree().current_scene.add_child(exit)
+			await exit.finished
+			if not is_inside_tree():
+				return
 	show_result()
 
 

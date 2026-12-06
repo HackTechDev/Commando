@@ -2581,3 +2581,7 @@
 ## Carte du compte rendu
 
 - **Vue satellite rejouée.** À droite du compte rendu, la vue de dessus de la mission, verdie : le trajet de chaque opérateur se dessine peu à peu à sa couleur (départ, point d'arrivée), puis apparaissent les ennemis neutralisés (croix rouge : tué, jaune : assommé) et les endroits où l'équipe a été repérée (cercles rouges). Légende sous la carte.
+
+## Départ de l'appareil d'extraction
+
+- **Scène de départ.** Après une extraction réussie par appareil, une scène de 7 s précède le compte rendu : l'appareil, équipe à bord, prend de la vitesse et s'éloigne en couchant ses nacelles ; plan large du côté, puis plan de poursuite, bandes noires, bruit des rotors, fondu au noir. Échap la passe.

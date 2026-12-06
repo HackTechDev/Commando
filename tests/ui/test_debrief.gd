@@ -83,3 +83,9 @@ func test_success_shows_the_report_and_records_it() -> void:
 	assert_gt((map.paths[0][2] as Array).size(), 0, "trajet relevé")
 	assert_false(MissionRecords.best(level.level_key()).is_empty(), "record enregistré")
 
+
+func test_no_exit_scene_without_an_extraction_aircraft() -> void:
+	await _setup()
+	ExitCinematic.enabled = true
+	assert_null(ExitCinematic.for_tree(get_tree()), "pas d'appareil d'extraction reparti")
+	ExitCinematic.enabled = false
