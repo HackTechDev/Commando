@@ -2622,3 +2622,4 @@
 - **Escortes de cinématique.** Toute cinématique d'ouverture peut recevoir des appareils d'escorte : nœuds `CinematicEscort` sous `Escorts` (cellule, livrée, numéro, retard sur le trajet ; décalage donné par leur position dans le repère de l'appareil de tête), visibles dans l'aperçu de l'éditeur.
 - **Bruit du DAP.** Le DAP du générique se fait entendre malgré l'Osprey, plus proche de la caméra : bruit de rotor plus fort (+6 dB) et claquement de ses pales. Volumes réglables sur chaque escorte (`rotor_boost_db`, `blade_slap_db`).
 - **Second DAP.** Un second DAP (« 12 ») vole à droite de l'Osprey, plus près de lui que le premier (10 m) et plus haut, pour garder 12 m entre ses pales et les façades au début du boulevard.
+- **Plan du titre.** Caméra reculée dans l'axe du boulevard et focale resserrée : l'Osprey et ses deux DAP sont cadrés ensemble au-dessus du titre, le soleil couchant et le fleuve à droite.
