@@ -209,6 +209,21 @@ func test_city_details_bridge_boat_and_birds() -> void:
 	craft.free()
 
 
+func test_cockpit_shot_sees_through_the_canopy() -> void:
+	var credits := _open(CREDITS) as OpeningCredits
+	var cinematic := credits.get_node(^"Cinematic") as IntroCinematic
+	await wait_physics_frames(3)
+	var cockpit := credits.get_node(^"Cinematic/Shots/Cockpit") as CinematicShot
+	assert_true(cockpit.inside)
+	assert_eq(cockpit.frame, CinematicShot.Frame.AIRCRAFT)
+	assert_not_null(credits.get_node_or_null(^"Cinematic/Shots/Travelling"), "travelling le long des façades")
+	var glass := cinematic._model._materials[&"glass"] as StandardMaterial3D
+	cinematic._update(cockpit.start + 0.5, 0.05)
+	assert_eq(glass.transparency, BaseMaterial3D.TRANSPARENCY_ALPHA, "vitrage transparent dans le cockpit")
+	cinematic._update(cockpit.start + 2.5, 0.05)
+	assert_eq(glass.transparency, BaseMaterial3D.TRANSPARENCY_DISABLED, "opaque dans les plans extérieurs")
+
+
 func test_credits_play_once_per_launch() -> void:
 	OpeningCredits.played = true
 	var credits := _open(CREDITS) as OpeningCredits

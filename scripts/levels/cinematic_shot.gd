@@ -36,6 +36,9 @@ enum Target { NONE, AIRCRAFT, TEAM, POINT }
 @export_range(0.0, 0.2, 0.001, "suffix:m") var shake: float = 0.0
 ## Battement au noir à l'entrée du plan.
 @export var cut_to_black: bool = true
+## Plan pris de l'intérieur de l'appareil (poste de pilotage) : vitrage
+## transparent pendant le plan.
+@export var inside: bool = false
 
 
 ## Repère d'arrivée du travelling, ou null.

@@ -14,9 +14,6 @@ Priorités conseillées : 1.1 et 2.2 (ambiance du soir), 1.2 (finir sur un mouve
 
 ## 3. Plans de caméra
 
-- **3.1 Plan cockpit** : vue du pilote de l'Osprey entre les tours, tableau de bord au premier plan.
-- **3.2 Plan depuis un toit** : la formation passe à hauteur de la caméra, une silhouette d'opérateur au premier plan.
-- **3.3 Travelling latéral** en contre-plongée à hauteur des façades, avec les reflets des appareils dans les vitres.
 
 ## 4. Son
 

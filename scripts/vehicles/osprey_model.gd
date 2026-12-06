@@ -979,6 +979,81 @@ func _build_cockpit() -> void:
 	_box(&"dark", Vector3(0, OSPREY_FLOOR + 0.75, -6.55), Vector3(1.6, 0.6, 0.15))
 	_box(&"dark", Vector3(0, OSPREY_FLOOR + 1.08, -6.45), Vector3(1.6, 0.06, 0.35))
 	_box(&"dark", Vector3(0, OSPREY_FLOOR + 0.35, -5.9), Vector3(0.3, 0.7, 0.9))
+	_build_instruments()
+
+
+## Planche de bord : quatre écrans multifonctions sous la casquette, deux
+## écrans de navigation sur la console, compas de secours ; manches
+## cycliques, leviers de poussée, palonniers ; panneau de plafond.
+func _build_instruments() -> void:
+	_materials[&"bezel"] = _plain(Color(0.2, 0.21, 0.22), 0.6, 0.3)
+	var screen := _glow(Color(0.25, 0.75, 0.45))
+	screen.emission_energy_multiplier = 1.1
+	_materials[&"screen"] = screen
+	var amber := _glow(Color(0.9, 0.6, 0.2))
+	amber.emission_energy_multiplier = 0.9
+	_materials[&"screen_amber"] = amber
+	var sky := _glow(Color(0.2, 0.45, 0.85))
+	sky.emission_energy_multiplier = 0.9
+	_materials[&"screen_sky"] = sky
+	var earth := _glow(Color(0.5, 0.3, 0.12))
+	earth.emission_energy_multiplier = 0.8
+	_materials[&"screen_earth"] = earth
+	var white := _glow(Color(0.95, 0.95, 0.9))
+	white.emission_energy_multiplier = 1.2
+	_materials[&"screen_white"] = white
+	var face := -6.47
+	for x: float in [-0.62, -0.22, 0.22, 0.62]:
+		var y := OSPREY_FLOOR + 0.78
+		_box(&"bezel", Vector3(x, y, face), Vector3(0.27, 0.25, 0.012))
+		if absf(x) > 0.5:
+			# Écran de vol devant chaque pilote : horizon artificiel (ciel,
+			# sol, ligne d'horizon, maquette), bandes de vitesse et d'altitude.
+			_box(&"screen_sky", Vector3(x, y + 0.045, face + 0.008), Vector3(0.2, 0.09, 0.01))
+			_box(&"screen_earth", Vector3(x, y - 0.045, face + 0.008), Vector3(0.2, 0.09, 0.01))
+			_box(&"screen_white", Vector3(x, y, face + 0.012), Vector3(0.2, 0.006, 0.01))
+			_box(&"screen_amber", Vector3(x, y - 0.005, face + 0.014), Vector3(0.06, 0.01, 0.01))
+			for edge: float in [-1.0, 1.0]:
+				_box(&"bezel", Vector3(x + edge * 0.08, y, face + 0.013), Vector3(0.035, 0.17, 0.01))
+		else:
+			# Carte mobile et pages de vol : fond sombre, tracés verts.
+			_box(&"bezel", Vector3(x, y, face + 0.008), Vector3(0.2, 0.18, 0.01))
+			for k in 4:
+				_box(&"screen", Vector3(x - 0.04 + k * 0.025, y - 0.03 + k * 0.02, face + 0.012), Vector3(0.09, 0.006, 0.01))
+			_box(&"screen_white", Vector3(x, y - 0.06, face + 0.012), Vector3(0.012, 0.025, 0.01))
+			_box(&"screen", Vector3(x, y + 0.075, face + 0.012), Vector3(0.18, 0.012, 0.01))
+		# Touches du pourtour.
+		for k in 4:
+			for edge: float in [-1.0, 1.0]:
+				_box(&"panel", Vector3(x + edge * 0.122, OSPREY_FLOOR + 0.72 + k * 0.04, face + 0.01), Vector3(0.015, 0.02, 0.01))
+	# Bandeau d'alarmes et compas de secours sur la casquette.
+	for k in 6:
+		_box(&"screen_amber" if k == 2 else &"bezel", Vector3(-0.15 + k * 0.06, OSPREY_FLOOR + 1.0, face + 0.005), Vector3(0.045, 0.03, 0.01))
+	_box(&"bezel", Vector3(0, OSPREY_FLOOR + 1.14, -6.42), Vector3(0.06, 0.05, 0.05))
+	# Console : deux écrans de navigation inclinés, claviers.
+	for z: float in [-6.15, -5.8]:
+		_box(&"bezel", Vector3(0, OSPREY_FLOOR + 0.705, z), Vector3(0.24, 0.01, 0.22))
+		_box(&"dark", Vector3(0, OSPREY_FLOOR + 0.711, z - 0.03), Vector3(0.18, 0.01, 0.1))
+		for k in 3:
+			_box(&"screen_amber", Vector3(-0.02 + k * 0.015, OSPREY_FLOOR + 0.716, z - 0.06 + k * 0.025), Vector3(0.11 - k * 0.02, 0.004, 0.006))
+		for k in 3:
+			_box(&"panel", Vector3(-0.06 + k * 0.06, OSPREY_FLOOR + 0.712, z + 0.07), Vector3(0.04, 0.012, 0.03))
+	for side: float in [-1.0, 1.0]:
+		var seat_x := side * 0.5
+		# Manche cyclique entre les genoux.
+		_cylinder(&"dark", Vector3(seat_x, OSPREY_FLOOR + 0.05, -5.85), Vector3(seat_x, OSPREY_FLOOR + 0.6, -5.8), 0.022, 6)
+		_cylinder(&"bezel", Vector3(seat_x, OSPREY_FLOOR + 0.6, -5.8), Vector3(seat_x, OSPREY_FLOOR + 0.74, -5.79), 0.035, 6)
+		# Levier de poussée (TCL) à gauche de chaque pilote.
+		var lever_x := seat_x - 0.33
+		_box(&"dark", Vector3(lever_x, OSPREY_FLOOR + 0.5, -5.5), Vector3(0.08, 0.1, 0.4))
+		_cylinder(&"bezel", Vector3(lever_x, OSPREY_FLOOR + 0.55, -5.55), Vector3(lever_x, OSPREY_FLOOR + 0.8, -5.62), 0.03, 6)
+		# Palonniers.
+		for pedal: float in [-0.12, 0.12]:
+			_box(&"bezel", Vector3(seat_x + pedal, OSPREY_FLOOR + 0.12, -6.3), Vector3(0.08, 0.16, 0.03))
+	# Panneau de plafond.
+	_box(&"dark", Vector3(0, OSPREY_FLOOR + 2.05, -5.7), Vector3(0.55, 0.05, 0.7))
+	for k in 6:
+		_box(&"screen_amber" if k % 3 == 0 else &"bezel", Vector3(-0.2 + (k % 3) * 0.2, OSPREY_FLOOR + 2.02, -5.9 + (k / 3) * 0.3), Vector3(0.12, 0.01, 0.08))
 
 
 ## Pilote et copilote, mécanicien navigant au canon de rampe.

@@ -166,6 +166,8 @@ var _title: Label
 var _subtitle: Label
 var _hint: Label
 var _path_line: MeshInstance3D
+## Vitrage rendu transparent (plan pris de l'intérieur).
+var _glass_clear: bool = false
 ## Corde de la fin `FAST_ROPE`.
 var _rope: MeshInstance3D
 ## Calques d'interface masqués pendant la cinématique (pas la vue des
@@ -1040,6 +1042,9 @@ func _shoot(t: float) -> void:
 		if view.origin.distance_to(look) > 0.01:
 			view = view.looking_at(look, Vector3.UP)
 	_camera.global_transform = view.orthonormalized()
+	if shot.inside != _glass_clear:
+		_glass_clear = shot.inside
+		_model.clear_glass(shot.inside)
 	_camera.fov = lerpf(shot.fov, shot.end_fov if shot.end_fov > 0.0 else shot.fov, move)
 
 

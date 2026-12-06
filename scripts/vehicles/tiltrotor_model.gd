@@ -397,6 +397,16 @@ func fast_rope_hook() -> Vector3:
 	return rope_anchor()
 
 
+## Vitrage transparent (plan pris du poste de pilotage) ou teinté opaque.
+func clear_glass(clear: bool) -> void:
+	var glass := _materials.get(&"glass") as StandardMaterial3D
+	if glass == null:
+		return
+	glass.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA if clear else BaseMaterial3D.TRANSPARENCY_DISABLED
+	glass.cull_mode = BaseMaterial3D.CULL_DISABLED if clear else BaseMaterial3D.CULL_BACK
+	glass.albedo_color.a = 0.12 if clear else 1.0
+
+
 ## Allure au début d'une arrivée à `speed` m/s (cellules réelles).
 func prepare_arrival(_speed: float) -> void:
 	_quad_attitude = Vector2.ZERO

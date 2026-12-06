@@ -2670,3 +2670,10 @@
 ## Générique : nuages qui dérivent
 
 - **Nuages.** Ils dérivent lentement avec le vent, les petits détails un peu plus vite que les grandes masses (dérive dans le shader du ciel ; le reflet du ciel n'est pas recalculé à chaque image).
+
+## Générique : plan cockpit et travelling le long des façades
+
+- **Plan cockpit.** Vue du pilote de l'Osprey entre les tours, vitrage transparent pendant le plan : planche de bord avec quatre écrans (horizons artificiels, cartes), bandeau d'alarmes, compas de secours, console à écrans de navigation, manches, leviers de poussée, palonniers, panneau de plafond. Ces instruments sont aussi ceux de l'Osprey en jeu.
+- **Travelling latéral.** Caméra au pied des façades, en contre-plongée, qui glisse le long du trottoir pendant que la formation passe au-dessus ; reflets de l'écran dans les vitres (réflexions en espace écran).
+- **Plan depuis un toit.** Réalisé par la nouvelle fin : arrivée de la formation vue du coin du toit, puis l'équipe en joue au premier plan.
+- **Montage.** Rase-mottes, poursuite, cockpit, travelling, conversion, puis la fin sur le toit.

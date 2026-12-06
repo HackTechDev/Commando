@@ -287,6 +287,9 @@ func _build_sky() -> void:
 	environment.tonemap_mode = Environment.TONE_MAPPER_FILMIC
 	environment.tonemap_exposure = 0.9
 	environment.glow_enabled = true
+	# Reflets des appareils dans les vitres des façades (travelling).
+	environment.ssr_enabled = true
+	environment.ssr_max_steps = 48
 	environment.glow_intensity = 0.6
 	# Lueur réservée aux fenêtres et aux réverbères : le soleil et le ciel
 	# restent sous le seuil (pas de halo).
