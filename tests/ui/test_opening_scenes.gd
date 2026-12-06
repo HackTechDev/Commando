@@ -291,6 +291,15 @@ func test_closing_credits_board_the_team_and_fly_away() -> void:
 	cinematic._update(cinematic.ramp_close, 0.05)
 	for entry in cinematic._crew:
 		assert_true((entry["figure"] as SoldierModel).seated, "tout le monde assis avant la fermeture de la rampe")
+	# En vol, image par image : l'équipe reste à bord (le trajet de la
+	# course ne s'allonge pas quand l'appareil s'élève).
+	var t := cinematic.ramp_close
+	while t < 20.0:
+		t += 0.1
+		cinematic._update(t, 0.1)
+	for entry in cinematic._crew:
+		assert_lt((entry["body"] as Node3D).global_position.distance_to(cinematic._holder.global_position), 5.0, "à bord en vol")
+		assert_true((entry["figure"] as SoldierModel).seated)
 	cinematic._update(cinematic.duration - 1.0, 0.05)
 	assert_gt(cinematic._holder.global_position.distance_to(landed), 150.0, "l'appareil est reparti")
 	var last_radio := ""

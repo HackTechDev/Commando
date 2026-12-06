@@ -969,7 +969,7 @@ func _animate_crew(t: float) -> void:
 		seat = seat.translated_local(Vector3(0, 0, -_seated_reach(seat)))
 		var aisle := Transform3D(Basis(Vector3.UP, PI), Vector3(0, floor_y, _model.cabin_back - 2.3 - 1.0 * i))
 		if ending == Ending.BOARDING:
-			_board(i, body, figure, home, frame, aisle, seat, t - run_start - run_stagger * i)
+			_board(entry, i, frame, aisle, seat, t - run_start - run_stagger * i)
 			continue
 		var rise := stand_up + 0.15 * i
 		var leave := run_start + run_stagger * i if ending != Ending.HOVER else INF
@@ -992,24 +992,39 @@ func _animate_crew(t: float) -> void:
 		_settle(body, figure, home, _along(_run_path(i, frame * aisle.origin, home), t - leave))
 
 
-## Opérateur `i` de la fin `BOARDING`, `run` s après son départ (négatif :
-## encore à sa place, en joue) : course jusqu'à la rampe, montée, allée,
-## puis il s'assoit à sa place (`seat`).
-func _board(i: int, body: Node3D, figure: SoldierModel, home: Transform3D, frame: Transform3D, aisle: Transform3D, seat: Transform3D, run: float) -> void:
+## Opérateur `i` (`entry` de `_crew`) de la fin `BOARDING`, `run` s après
+## son départ (négatif : encore à sa place, en joue) : course jusqu'à la
+## rampe, montée, allée, puis il s'assoit à sa place (`seat`). Le trajet
+## est fixé à son départ (appareil posé) : l'appareil qui s'élève ensuite
+## ne l'allonge pas, l'opérateur assis reste à bord.
+func _board(entry: Dictionary, i: int, frame: Transform3D, aisle: Transform3D, seat: Transform3D, run: float) -> void:
+	var body := entry["body"] as Node3D
+	var figure := entry["figure"] as SoldierModel
+	var home := entry["home"] as Transform3D
 	if run < 0.0:
+		entry.erase("board_path")
 		body.global_transform = home
 		figure.seated = false
 		figure.posture = SoldierModel.Posture.CROUCHED
 		figure.move_ratio = 0.0
 		figure.aiming = true
 		return
-	var path := _run_path(i, frame * aisle.origin, home)
-	var points: Array[Vector3] = path[0]
-	var speeds: Array[float] = path[1]
-	points.reverse()
-	speeds.reverse()
+	if not entry.has("board_path"):
+		# Appareil tel qu'il était posé au départ de l'opérateur (même si
+		# l'aperçu saute directement après le décollage).
+		var landed := frame
+		var approach := _keys(&"Approach")
+		if not approach.is_empty():
+			var pose: Array = _sample(approach, run_start + run_stagger * i)
+			landed = global_transform * Transform3D(Basis(Vector3.UP, pose[1]), pose[0]) * _model.transform
+		var path := _run_path(i, landed * aisle.origin, home, landed)
+		var points: Array[Vector3] = path[0]
+		var speeds: Array[float] = path[1]
+		points.reverse()
+		speeds.reverse()
+		entry["board_path"] = [points, speeds]
 	# Départ : il se relève et se tourne (0,3 s) avant de courir.
-	var placed := _along([points, speeds], maxf(run - 0.3, 0.0))
+	var placed := _along(entry["board_path"], maxf(run - 0.3, 0.0))
 	figure.aiming = false
 	if not placed[2]:
 		var heading: Vector3 = placed[1]
@@ -1051,8 +1066,8 @@ func _seated_reach(seat: Transform3D) -> float:
 ## Chemin de course (monde) de l'opérateur `i` : allée (`aisle`, monde),
 ## haut puis bas de la rampe, éventail derrière l'appareil, place de
 ## départ. [points, vitesses].
-func _run_path(i: int, aisle: Vector3, home: Transform3D) -> Array:
-	var frame := _holder.global_transform * _model.transform
+func _run_path(i: int, aisle: Vector3, home: Transform3D, at: Transform3D = Transform3D()) -> Array:
+	var frame := _holder.global_transform * _model.transform if at == Transform3D() else at
 	var tip := _model.ramp_tip_local()
 	var behind := (frame * tip) + global_basis * Vector3((float(i) - 1.0) * 1.4, 0, 3.6)
 	behind.y = home.origin.y

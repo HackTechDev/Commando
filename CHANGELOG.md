@@ -2710,3 +2710,7 @@
 
 - **Bilan des opérateurs.** Chaque opérateur garde dans son profil le nombre de missions jouées jusqu'au bout, de missions réussies, et sa meilleure appréciation de l'état-major (noté à la fin de chaque mission, une seule fois même si la fin est annoncée deux fois). « Réinitialiser » dans l'écran « Opérateurs » remet l'apparence, pas le bilan.
 - **Défilé.** Après le titre de la cinématique de sortie, les trois opérateurs défilent en fondu sur le toit vide : portrait à visage découvert, indicatif, nom, « 12 missions, 10 réussies », « Meilleure appréciation : FANTÔME » (`RollCall`). La cinématique dure 36 s.
+
+## Cinématique de sortie : l'équipe reste à bord
+
+- Correction : une fois l'Osprey en l'air, les opérateurs tombaient de l'appareil. Leur trajet jusqu'à la soute était recalculé à chaque image depuis le toit ; l'appareil s'élevant, il s'allongeait et l'opérateur, déjà assis, se retrouvait replacé entre le toit et l'appareil. Le trajet est maintenant fixé à son départ, l'appareil posé.
