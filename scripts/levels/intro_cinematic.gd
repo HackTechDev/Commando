@@ -115,6 +115,9 @@ static var enabled: bool = true
 ## Taille du titre ; centré à l'écran (sinon en bas à gauche).
 @export_range(12, 160, 1) var title_size: int = 34
 @export var title_centered: bool = false
+## Titre écrit lettre à lettre en `title_reveal` s (0 : fondu simple),
+## puis balayé par un reflet lumineux.
+@export_range(0.0, 5.0, 0.05, "suffix:s") var title_reveal: float = 0.0
 @export var subtitles: Array[CinematicLine] = []
 
 @export_group("Aperçu dans l'éditeur")
@@ -166,6 +169,8 @@ var _title: Label
 var _subtitle: Label
 var _hint: Label
 var _path_line: MeshInstance3D
+## Message radio affiché (grésillement joué une fois).
+var _radio_line: CinematicLine = null
 ## Vitrage rendu transparent (plan pris de l'intérieur).
 var _glass_clear: bool = false
 ## Corde de la fin `FAST_ROPE`.
@@ -554,6 +559,12 @@ func _build_overlay() -> void:
 	_title.anchor_bottom = 0.6 if title_centered else 0.8
 	_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER if title_centered else HORIZONTAL_ALIGNMENT_LEFT
 	_title.text = _title_text()
+	if title_reveal > 0.0:
+		# Lettres placées d'avance : le titre ne se recentre pas en s'écrivant.
+		_title.visible_characters_behavior = TextServer.VC_CHARS_AFTER_SHAPING
+		var sweep := ShaderMaterial.new()
+		sweep.shader = _sweep_shader()
+		_title.material = sweep
 	_subtitle = _label(22, Color(0.95, 0.93, 0.82))
 	_subtitle.anchor_left = 0.1
 	_subtitle.anchor_right = 0.9
@@ -573,6 +584,26 @@ func _build_overlay() -> void:
 	_fade.anchor_right = 1.0
 	_fade.anchor_bottom = 1.0
 	_overlay.add_child(_fade)
+
+
+## Reflet lumineux qui traverse le titre (bande oblique, en fraction de
+## l'écran).
+static func _sweep_shader() -> Shader:
+	var shader := Shader.new()
+	shader.code = """
+shader_type canvas_item;
+uniform float sweep = -1.0;
+void fragment() {
+	vec4 color = texture(TEXTURE, UV) * COLOR;
+	float x = SCREEN_UV.x + (SCREEN_UV.y - 0.5) * 0.25;
+	float band = exp(-pow((x - sweep) / 0.05, 2.0));
+	// Lettres dorées et contour embrasé au passage du reflet.
+	vec3 gold = color.r + color.g > 0.5 ? vec3(1.0, 0.78, 0.38) : vec3(0.75, 0.38, 0.1);
+	color.rgb = mix(color.rgb, gold, band * 0.9);
+	COLOR = color;
+}
+"""
+	return shader
 
 
 func _label(size: int, color: Color) -> Label:
@@ -1077,13 +1108,27 @@ func _dress(t: float) -> void:
 		if shot.cut_to_black and shot.start > 0.0:
 			fade = maxf(fade, 1.0 - clampf(absf(t - shot.start) / 0.12, 0.0, 1.0))
 	_fade.color.a = fade
-	_title.modulate.a = smoothstep(title_time.x, title_time.x + 0.8, t) * (1.0 - smoothstep(title_time.y - 0.7, title_time.y, t))
+	var appear := 0.8
+	if title_reveal > 0.0:
+		appear = 0.1
+		var written := clampf((t - title_time.x) / title_reveal, 0.0, 1.0)
+		_title.visible_ratio = written
+		var sweep := clampf((t - title_time.x - title_reveal) / 1.1, 0.0, 1.0)
+		(_title.material as ShaderMaterial).set_shader_parameter(&"sweep", lerpf(-0.3, 1.3, sweep))
+	_title.modulate.a = smoothstep(title_time.x, title_time.x + appear, t) * (1.0 - smoothstep(title_time.y - 0.7, title_time.y, t))
 	_hint.modulate.a = 0.8 * (1.0 - smoothstep(5.0, 6.0, t))
 	var line := ""
+	var radio: CinematicLine = null
 	for entry in subtitles:
 		if entry and t >= entry.start and t < entry.end:
 			line = entry.text
+			radio = entry if entry.radio else null
 	_subtitle.text = line
+	# Grésillement à l'ouverture de chaque message radio.
+	if radio != _radio_line:
+		_radio_line = radio
+		if radio and Sfx.has_sound(&"radio"):
+			Sfx.play_ui(&"radio", -10.0)
 
 
 # --- Fin ---------------------------------------------------------------------------

@@ -7,11 +7,59 @@
 [ext_resource type="Script" path="res://scripts/resources/cinematic_line.gd" id="cine_line"]
 [ext_resource type="Script" path="res://scripts/levels/cinematic_escort.gd" id="cine_escort"]
 
+[sub_resource type="Resource" id="radio_1"]
+script = ExtResource("cine_line")
+start = 1.2
+end = 3.8
+text = "Dagger 21 : « Venom, Dagger 21. On entre en ville, restez bas. »"
+radio = true
+
+[sub_resource type="Resource" id="radio_2"]
+script = ExtResource("cine_line")
+start = 5.9
+end = 8.4
+text = "Venom 07 : « Reçu, 21. Venom 07 à ta gauche. »"
+radio = true
+
+[sub_resource type="Resource" id="radio_3"]
+script = ExtResource("cine_line")
+start = 9.9
+end = 12.4
+text = "Dagger 21 : « Objectif en vue. Je convertis. »"
+radio = true
+
+[sub_resource type="Resource" id="radio_4"]
+script = ExtResource("cine_line")
+start = 14.6
+end = 17.1
+text = "Venom 07 : « Dagger 21, Venom 07 et 12 en position. On vous couvre. »"
+radio = true
+
+[sub_resource type="Resource" id="radio_5"]
+script = ExtResource("cine_line")
+start = 17.8
+end = 20.4
+text = "Dagger 21 : « Cordes larguées. Go, go, go ! »"
+radio = true
+
+[sub_resource type="Resource" id="radio_6"]
+script = ExtResource("cine_line")
+start = 22.6
+end = 25.2
+text = "Alpha : « Équipe au sol. Toit sécurisé. »"
+radio = true
+
 [sub_resource type="Resource" id="line_1"]
 script = ExtResource("cine_line")
-start = 26.7
-end = 31.2
+start = 27.2
+end = 29.2
 text = "Infiltration tactique en temps réel"
+
+[sub_resource type="Resource" id="line_2"]
+script = ExtResource("cine_line")
+start = 29.4
+end = 31.2
+text = "Un jeu du Sanglier des Ardennes"
 
 [node name="OpeningCredits" type="Node3D"]
 process_mode = 3
@@ -36,7 +84,8 @@ title_text = "COMMANDO"
 title_time = Vector2(26.2, 31.2)
 title_size = 110
 title_centered = true
-subtitles = Array[ExtResource("cine_line")]([SubResource("line_1")])
+title_reveal = 1.2
+subtitles = Array[ExtResource("cine_line")]([SubResource("radio_1"), SubResource("radio_2"), SubResource("radio_3"), SubResource("radio_4"), SubResource("radio_5"), SubResource("radio_6"), SubResource("line_1"), SubResource("line_2")])
 
 [node name="Camera" type="Camera3D" parent="Cinematic"]
 top_level = true

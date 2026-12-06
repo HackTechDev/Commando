@@ -4,23 +4,4 @@ Pistes pour le générique du lancement (`scenes/ui/opening_credits.tscn`, `Open
 
 Chaque point a un numéro (section.point) pour qu'on puisse y renvoyer, comme dans `IMPROVEMENTS.md`. Les points faits sont retirés (voir `CHANGELOG.md`) ; les autres gardent leur numéro.
 
-Priorités conseillées : 1.1 et 2.2 (ambiance du soir), 1.2 (finir sur un mouvement), 2.1 (une ville qui vit).
-
-## 1. Appareils
-
-
-## 2. Ville vivante
-
-
-## 3. Plans de caméra
-
-
-## 4. Son
-
-- **4.1 Ambiance de ville** : rumeur, klaxon lointain, sirène, qui s'efface quand la formation arrive.
-- **4.2 Échanges radio sous-titrés**, sur le modèle de la cinématique de « Convoi de nuit » : « Dagger 21, Venom 07 et 12 en position. »
-- **4.3 Nappe musicale générée** (drone grave) qui monte jusqu'au titre.
-
-## 5. Titre
-
-- **5.1 Apparition du titre** lettre à lettre ou par un balayage lumineux, puis un sous-titre de crédits (« Un jeu de… »).
+Tous les points de la première liste (1.1 à 5.1) sont faits ; les nouvelles pistes prendront la suite de la numérotation (6.1…).

@@ -500,3 +500,9 @@
 - **Un maillage par gabarit.** `CarModel` (sur `FacetModel`) réunit chaque voiture en un seul maillage, une surface par matériau ; le générique en fait un `MultiMesh` par gabarit, la peinture (matériau blanc teinté par la couleur d'instance) variant d'une voiture à l'autre. Deux variantes par gabarit (feux allumés pour la circulation, éteints pour les voitures garées) : douze maillages pour toute la ville.
 - **Gabarits par sections.** Caisse et pavillon décrits par des sections (cotes réelles d'une berline, d'un fourgon…) plutôt que par des pavés : un nouveau gabarit, c'est un tableau de plus dans `SPECS`. Les passages de roue sont des demi-disques sombres posés sur le flanc, la roue devant : pas de découpe dans la caisse.
 - **Même tirage pour la ville.** Gabarits et couleurs viennent d'un tirage à part : la suite de hasard qui place immeubles et arbres reste la même.
+
+## Son du générique
+
+- **Tout généré.** Rumeur, klaxons, sirène, nappe et coup du titre sont synthétisés au lancement du générique (`CreditsSound`, environ 0,4 s), comme les sons de `Sfx` : aucun fichier audio dans le dépôt. La nappe a des fréquences multiples de 1/8 Hz : sa boucle de 8 s se raccorde sans fondu.
+- **Bus.** Ambiance sur `SFX`, nappe et coup du titre sur `Musique` : les deux réglages de volume des options s'appliquent.
+- **Radio.** Un sous-titre marqué `radio` ouvre son message par le grésillement `Sfx` « radio » : la même ressource sert à toute cinématique.

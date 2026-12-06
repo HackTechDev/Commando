@@ -80,6 +80,8 @@ var _boat: Node3D
 ## envolé].
 var _birds: MultiMeshInstance3D
 var _bird_state: Array[Dictionary] = []
+## Rumeur de la ville et nappe musicale.
+var _sound: CreditsSound
 ## Feux d'obstacle des tours (clignotent ensemble).
 var _obstacle_lights: MultiMeshInstance3D
 
@@ -96,6 +98,12 @@ func _ready() -> void:
 		_to_menu.call_deferred(false)
 		return
 	played = true
+	_sound = CreditsSound.new()
+	_sound.name = "Sound"
+	_sound.title_time = cinematic.title_time.x
+	_sound.fade_out = cinematic.fade_out
+	_sound.end = cinematic.duration
+	add_child(_sound)
 	# Ciel du soir : dégradés sans bandes.
 	get_viewport().use_debanding = true
 	cinematic.finished.connect(_to_menu.bind(true))
@@ -108,6 +116,8 @@ func _process(delta: float) -> void:
 	if cinematic == null or not cinematic.is_running():
 		return
 	_clock += delta
+	if _sound:
+		_sound.update(cinematic._time)
 	var aircraft: Array[Node3D] = []
 	for child in cinematic.get_children():
 		# Appareils : la tête et les escortes (nœuds porteurs d'un modèle).

@@ -2677,3 +2677,10 @@
 - **Travelling latéral.** Caméra au pied des façades, en contre-plongée, qui glisse le long du trottoir pendant que la formation passe au-dessus ; reflets de l'écran dans les vitres (réflexions en espace écran).
 - **Plan depuis un toit.** Réalisé par la nouvelle fin : arrivée de la formation vue du coin du toit, puis l'équipe en joue au premier plan.
 - **Montage.** Rase-mottes, poursuite, cockpit, travelling, conversion, puis la fin sur le toit.
+
+## Générique : son et titre
+
+- **Ambiance de ville (4.1).** Rumeur de la circulation, klaxons lointains, sirène qui passe ; elle s'efface quand la formation arrive (`CreditsSound`, sons générés au lancement).
+- **Échanges radio (4.2).** Six messages sous-titrés entre Dagger 21 (l'Osprey), Venom 07 et 12 (les escortes) et Alpha au sol, chacun ouvert par un grésillement (`CinematicLine.radio`).
+- **Nappe musicale (4.3).** Drone grave (bus Musique) qui monte jusqu'au titre, voix aiguës dans les dernières secondes, coup sourd à l'apparition du titre.
+- **Titre (5.1).** « COMMANDO » s'écrit lettre à lettre, puis un reflet doré le traverse (`IntroCinematic.title_reveal`) ; sous-titres « Infiltration tactique en temps réel » puis « Un jeu du Sanglier des Ardennes ».

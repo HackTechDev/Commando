@@ -224,6 +224,57 @@ func test_cockpit_shot_sees_through_the_canopy() -> void:
 	assert_eq(glass.transparency, BaseMaterial3D.TRANSPARENCY_DISABLED, "opaque dans les plans extérieurs")
 
 
+func test_city_fades_and_music_rises_to_the_title() -> void:
+	var sound := CreditsSound.new()
+	add_child_autofree(sound)
+	sound.update(1.0)
+	var city_start := sound._city.volume_db
+	var drone_start := sound._drone.volume_db
+	sound.update(sound.city_fade.y + 1.0)
+	assert_false(sound._city.playing, "la rumeur s'est effacée à l'arrivée de la formation")
+	sound.update(sound.title_time)
+	assert_gt(sound._drone.volume_db, drone_start + 15.0, "la nappe monte jusqu'au titre")
+	assert_gt(city_start, -20.0)
+	sound.update(sound.end)
+	assert_false(sound._drone.playing, "tout s'éteint à la fin")
+
+
+func test_radio_lines_crackle_once() -> void:
+	var credits := _open(CREDITS) as OpeningCredits
+	var cinematic := credits.get_node(^"Cinematic") as IntroCinematic
+	await wait_physics_frames(3)
+	var radio: Array[CinematicLine] = []
+	for line in cinematic.subtitles:
+		if line.radio:
+			radio.append(line)
+	assert_gt(radio.size(), 3, "échanges radio sous-titrés")
+	assert_true(radio.any(func(line: CinematicLine) -> bool: return line.text.contains("Venom 07 et 12 en position")))
+	var crackles: Array[StringName] = []
+	var listen := func(sound: StringName, _at: Vector3) -> void: crackles.append(sound)
+	Sfx.played.connect(listen)
+	cinematic._dress(radio[0].start + 0.1)
+	cinematic._dress(radio[0].start + 0.5)
+	Sfx.played.disconnect(listen)
+	assert_eq(crackles.count(&"radio"), 1, "un grésillement par message")
+
+
+func test_title_is_written_then_swept() -> void:
+	var credits := _open(CREDITS) as OpeningCredits
+	var cinematic := credits.get_node(^"Cinematic") as IntroCinematic
+	await wait_physics_frames(3)
+	assert_gt(cinematic.title_reveal, 0.0)
+	cinematic._dress(cinematic.title_time.x + cinematic.title_reveal * 0.5)
+	assert_between(cinematic._title.visible_ratio, 0.3, 0.7, "titre à moitié écrit")
+	cinematic._dress(cinematic.title_time.x + cinematic.title_reveal + 0.55)
+	assert_eq(cinematic._title.visible_ratio, 1.0)
+	var sweep: float = (cinematic._title.material as ShaderMaterial).get_shader_parameter(&"sweep")
+	assert_between(sweep, 0.2, 0.8, "le reflet traverse le titre")
+	var credit := false
+	for line in cinematic.subtitles:
+		credit = credit or line.text.begins_with("Un jeu ")
+	assert_true(credit, "crédits « Un jeu de… »")
+
+
 func test_credits_play_once_per_launch() -> void:
 	OpeningCredits.played = true
 	var credits := _open(CREDITS) as OpeningCredits
