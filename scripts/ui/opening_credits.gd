@@ -120,6 +120,9 @@ func _build_sky() -> void:
 	environment.tonemap_exposure = 0.9
 	environment.glow_enabled = true
 	environment.glow_intensity = 0.6
+	# Lueur réservée aux fenêtres et aux réverbères : le soleil et le ciel
+	# restent sous le seuil (pas de halo).
+	environment.glow_hdr_threshold = 1.3
 	environment.fog_enabled = true
 	environment.fog_light_color = Color(0.34, 0.29, 0.34)
 	environment.fog_density = 0.0024
@@ -190,12 +193,12 @@ void sky() {
 	vec3 horizon = mix(horizon_color, sunset_color, side);
 	vec3 color = mix(horizon, top_color, pow(clamp(h, 0.0, 1.0), 0.4));
 	// Lueur du couchant autour du soleil, le long de l'horizon.
-	color += glow_color * pow(toward_sun, 6.0) * 0.55 * (1.0 - clamp(h * 2.0, 0.0, 1.0));
+	color += glow_color * pow(toward_sun, 6.0) * 0.3 * (1.0 - clamp(h * 2.0, 0.0, 1.0));
 	if (h < 0.0) {
 		color = mix(horizon * 0.7, ground_color, clamp(-h * 5.0, 0.0, 1.0));
 	}
 	// Disque du soleil, voilé.
-	color += vec3(1.0, 0.62, 0.35) * smoothstep(0.9995, 0.9998, toward_sun) * 1.1;
+	color += vec3(1.0, 0.62, 0.35) * smoothstep(0.99978, 0.9999, toward_sun) * 0.7;
 	if (h > 0.0) {
 		vec2 uv = dir.xz / (h + 0.06) * 1.4;
 		float n = fbm(uv * 0.9 + vec2(3.0, 1.0));
@@ -207,7 +210,7 @@ void sky() {
 		vec3 cloud = mix(cloud_shade, cloud_lit, clamp(lit * 1.4 + side * 0.25, 0.0, 1.0));
 		cloud = mix(cloud, cloud_shade * 0.7, thick * (1.0 - lit) * 0.7);
 		// Liseré lumineux face au soleil.
-		cloud += glow_color * pow(toward_sun, 24.0) * (1.0 - thick) * 1.2;
+		cloud += glow_color * pow(toward_sun, 24.0) * (1.0 - thick) * 0.6;
 		density *= smoothstep(0.0, 0.18, h);
 		color = mix(color, cloud, density * 0.92);
 	}
