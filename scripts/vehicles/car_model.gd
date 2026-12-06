@@ -214,7 +214,7 @@ func _take_mesh() -> ArrayMesh:
 		(_tools[key] as SurfaceTool).commit(mesh)
 		mesh.surface_set_name(mesh.get_surface_count() - 1, String(key))
 	_tools.clear()
-	free.call_deferred()
+	call_deferred(&"free")
 	return mesh
 
 

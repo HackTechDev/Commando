@@ -2738,3 +2738,8 @@
 ## Cinématique de sortie : conversion en mode avion
 
 - Après 2,5 s de montée verticale au-dessus du toit, les nacelles de l'Osprey basculent vers l'avant en 6 s : il s'éloigne en mode avion, hélices face à la route. Nouveau réglage `conversion_time` de `IntroCinematic`.
+
+## Export Linux
+
+- Préréglage d'export « Linux » : un seul exécutable x86_64 (`build/linux/Commando.x86_64`), sans tests, GUT, scripts de rendu ni paquet Web ; textures et cartes lues à côté (README).
+- Correction : `CarModel._take_mesh` ne se libérait pas par `free.call_deferred()`, refusé par le jeu exporté (la voiture de la circulation ne se compilait pas) ; `call_deferred(&"free")`.

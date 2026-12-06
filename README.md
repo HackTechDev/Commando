@@ -35,6 +35,29 @@ godot --path . scenes/levels/sandbox/sandbox.tscn -- --seed=42   # rejoue les m�
 
 Les textures et les cartes ne sont pas dans le dépôt : elles sont lues au chargement de chaque niveau dans `../CommandoAsset/textures` et `../CommandoAsset/maps` (réglages de projet `commando/assets/texture_dir` et `commando/assets/map_dir`, ou variables d'environnement `COMMANDO_TEXTURES` et `COMMANDO_MAPS`). Voir `assets/TEXTURES.md`.
 
+## Export Linux (exécutable)
+
+Il faut les modèles d'export Linux de Godot 4.7.2
+(`~/.local/share/godot/export_templates/4.7.2.stable/linux_release.x86_64`,
+tirés du paquet `Godot_v4.7.2-stable_export_templates.tpz`), puis :
+
+```sh
+G=$HOME/JEUX/GODOT/Godot_v4.7.2-stable_linux.x86_64
+$G --headless --path . --export-release "Linux" build/linux/Commando.x86_64
+./build/linux/Commando.x86_64
+```
+
+Le préréglage « Linux » (`export_presets.cfg`) produit un seul fichier (paquet
+embarqué), sans les tests, GUT, les scripts de rendu (`build/`) ni le paquet
+Web.
+
+Les textures et cartes UFO:AI ne sont pas embarquées : le jeu les cherche dans
+`../CommandoAsset` à côté de l'exécutable (ici `build/CommandoAsset`, un lien
+vers `../../CommandoAsset` suffit : `ln -s ../../CommandoAsset build/CommandoAsset`),
+ou dans les dossiers donnés par `COMMANDO_TEXTURES` et `COMMANDO_MAPS`. Sans
+elles, les murs et sols gardent leur seule couleur et les cartes UFO:AI
+n'apparaissent pas.
+
 ## Export Web (HTML)
 
 ```sh
