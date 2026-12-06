@@ -1,5 +1,6 @@
 extends LevelTest
-## Compte rendu de fin de mission (`EndScreen`, `MissionReport`).
+## Compte rendu de fin de mission (`EndScreen`, `MissionReport`,
+## `DebriefMap`).
 
 var hud: Hud
 
@@ -77,5 +78,8 @@ func test_success_shows_the_report_and_records_it() -> void:
 	assert_false(screen.is_typed(), "le texte se tape")
 	screen.finish_typing()
 	assert_true(screen.is_typed())
+	var map := screen.find_child("Map", true, false) as DebriefMap
+	assert_eq(map.paths.size(), 3, "un trajet par opérateur")
+	assert_gt((map.paths[0][2] as Array).size(), 0, "trajet relevé")
 	assert_false(MissionRecords.best(level.level_key()).is_empty(), "record enregistré")
 

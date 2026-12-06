@@ -6,7 +6,8 @@ extends Control
 ## manqués), chronologie (heure H, fin, durée, première alerte), état de
 ## chaque opérateur, bilan (ennemis tués ou assommés, repérages, corps
 ## découverts, tirs et précision), appréciation de l'état-major et
-## nouveaux records (`MissionRecords`). Le relevé vient de
+## nouveaux records (`MissionRecords`). À droite, la carte de la mission
+## avec les trajets de l'équipe (`DebriefMap`). Le relevé vient de
 ## `MissionReport`.
 ##
 ## Propose de recommencer, de revenir au menu, ou de continuer à jouer (la
@@ -39,6 +40,7 @@ var _message: Label
 ## Date et durée de l'opération (`OperationClock`).
 var _duration: Label
 var _report: Label
+var _map: DebriefMap
 var _restart: Button
 var _was_paused: bool = false
 var _shown_chars: float = 0.0
@@ -89,6 +91,8 @@ func show_result() -> void:
 	_report.text = report_text
 	_report.visible_characters = 0
 	_shown_chars = 0.0
+	if level:
+		_map.setup(level, report)
 	_was_paused = get_tree().paused
 	get_tree().paused = true
 	visible = true
@@ -104,6 +108,7 @@ func is_open() -> bool:
 func finish_typing() -> void:
 	_shown_chars = report_text.length()
 	_report.visible_characters = -1
+	_map.reveal_all()
 
 
 func is_typed() -> bool:
@@ -231,6 +236,24 @@ func _build() -> void:
 		if event is InputEventMouseButton and (event as InputEventMouseButton).pressed:
 			finish_typing())
 	scroll.add_child(_report)
+	var side := VBoxContainer.new()
+	side.add_theme_constant_override(&"separation", 6)
+	row.add_child(side)
+	var caption := Label.new()
+	caption.text = "VUE SATELLITE — TRAJETS DE L'ÉQUIPE"
+	caption.add_theme_font_override(&"font", mono)
+	caption.add_theme_font_size_override(&"font_size", 14)
+	caption.add_theme_color_override(&"font_color", StaffTransmission.DIM)
+	side.add_child(caption)
+	_map = DebriefMap.new()
+	_map.name = "Map"
+	_map.custom_minimum_size = Vector2(620, 520)
+	side.add_child(_map)
+	var legend := Label.new()
+	legend.text = "✕ rouge : tué   ✕ jaune : assommé   ○ : équipe repérée"
+	legend.add_theme_font_size_override(&"font_size", 14)
+	legend.add_theme_color_override(&"font_color", StaffTransmission.DIM)
+	side.add_child(legend)
 	var buttons := HBoxContainer.new()
 	buttons.alignment = BoxContainer.ALIGNMENT_CENTER
 	buttons.add_theme_constant_override(&"separation", 10)

@@ -2577,3 +2577,7 @@
 
 - **Records.** Chaque réussite est enregistrée par mission (`user://records.cfg`) : meilleure appréciation, meilleur temps, nombre de réussites. Le compte rendu annonce « NOUVEAU RECORD » (appréciation, temps).
 - **Menu.** Une mission réussie porte un insigne à côté de son titre : étoile, meilleure appréciation (couleur de l'or pour « Fantôme » au gris pour « À revoir ») et meilleur temps ; le nombre de réussites en infobulle.
+
+## Carte du compte rendu
+
+- **Vue satellite rejouée.** À droite du compte rendu, la vue de dessus de la mission, verdie : le trajet de chaque opérateur se dessine peu à peu à sa couleur (départ, point d'arrivée), puis apparaissent les ennemis neutralisés (croix rouge : tué, jaune : assommé) et les endroits où l'équipe a été repérée (cercles rouges). Légende sous la carte.
