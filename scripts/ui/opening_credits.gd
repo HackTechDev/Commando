@@ -23,6 +23,10 @@ static var played: bool = false
 ## Scène de sortie du jeu (`closing_credits.tscn`) : jouée à la demande
 ## (`play_closing`), le jeu se ferme à la fin.
 @export var closing: bool = false
+## Pigeons partis au début, qui reviennent se poser sur le parapet à
+## partir de cet instant (s ; négatif : posés au début, envol au passage
+## des appareils).
+@export var birds_return: float = -1.0
 ## Scène de la cinématique de sortie.
 const CLOSING_SCENE := "res://scenes/ui/closing_credits.tscn"
 ## Vrai juste après le générique : le menu s'ouvre sur un fondu du noir.
@@ -807,6 +811,9 @@ static func _bird_pose(at: Vector3, heading: Vector3, flap: float) -> Transform3
 func _fly_birds(delta: float, aircraft: Array[Node3D]) -> void:
 	if _birds == null:
 		return
+	if birds_return >= 0.0:
+		_land_birds(_clock)
+		return
 	for i in _bird_state.size():
 		var bird := _bird_state[i]
 		if not bird["flying"]:
@@ -824,6 +831,29 @@ func _fly_birds(delta: float, aircraft: Array[Node3D]) -> void:
 		bird["at"] = (bird["at"] as Vector3) + velocity * delta
 		bird["phase"] = float(bird["phase"]) + delta * 22.0
 		_birds.multimesh.set_instance_transform(i, _bird_pose(bird["at"], velocity, sin(bird["phase"])))
+
+
+## Retour des pigeons (`birds_return`) à `time` : chacun arrive de loin en
+## planant, battant des ailes, et se pose (ailes repliées) ; avant, hors
+## de vue.
+func _land_birds(time: float) -> void:
+	for i in _bird_state.size():
+		var bird := _bird_state[i]
+		var rest: Vector3 = bird["rest"]
+		var from := rest + (bird["velocity"] as Vector3).normalized() * 30.0
+		var flight := 3.2 + float(bird["delay"])
+		var u := clampf((time - birds_return - float(bird["delay"]) * 2.5) / flight, 0.0, 1.0)
+		if u <= 0.0:
+			_birds.multimesh.set_instance_transform(i, _bird_pose(from + Vector3.UP * 200.0, Vector3.FORWARD, 0.15))
+			continue
+		if u >= 1.0:
+			# Posé, face au vide (vers l'extérieur du toit).
+			_birds.multimesh.set_instance_transform(i, _bird_pose(rest, Vector3.BACK if float(bird["phase"]) > PI else Vector3.FORWARD, 0.15))
+			continue
+		# Descente qui ralentit à l'arrivée, ailes battantes puis freinage.
+		var at := from.lerp(rest, 1.0 - pow(1.0 - u, 2.0))
+		var flap := sin(time * (22.0 if u < 0.7 else 30.0) + float(bird["phase"]))
+		_birds.multimesh.set_instance_transform(i, _bird_pose(at, rest - from, flap))
 
 
 ## Immeubles : îlots de part et d'autre du boulevard, de plus en plus

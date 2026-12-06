@@ -301,6 +301,19 @@ func test_closing_credits_board_the_team_and_fly_away() -> void:
 	cinematic.finished.disconnect(get_tree().quit)
 
 
+func test_pigeons_come_back_to_the_empty_roof() -> void:
+	var closing := _open("res://scenes/ui/closing_credits.tscn") as OpeningCredits
+	var cinematic := closing.get_node(^"Cinematic") as IntroCinematic
+	await wait_physics_frames(3)
+	cinematic.finished.disconnect(get_tree().quit)
+	assert_gt(closing.birds_return, 0.0)
+	var rest: Vector3 = closing._bird_state[0]["rest"]
+	closing._land_birds(1.0)
+	assert_gt(closing._birds.multimesh.get_instance_transform(0).origin.distance_to(rest), 50.0, "partis tant que l'appareil est là")
+	closing._land_birds(closing.birds_return + 10.0)
+	assert_almost_eq(closing._birds.multimesh.get_instance_transform(0).origin.distance_to(rest), 0.0, 0.01, "revenus sur le parapet")
+
+
 func test_credits_play_once_per_launch() -> void:
 	OpeningCredits.played = true
 	var credits := _open(CREDITS) as OpeningCredits

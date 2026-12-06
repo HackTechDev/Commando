@@ -2700,3 +2700,8 @@
 - **Radio.** Quatre messages sous-titrés, jusqu'à « Ici Dagger 21. Mission terminée. Fin de transmission. »
 - **Déclenchement.** Option « Cinématique en quittant le jeu » (cochée par défaut) ; Échap la passe et ferme le jeu aussitôt. Une fermeture de la fenêtre ne la joue pas.
 - **Nouvelle fin `BOARDING`** de `IntroCinematic` : l'équipe embarque au lieu de débarquer.
+
+## Cinématique de sortie : soute et toit vide (6.2, 6.5)
+
+- **Dans la soute.** Plan pris de l'avant de la soute : les opérateurs montent et s'assoient sous la lumière rouge, la rampe se referme sur la ville.
+- **Le toit vide.** Les pigeons, partis à l'arrivée de l'appareil, reviennent se poser sur le parapet au premier plan pendant que la formation s'éloigne et que le titre apparaît (`OpeningCredits.birds_return`).

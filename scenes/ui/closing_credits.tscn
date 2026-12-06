@@ -45,6 +45,7 @@ text = "Merci d'avoir joué"
 process_mode = 3
 script = ExtResource("credits")
 closing = true
+birds_return = 19.8
 
 [node name="Cinematic" type="Node3D" parent="."]
 script = ExtResource("intro")
@@ -172,10 +173,10 @@ aim_offset = Vector3(0, 2, 0)
 end_fov = 38
 
 [node name="ToitVide" type="Camera3D" parent="Cinematic/Shots"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 97, 30.2, 66)
-fov = 50
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 110, 29.7, 57.6)
+fov = 48
 far = 2000.0
 script = ExtResource("cine_shot")
 start = 19.6
 aim = 3
-aim_offset = Vector3(300, 62, 86)
+aim_offset = Vector3(300, 62, 52)
