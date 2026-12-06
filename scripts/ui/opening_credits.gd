@@ -27,6 +27,10 @@ static var played: bool = false
 ## partir de cet instant (s ; négatif : posés au début, envol au passage
 ## des appareils).
 @export var birds_return: float = -1.0
+## Bilan de campagne (`RollCall`) à partir de cet instant (s ; négatif :
+## aucun).
+@export var roll_call: float = -1.0
+var _roll_call: RollCall
 ## Scène de la cinématique de sortie.
 const CLOSING_SCENE := "res://scenes/ui/closing_credits.tscn"
 ## Vrai juste après le générique : le menu s'ouvre sur un fondu du noir.
@@ -111,6 +115,9 @@ func _ready() -> void:
 		_sound.horns = [2.6, 7.4, 15.8]
 		_sound.siren_time = 11.0
 		get_viewport().use_debanding = true
+		if roll_call >= 0.0:
+			_roll_call = RollCall.new(roll_call)
+			add_child(_roll_call)
 		cinematic.finished.connect(get_tree().quit)
 		return
 	if played or not Settings.opening_credits() or cinematic == null:
@@ -135,6 +142,8 @@ func _process(delta: float) -> void:
 	_clock += delta
 	if _sound:
 		_sound.update(cinematic._time)
+	if _roll_call:
+		_roll_call.update(cinematic._time)
 	var aircraft: Array[Node3D] = []
 	for child in cinematic.get_children():
 		# Appareils : la tête et les escortes (nœuds porteurs d'un modèle).

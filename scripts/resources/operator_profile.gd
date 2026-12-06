@@ -60,6 +60,13 @@ const DEFAULTS: Array[Dictionary] = [
 ## départ, jusqu'à ce qu'une trousse le soigne en mission.
 @export var wound: float = 0.0
 
+# Bilan de campagne (cinématique de sortie) : missions jouées jusqu'au
+# bout, réussies, meilleure appréciation (`MissionReport.Grade`, -1 :
+# aucune mission réussie).
+@export var missions: int = 0
+@export var successes: int = 0
+@export var best_grade: int = -1
+
 # Armement.
 @export var primary: StringName = &"carbine"
 @export var secondary: StringName = &"pistol"
@@ -251,6 +258,9 @@ func to_dict() -> Dictionary:
 		data[key] = get(key)
 	data["saved_outfits"] = saved_outfits.duplicate(true)
 	data["wound"] = wound
+	data["missions"] = missions
+	data["successes"] = successes
+	data["best_grade"] = best_grade
 	return data
 
 
@@ -300,6 +310,12 @@ static func from_dict(data: Dictionary, index: int) -> OperatorProfile:
 	var wound: Variant = data.get("wound")
 	if wound is int or wound is float:
 		profile.wound = clampf(float(wound), 0.0, 1000.0)
+	for key: String in ["missions", "successes"]:
+		if data.get(key) is int or data.get(key) is float:
+			profile.set(key, clampi(int(data[key]), 0, 100000))
+	profile.successes = mini(profile.successes, profile.missions)
+	if data.get("best_grade") is int or data.get("best_grade") is float:
+		profile.best_grade = clampi(int(data["best_grade"]), -1, MissionReport.GRADE_NAMES.size() - 1)
 	if data.get("saved_outfits") is Array:
 		for entry: Variant in data["saved_outfits"]:
 			if profile.saved_outfits.size() >= MAX_SAVED_OUTFITS:
@@ -313,6 +329,21 @@ static func from_dict(data: Dictionary, index: int) -> OperatorProfile:
 ## corps, couleurs d'un treillis choisi), mais en treillis, casque balistique
 ## à JVN relevées, cagoule, casque radio, porte-plaques, sac, radio,
 ## genouillères, sans lunettes de soleil ; arme longue.
+## Note une mission terminée (`success`), appréciation `grade`.
+func record_mission(success: bool, grade: int) -> void:
+	missions += 1
+	if success:
+		successes += 1
+		best_grade = maxi(best_grade, grade)
+
+
+## Bilan en clair : « 12 missions, 9 réussies ».
+func campaign_text() -> String:
+	if missions == 0:
+		return "Aucune mission pour l'instant"
+	return "%d mission%s, %d réussie%s" % [missions, "s" if missions > 1 else "", successes, "s" if successes > 1 else ""]
+
+
 func assault_kit() -> OperatorProfile:
 	var kit := duplicate() as OperatorProfile
 	if kit.is_civilian():

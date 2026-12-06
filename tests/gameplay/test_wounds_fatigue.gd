@@ -16,6 +16,9 @@ func before_each() -> void:
 func after_each() -> void:
 	for operator in OperatorRoster.current().operators:
 		operator.wound = 0.0
+		operator.missions = 0
+		operator.successes = 0
+		operator.best_grade = -1
 	super()
 
 
@@ -41,6 +44,15 @@ func test_wound_is_not_kept_after_a_failure() -> void:
 	alpha.health.take_damage(30.0)
 	EventBus.mission_ended.emit(false, "test")
 	assert_eq(OperatorRoster.current().profile(alpha.unit_index).wound, 0.0)
+
+
+func test_campaign_counts_each_mission_once() -> void:
+	var profile := OperatorRoster.current().profile(alpha.unit_index)
+	EventBus.mission_ended.emit(true, "test")
+	EventBus.mission_ended.emit(true, "annonce en double")
+	assert_eq(profile.missions, 1, "une fin par mission")
+	assert_eq(profile.successes, 1)
+	assert_between(profile.best_grade, int(MissionReport.Grade.EFFECTIVE), int(MissionReport.Grade.GHOST), "appréciation d'une réussite")
 
 
 func test_running_wears_out_and_rest_recovers() -> void:

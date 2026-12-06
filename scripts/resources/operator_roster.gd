@@ -41,9 +41,13 @@ func profile(unit_index: int) -> OperatorProfile:
 	return operators[unit_index - 1]
 
 
-## Remet l'opérateur `index` (0 à 2) à son profil par défaut.
+## Remet l'opérateur `index` (0 à 2) à son profil par défaut ; son bilan
+## de campagne reste.
 func reset(index: int) -> void:
+	var old := operators[index]
 	operators[index] = OperatorProfile.defaults(index)
+	for key: String in ["missions", "successes", "best_grade"]:
+		operators[index].set(key, old.get(key))
 
 
 static func load_file(path: String) -> OperatorRoster:

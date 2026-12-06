@@ -2705,3 +2705,8 @@
 
 - **Dans la soute.** Plan pris de l'avant de la soute : les opérateurs montent et s'assoient sous la lumière rouge, la rampe se referme sur la ville.
 - **Le toit vide.** Les pigeons, partis à l'arrivée de l'appareil, reviennent se poser sur le parapet au premier plan pendant que la formation s'éloigne et que le titre apparaît (`OpeningCredits.birds_return`).
+
+## Cinématique de sortie : bilan de campagne (6.6)
+
+- **Bilan des opérateurs.** Chaque opérateur garde dans son profil le nombre de missions jouées jusqu'au bout, de missions réussies, et sa meilleure appréciation de l'état-major (noté à la fin de chaque mission, une seule fois même si la fin est annoncée deux fois). « Réinitialiser » dans l'écran « Opérateurs » remet l'apparence, pas le bilan.
+- **Défilé.** Après le titre de la cinématique de sortie, les trois opérateurs défilent en fondu sur le toit vide : portrait à visage découvert, indicatif, nom, « 12 missions, 10 réussies », « Meilleure appréciation : FANTÔME » (`RollCall`). La cinématique dure 36 s.

@@ -12,7 +12,6 @@ Jouée quand on quitte volontairement le jeu (bouton « Quitter » du menu), pas
 
 - **6.3 Atterrissage au petit matin** : l'Osprey se pose sur la base, les nacelles se relèvent, les rotors ralentissent jusqu'à l'arrêt ; silence, puis le titre.
 - **6.4 La ville s'endort** : caméra fixe sur le boulevard, les fenêtres s'éteignent une à une, la circulation se raréfie, l'Osprey passe au loin, feux clignotants.
-- **6.6 Bilan de campagne** : les profils des opérateurs défilent en fondu (nom, missions, meilleure appréciation) sur la nappe.
 - **6.7 Fin selon la dernière mission** : un opérateur perdu (casque posé sur une caisse) ou une mission « chirurgicale » (poignée de main sur la rampe).
 
-Priorités conseillées : 6.6, puis 6.7.
+Priorité conseillée : 6.7.

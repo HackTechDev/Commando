@@ -734,14 +734,26 @@ func _update_stamina(delta: float) -> void:
 
 ## Mission réussie : blessure gardée dans le profil (rien pour un mort :
 ## remplacé).
+## Fin de mission déjà notée dans le profil.
+var _mission_recorded: bool = false
+
+
+## Fin de mission : bilan de campagne de l'opérateur (mission jouée,
+## réussie, appréciation) et, réussie, blessure gardée pour la suivante.
 func _record_wound(success: bool, _message: String) -> void:
-	if not success or not use_roster:
+	# Une seule fin par mission (plusieurs sources peuvent l'annoncer).
+	if not use_roster or _mission_recorded:
 		return
+	_mission_recorded = true
 	var roster := OperatorRoster.current()
 	var operator := roster.profile(unit_index)
 	if operator == null:
 		return
-	operator.wound = 0.0 if is_dead else maxf(health.max_health - health.health, 0.0)
+	var report := MissionReport.of(get_tree())
+	var grade := report.grade(success) if report else (MissionReport.Grade.EFFECTIVE if success else MissionReport.Grade.REVIEW)
+	operator.record_mission(success, grade)
+	if success:
+		operator.wound = 0.0 if is_dead else maxf(health.max_health - health.health, 0.0)
 	roster.save()
 
 

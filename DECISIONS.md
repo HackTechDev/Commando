@@ -516,3 +516,9 @@
 
 - **Même scène que le générique.** `closing_credits.tscn` reprend `OpeningCredits` (ville, son) avec `closing` : pas de passage au menu, le jeu se ferme quand la cinématique finit ou qu'on la passe. Ainsi la ville et l'ambiance restent les mêmes à l'entrée et à la sortie.
 - **Seulement sur « Quitter ».** Elle passe par `OpeningCredits.quit_game` (boutons « Quitter » du menu et du jeu) ; la fermeture de la fenêtre quitte tout de suite : on ne retient pas un joueur qui ferme la fenêtre.
+
+## Bilan de campagne
+
+- **Dans le profil de l'opérateur.** Missions, réussites et meilleure appréciation sont sauvegardées avec le profil (`operators.json`), notées par `Commando` à la fin de mission comme la blessure. Le compte suit l'opérateur, pas la carte (les records par carte restent dans `MissionRecords`).
+- **Une mission compte quand elle se termine**, réussie ou non ; une partie quittée en cours de route ne compte pas.
+- **Portrait à visage découvert** : la fiche montre l'opérateur sans JVN ni cagoule, le reste de sa tenue tel qu'il l'a choisi.
