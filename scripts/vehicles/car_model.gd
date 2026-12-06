@@ -99,6 +99,8 @@ const TAXI_PAINT := Color(0.08, 0.08, 0.09)
 
 var _spec: Dictionary = {}
 var _built_mesh: MeshInstance3D
+## Construction sans les roues (montées à part pour tourner, `wheel_mesh`).
+var _wheels_apart: bool = false
 
 static var _shared: Dictionary = {}
 
@@ -139,25 +141,106 @@ static func _paint_surface(mesh: ArrayMesh) -> int:
 	return 0
 
 
-static func build_mesh(car: Kind, lit: bool, instanced: bool) -> ArrayMesh:
+## Caisse seule (roues à part, `wheel_mesh` aux points `wheel_points`),
+## pour une voiture qui roule et dont les roues tournent.
+static func body_mesh(kind: Kind, lit: bool) -> ArrayMesh:
+	var key := "body_%d_%s" % [kind, lit]
+	if not _shared.has(key):
+		_shared[key] = build_mesh(kind, lit, false, true)
+	return _shared[key]
+
+
+## Roue du gabarit `kind` côté `side` (1 : droite, -1 : gauche), centrée
+## sur son moyeu.
+static func wheel_mesh(kind: Kind, side: float) -> ArrayMesh:
+	var key := "wheel_%d_%d" % [kind, int(side)]
+	if not _shared.has(key):
+		var builder := CarModel.new()
+		builder._spec = spec(kind)
+		builder._materials = builder._paint_kit(false, false)
+		var wheel: Array = builder._spec["wheel"]
+		builder._build_wheel(side, Vector3(side * float(wheel[3]) * 0.5, 0.0, 0.0), float(wheel[0]), float(wheel[3]))
+		_shared[key] = builder._take_mesh()
+	return _shared[key]
+
+
+## Centres des quatre roues (repère de la voiture) : [avant droite, avant
+## gauche, arrière droite, arrière gauche] ; `side` : signe du côté.
+static func wheel_points(kind: Kind) -> Array[Vector3]:
 	var builder := CarModel.new()
-	builder._assemble(car, lit, instanced)
-	var mesh := ArrayMesh.new()
-	for key: StringName in builder._tools:
-		(builder._tools[key] as SurfaceTool).commit(mesh)
-		mesh.surface_set_name(mesh.get_surface_count() - 1, String(key))
-	builder._tools.clear()
+	builder._spec = spec(kind)
+	var wheel: Array = builder._spec["wheel"]
+	var out: Array[Vector3] = []
+	for z: float in [wheel[1], wheel[2]]:
+		for side: float in [1.0, -1.0]:
+			out.append(Vector3(side * (builder._body_at(z).x + 0.02 - float(wheel[3]) * 0.5), float(wheel[0]), z))
 	builder.free()
+	return out
+
+
+## Gabarit (sections, roues…) de `kind`.
+static func spec(kind: Kind) -> Dictionary:
+	return SPECS[Kind.SEDAN if kind == Kind.TAXI else kind]
+
+
+## Encombrement de la caisse : demi-largeur (sans rétroviseurs), demi-
+## longueur, haut de caisse, toit.
+static func footprint(kind: Kind) -> Vector4:
+	var data := spec(kind)
+	var rows: Array = data["body"]
+	var half_width := 0.0
+	var top := 0.0
+	for row: Array in rows:
+		half_width = maxf(half_width, float(row[1]))
+		top = maxf(top, float(row[3]))
+	var roof := 0.0
+	for row: Array in data["cabin"]:
+		roof = maxf(roof, float(row[4]))
+	return Vector4(half_width, (float(rows[rows.size() - 1][0]) - float(rows[0][0])) * 0.5, top, roof)
+
+
+static func build_mesh(car: Kind, lit: bool, instanced: bool, wheels_apart: bool = false) -> ArrayMesh:
+	var builder := CarModel.new()
+	builder._wheels_apart = wheels_apart
+	builder._assemble(car, lit, instanced)
+	return builder._take_mesh()
+
+
+## Réunit les facettes accumulées en un maillage (une surface nommée par
+## matériau) et libère le constructeur.
+func _take_mesh() -> ArrayMesh:
+	var mesh := ArrayMesh.new()
+	for key: StringName in _tools:
+		(_tools[key] as SurfaceTool).commit(mesh)
+		mesh.surface_set_name(mesh.get_surface_count() - 1, String(key))
+	_tools.clear()
+	free.call_deferred()
 	return mesh
 
 
 # --- Construction ---------------------------------------------------------------
 
 func _assemble(car: Kind, lit: bool, instanced: bool) -> void:
-	_spec = SPECS[Kind.SEDAN if car == Kind.TAXI else car]
+	_spec = spec(car)
+	_materials = _paint_kit(lit, instanced)
+	_build_body()
+	_build_cabin()
+	_build_wheels()
+	_build_front()
+	_build_rear()
+	_build_sides()
+	if _spec.get("roof_rails", false):
+		_build_roof_rails()
+	if _spec.has("bed"):
+		_build_bed()
+	if car == Kind.TAXI:
+		_build_taxi_sign()
+
+
+func _paint_kit(lit: bool, instanced: bool) -> Dictionary:
 	var body_paint := _plain(Color.WHITE, 0.28, 0.45)
 	body_paint.vertex_color_use_as_albedo = instanced
-	_materials = {
+	return {
 		&"paint": body_paint,
 		&"glass": _plain(Color(0.13, 0.16, 0.19), 0.04, 0.55),
 		&"trim": _plain(Color(0.05, 0.05, 0.055), 0.6, 0.0),
@@ -171,18 +254,6 @@ func _assemble(car: Kind, lit: bool, instanced: bool) -> void:
 		&"amber": _lamp(Color(1.0, 0.55, 0.1), false, 2.0),
 		&"sign": _lamp(Color(1.0, 0.95, 0.75), lit, 3.0),
 	}
-	_build_body()
-	_build_cabin()
-	_build_wheels()
-	_build_front()
-	_build_rear()
-	_build_sides()
-	if _spec.get("roof_rails", false):
-		_build_roof_rails()
-	if _spec.has("bed"):
-		_build_bed()
-	if car == Kind.TAXI:
-		_build_taxi_sign()
 
 
 func _lamp(color: Color, lit: bool, energy: float) -> StandardMaterial3D:
@@ -328,7 +399,6 @@ func _build_wheels() -> void:
 		var section := _body_at(z)
 		for side: float in [-1.0, 1.0]:
 			var outer := side * (section.x + 0.02)
-			var inner := outer - side * width
 			var center := Vector3(0, radius, z)
 			# Passage de roue : demi-disque sombre sur le flanc.
 			var arch := radius + 0.07
@@ -338,27 +408,39 @@ func _build_wheels() -> void:
 				var a0 := lerpf(-0.12, PI + 0.12, float(k) / steps)
 				var a1 := lerpf(-0.12, PI + 0.12, float(k + 1) / steps)
 				_tri(&"trim", Vector3(face, center.y, z), Vector3(face, center.y + sin(a0) * arch, z + cos(a0) * arch), Vector3(face, center.y + sin(a1) * arch, z + cos(a1) * arch), Vector3(0, center.y, z))
-			_cylinder(&"tyre", Vector3(inner, radius, z), Vector3(outer, radius, z), radius, 18)
-			# Flanc arrondi : anneau un peu plus petit, légèrement en saillie.
-			_cylinder(&"tyre", Vector3(outer, radius, z), Vector3(outer + side * 0.012, radius, z), radius * 0.9, 18)
-			var rim := outer + side * 0.014
-			_cylinder(&"plastic", Vector3(rim - side * 0.004, radius, z), Vector3(rim, radius, z), radius * 0.66, 18)
-			_cylinder(&"alloy", Vector3(rim, radius, z), Vector3(rim + side * 0.006, radius, z), radius * 0.66, 18)
-			_cylinder(&"trim", Vector3(rim + side * 0.006, radius, z), Vector3(rim + side * 0.008, radius, z), radius * 0.56, 18)
-			for k in 5:
-				var angle := TAU * k / 5.0
-				var dir := Vector3(0, sin(angle), cos(angle))
-				var across := Vector3(0, cos(angle), -sin(angle)) * radius * 0.07
-				var near := center + dir * radius * 0.14
-				var far := center + dir * radius * 0.6
-				var x := rim + side * 0.012
-				_quad(&"alloy", Vector3(x, near.y, near.z) - across * 1.3, Vector3(x, far.y, far.z) - across, Vector3(x, far.y, far.z) + across, Vector3(x, near.y, near.z) + across * 1.3, Vector3(rim, radius, z))
-			_cylinder(&"chrome", Vector3(rim, radius, z), Vector3(rim + side * 0.02, radius, z), radius * 0.16, 10)
+			if not _wheels_apart:
+				_build_wheel(side, Vector3(outer, radius, z), radius, width)
 	# Dessous de caisse entre les roues.
 	var first: Array = _spec["body"][0]
 	var last: Array = _spec["body"][_spec["body"].size() - 1]
 	var under := _body_at(0.0)
 	_box(&"trim", Vector3(0, under.y + 0.04, (first[0] + last[0]) * 0.5), Vector3(under.x * 1.7, 0.08, (last[0] - first[0]) * 0.92))
+
+
+## Roue : pneu, flanc, jante en alliage à cinq branches, moyeu ; `hub` :
+## centre de la face extérieure du pneu, côté `side`.
+func _build_wheel(side: float, hub: Vector3, radius: float, width: float) -> void:
+	var outer := hub.x
+	var inner := outer - side * width
+	var y := hub.y
+	var z := hub.z
+	var center := Vector3(0, y, z)
+	_cylinder(&"tyre", Vector3(inner, y, z), Vector3(outer, y, z), radius, 18)
+	# Flanc arrondi : anneau un peu plus petit, légèrement en saillie.
+	_cylinder(&"tyre", Vector3(outer, y, z), Vector3(outer + side * 0.012, y, z), radius * 0.9, 18)
+	var rim := outer + side * 0.014
+	_cylinder(&"plastic", Vector3(rim - side * 0.004, y, z), Vector3(rim, y, z), radius * 0.66, 18)
+	_cylinder(&"alloy", Vector3(rim, y, z), Vector3(rim + side * 0.006, y, z), radius * 0.66, 18)
+	_cylinder(&"trim", Vector3(rim + side * 0.006, y, z), Vector3(rim + side * 0.008, y, z), radius * 0.56, 18)
+	for k in 5:
+		var angle := TAU * k / 5.0
+		var dir := Vector3(0, sin(angle), cos(angle))
+		var across := Vector3(0, cos(angle), -sin(angle)) * radius * 0.07
+		var near := center + dir * radius * 0.14
+		var far := center + dir * radius * 0.6
+		var x := rim + side * 0.012
+		_quad(&"alloy", Vector3(x, near.y, near.z) - across * 1.3, Vector3(x, far.y, far.z) - across, Vector3(x, far.y, far.z) + across, Vector3(x, near.y, near.z) + across * 1.3, Vector3(rim, y, z))
+	_cylinder(&"chrome", Vector3(rim, y, z), Vector3(rim + side * 0.02, y, z), radius * 0.16, 10)
 
 
 ## Avant : phares, clignotants, calandre et logo, bouclier, plaque.

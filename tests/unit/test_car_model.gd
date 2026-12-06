@@ -44,3 +44,33 @@ func test_standalone_model_wears_its_paint() -> void:
 	var body := car.get_node(^"Body") as MeshInstance3D
 	var surface := CarModel._paint_surface(body.mesh)
 	assert_eq((body.get_surface_override_material(surface) as StandardMaterial3D).albedo_color, Color(0.5, 0.07, 0.07))
+
+
+func test_wheels_apart_for_rolling_cars() -> void:
+	var whole := CarModel.mesh_for(CarModel.Kind.SUV, true)
+	var body := CarModel.body_mesh(CarModel.Kind.SUV, true)
+	var surfaces: Array[String] = []
+	for i in body.get_surface_count():
+		surfaces.append(body.surface_get_name(i))
+	assert_false(surfaces.has("tyre"), "caisse seule, sans pneus")
+	assert_almost_eq(body.get_aabb().size.z, whole.get_aabb().size.z, 0.05)
+	var points := CarModel.wheel_points(CarModel.Kind.SUV)
+	assert_eq(points.size(), 4)
+	var radius: float = CarModel.spec(CarModel.Kind.SUV)["wheel"][0]
+	for point in points:
+		assert_almost_eq(point.y, radius, 0.001, "roue posée au sol")
+	var wheel := CarModel.wheel_mesh(CarModel.Kind.SUV, 1.0).get_aabb()
+	assert_almost_eq(wheel.get_center().y, 0.0, 0.02, "roue centrée sur son moyeu")
+	assert_almost_eq(wheel.size.z, radius * 2.0, 0.03)
+
+
+func test_traffic_car_wears_a_car_model() -> void:
+	var kinds := {}
+	for seed in 24:
+		var car := TrafficCar.new()
+		car.look_seed = seed * 7919
+		add_child_autofree(car)
+		kinds[car.kind] = true
+		assert_eq(car._wheels.size(), 4)
+		assert_almost_eq(car.half_length, CarModel.footprint(car.kind).y, 0.001)
+	assert_gt(kinds.size(), 3, "plusieurs gabarits dans la circulation")

@@ -506,3 +506,8 @@
 - **Tout généré.** Rumeur, klaxons, sirène, nappe et coup du titre sont synthétisés au lancement du générique (`CreditsSound`, environ 0,4 s), comme les sons de `Sfx` : aucun fichier audio dans le dépôt. La nappe a des fréquences multiples de 1/8 Hz : sa boucle de 8 s se raccorde sans fondu.
 - **Bus.** Ambiance sur `SFX`, nappe et coup du titre sur `Musique` : les deux réglages de volume des options s'appliquent.
 - **Radio.** Un sous-titre marqué `radio` ouvre son message par le grésillement `Sfx` « radio » : la même ressource sert à toute cinématique.
+
+## Voitures de la circulation
+
+- **Même modèle que le générique.** `TrafficCar` monte la caisse `CarModel` (maillage partagé par gabarit, peinture en matériau de surface) et quatre roues à part (`wheel_mesh`), qui tournent avec la distance parcourue.
+- **Abri selon le gabarit.** Les formes de collision suivent la caisse et le pavillon du gabarit : un véhicule haut (SUV, fourgon, pick-up) cache un opérateur debout, une berline ou une citadine non. Les distances de suivi et les places d'abri (`CoverSpots`) prennent la demi-longueur et la demi-largeur du gabarit.

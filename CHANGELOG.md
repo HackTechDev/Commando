@@ -2688,3 +2688,8 @@
 ## Osprey : perche de ravitaillement hors du poste
 
 - La perche de ravitaillement en vol traversait le poste de pilotage (son carénage était à l'intérieur du nez) : elle est maintenant plaquée contre le flanc droit, à l'extérieur. Le plan cockpit du générique est pris du siège de gauche.
+
+## Voitures de la circulation détaillées
+
+- Les voitures civiles des niveaux (`TrafficCar`) prennent les modèles du générique : berline, citadine, SUV, fourgon, pick-up ou taxi, tirés de la graine de chaque voiture, roues qui tournent.
+- Leur encombrement suit le gabarit : la caisse arrête toujours le regard d'un opérateur accroupi ou couché ; derrière un SUV, un fourgon ou un pick-up, un opérateur debout est caché lui aussi (il dépasse d'une berline ou d'une citadine).
