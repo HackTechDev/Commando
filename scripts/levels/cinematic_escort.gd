@@ -19,6 +19,11 @@ extends Marker3D
 	set(value):
 		tail_number = value
 		_changed()
+## Volume du bruit de rotor ajouté à celui de la tête (dB) : l'escorte,
+## souvent plus loin de la caméra, se fait entendre malgré la tête.
+@export_range(-20.0, 20.0, 0.5, "suffix:dB") var rotor_boost_db: float = 6.0
+## Claquement des pales mêlé au bruit de rotor (dB ; -80 : aucun).
+@export_range(-80.0, 10.0, 0.5, "suffix:dB") var blade_slap_db: float = -4.0
 ## Retard sur le trajet de la tête (s).
 @export_range(0.0, 10.0, 0.05, "suffix:s") var delay: float = 0.5:
 	set(value):

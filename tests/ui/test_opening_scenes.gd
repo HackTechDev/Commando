@@ -65,6 +65,12 @@ func test_dap_escorts_the_osprey() -> void:
 	assert_lt(offset.x, -10.0, "à gauche de l'Osprey")
 	assert_gt(offset.z, 0.0, "en arrière")
 	assert_gt(offset.y, 0.0, "plus haut")
+	var rotor := escort.get_node_or_null(^"RotorSound") as AudioStreamPlayer3D
+	assert_not_null(rotor, "bruit de rotor du DAP")
+	assert_true(rotor.playing)
+	assert_eq(rotor.stream, Sfx.stream(&"helicopter"), "son d'hélicoptère, pas celui de l'Osprey")
+	assert_gt(rotor.volume_db, Tiltrotor.ROTOR_VOLUME, "plus fort que la tête, plus loin de la caméra")
+	assert_not_null(escort.get_node_or_null(^"BladeSlap"), "claquement des pales")
 
 
 func test_credits_play_once_per_launch() -> void:

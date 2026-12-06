@@ -393,20 +393,28 @@ func _build_sound_and_dust() -> void:
 		_rotor.position = Vector3(0, 4.5, 0)
 		_holder.add_child(_rotor)
 		_rotor.play()
+	# Escortes : bruit de rotor plus fort que la tête (elles sont plus loin
+	# de la caméra) et claquement des pales, qui les distingue.
 	for entry in _escorts:
 		var model := entry["model"] as TiltrotorModel
-		if not Sfx.has_sound(model.rotor_sound):
-			continue
-		var rotor := AudioStreamPlayer3D.new()
-		rotor.stream = Sfx.stream(model.rotor_sound)
-		rotor.bus = &"SFX"
-		rotor.unit_size = 22.0
-		rotor.max_distance = Tiltrotor.ROTOR_SOUND_RANGE
-		rotor.attenuation_model = AudioStreamPlayer3D.ATTENUATION_INVERSE_DISTANCE
-		rotor.volume_db = Tiltrotor.ROTOR_VOLUME
-		rotor.position = Vector3(0, 4.5, 0)
-		(entry["holder"] as Node3D).add_child(rotor)
-		rotor.play(randf())
+		var escort := entry["node"] as CinematicEscort
+		var sounds: Array = [[model.rotor_sound, escort.rotor_boost_db]]
+		if escort.blade_slap_db > -79.0:
+			sounds.append([model.slap_sound, escort.rotor_boost_db + escort.blade_slap_db])
+		for sound: Array in sounds:
+			if not Sfx.has_sound(sound[0]):
+				continue
+			var rotor := AudioStreamPlayer3D.new()
+			rotor.name = "RotorSound" if sound == sounds[0] else "BladeSlap"
+			rotor.stream = Sfx.stream(sound[0])
+			rotor.bus = &"SFX"
+			rotor.unit_size = 30.0
+			rotor.max_distance = Tiltrotor.ROTOR_SOUND_RANGE
+			rotor.attenuation_model = AudioStreamPlayer3D.ATTENUATION_INVERSE_DISTANCE
+			rotor.volume_db = Tiltrotor.ROTOR_VOLUME + float(sound[1])
+			rotor.position = Vector3(0, 4.5, 0)
+			(entry["holder"] as Node3D).add_child(rotor)
+			rotor.play(randf())
 
 
 func _hide_interface() -> void:

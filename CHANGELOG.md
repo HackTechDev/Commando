@@ -2620,3 +2620,4 @@
 
 - **Escorte.** Un MH-60L DAP gris (« 07 ») escorte l'Osprey pendant tout le générique : à sa gauche, un peu en arrière et plus haut, entre les immeubles, puis en stationnaire à ses côtés au moment du titre. Assiette et rotors suivent son vol, avec son propre bruit de rotor.
 - **Escortes de cinématique.** Toute cinématique d'ouverture peut recevoir des appareils d'escorte : nœuds `CinematicEscort` sous `Escorts` (cellule, livrée, numéro, retard sur le trajet ; décalage donné par leur position dans le repère de l'appareil de tête), visibles dans l'aperçu de l'éditeur.
+- **Bruit du DAP.** Le DAP du générique se fait entendre malgré l'Osprey, plus proche de la caméra : bruit de rotor plus fort (+6 dB) et claquement de ses pales. Volumes réglables sur chaque escorte (`rotor_boost_db`, `blade_slap_db`).
