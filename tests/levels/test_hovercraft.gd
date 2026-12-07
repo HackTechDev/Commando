@@ -1,0 +1,116 @@
+extends LevelTest
+## Aéroglisseur de débarquement : modèle, pont praticable, passerelle,
+## pilotage avec sa cargaison.
+
+const MAP := "res://scenes/levels/test_hovercraft/test_hovercraft.tscn"
+
+
+func _craft() -> Hovercraft:
+	return node("NavigationRegion3D/Hovercraft") as Hovercraft
+
+
+func test_outline_is_a_stadium_with_a_round_bow_and_square_stern() -> void:
+	var rim := HovercraftModel.outline(0.0, 200)
+	var bow := -INF
+	var stern := INF
+	var beam := 0.0
+	for point in rim:
+		bow = maxf(bow, point.x)
+		stern = minf(stern, point.x)
+		beam = maxf(beam, absf(point.y))
+	assert_almost_eq(bow, HovercraftModel.HALF_LENGTH, 0.05)
+	assert_almost_eq(stern, -HovercraftModel.HALF_LENGTH, 0.05)
+	assert_almost_eq(beam, HovercraftModel.HALF_BEAM, 0.05)
+	assert_true(HovercraftModel.inside(0.0, 0.0))
+	assert_true(HovercraftModel.inside(-36.0, 0.0), "arrière carré")
+	assert_false(HovercraftModel.inside(36.0, 14.0), "étrave arrondie")
+
+
+func test_model_has_its_main_parts() -> void:
+	await load_level(MAP)
+	var model := _craft().model as HovercraftModel
+	for part: StringName in [&"Hull", &"Ramp", &"HouseR", &"HouseL", &"RoofR", &"RoofL", &"Pad", &"Fans"]:
+		assert_true(model.parts.has(part), String(part))
+		assert_gt((model.parts[part] as Node3D).find_children("*", "MeshInstance3D", true, false).size(), 0, String(part))
+	assert_not_null(_craft().find_child("Radar", true, false))
+	assert_not_null(_craft().find_child("RotorR", true, false))
+	assert_not_null(model.gun_pivot)
+
+
+func test_operators_walk_up_the_ramp_to_the_deck_the_pad_and_the_stern() -> void:
+	await load_level(MAP)
+	var craft := _craft()
+	var alpha := node("Units/Alpha") as Commando
+	var map := craft.get_world_3d().navigation_map
+	var goals: Array[Vector3] = [
+		craft.door_point(),
+		craft.to_global(HovercraftModel.at(HovercraftModel.PAD_CENTER, 6.0, HovercraftModel.PAD)),
+		craft.to_global(HovercraftModel.at(-32.0, -10.0, HovercraftModel.DECK)),
+	]
+	for goal in goals:
+		var path := NavigationServer3D.map_get_path(map, alpha.global_position, goal, true)
+		assert_gt(path.size(), 1)
+		assert_lt(path[path.size() - 1].distance_to(goal), 1.0, "chemin jusqu'à %s" % goal)
+
+
+func test_crew_enters_the_bridge_and_its_top_opens() -> void:
+	await load_level(MAP)
+	var craft := _craft()
+	var model := craft.model as HovercraftModel
+	var alpha := node("Units/Alpha") as Commando
+	var roof := model.parts[&"RoofR"] as Node3D
+	assert_true(roof.visible)
+	alpha.global_position = craft.door_point() + Vector3(0, 0.2, 0)
+	await wait_physics_frames(10)
+	assert_true(craft.request_board(alpha, false))
+	var seated := await frames_until(func() -> bool: return alpha.riding == craft, 300)
+	assert_gt(seated, -1)
+	assert_eq(craft.seat_of(alpha), Hovercraft.HELM_SEAT)
+	await wait_physics_frames(5)
+	assert_false(roof.visible, "haut de la passerelle effacé")
+	assert_true((model.parts[&"RoofL"] as Node3D).visible)
+	assert_true(craft.dismount(alpha))
+	await wait_physics_frames(5)
+	assert_true(roof.visible)
+	assert_true(craft.is_aboard(alpha.global_position), "il redescend sur le pont")
+
+
+func test_it_sails_with_its_cargo_and_drops_the_ramp_on_arrival() -> void:
+	await load_level(MAP)
+	var craft := _craft()
+	var mrap := node("NavigationRegion3D/Mrap") as Mrap
+	var dap := node("NavigationRegion3D/Dap") as Tiltrotor
+	var alpha := node("Units/Alpha") as Commando
+	var bravo := node("Units/Bravo") as Commando
+	assert_true(craft.is_aboard(mrap.global_position))
+	assert_true(craft.is_aboard(dap.global_position))
+	assert_ne(craft.drive_to(Vector3(0, 0, 60)), "", "personne aux commandes")
+	assert_true(craft.seat(alpha))
+	bravo.global_position = craft.to_global(HovercraftModel.at(28.0, 0.0, HovercraftModel.DECK + 0.2))
+	await wait_physics_frames(10)
+	var mrap_place := craft.to_local(mrap.global_position)
+	var dap_place := craft.to_local(dap.global_position)
+	var bravo_place := craft.to_local(bravo.global_position)
+	assert_true(craft.ramp_down())
+	assert_eq(craft.drive_to(Vector3(0, 0, 60)), "")
+	Engine.time_scale = 4.0
+	var raised := await frames_until(func() -> bool: return craft.global_position.z > 5.0, 1200)
+	assert_gt(raised, -1, "il part")
+	assert_false(craft.ramp_down(), "rampe relevée en route")
+	var arrived := await frames_until(func() -> bool: return not craft.is_driving, 3000)
+	assert_gt(arrived, -1)
+	var lowered := await frames_until(func() -> bool: return craft.ramp_down(), 600)
+	Engine.time_scale = 1.0
+	assert_gt(lowered, -1, "rampe abaissée à l'arrêt")
+	assert_gt(craft.global_position.z, 50.0)
+	assert_lt(craft.to_local(mrap.global_position).distance_to(mrap_place), 0.1, "MRAP emporté")
+	assert_lt(craft.to_local(dap.global_position).distance_to(dap_place), 0.1, "hélicoptère emporté")
+	assert_lt(craft.to_local(bravo.global_position).distance_to(bravo_place), 0.5, "piéton emporté")
+	assert_eq(bravo.process_mode, Node.PROCESS_MODE_INHERIT, "il reprend la main")
+
+
+func test_bullets_barely_scratch_it() -> void:
+	await load_level(MAP)
+	var craft := _craft()
+	craft.take_shot(50.0, craft.global_position, Vector3.ZERO)
+	assert_almost_eq(craft.structure, Hovercraft.HOVER_STRUCTURE - 50.0 * Hovercraft.BULLET_SHARE, 0.01)

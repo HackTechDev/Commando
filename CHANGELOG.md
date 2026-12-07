@@ -2818,3 +2818,11 @@
 - **Dégâts** : les balles l'entament à peine ; une charge contre la coque la coule toujours (équipage jeté à l'eau, plus personne n'y monte).
 - **« Eaux noires »** : la mission se gagne aussi en volant la vedette. Arrivée dans la zone d'exfiltration avec l'équipe à bord, elle remplit l'objectif de sabotage et l'équipe part avec elle.
 - `SabotageTarget` perd sa variante `boat`.
+
+## Aéroglisseur de débarquement
+
+- **Modèle** (`HovercraftModel`), d'après la planche « Hovercraft concept » (`CommandoAsset/vehicles/hovercraft`), 74 × 33 m : jupe noire à 62 lobes sous une coque au plan en stade ; pavois arrondi à l'avant, ouvert sur la rampe de débarquement ; deux tourelles et deux canots ; de chaque bord un rouf (passerelle à pare-brise incliné, lance-missiles sur le toit, bloc à tourelle légère, long bloc à baies vitrées, galerie en encorbellement et ses réservoirs) ; pont à véhicules qui passe sous l'hélipont ; hélipont à nez en pointe et ailes arrière, cercle et « H », deux escaliers ; mât incliné (radôme, vergue à deux dômes, radar tournant) ; plage arrière (entrées d'air, conduits, réservoirs) ; deux nacelles et deux hélices carénées à grilles, trois gouvernails derrière chacune.
+- **Véhicule** (`Hovercraft`, dérivé du `Sabre`) sur lequel on marche : à l'arrêt, la rampe, le pont, les escaliers et l'hélipont sont des sols. Les opérateurs montent à pied, les véhicules roulent sur le pont, un hélicoptère tient sur l'hélipont.
+- **Intérieur** : clic droit sur l'engin, les opérateurs entrent dans la passerelle par sa porte (six places : commandes, navigateur, tourelle avant, trois autres). Le haut de la passerelle occupée s'efface : on voit l'équipage à son pupitre.
+- **Pilotage** : clic droit au sol ou sur l'eau. La rampe se relève, les hélices tournent, il file en ligne droite à 6 m/s, sur terre comme sur mer ; à l'arrêt la rampe redescend et la carte refait sa navigation. Tout ce qui est à bord voyage avec lui (véhicules, aéronefs posés, piétons, immobiles pendant le trajet).
+- **Carte d'essai** (`scenes/levels/test_hovercraft`) : une plage, la mer, l'aéroglisseur échoué rampe abaissée, un MRAP sur le pont, un hélicoptère de combat (DAP) sur l'hélipont.

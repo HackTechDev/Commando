@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="MissionInfo" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/mission_objective.gd" id="1_obj"]
+[ext_resource type="Script" path="res://scripts/resources/mission_info.gd" id="2_info"]
+
+[resource]
+script = ExtResource("2_info")
+title = "Essai de l'aéroglisseur"
+description = "Carte d'essai de l'aéroglisseur de débarquement, sans ennemis : une plage, la mer au sud. L'engin est échoué l'avant vers la terre, rampe abaissée, un MRAP sur le pont et un hélicoptère de combat sur l'hélipont. Les opérateurs montent à pied par la rampe, parcourent le pont, passent sous l'hélipont jusqu'à la plage arrière ou montent à l'hélipont par les escaliers. Clic droit sur l'aéroglisseur : ils entrent dans la passerelle par sa porte, côté pont (six places : commandes, navigateur, tourelle avant, trois autres) ; le haut de la passerelle s'efface pour qu'on les voie. Clic droit au sol ou sur l'eau pour partir : la rampe se relève, puis il file en ligne droite, sur terre comme sur mer, en emportant tout ce qui est à bord ; avec Maj, des points de passage. À l'arrêt, la rampe redescend. Menu de bord : clic milieu sur l'engin, l'opérateur sélectionné à bord."
+camo = "desert"
+time = "10:00"
+order = 30
+objectives = Array[ExtResource("1_obj")]([])
