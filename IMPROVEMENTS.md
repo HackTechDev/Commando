@@ -116,3 +116,29 @@ Greffon `addons/mission_editor`, première version décrite dans `MISSION_EDITOR
   - **a)** nacelles fixes : pas de vraie conversion (nacelles qui basculent avec la vitesse) ni de vol rapide comme l'Osprey ;
   - **b)** ses durées de vol réaliste (décollage, approche, départ) remplacent les anciennes : revoir les missions qui le chronomètrent (fenêtres d'extraction, `pickup_window`) ;
   - **c)** pas de porte d'équipage ni de potence de corde : la corde pend au bout de la rampe.
+
+## 11. Nageurs de combat
+
+Opérateurs équipés pour franchir l'eau et aborder un objectif par la rive non gardée. Deux chantiers : l'eau (nouvel élément de carte, absent du jeu aujourd'hui) et l'opérateur (tenue, postures, modèle). Les points 11.1 à 11.3 donnent déjà quelque chose de jouable.
+
+À trancher avant de commencer : nage libre ou seulement d'un point de passage à un autre (voir 11.2) ; tenue ouverte à tout opérateur ou quatrième opérateur spécialisé (voir 11.4) ; gués franchissables ou non par le Sabre et le MRAP (voir 11.1).
+
+- **11.1 Eau (`Water`)** : accessoire de carte réglable dans l'éditeur comme `Hill` et `Terrace` (emprise, profondeur) : rivière, bassin, bord de mer.
+  - **a)** gué (peu profond) : tout le monde passe, lentement et bruyamment ; carte d'essai ;
+  - **b)** eau profonde : infranchissable à pied pour un opérateur ordinaire ;
+  - **c)** gués pour les véhicules (Sabre, MRAP), ou eau interdite aux roues.
+- **11.2 Navigation dans l'eau** : le maillage de navigation est commun à toutes les unités. Soit une couche de navigation séparée pour l'eau profonde, que seuls les nageurs empruntent (nage libre, on aborde où l'on veut ; conseillé) ; soit des liens de traversée entre deux berges réservés aux nageurs, comme les échelles et le grappin (`TraversalLink`), plus simples mais limités à des points d'entrée et de sortie.
+- **11.3 Nage, nouvelles postures** (en plus de debout, accroupi, rampé), avec leurs propres valeurs de vue et de bruit :
+  - **a)** en surface : seule la tête dépasse ; lent, peu de bruit, difficile à voir, arme inutilisable ;
+  - **b)** en plongée : invisible des gardes et silencieux, limité par une réserve d'air affichée sur la fiche de l'opérateur (HUD) ; à zéro, il remonte.
+- **11.4 Tenue de nageur** dans le catalogue d'équipement (`GearCatalog`), choisie dans l'écran des opérateurs :
+  - **a)** combinaison de plongée : autorise l'eau profonde et la plongée ;
+  - **b)** recycleur : réserve d'air plus longue, pas de bulles (un scaphandre ordinaire serait repérable) ;
+  - **c)** palmes : nage plus rapide, marche plus lente tant qu'elles ne sont pas retirées sur la berge ;
+  - **d)** contreparties : moins de munitions, pas de gilet lourd, arme dans un sac étanche (quelques secondes pour la sortir en quittant l'eau).
+- **11.5 Modèle et animation** (`SoldierModel`) : combinaison noire, cagoule, masque, recycleur sur la poitrine, palmes ; animations de nage en surface et en plongée, sortie de l'eau.
+- **11.6 Actions depuis l'eau** : poser une charge sous une coque ou un ponton (cibles de sabotage existantes) ; sortir derrière une sentinelle pour la neutraliser ; exfiltration par l'eau.
+- **11.7 Mission** : sabotage d'un bateau à quai ou d'un pont, abordé à la nage.
+- **11.8 Ennemis liés à l'eau** : patrouilles en bateau, projecteurs sur l'eau, gardes qui remarquent des bulles ou des traces mouillées sur le quai.
+
+Ordre conseillé : 11.1 a, puis 11.1 b avec 11.2 et 11.3 a, puis 11.3 b, 11.4 et 11.5, enfin 11.6 à 11.8.
