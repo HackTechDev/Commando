@@ -121,17 +121,17 @@ Greffon `addons/mission_editor`, première version décrite dans `MISSION_EDITOR
 
 Opérateurs équipés pour franchir l'eau et aborder un objectif par la rive non gardée. Deux chantiers : l'eau (nouvel élément de carte, absent du jeu aujourd'hui) et l'opérateur (tenue, postures, modèle). Les points 11.1 à 11.3 donnent déjà quelque chose de jouable.
 
-À trancher avant de commencer : nage libre ou seulement d'un point de passage à un autre (voir 11.2) ; tenue ouverte à tout opérateur ou quatrième opérateur spécialisé (voir 11.4) ; gués franchissables ou non par le Sabre et le MRAP (voir 11.1).
+Choix arrêtés (voir `DECISIONS.md`) : nage libre (11.2) ; tenue ouverte à tout opérateur (11.4) ; gués franchissables par les véhicules (11.1 c).
 
 - **11.1 Eau (`Water`)** : accessoire de carte réglable dans l'éditeur comme `Hill` et `Terrace` (emprise, profondeur) : rivière, bassin, bord de mer.
   - **a)** gué (peu profond) : tout le monde passe, lentement et bruyamment ; carte d'essai ;
   - **b)** eau profonde : infranchissable à pied pour un opérateur ordinaire ;
-  - **c)** gués pour les véhicules (Sabre, MRAP), ou eau interdite aux roues.
-- **11.2 Navigation dans l'eau** : le maillage de navigation est commun à toutes les unités. Soit une couche de navigation séparée pour l'eau profonde, que seuls les nageurs empruntent (nage libre, on aborde où l'on veut ; conseillé) ; soit des liens de traversée entre deux berges réservés aux nageurs, comme les échelles et le grappin (`TraversalLink`), plus simples mais limités à des points d'entrée et de sortie.
+  - **c)** gués franchissables par les véhicules (Sabre, MRAP), au ralenti ; l'eau profonde leur reste interdite.
+- **11.2 Navigation dans l'eau, nage libre** : le maillage de navigation est commun à toutes les unités. Ajouter une couche de navigation séparée pour l'eau profonde, que seuls les nageurs empruntent : ils nagent où ils veulent, longent une berge et abordent à l'endroit choisi.
 - **11.3 Nage, nouvelles postures** (en plus de debout, accroupi, rampé), avec leurs propres valeurs de vue et de bruit :
   - **a)** en surface : seule la tête dépasse ; lent, peu de bruit, difficile à voir, arme inutilisable ;
   - **b)** en plongée : invisible des gardes et silencieux, limité par une réserve d'air affichée sur la fiche de l'opérateur (HUD) ; à zéro, il remonte.
-- **11.4 Tenue de nageur** dans le catalogue d'équipement (`GearCatalog`), choisie dans l'écran des opérateurs :
+- **11.4 Tenue de nageur** dans le catalogue d'équipement (`GearCatalog`), que tout opérateur peut choisir dans l'écran des opérateurs (pas d'opérateur spécialisé) :
   - **a)** combinaison de plongée : autorise l'eau profonde et la plongée ;
   - **b)** recycleur : réserve d'air plus longue, pas de bulles (un scaphandre ordinaire serait repérable) ;
   - **c)** palmes : nage plus rapide, marche plus lente tant qu'elles ne sont pas retirées sur la berge ;
