@@ -1,0 +1,28 @@
+[gd_resource type="Resource" script_class="MissionInfo" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/mission_objective.gd" id="1_obj"]
+[ext_resource type="Script" path="res://scripts/resources/mission_info.gd" id="2_info"]
+
+[sub_resource type="Resource" id="sabotage"]
+script = ExtResource("1_obj")
+id = "sabotage"
+text = "Couler la vedette à quai (charge posée contre sa coque)"
+
+[sub_resource type="Resource" id="swim_exit"]
+script = ExtResource("1_obj")
+id = "swim_exit"
+text = "Repartir par la mer : zone balisée au sud-ouest"
+
+[sub_resource type="Resource" id="no_loss"]
+script = ExtResource("1_obj")
+id = "no_operator_lost"
+text = "Ne perdre aucun opérateur"
+
+[resource]
+script = ExtResource("2_info")
+title = "Eaux noires"
+description = "Un petit port de guerre, de nuit. Une vedette de patrouille est amarrée au quai, sous les lampadaires ; cinq soldats gardent le port : une sentinelle au portail, une à la passerelle de la vedette (dos à l'eau), un garde aux entrepôts et deux rondes, l'une sur le quai, l'autre autour des entrepôts. Par la terre, une clôture ferme le port : il faut passer le portail gardé et éclairé. Vos trois opérateurs sont nageurs de combat : depuis la plage de l'ouest, ils contournent la clôture par la mer. En surface, un nageur se voit comme un homme couché ; en plongée (touches accroupi ou rampé), il est invisible, le temps de sa réserve d'air (barre bleue). Alpha et Bravo portent chacun une charge : posez-la à la nage contre la coque (touche Charge), éloignez-vous, puis mise à feu. L'explosion donne l'alerte : une fois la vedette coulée, regagnez à la nage la zone balisée de bouées orange, au large au sud-ouest : la mission se termine quand toute l'équipe y est. On peut aussi sortir de l'eau derrière la sentinelle de la passerelle pour la neutraliser au couteau."
+camo = "night"
+time = "02:30"
+order = 198
+objectives = Array[ExtResource("1_obj")]([SubResource("sabotage"), SubResource("swim_exit"), SubResource("no_loss")])

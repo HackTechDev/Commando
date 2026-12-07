@@ -2787,3 +2787,8 @@
 - **Sortir derrière une sentinelle.** Un ordre de corps à corps donné à la nage (en plongée aussi) fait sortir l'opérateur de l'eau pour frapper, sans le ralentissement de la berge et sans bruit de pataugeage.
 - **Exfiltration par l'eau.** Nouvelle zone `SwimExit` (cadre et bouées orange, « EXFILTRATION ») à poser en eau profonde : objectifs remplis, les nageurs qui y entrent quittent la mission ; quand tous sont partis, « RÉUSSITE — équipe exfiltrée par l'eau ».
 - Correction : en sortant de l'eau profonde, l'opérateur n'est plus ralenti ni entendu comme s'il traversait un gué.
+
+## Mission « Eaux noires » (11.7)
+
+- **Nouvelle mission** (`scenes/levels/harbor`) : un port de nuit, une vedette de patrouille amarrée au quai sous les lampadaires, cinq soldats (portail, passerelle, entrepôts, deux rondes). La clôture ferme le port par la terre ; les trois nageurs de combat la contournent par la mer depuis la plage de l'ouest, posent une charge contre la coque et repartent à la nage vers la zone balisée au large.
+- **Vedette** : nouvelle variante de la cible de sabotage (`SabotageTarget.boat`). Sa coque arrête les nageurs ; détruite, elle prend de la gîte et s'enfonce, ses munitions sautent.

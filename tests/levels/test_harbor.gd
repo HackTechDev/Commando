@@ -1,0 +1,84 @@
+extends LevelTest
+## Mission « Eaux noires » : port de nuit, vedette à couler à la nage,
+## exfiltration par la mer.
+
+const HARBOR := "res://scenes/levels/harbor/harbor.tscn"
+
+
+func test_team_wears_the_diver_outfit_with_charges() -> void:
+	await load_level(HARBOR)
+	for unit_name: String in ["Alpha", "Bravo", "Charlie"]:
+		var unit := node("Units/" + unit_name) as Commando
+		assert_true(unit.can_swim, unit_name + " : nageur")
+		assert_true(unit.profile.is_diver())
+	assert_eq((node("Units/Alpha") as Commando).explosives, 1)
+	assert_eq((node("Units/Bravo") as Commando).explosives, 1)
+
+
+func test_boat_floats_in_deep_water_against_the_quay() -> void:
+	await load_level(HARBOR)
+	var boat := node("NavigationRegion3D/Boat") as SabotageTarget
+	assert_true(boat.boat)
+	assert_eq(boat.size(), SabotageTarget.BOAT_SIZE)
+	var water := Water.at(get_tree(), boat.global_position)
+	assert_not_null(water, "la vedette est dans l'eau")
+	assert_true(water.is_deep())
+	# Le quai, juste au nord, est à terre.
+	assert_null(Water.at(get_tree(), boat.global_position + Vector3(0, 0, -4)))
+
+
+func test_hull_stops_a_swimmer() -> void:
+	await load_level(HARBOR)
+	var alpha := node("Units/Alpha") as Commando
+	var boat := node("NavigationRegion3D/Boat") as SabotageTarget
+	hide_from_enemies(alpha)
+	alpha.global_position = boat.global_position + Vector3(0, 0, 6)
+	await wait_physics_frames(10)
+	alpha.move_to(boat.global_position + Vector3(0, 0, -1), false)
+	await wait_physics_frames(300)
+	assert_gt(alpha.global_position.z, boat.global_position.z + SabotageTarget.BOAT_SIZE.z * 0.5, "il bute contre la coque")
+
+
+func test_charge_against_the_hull_sinks_the_boat_then_the_team_leaves_by_sea() -> void:
+	await load_level(HARBOR)
+	var alpha := node("Units/Alpha") as Commando
+	var bravo := node("Units/Bravo") as Commando
+	var charlie := node("Units/Charlie") as Commando
+	var boat := node("NavigationRegion3D/Boat") as SabotageTarget
+	var exit := node("SwimExit") as SwimExit
+	var objectives := get_tree().get_first_node_in_group(Objectives.GROUP) as Objectives
+	# Port vidé de ses gardes : les opérateurs restent comptés par la zone.
+	for enemy in get_tree().get_nodes_in_group(&"enemies"):
+		enemy.queue_free()
+	await wait_physics_frames(2)
+	watch_signals(EventBus)
+	var afloat := boat.global_position.y
+	alpha.global_position = boat.global_position + Vector3(-1, 0, 3.2)
+	await wait_physics_frames(10)
+	assert_true(alpha.is_swimming())
+	assert_true(alpha.toggle_underwater())
+	assert_true(alpha.plant_explosive())
+	var planted := await frames_until(func() -> bool: return not ExplosiveCharge.planted_by(get_tree(), alpha).is_empty(), 300)
+	assert_gt(planted, -1)
+	# Avant le sabotage, la zone ne prend personne.
+	bravo.global_position = exit.global_position
+	await wait_physics_frames(40)
+	assert_false(bravo.is_evacuated)
+	alpha.global_position = boat.global_position + Vector3(-22, 0, 18)
+	await wait_physics_frames(5)
+	assert_eq(alpha.detonate_explosives(), 1)
+	await wait_physics_frames(30)
+	assert_true(boat.is_destroyed, "vedette coulée")
+	assert_lt(boat.global_position.y, afloat - 0.5, "elle s'enfonce")
+	assert_eq(objectives.status_of("sabotage"), Objectives.Status.DONE)
+	assert_signal_not_emitted(EventBus, "mission_ended")
+	await wait_physics_frames(40)
+	assert_true(bravo.is_evacuated, "Bravo, déjà dans la zone, part")
+	assert_eq(exit.remaining(), 2)
+	assert_signal_not_emitted(EventBus, "mission_ended")
+	alpha.global_position = exit.global_position + Vector3(1.5, 0, 0)
+	charlie.global_position = exit.global_position + Vector3(-1.5, 0, 0)
+	await wait_physics_frames(60)
+	assert_eq(exit.remaining(), 0)
+	assert_eq(objectives.status_of("swim_exit"), Objectives.Status.DONE)
+	assert_signal_emitted_with_parameters(EventBus, "mission_ended", [true, "RÉUSSITE — équipe exfiltrée par l'eau"])
