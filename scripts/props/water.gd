@@ -11,8 +11,8 @@ extends Node3D
 ## - Eau profonde (au-delà) : retirée de la navigation, donc infranchissable
 ##   à pied et en véhicule. Elle a sa propre zone de navigation (`Swim`,
 ##   couche `NAV_LAYER`), raccordée aux berges, que seuls les nageurs
-##   empruntent (`Commando.can_swim`) : ils nagent où ils veulent, la tête
-##   seule hors de l'eau (`SWIM_SINK`), lentement (`SWIM_SPEED`, ou
+##   empruntent (`Commando.can_swim`) : ils nagent où ils veulent, allongés,
+##   la tête hors de l'eau (`SWIM_SINK`), lentement (`SWIM_SPEED`, ou
 ##   `FIN_SPEED` avec des palmes) et sans pouvoir tirer ; en ressortant, ils
 ##   mettent `SHORE_TIME` s à ressortir leur arme. En tenue de nageur, ils
 ##   plongent (`Commando.toggle_underwater`) : sous la surface, les gardes ne les
@@ -38,16 +38,16 @@ const VEHICLE_SPEED := 0.45
 const VEHICLE_SINK := 0.45
 ## Couche de navigation de l'eau profonde, réservée aux nageurs.
 const NAV_LAYER := 0b10
-## Nage en surface : enfoncement du modèle (m, seule la tête dépasse),
-## vitesse (m/s).
-const SWIM_SINK := 1.38
+## Nage en surface : enfoncement du modèle allongé (m ; la tête, les
+## épaules et le dos affleurent), vitesse (m/s).
+const SWIM_SINK := 0.3
 const SWIM_SPEED := 1.3
 ## Avec des palmes (tenue de nageur).
 const FIN_SPEED := 2.0
 ## Plongée (tenue de nageur, recycleur) : enfoncement du modèle (m, sous
 ## la surface), vitesse (m/s), durée d'une réserve d'air pleine et temps
 ## pour la refaire en surface ou à terre (s).
-const DIVE_SINK := 2.3
+const DIVE_SINK := 1.1
 const DIVE_SPEED := 1.5
 const DIVE_AIR_TIME := 45.0
 const AIR_RECOVERY_TIME := 15.0

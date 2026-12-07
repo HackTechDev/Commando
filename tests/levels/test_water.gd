@@ -109,7 +109,7 @@ func test_swimmer_crosses_deep_water() -> void:
 	var in_water := await frames_until(func() -> bool: return alpha.is_swimming() and absf(alpha.global_position.x) < 3.0, 900)
 	assert_gt(in_water, -1, "il nage au milieu de la rivière")
 	assert_false(alpha.is_wading())
-	assert_almost_eq(alpha._model.position.y, -Water.SWIM_SINK, 0.05, "seule la tête dépasse")
+	assert_almost_eq(alpha._model.position.y, -Water.SWIM_SINK, 0.05, "allongé à la surface")
 	assert_almost_eq(Vector2(alpha.velocity.x, alpha.velocity.z).length(), Water.FIN_SPEED, 0.1, "à la palme, même en courant")
 	assert_false(alpha.fire_at(to), "arme inutilisable à la nage")
 	assert_false(charlie.is_swimming(), "le non-nageur reste au sec")
@@ -229,6 +229,37 @@ func test_swimmer_without_the_outfit_cannot_dive() -> void:
 	assert_true(charlie.is_swimming())
 	assert_false(charlie.toggle_underwater(), "sans recycleur : pas de plongée")
 	assert_eq(charlie.hint_text(), Commando.DIVE_NO_GEAR)
+
+
+func test_swimmer_lies_flat_with_fins_and_mask() -> void:
+	await load_level(TEST_WATER)
+	var alpha := node("Units/Alpha") as Commando
+	var model := alpha._model
+	var fin := model.find_child("Fin", true, false) as Node3D
+	var mask := model.find_child("DiveMask", true, false) as Node3D
+	assert_not_null(fin, "palmes de la tenue de nageur")
+	assert_not_null(mask, "masque")
+	assert_not_null(model.find_child("Rebreather", true, false), "recycleur sur la poitrine")
+	assert_false(fin.visible, "à terre : palmes ôtées")
+	alpha.global_position = Vector3(0, 0, -40)
+	await wait_physics_frames(90)
+	assert_true(model.swimming)
+	assert_true(fin.visible, "palmes aux pieds dans l'eau")
+	assert_true(mask.visible)
+	assert_almost_eq(model._body.rotation.x, -PI / 2.0 + SoldierModel.SWIM_PITCH, 0.1, "corps allongé")
+	assert_true(model.weapon_slung, "arme à la bretelle")
+	# De retour à terre : debout, sans palmes.
+	alpha.global_position = Vector3(-20, 0, -40)
+	await wait_physics_frames(90)
+	assert_false(fin.visible)
+	assert_almost_eq(model._body.rotation.x, 0.0, 0.1, "debout")
+
+
+func test_other_outfits_have_no_diving_gear() -> void:
+	await load_level(TEST_WATER)
+	var charlie := node("Units/Charlie") as Commando
+	assert_null(charlie._model.find_child("Fin", true, false))
+	assert_null(charlie._model.find_child("Rebreather", true, false))
 
 
 func _length(path: PackedVector3Array) -> float:

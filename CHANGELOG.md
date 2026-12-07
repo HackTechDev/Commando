@@ -2774,3 +2774,9 @@
 - **Plonger et remonter.** À la nage, en tenue de nageur, les touches « accroupi » et « rampé » (ou leurs boutons) font plonger et remonter. Sous la surface, le plongeur est invisible des gardes, même en alerte ; il avance à 1,5 m/s. Un reflet clair à la surface montre au joueur où il est, et sa fiche indique « En plongée ».
 - **Réserve d'air.** 45 s de plongée, barre bleue sur la fiche de l'opérateur ; elle se refait en 15 s en surface ou à terre. Vide, il remonte (« Plus d'air : il remonte »).
 - Sans la tenue (nageur par réglage de la carte) : « Sans recycleur : pas de plongée ». Pas de roulade dans l'eau.
+
+## Modèle et animation du nageur (11.5)
+
+- **Nage.** L'opérateur s'allonge à la surface au lieu de rester debout dans l'eau : battements de jambes, brasse en avançant, bras qui godillent à l'arrêt, arme à la bretelle. Il se redresse en reprenant pied.
+- **Équipement de la tenue de nageur.** Recycleur sur la poitrine (sac, bouteille, tuyaux), ceinture de lest, bottillons noirs ; masque et palmes dans l'eau seulement.
+- En plongée, le modèle descend à 1,1 m sous la surface (allongé).

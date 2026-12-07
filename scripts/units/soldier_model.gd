@@ -109,6 +109,10 @@ const PRONE_HEAD := 1.2
 ## soit environ 0,8 m par cycle complet (un appui de chaque côté).
 const CRAWL_PHASE_RATE := 24.0
 ## Direction des coudes au sol (repère du torse, x vers l'extérieur).
+## Nage : corps un peu relevé vers l'avant, buste cambré, tête hors de l'eau.
+const SWIM_PITCH := 0.1
+const SWIM_CHEST := 0.22
+const SWIM_HEAD := 1.0
 const PRONE_ELBOW_POLE := Vector3(0.8, -0.4, -0.8)
 const FLASH_DURATION := 0.05
 const RECOIL_DECAY := 0.07
@@ -625,6 +629,9 @@ var aiming: bool = false
 ## Vrai pour passer l'arme à la bretelle (mains libres pour grimper, frapper…),
 ## faux pour la reprendre en main. Le geste prend `SLING_TIME`.
 var weapon_slung: bool = false
+## À la nage (`Commando.is_swimming`) : allongé à la surface, battements de
+## jambes et brasse ; en tenue de nageur, masque et palmes.
+var swimming: bool = false
 ## Avancement du rechargement (0 à 1) ; négatif hors rechargement.
 var reload_progress: float = -1.0
 ## Avancement de l'animation d'escalade (0 à 1), piloté par l'unité ;
@@ -795,6 +802,11 @@ var _aim_weight: float = 0.0
 var _aim_hold: float = 0.0
 var _kneel: float = 0.0
 var _crawl: float = 0.0
+## Nage : poids de la pose (0 à terre, 1 allongé dans l'eau), phase des
+## battements, pièces montrées dans l'eau seulement (masque, palmes).
+var _swim: float = 0.0
+var _swim_phase: float = 0.0
+var _swim_parts: Array[Node3D] = []
 ## Changement de posture en cours : instants (0..1) et poses clés.
 var _transition_times: Array[float] = []
 var _transition_poses: Array = []
@@ -935,6 +947,7 @@ func _rebuild() -> void:
 	remove_child(old)
 	old.free()
 	_arm_joints.clear()
+	_swim_parts.clear()
 	_folds.clear()
 	_arm_poses.clear()
 	_fingers.clear()
@@ -981,6 +994,9 @@ func _build() -> void:
 		# Ceinture de cuir fauve, baskets de toile claire.
 		_m_gear = _mat(Color(0.32, 0.2, 0.11), 0.6)
 		_m_boot = _mat(Color(0.78, 0.78, 0.76), 0.85)
+	elif _dress == &"diver":
+		# Bottillons de néoprène noirs.
+		_m_boot = _mat(Color(0.05, 0.05, 0.055), 0.8)
 	_guard_look = _pick_guard_look() if outfit == null and not operator_helmet and not civilian else {}
 	_female = outfit != null and outfit.body == &"female"
 	var build: Array = GUARD_BUILDS.get(_guard_look.get("build", &"average"), GUARD_BUILDS[&"average"])
@@ -1168,6 +1184,23 @@ func _free_hand(side: float, prone: bool, s: float, c: float, moving: float, cra
 	return Vector3(FREE_HAND.x * side, FREE_HAND.y, FREE_HAND.z + 0.12 * s * moving * -side)
 
 
+## Main du nageur (repère du torse) à l'instant `stroke` (0 à 1) du cycle
+## de brasse ; à l'arrêt, bras écartés qui godillent.
+func _swim_hand(side: float, stroke: float, moving: float) -> Vector3:
+	var reach := Vector3(0.1 * side, 1.02, -0.1)
+	var wide := Vector3(0.52 * side, 0.72, -0.12)
+	var tuck := Vector3(0.14 * side, 0.52, -0.22)
+	var hand: Vector3
+	if stroke < 0.4:
+		hand = reach.lerp(wide, smoothstep(0.0, 1.0, stroke / 0.4))
+	elif stroke < 0.65:
+		hand = wide.lerp(tuck, smoothstep(0.0, 1.0, (stroke - 0.4) / 0.25))
+	else:
+		hand = tuck.lerp(reach, smoothstep(0.0, 1.0, (stroke - 0.65) / 0.35))
+	var scull := Vector3((0.42 + 0.06 * sin(TAU * stroke)) * side, 0.8, -0.12)
+	return scull.lerp(hand, moving)
+
+
 ## Étendu au sol, face contre terre (chute en avant ou mort couché).
 func is_face_down() -> bool:
 	return _death_prone or _death_forward
@@ -1352,7 +1385,15 @@ func _animate_alive(delta: float) -> void:
 		_phase += delta * walk * CRATE_PHASE_RATE * (-1.0 if crate_pull else 1.0)
 	else:
 		_phase += delta * (5.0 + 3.5 * walk) * moving * (-1.0 if _backward() > 0.5 else 1.0)
-	_play_steps(walk, moving, prone)
+	# Nage : allongé à la surface, les jambes battent même à l'arrêt.
+	_swim = move_toward(_swim, 1.0 if swimming else 0.0, delta * 2.5)
+	var swim := smoothstep(0.0, 1.0, _swim)
+	if swim > 0.0:
+		_swim_phase += delta * (2.5 + 4.0 * moving)
+	for part in _swim_parts:
+		part.visible = _swim > 0.5
+	if _swim < 0.5:
+		_play_steps(walk, moving, prone)
 	_crawl = move_toward(_crawl, 1.0 if prone and walk > 0.02 else 0.0, delta * 4.0)
 	var crawl := smoothstep(0.0, 1.0, _crawl)
 	var blend := 1.0 - exp(-10.0 * delta)
@@ -1438,6 +1479,20 @@ func _animate_alive(delta: float) -> void:
 			chest_roll = 0.1 * s * crawl
 			chest_turn = 0.12 * s * crawl
 			hips_y = HIP_HEIGHT
+	if swim > 0.0:
+		var flutter := sin(_swim_phase * 2.0)
+		body_pitch = lerpf(body_pitch, -PI / 2.0 + SWIM_PITCH, swim)
+		body_pos = body_pos.lerp(PRONE_BODY_POS + Vector3(0.0, 0.02 * sin(_swim_phase), 0.0), swim)
+		hips_y = lerpf(hips_y, HIP_HEIGHT, swim)
+		lean = lerpf(lean, SWIM_CHEST, swim)
+		head_pitch = lerpf(head_pitch, SWIM_HEAD, swim)
+		thigh = thigh.lerp(Vector2(0.06 + 0.28 * flutter, 0.06 - 0.28 * flutter), swim)
+		knee = knee.lerp(Vector2(-0.12 - 0.35 * maxf(flutter, 0.0), -0.12 - 0.35 * maxf(-flutter, 0.0)), swim)
+		spread = spread.lerp(Vector2(-0.06, 0.06), swim)
+		twist = twist.lerp(Vector2.ZERO, swim)
+		body_yaw = lerpf(body_yaw, 0.04 * sin(_swim_phase), swim)
+		chest_roll = lerpf(chest_roll, 0.0, swim)
+		chest_turn = lerpf(chest_turn, 0.0, swim)
 	if sitting:
 		hips_y = SEAT_HIPS
 		body_pos = Vector3(0.0, 0.0, SEAT_BACK)
@@ -1667,7 +1722,7 @@ func _animate_alive(delta: float) -> void:
 	_leg_r.rotation.y = lerp_angle(_leg_r.rotation.y, twist.y, blend)
 	_knee_l.rotation.x = lerp_angle(_knee_l.rotation.x, knee.x, limbs)
 	_knee_r.rotation.x = lerp_angle(_knee_r.rotation.x, knee.y, limbs)
-	if prone:
+	if prone or _swim > 0.5:
 		# Pointes de pied tendues vers l'arrière.
 		_ankle_l.rotation.x = lerpf(_ankle_l.rotation.x, ANKLE_MIN, blend)
 		_ankle_r.rotation.x = lerpf(_ankle_r.rotation.x, ANKLE_MIN, blend)
@@ -1836,6 +1891,14 @@ func _animate_alive(delta: float) -> void:
 		# Poings en garde devant le visage pendant le coup de pied.
 		var fists := minf(punch_t / 0.2, 1.0) * minf((1.0 - punch_t) / 0.3, 1.0)
 		target = _solve_arms(_free_hand(-1.0, false, s, c, moving, 0.0).lerp(GUARD_LEFT, fists), _free_hand(1.0, false, s, c, moving, 0.0).lerp(GUARD_RIGHT, fists))
+	if swim > 0.0:
+		# Brasse : les mains partent devant, s'écartent, reviennent sous la
+		# poitrine.
+		var stroke := fposmod(_swim_phase / TAU, 1.0)
+		var strokes := _solve_arms(_swim_hand(-1.0, stroke, moving), _swim_hand(1.0, stroke, moving), PRONE_ELBOW_POLE)
+		target = target.duplicate()
+		for i in target.size():
+			target[i] = (target[i] as Quaternion).slerp(strokes[i], swim)
 	if pickup > 0.0:
 		var to_torso := (_body.transform * _hips.transform * _torso.transform).affine_inverse()
 		var left_hand := is_armed and _sling < 0.5
@@ -2594,6 +2657,16 @@ func _build_boot(knee: Node3D, ankle: Node3D) -> void:
 		# Crans sous la semelle (visibles quand le pied se dresse).
 		for i in 6:
 			_box(ankle, Vector3(0.096, 0.006, 0.012), Vector3(0.0, BOOT_SOLE - 0.002, -0.15 + i * 0.036), _m_weapon)
+	if _dress == &"diver":
+		# Palme : chausson et voilure, portée dans l'eau seulement.
+		var fin := _pivot(ankle, Vector3.ZERO, "Fin")
+		_box(fin, Vector3(0.125, 0.07, 0.2), Vector3(0.0, -0.045, -0.09), _m_sole)
+		var blade := _box(fin, Vector3(0.19, 0.014, 0.42), Vector3(0.0, -0.062, -0.38), _m_sole)
+		blade.name = "Blade"
+		for x: float in [-0.092, 0.092]:
+			_box(fin, Vector3(0.012, 0.03, 0.44), Vector3(x, -0.058, -0.37), _m_weapon)
+		fin.visible = false
+		_swim_parts.append(fin)
 
 
 func _build_torso() -> void:
@@ -2621,6 +2694,8 @@ func _build_torso() -> void:
 		_build_suit()
 	elif _dress == &"casual":
 		_build_casual()
+	elif _dress == &"diver":
+		_build_rebreather()
 	else:
 		# Sans gilet : poche de poitrine et écusson sur la veste, chargeurs au
 		# ceinturon.
@@ -2663,6 +2738,31 @@ const PLATE_CUT := Vector2(0.05, 0.07)
 ## rabat qui suivent le galbe, poche utilitaire, écusson ; dans le dos,
 ## rangées de sangles et poignée de traction. Rend le devant de la plaque
 ## (z), où s'accroche l'équipement.
+## Recycleur ventral du nageur de combat : sac respiratoire sur la poitrine,
+## bouteille d'oxygène en travers dessous, tuyaux annelés vers l'embout,
+## sangles ; ceinture de lest.
+func _build_rebreather() -> void:
+	var unit := _pivot(_torso, Vector3.ZERO, "Rebreather")
+	var front := _chest_front(0.36, 0.0)
+	var dark := _mat(Color(0.05, 0.05, 0.055), 0.6)
+	var bag := _mat(Color(0.2, 0.22, 0.2), 0.85)
+	var metal := _mat(Color(0.32, 0.34, 0.36), 0.35, 0.8)
+	_box(unit, Vector3(0.25, 0.2, 0.075), Vector3(0.0, 0.36, front - 0.04), bag)
+	_box(unit, Vector3(0.19, 0.15, 0.02), Vector3(0.0, 0.36, front - 0.085), dark)
+	var bottle := _capsule(unit, 0.034, 0.24, Vector3(0.0, 0.225, front - 0.045), metal)
+	bottle.rotation.z = PI / 2.0
+	bottle.name = "Bottle"
+	_cylinder(unit, 0.018, 0.03, Vector3(0.135, 0.225, front - 0.045), dark).rotation.z = PI / 2.0
+	for x: float in [-0.085, 0.085]:
+		# Tuyau annelé du sac à l'embout, sangle par-dessus l'épaule.
+		var hose := _capsule(unit, 0.018, 0.2, Vector3(x * 0.8, 0.53, front - 0.035), dark)
+		hose.rotation = Vector3(0.25, 0.0, -signf(x) * 0.3)
+		_box(unit, Vector3(0.035, 0.2, 0.012), Vector3(x * 1.3, 0.5, front + 0.012), _m_gear).rotation.x = 0.35
+	# Ceinture de lest.
+	for x: float in [-0.11, 0.0, 0.11]:
+		_box(unit, Vector3(0.06, 0.05, 0.03), Vector3(x, 0.085, _chest_front(0.085, x) - 0.02), metal)
+
+
 func _build_plate_carrier() -> float:
 	var vest := _pivot(_torso, Vector3.ZERO, "Vest")
 	var scale := 0.93 if _female else 1.0
@@ -3476,6 +3576,8 @@ func _build_head_parts() -> void:
 		_build_eyes()
 	else:
 		_build_face()
+	if _dress == &"diver":
+		_build_dive_mask()
 	if outfit and outfit.sunglasses:
 		_build_sunglasses()
 	if outfit:
@@ -3504,6 +3606,21 @@ func _build_head_parts() -> void:
 
 ## Casque ancien des soldats ennemis : bombe arrondie sous un couvre-casque
 ## en toile, bord évasé tout autour, bande élastique et jugulaire.
+## Masque de plongée et embout du recycleur, portés dans l'eau seulement.
+func _build_dive_mask() -> void:
+	var mask := _pivot(_head, Vector3.ZERO, "DiveMask")
+	var frame := _mat(Color(0.04, 0.04, 0.045), 0.5)
+	var glass := _mat(Color(0.25, 0.42, 0.5), 0.1, 0.6)
+	_box(mask, Vector3(0.132, 0.062, 0.03), Vector3(0.0, 0.192, -0.1), frame)
+	_box(mask, Vector3(0.116, 0.046, 0.008), Vector3(0.0, 0.192, -0.117), glass).name = "Glass"
+	# Sangle autour de la tête, embout devant la bouche.
+	for x: float in [-0.07, 0.07]:
+		_box(mask, Vector3(0.008, 0.022, 0.13), Vector3(x, 0.195, -0.03), frame)
+	_box(mask, Vector3(0.06, 0.035, 0.035), Vector3(0.0, 0.125, -0.1), frame)
+	mask.visible = false
+	_swim_parts.append(mask)
+
+
 func _build_guard_helmet() -> void:
 	var dome := SphereMesh.new()
 	dome.radius = 0.142
