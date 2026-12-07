@@ -2749,3 +2749,10 @@
 - **Carte refaite.** Dix petits immeubles de deux ou trois étages (`Tower`), quatre maisons basses et des murets, séparés par des rues assez larges pour le MRAP ; au nord-est, une colline de 6 m. Le cercle jaune est maintenant au sommet.
 - **Colline (`Hill`, nouvel accessoire).** Butte ronde aux pentes douces avec un replat au sommet : rayon, replat, hauteur, couleur et texture réglables dans l'éditeur. On y marche et on y roule (la navigation la couvre) ; sa masse arrête la vue et les balles.
 - **Véhicules dans une pente.** Le Sabre et le MRAP lèvent le nez en montée, le baissent en descente et penchent à flanc de colline (seul le modèle penche). Leur contrôle d'obstacles (`VehicleClearance`) ne prend plus la colline pour un mur.
+
+## Eau : gués et eau profonde (11.1)
+
+- **Eau (`Water`, nouvel accessoire).** Nappe rectangulaire réglable dans l'éditeur (emprise, fond) : rivière, mare, bord de mer. Plus claire en gué, sombre en eau profonde, rides à la surface, berge de boue.
+- **Gué** (jusqu'à 0,8 m de fond) : opérateurs et ennemis passent au ralenti, de l'eau jusqu'aux genoux ou à la taille, et chaque pas s'entend, même au pas. Le Sabre et le MRAP passent aussi, au ralenti, la caisse dans l'eau.
+- **Eau profonde** : infranchissable à pied et en véhicule (retirée de la navigation) ; un ordre donné dans l'eau mène au bord.
+- **Carte « Essai de l'eau »** : une rivière profonde coupée d'un gué, une mare, un Sabre à faire passer sur la rive est.

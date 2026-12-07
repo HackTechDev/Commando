@@ -279,6 +279,10 @@ var _reload_left: float = 0.0
 var _order: CommandoAction
 var _gesture: CommandoAction
 var _run_noise_left: float = 0.0
+## Gué (`Water`) : enfoncement du modèle (m, lissé) et délai du prochain
+## bruit de pas dans l'eau.
+var _wade: float = 0.0
+var _wade_noise_left: float = 0.0
 var _gear_noise_left: float = 0.0
 ## Réglages des deux armes, et munitions (chargeur, réserve) de celle rangée.
 var _primary_stats: UnitStats
@@ -689,6 +693,11 @@ func _apply_velocity(horizontal: Vector3) -> void:
 	elif horizontal.length() < BLOCKED_RATIO * _desired_velocity.length():
 		# Freiné presque à l'arrêt par une unité pile en face : pas de côté.
 		horizontal += _desired_velocity.cross(Vector3.UP) * SIDESTEP_RATIO
+	# Dans un gué : au ralenti, enfoncé jusqu'au fond.
+	var sink_before := _wade
+	_wade = move_toward(_wade, Water.ford_at(get_tree(), global_position), get_physics_process_delta_time() * 1.5)
+	if is_wading():
+		horizontal *= Water.WADE_SPEED
 	velocity = Vector3(horizontal.x, _vertical_velocity, horizontal.z)
 	var before := global_position
 	move_and_slide()
@@ -699,7 +708,7 @@ func _apply_velocity(horizontal: Vector3) -> void:
 	var climbed := 0.0
 	if Vector2(moved.x, moved.z).length() < 0.5 * Vector2(wanted.x, wanted.z).length():
 		climbed = PathWalker.step_up(self, wanted)
-	PathWalker.smooth_model(_model, climbed, get_physics_process_delta_time())
+	PathWalker.smooth_model(_model, climbed, get_physics_process_delta_time(), sink_before, _wade)
 	_model.posture = posture
 	_model.move_ratio = Vector2(velocity.x, velocity.z).length() / stats.walk_speed
 	_model.limp = 1.0 if is_limping() else 0.0
@@ -1475,9 +1484,27 @@ func _most_wounded_nearby() -> Commando:
 	return best
 
 
+## Vrai quand l'opérateur a de l'eau aux jambes (gué, `Water`).
+func is_wading() -> bool:
+	return _wade > 0.05
+
+
+## Gué : chaque pas dans l'eau s'entend, plus loin en courant.
+func _update_wade_noise(delta: float) -> void:
+	if not is_wading() or not _wants_to_move:
+		_wade_noise_left = 0.0
+		return
+	_wade_noise_left -= delta
+	if _wade_noise_left <= 0.0:
+		_wade_noise_left = Water.WADE_NOISE_INTERVAL
+		EventBus.noise_emitted.emit(global_position, Water.WADE_RUN_NOISE if _running else Water.WADE_NOISE, &"run")
+		Sfx.play_at(&"step", global_position, 2.0)
+
+
 ## Course : bruit des pas (`run`), et, avec une charge lourde, de
 ## l'équipement qui s'entrechoque (`gear`).
 func _update_gear_noise(delta: float) -> void:
+	_update_wade_noise(delta)
 	if not _wants_to_move or not _running or posture != SoldierModel.Posture.STANDING:
 		_run_noise_left = 0.0
 		return

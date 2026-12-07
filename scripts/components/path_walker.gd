@@ -88,8 +88,11 @@ static func step_up(body: CharacterBody3D, wanted: Vector3) -> float:
 ## Le corps monte une marche d'un coup ; le modèle affiché, lui, la rattrape
 ## en douceur : décalé vers le bas de la hauteur montée, il revient à sa
 ## place en `STEP_SMOOTH_TIME` environ.
-static func smooth_model(model: Node3D, climbed: float, delta: float) -> void:
-	model.position.y = minf(model.position.y - climbed, 0.0)
-	model.position.y *= exp(-delta / STEP_SMOOTH_TIME * 3.0)
-	if model.position.y > -0.001:
-		model.position.y = 0.0
+static func smooth_model(model: Node3D, climbed: float, delta: float, sink_before: float = 0.0, sink: float = 0.0) -> void:
+	# `sink_before`, `sink` : enfoncement dans l'eau (`Water`) à l'image
+	# précédente et à celle-ci, mis de côté le temps du lissage.
+	var offset := minf(model.position.y + sink_before - climbed, 0.0)
+	offset *= exp(-delta / STEP_SMOOTH_TIME * 3.0)
+	if offset > -0.001:
+		offset = 0.0
+	model.position.y = offset - sink

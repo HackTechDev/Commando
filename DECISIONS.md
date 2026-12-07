@@ -540,8 +540,11 @@
 - **Pente sous 30°.** Profil en demi-cosinus du replat au pied ; la pente la plus forte (`max_slope`, 23° sur la carte d'essai) doit rester sous celle de la navigation (45°).
 - **Seul le modèle du véhicule penche.** Le corps, ses places et ses collisions restent d'aplomb : pas de changement pour l'embarquement ni pour les tirs.
 
-## Nageurs de combat (à venir, `IMPROVEMENTS.md` §11)
+## Nageurs de combat (`IMPROVEMENTS.md` §11)
 
 - **Nage libre.** L'eau profonde a sa propre couche de navigation, réservée aux nageurs : pas de simples points de passage d'une berge à l'autre.
 - **Tenue ouverte à tous.** « Nageur » est une tenue du catalogue d'équipement, que n'importe quel opérateur peut prendre ; pas de quatrième opérateur spécialisé.
 - **Gués franchissables par les véhicules.** Le Sabre et le MRAP passent les gués, au ralenti ; l'eau profonde leur reste interdite.
+- **L'eau ne creuse pas le sol.** La surface est dessinée au ras du sol et ce qui entre dans l'eau s'y enfonce (le modèle descend, le sol cache le bas) : pas de relief en creux à construire, n'importe quelle carte plate peut recevoir une nappe (`Water`).
+- **Gué jusqu'à 0,8 m de fond.** À pied : 55 % de la vitesse, bruit de pas à 6 m (10 m en courant), même au pas. En véhicule : 45 % de la vitesse, caisse enfoncée de 0,45 m au plus. Les ennemis sont ralentis de même.
+- **Eau profonde : retirée de la navigation**, sans collision : rien n'arrête la vue ni les balles au-dessus de l'eau. L'obstacle n'est pas « découpé » (`carve`) mais projeté, pour garder la marge du rayon de chaque unité : un véhicule ne déborde pas d'un gué sur l'eau profonde.

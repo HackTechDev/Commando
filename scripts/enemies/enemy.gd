@@ -236,6 +236,8 @@ var _target: Unit
 var _last_seen: Vector3
 var _memory_left: float = 0.0
 var _vertical_velocity: float = 0.0
+## Gué (`Water`) : enfoncement du modèle (m, lissé).
+var _wade: float = 0.0
 var _wants_to_move: bool = false
 var _desired_velocity: Vector3
 var _gravity: float = ProjectSettings.get_setting("physics/3d/default_gravity")
@@ -366,6 +368,11 @@ func _apply_velocity(horizontal: Vector3) -> void:
 	elif horizontal.length() < BLOCKED_RATIO * _desired_velocity.length():
 		# Freiné presque à l'arrêt par une unité pile en face : pas de côté.
 		horizontal += _desired_velocity.cross(Vector3.UP) * SIDESTEP_RATIO
+	# Dans un gué : au ralenti, enfoncé jusqu'au fond.
+	var sink_before := _wade
+	_wade = move_toward(_wade, Water.ford_at(get_tree(), global_position), get_physics_process_delta_time() * 1.5)
+	if _wade > 0.05:
+		horizontal *= Water.WADE_SPEED
 	velocity = Vector3(horizontal.x, _vertical_velocity, horizontal.z)
 	var before := global_position
 	move_and_slide()
@@ -375,7 +382,7 @@ func _apply_velocity(horizontal: Vector3) -> void:
 	var climbed := 0.0
 	if Vector2(moved.x, moved.z).length() < 0.5 * Vector2(wanted.x, wanted.z).length():
 		climbed = PathWalker.step_up(self, wanted)
-	PathWalker.smooth_model(_model, climbed, get_physics_process_delta_time())
+	PathWalker.smooth_model(_model, climbed, get_physics_process_delta_time(), sink_before, _wade)
 	var speed := Vector2(velocity.x, velocity.z).length()
 	_model.move_ratio = 2.0 * speed / stats.chase_speed if state == State.ALERT else 0.6 * speed / stats.patrol_speed
 	_update_feedback()

@@ -1325,6 +1325,9 @@ func _drive(delta: float) -> void:
 		turn = -back_turn
 	var sharpness := clampf(absf(turn) / 1.2, 0.0, 1.0)
 	var speed := _top_speed() * lerpf(1.0, SLOW_SHARE, sharpness)
+	# Gué (`Water`) : au ralenti.
+	if Water.ford_at(get_tree(), global_position) > 0.0:
+		speed *= Water.VEHICLE_SPEED
 	if _night and not headlights:
 		speed *= NIGHT_DARK_SHARE
 	if tire_flat:
@@ -1371,6 +1374,9 @@ func _drive(delta: float) -> void:
 	distance = moved * signf(distance)
 	global_position.y = lerpf(global_position.y, _ground_height(), minf(1.0, delta * 4.0))
 	_lean_on_ground(delta)
+	# Gué : la caisse s'enfonce dans l'eau.
+	if model:
+		model.position.y = move_toward(model.position.y, -minf(Water.ford_at(get_tree(), global_position), Water.VEHICLE_SINK), delta * 0.8)
 	# Mine cachée sous les roues : le véhicule saute.
 	var mine := Landmine.under(self)
 	if mine:

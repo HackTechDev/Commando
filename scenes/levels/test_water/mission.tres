@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="MissionInfo" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/mission_objective.gd" id="1_obj"]
+[ext_resource type="Script" path="res://scripts/resources/mission_info.gd" id="2_info"]
+
+[sub_resource type="Resource" id="sabre_arrive"]
+script = ExtResource("1_obj")
+id = "sabre_arrive"
+text = "Passer le gué et conduire le Sabre jusqu'au cercle jaune, sur la rive est"
+
+[resource]
+script = ExtResource("2_info")
+title = "Essai de l'eau"
+description = "Carte d'essai de l'eau, sans ennemis. Une rivière profonde coupe la carte du nord au sud : on ne la franchit ni à pied ni en véhicule. Au milieu, un gué plus clair : tout le monde y passe, mais au ralenti et à grand bruit, de l'eau jusqu'aux genoux ; le Sabre aussi, la caisse dans l'eau. À l'ouest, une mare peu profonde où l'on s'enfonce jusqu'à la taille. Faites passer l'équipe à pied, puis conduisez le Sabre par le gué jusqu'au cercle jaune de la rive est."
+camo = "woodland"
+time = "10:00"
+order = 231
+objectives = Array[ExtResource("1_obj")]([SubResource("sabre_arrive")])

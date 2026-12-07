@@ -1,0 +1,174 @@
+@tool
+class_name Water
+extends Node3D
+## Eau : nappe rectangulaire de `depth` m de fond (rivière, bassin, bord de
+## mer). Le sol reste où il est : la surface est dessinée au ras du sol, et
+## ce qui entre dans l'eau s'y enfonce (le modèle descend).
+##
+## - Gué (`depth` jusqu'à `FORD_DEPTH`) : tout le monde passe, à pied comme
+##   en véhicule, au ralenti (`WADE_SPEED`, `VEHICLE_SPEED`) et à grand
+##   bruit (`WADE_NOISE`, `WADE_RUN_NOISE`).
+## - Eau profonde (au-delà) : retirée de la navigation, donc infranchissable
+##   à pied et en véhicule.
+##
+## Repère : centrée sur l'origine, au sol ; `size` en x et z.
+
+const GROUP := &"waters"
+## Fond le plus grand d'un gué (m).
+const FORD_DEPTH := 0.8
+## Surface au-dessus du sol (m) ; berge de boue autour (m).
+const SURFACE := 0.03
+const BANK := 0.5
+## Gué : part de la vitesse gardée à pied, et bruit des pas dans l'eau
+## (rayon en m, au pas et en courant ; intervalle en s).
+const WADE_SPEED := 0.55
+const WADE_NOISE := 6.0
+const WADE_RUN_NOISE := 10.0
+const WADE_NOISE_INTERVAL := 0.6
+## Gué : part de la vitesse gardée par un véhicule, et enfoncement le plus
+## grand de sa caisse (m).
+const VEHICLE_SPEED := 0.45
+const VEHICLE_SINK := 0.45
+## Hauteur (m) autour du sol de la nappe où l'on est encore dans l'eau.
+const REACH := 1.5
+const FORD_COLOR := Color(0.2, 0.36, 0.38, 0.72)
+const DEEP_COLOR := Color(0.07, 0.16, 0.24, 0.92)
+const MUD_COLOR := Color(0.3, 0.24, 0.16)
+
+## Emprise (x, z) et fond (m).
+@export var size := Vector2(12.0, 30.0):
+	set(value):
+		size = Vector2(maxf(value.x, 0.5), maxf(value.y, 0.5))
+		_queue_rebuild()
+@export_range(0.05, 10.0, 0.05, "or_greater", "suffix:m") var depth: float = 0.4:
+	set(value):
+		depth = maxf(value, 0.05)
+		_queue_rebuild()
+
+var _rebuild_queued: bool = false
+
+
+func _ready() -> void:
+	add_to_group(GROUP)
+	_build()
+
+
+## Réglage changé dans l'éditeur (inspecteur, annulation) : reconstruit.
+func _queue_rebuild() -> void:
+	if not is_node_ready() or _rebuild_queued:
+		return
+	_rebuild_queued = true
+	_rebuild.call_deferred()
+
+
+func _rebuild() -> void:
+	_rebuild_queued = false
+	for child in get_children():
+		if child.owner == null:
+			remove_child(child)
+			child.queue_free()
+	_build()
+	update_gizmos()
+
+
+## Vrai si l'eau est trop profonde pour un gué.
+func is_deep() -> bool:
+	return depth > FORD_DEPTH
+
+
+## Vrai si `point` (monde) est dans la nappe.
+func contains(point: Vector3) -> bool:
+	if not is_inside_tree():
+		return false
+	var local := to_local(point)
+	return absf(local.x) <= size.x * 0.5 and absf(local.z) <= size.y * 0.5 and absf(local.y) <= REACH
+
+
+## Nappe qui contient `point`, ou null ; la plus profonde si plusieurs se
+## recouvrent (un gué posé en travers d'une rivière compte comme un gué :
+## voir `ford_at`).
+static func at(tree: SceneTree, point: Vector3) -> Water:
+	var best: Water = null
+	for node in tree.get_nodes_in_group(GROUP):
+		var water := node as Water
+		if water and water.contains(point) and (best == null or water.depth > best.depth):
+			best = water
+	return best
+
+
+## Fond du gué où se trouve `point` (m) ; 0 hors de l'eau ou en eau
+## profonde.
+static func ford_at(tree: SceneTree, point: Vector3) -> float:
+	var water := at(tree, point)
+	return water.depth if water and not water.is_deep() else 0.0
+
+
+func _build() -> void:
+	var bank := MeshInstance3D.new()
+	bank.name = "Bank"
+	var bank_mesh := PlaneMesh.new()
+	bank_mesh.size = size + Vector2.ONE * BANK
+	bank.mesh = bank_mesh
+	var mud := StandardMaterial3D.new()
+	mud.albedo_color = MUD_COLOR
+	mud.roughness = 1.0
+	bank.material_override = mud
+	bank.position.y = 0.01
+	bank.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(bank)
+	var surface := MeshInstance3D.new()
+	surface.name = "Surface"
+	var plane := PlaneMesh.new()
+	plane.size = size
+	surface.mesh = plane
+	surface.material_override = _surface_material()
+	surface.position.y = SURFACE
+	surface.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(surface)
+	if is_deep():
+		_build_obstacle()
+
+
+## Surface : couleur selon le fond, rides qui passent.
+func _surface_material() -> ShaderMaterial:
+	var shader := Shader.new()
+	shader.code = """shader_type spatial;
+render_mode blend_mix, cull_back;
+uniform vec4 tint : source_color;
+varying vec3 world;
+void vertex() {
+	world = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+}
+void fragment() {
+	float ripple = sin(world.x * 1.3 + world.z * 0.4 + TIME * 0.9) + 0.6 * sin(world.z * 2.1 - world.x * 0.7 - TIME * 0.7) + 0.4 * sin((world.x - world.z) * 3.3 + TIME * 1.3);
+	ALBEDO = tint.rgb + vec3(0.012) * ripple;
+	ALPHA = tint.a;
+	ROUGHNESS = 0.06;
+	METALLIC = 0.3;
+}
+"""
+	var material := ShaderMaterial.new()
+	material.shader = shader
+	var share := clampf((depth - 0.2) / 1.5, 0.0, 1.0)
+	material.set_shader_parameter(&"tint", FORD_COLOR.lerp(DEEP_COLOR, share))
+	return material
+
+
+## Eau profonde : découpée dans le maillage de navigation.
+func _build_obstacle() -> void:
+	var obstacle := NavigationObstacle3D.new()
+	obstacle.name = "Deep"
+	obstacle.avoidance_enabled = false
+	obstacle.affect_navigation_mesh = true
+	# Sans `carve` : la marge du rayon de chaque unité (homme, véhicule) est
+	# gardée autour de l'eau.
+	obstacle.carve_navigation_mesh = false
+	obstacle.height = 2.0
+	add_child(obstacle)
+	# Contour dans le repère du monde : l'obstacle ne suit que la position.
+	obstacle.top_level = true
+	obstacle.global_transform = Transform3D(Basis.IDENTITY, global_position + Vector3.DOWN * 0.5)
+	var corners := PackedVector3Array()
+	for corner: Vector2 in [Vector2(-1, -1), Vector2(1, -1), Vector2(1, 1), Vector2(-1, 1)]:
+		corners.append(global_basis * Vector3(corner.x * size.x * 0.5, 0.0, corner.y * size.y * 0.5))
+	obstacle.vertices = corners

@@ -119,14 +119,10 @@ Greffon `addons/mission_editor`, première version décrite dans `MISSION_EDITOR
 
 ## 11. Nageurs de combat
 
-Opérateurs équipés pour franchir l'eau et aborder un objectif par la rive non gardée. Deux chantiers : l'eau (nouvel élément de carte, absent du jeu aujourd'hui) et l'opérateur (tenue, postures, modèle). Les points 11.1 à 11.3 donnent déjà quelque chose de jouable.
+Opérateurs équipés pour franchir l'eau et aborder un objectif par la rive non gardée. Deux chantiers : l'eau (nouvel élément de carte, absent du jeu aujourd'hui) et l'opérateur (tenue, postures, modèle). L'eau elle-même (gués, eau profonde infranchissable, carte « Essai de l'eau ») est faite ; les points 11.2 et 11.3 donnent la nage.
 
-Choix arrêtés (voir `DECISIONS.md`) : nage libre (11.2) ; tenue ouverte à tout opérateur (11.4) ; gués franchissables par les véhicules (11.1 c).
+Choix arrêtés (voir `DECISIONS.md`) : nage libre (11.2) ; tenue ouverte à tout opérateur (11.4) ; gués franchissables par les véhicules (fait).
 
-- **11.1 Eau (`Water`)** : accessoire de carte réglable dans l'éditeur comme `Hill` et `Terrace` (emprise, profondeur) : rivière, bassin, bord de mer.
-  - **a)** gué (peu profond) : tout le monde passe, lentement et bruyamment ; carte d'essai ;
-  - **b)** eau profonde : infranchissable à pied pour un opérateur ordinaire ;
-  - **c)** gués franchissables par les véhicules (Sabre, MRAP), au ralenti ; l'eau profonde leur reste interdite.
 - **11.2 Navigation dans l'eau, nage libre** : le maillage de navigation est commun à toutes les unités. Ajouter une couche de navigation séparée pour l'eau profonde, que seuls les nageurs empruntent : ils nagent où ils veulent, longent une berge et abordent à l'endroit choisi.
 - **11.3 Nage, nouvelles postures** (en plus de debout, accroupi, rampé), avec leurs propres valeurs de vue et de bruit :
   - **a)** en surface : seule la tête dépasse ; lent, peu de bruit, difficile à voir, arme inutilisable ;
@@ -141,4 +137,4 @@ Choix arrêtés (voir `DECISIONS.md`) : nage libre (11.2) ; tenue ouverte à tou
 - **11.7 Mission** : sabotage d'un bateau à quai ou d'un pont, abordé à la nage.
 - **11.8 Ennemis liés à l'eau** : patrouilles en bateau, projecteurs sur l'eau, gardes qui remarquent des bulles ou des traces mouillées sur le quai.
 
-Ordre conseillé : 11.1 a, puis 11.1 b avec 11.2 et 11.3 a, puis 11.3 b, 11.4 et 11.5, enfin 11.6 à 11.8.
+Ordre conseillé : 11.2 avec 11.3 a, puis 11.3 b, 11.4 et 11.5, enfin 11.6 à 11.8.
