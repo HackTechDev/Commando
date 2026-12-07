@@ -124,3 +124,33 @@ Opérateurs équipés pour franchir l'eau et aborder un objectif par la rive non
 Choix arrêtés (voir `DECISIONS.md`) : nage libre (fait) ; tenue ouverte à tout opérateur (fait) ; gués franchissables par les véhicules (fait).
 
 Tous les points prévus sont faits. Pistes restantes : gardes qui remarquent les bulles d'un plongeur sans recycleur (la plongée demande aujourd'hui la tenue), canot de patrouille qui tire et que l'on peut neutraliser.
+
+## 12. Aéroglisseur
+
+Le grand aéroglisseur de débarquement (`Hovercraft`, `HovercraftModel`) est livré avec sa carte d'essai : on y monte par la rampe, on entre dans la passerelle, on le pilote sur terre et sur mer avec sa cargaison. Reste à lui donner un rôle, des sensations et des finitions.
+
+- **12.1 Mission de débarquement** : il n'a qu'une carte d'essai. Une mission où l'équipe part du large, choisit sa plage, débarque le MRAP et repart avant l'arrivée des renforts.
+- **12.2 Débarquer les véhicules par la rampe** : la conduite du MRAP sur le pont et la rampe n'a pas été essayée. La vérifier et la fiabiliser (chemin du véhicule, pente, largeur de la rampe).
+- **12.3 Hélicoptère sur l'hélipont** : le DAP tient sur l'hélipont, mais son décollage depuis là-haut n'a pas été essayé. Le vérifier, puis permettre l'appontage sur l'engin à l'arrêt.
+- **12.4 Contournement automatique** : il va droit au point cliqué et s'arrête devant un obstacle. Recherche de chemin à sa taille, pour ne plus poser les points de passage à la main (vaut aussi pour la vedette).
+- **12.5 Pilotage et sensations** :
+  - **a)** inertie et glisse : accélération lente, virages qui chassent, arrêt long ;
+  - **b)** jupe qui se gonfle : dégonflée à l'arrêt (l'engin s'affaisse un peu), elle se gonfle au départ ;
+  - **c)** embruns en mer, nuage de sable à terre, sillage, souffle des hélices ;
+  - **d)** gouvernails qui braquent dans les virages, hélices qui montent en régime ;
+  - **e)** marche arrière et pivot sur place, pour manœuvrer sur une plage étroite.
+- **12.6 Intérieur et équipage** :
+  - **a)** porte propre à la passerelle bâbord (tout le monde entre aujourd'hui par tribord) ;
+  - **b)** intérieur praticable : entrer à pied dans les roufs (coursives, poste de commandement, soute sous l'hélipont) au lieu d'être placé à un siège ;
+  - **c)** postes d'armes servis : tourelle bâbord, lance-missiles des toits, mitrailleuses de plat-bord (seule la tourelle tribord tire) ;
+  - **d)** rampe commandée à la main depuis le menu de bord, indépendamment du départ.
+- **12.7 Tactique** :
+  - **a)** version ennemie : un aéroglisseur qui arrive du large et débarque des renforts, comme le Mantis ;
+  - **b)** dégâts localisés : jupe crevée (il ralentit ou s'échoue), hélice détruite (il tourne en rond), incendie sur le pont ;
+  - **c)** cible de sabotage : charges sur les hélices ou la jupe pour l'immobiliser ;
+  - **d)** bruit et repérage : très bruyant en marche ; un régime lent plus discret.
+- **12.8 Finitions** :
+  - **a)** livrée et marquages : numéro de coque, camouflage, feux de navigation, projecteurs, éclairage de l'hélipont la nuit ;
+  - **b)** détails de la planche laissés de côté : canot pneumatique, filets de l'hélipont, matériel de la plage arrière ;
+  - **c)** piétons libres en route : ils sont figés pendant le trajet ; les laisser marcher sur le pont en mouvement (le plus lourd techniquement) ;
+  - **d)** objectifs propres à la carte d'essai, qui affiche ceux par défaut.
