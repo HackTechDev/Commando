@@ -1090,6 +1090,8 @@ func _refresh_controls() -> void:
 	for id: StringName in _clothing_buttons:
 		(_clothing_buttons[id] as Button).set_pressed_no_signal(id == operator.clothing)
 	_clothing_info.text = GearCatalog.CLOTHING[operator.clothing]["description"]
+	if operator.is_diver() and not operator.can_swim():
+		_clothing_info.text += "\nGilet ou sac à dos porté : il ne pourra pas nager."
 	_weapon_info.text = GearCatalog.PRIMARY[operator.primary]["description"]
 	_secondary_info.text = GearCatalog.SECONDARY[operator.secondary]["description"]
 	var chosen := GearCatalog.PRIMARY.keys().find(operator.primary)

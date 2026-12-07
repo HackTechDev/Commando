@@ -130,6 +130,7 @@ const HOSTAGE_BUSY := "Bouclier humain : relâchez d'abord l'otage"
 const CARRY_SPEED := 0.6
 const CARRY_BUSY := "Mains prises : déposer d'abord le corps"
 const SWIM_BUSY := "À la nage : arme inutilisable"
+const SHORE_BUSY := "Sur la berge : il sort son arme du sac étanche"
 const CARRY_SHOULDER := 1.42
 ## Portée (m) d'un caillou lancé pour faire diversion.
 const PEBBLE_RANGE := 14.0
@@ -153,7 +154,9 @@ static var auto_parry: bool = false
 signal swimming_changed(swimming: bool)
 
 @export var use_roster: bool = true
-## Nageur : il entre en eau profonde (`Water`) et y nage librement.
+## Nageur : il entre en eau profonde (`Water`) et y nage librement. Mis par
+## la tenue de nageur (`OperatorProfile.can_swim`) ; une carte peut aussi le
+## cocher pour un opérateur sans la tenue (il nage alors sans palmes).
 @export var can_swim: bool = false:
 	set(value):
 		can_swim = value
@@ -293,6 +296,10 @@ var _run_noise_left: float = 0.0
 ## bruit de pas dans l'eau.
 var _wade: float = 0.0
 var _swimming: bool = false
+## Tenue de nageur (palmes) ; temps qui reste sur la berge, en sortant de
+## l'eau, avant d'avoir ressorti son arme (s).
+var _diver: bool = false
+var _shore_left: float = 0.0
 var _wade_noise_left: float = 0.0
 var _gear_noise_left: float = 0.0
 ## Réglages des deux armes, et munitions (chargeur, réserve) de celle rangée.
@@ -451,6 +458,10 @@ func _apply_profile(operator: OperatorProfile) -> void:
 	var sidearm := GearCatalog.secondary_stats(base, operator.secondary)
 	_secondary_stats = _equip(sidearm, operator) if sidearm else null
 	_model.outfit = operator
+	# Tenue de nageur (sans gilet ni sac) : eau profonde, palmes.
+	_diver = operator.can_swim()
+	if _diver:
+		can_swim = true
 	# Visage : grimace en courant, selon le palier de charge.
 	var tier := GearCatalog.load_tier(GearCatalog.load_of(operator))
 	_model.burden = float(GearCatalog.LOAD_TIERS.find(tier)) / float(GearCatalog.LOAD_TIERS.size() - 1)
@@ -562,6 +573,9 @@ func _equip(weapon: UnitStats, operator: OperatorProfile) -> UnitStats:
 	weapon.shields = operator.shield
 	weapon.grapnels = operator.grapnel
 	GearCatalog.apply_load_and_specialty(weapon, GearCatalog.load_of(operator), operator.specialty)
+	# Tenue de nageur : le sac étanche ne prend que la moitié de la réserve.
+	if operator.is_diver():
+		weapon.reserve_ammo = ceili(weapon.reserve_ammo * GearCatalog.SWIM_RESERVE)
 	return weapon
 
 
@@ -575,7 +589,7 @@ func _physics_process(delta: float) -> void:
 	# soigner ou tenir une caisse : arme à la bretelle. Pour assommer, l'arme
 	# reste comme le joueur l'a choisie (crosse ou mains nues).
 	var hands_free := (_order != null and _order.hands_free()) or (_gesture != null and _gesture.hands_free())
-	_model.weapon_slung = not is_dead and (weapon_slung or _climbing or hands_free or is_traversing())
+	_model.weapon_slung = not is_dead and (weapon_slung or _climbing or hands_free or is_traversing() or _swimming or _shore_left > 0.0)
 	_model.hand_work = SoldierModel.HandWork.PLANT if _gesture is PlantGesture \
 			else SoldierModel.HandWork.HEAL if _gesture is HealGesture else SoldierModel.HandWork.NONE
 	_model.self_care = _gesture is HealGesture and (_gesture as HealGesture).patient == self
@@ -712,15 +726,21 @@ func _apply_velocity(horizontal: Vector3) -> void:
 	var swims := water != null and water.is_deep()
 	if swims != _swimming:
 		_swimming = swims
+		# En sortant de l'eau : le temps d'ôter ses palmes et de sortir
+		# l'arme du sac étanche.
+		_shore_left = 0.0 if swims else Water.SHORE_TIME
 		swimming_changed.emit(swims)
+	_shore_left = maxf(_shore_left - get_physics_process_delta_time(), 0.0)
 	var sink := Water.SWIM_SINK if _swimming else (water.depth if water else 0.0)
 	_wade = move_toward(_wade, sink, get_physics_process_delta_time() * 1.5)
 	if _swimming:
-		horizontal = horizontal.limit_length(Water.SWIM_SPEED)
+		horizontal = horizontal.limit_length(Water.FIN_SPEED if _diver else Water.SWIM_SPEED)
 		if posture != SoldierModel.Posture.STANDING:
 			posture = SoldierModel.Posture.STANDING
 	elif is_wading():
 		horizontal *= Water.WADE_SPEED
+	elif _shore_left > 0.0:
+		horizontal *= Water.SHORE_SPEED
 	velocity = Vector3(horizontal.x, _vertical_velocity, horizontal.z)
 	var before := global_position
 	move_and_slide()
@@ -1128,7 +1148,7 @@ func switch_weapon() -> bool:
 ## Vrai si l'unité peut tirer : munitions dans l'arme en main, sinon elle
 ## dégaine l'autre arme s'il lui en reste.
 func _ready_to_fire() -> bool:
-	if _swimming:
+	if _swimming or _shore_left > 0.0:
 		return false
 	if has_ammo():
 		return true
@@ -1518,6 +1538,12 @@ func is_wading() -> bool:
 ## dépasse, il ne peut pas se servir de ses armes.
 func is_swimming() -> bool:
 	return _swimming
+
+
+## Vrai juste après la nage, sur la berge : il ôte ses palmes et sort son
+## arme du sac étanche (`Water.SHORE_TIME`), au ralenti et sans tirer.
+func is_landing() -> bool:
+	return _shore_left > 0.0 and not _swimming
 
 
 ## Gué : chaque pas dans l'eau s'entend, plus loin en courant.
@@ -2362,7 +2388,7 @@ func _has_line_of_fire(enemy: Enemy) -> bool:
 
 
 func _fire(enemy: Enemy, distance: float) -> void:
-	if _swimming:
+	if _swimming or _shore_left > 0.0:
 		return
 	if fires_shells():
 		_fire_shell(enemy.global_position, distance)
@@ -2449,7 +2475,7 @@ const FREE_FIRE_SPREAD := 0.35
 ## obstacle ; un ennemi est blessé, un objet destructible (`take_shot`)
 ## encaisse les dégâts.
 func _fire_at_point(point: Vector3) -> void:
-	if _swimming:
+	if _swimming or _shore_left > 0.0:
 		return
 	if fires_shells():
 		_fire_shell(point, Vector2(point.x - global_position.x, point.z - global_position.z).length())
@@ -2634,8 +2660,8 @@ func report_hint(hint: Hint) -> void:
 ## Affiche un instant pourquoi un ordre est refusé.
 func flash_hint(hint: Hint) -> void:
 	# À la nage, ce n'est pas la munition qui manque.
-	if hint == Hint.NO_AMMO and _swimming:
-		flash_message(SWIM_BUSY)
+	if hint == Hint.NO_AMMO and (_swimming or _shore_left > 0.0):
+		flash_message(SWIM_BUSY if _swimming else SHORE_BUSY)
 		return
 	_flash = hint
 	_flash_left = FLASH_TIME

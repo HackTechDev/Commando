@@ -110,12 +110,18 @@ func test_swimmer_crosses_deep_water() -> void:
 	assert_gt(in_water, -1, "il nage au milieu de la rivière")
 	assert_false(alpha.is_wading())
 	assert_almost_eq(alpha._model.position.y, -Water.SWIM_SINK, 0.05, "seule la tête dépasse")
-	assert_almost_eq(Vector2(alpha.velocity.x, alpha.velocity.z).length(), Water.SWIM_SPEED, 0.1, "lentement, même en courant")
+	assert_almost_eq(Vector2(alpha.velocity.x, alpha.velocity.z).length(), Water.FIN_SPEED, 0.1, "à la palme, même en courant")
 	assert_false(alpha.fire_at(to), "arme inutilisable à la nage")
 	assert_false(charlie.is_swimming(), "le non-nageur reste au sec")
 	assert_lt(charlie.global_position.x, -8.0)
-	var landed := await frames_until(func() -> bool: return not alpha.is_swimming() and alpha.global_position.x > 9.0, 1500)
+	var landed := await frames_until(func() -> bool: return not alpha.is_swimming() and alpha.global_position.x > 8.0, 1500)
 	assert_gt(landed, -1, "il aborde sur l'autre rive")
+	# Sur la berge : le temps de sortir son arme du sac étanche.
+	assert_true(alpha.is_landing())
+	assert_false(alpha.fire_at(to + Vector3(10, 0, 0)), "arme encore dans le sac")
+	var armed := await frames_until(func() -> bool: return not alpha.is_landing(), int(Water.SHORE_TIME * 60.0) + 60)
+	assert_gt(armed, -1)
+	assert_true(alpha.fire_at(to + Vector3(10, 0, 0)), "arme en main")
 
 
 func test_swimmer_is_seen_like_a_prone_target() -> void:
@@ -133,6 +139,35 @@ func test_swimmer_is_seen_like_a_prone_target() -> void:
 	assert_eq(VisionComponent.zone_for(far, alpha.posture, config), VisionComponent.Zone.FAR)
 	var charlie := node("Units/Charlie") as Commando
 	assert_eq(VisionComponent.seen_posture(charlie), charlie.posture, "au sec : sa posture")
+
+
+func test_diver_outfit() -> void:
+	var profile := OperatorProfile.defaults(1)
+	assert_false(profile.can_swim(), "en treillis : pas nageur")
+	profile.set_clothing(&"diver")
+	assert_true(profile.is_diver())
+	assert_true(profile.can_swim())
+	assert_false(profile.vest, "ni gilet")
+	assert_false(profile.backpack, "ni sac à dos")
+	assert_false(profile.is_civilian(), "tenue militaire")
+	profile.vest = true
+	assert_false(profile.can_swim(), "avec un gilet, il ne nage pas")
+	profile.vest = false
+	# Aller et retour par le fichier des profils.
+	assert_true(OperatorProfile.from_dict(profile.to_dict(), 1).can_swim())
+
+
+func test_diver_carries_half_the_reserve_and_swims_without_the_map_flag() -> void:
+	await load_level(TEST_WATER)
+	var alpha := node("Units/Alpha") as Commando
+	var charlie := node("Units/Charlie") as Commando
+	assert_eq(alpha.profile.clothing, &"diver", "tenue imposée par la carte")
+	assert_true(alpha.can_swim, "nageur par sa tenue")
+	assert_false(charlie.can_swim)
+	if alpha.profile.primary == charlie.profile.primary:
+		assert_eq(alpha.stats.reserve_ammo, ceili(charlie.stats.reserve_ammo * GearCatalog.SWIM_RESERVE), "sac étanche : moitié de la réserve")
+	else:
+		assert_lt(alpha.stats.reserve_ammo, GearCatalog.apply_weapon(charlie.stats, alpha.profile.primary).reserve_ammo)
 
 
 func _length(path: PackedVector3Array) -> float:

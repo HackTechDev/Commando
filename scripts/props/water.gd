@@ -12,8 +12,9 @@ extends Node3D
 ##   à pied et en véhicule. Elle a sa propre zone de navigation (`Swim`,
 ##   couche `NAV_LAYER`), raccordée aux berges, que seuls les nageurs
 ##   empruntent (`Commando.can_swim`) : ils nagent où ils veulent, la tête
-##   seule hors de l'eau (`SWIM_SINK`), lentement (`SWIM_SPEED`) et sans
-##   pouvoir tirer.
+##   seule hors de l'eau (`SWIM_SINK`), lentement (`SWIM_SPEED`, ou
+##   `FIN_SPEED` avec des palmes) et sans pouvoir tirer ; en ressortant, ils
+##   mettent `SHORE_TIME` s à ressortir leur arme.
 ##
 ## Repère : centrée sur l'origine, au sol ; `size` en x et z.
 
@@ -39,6 +40,12 @@ const NAV_LAYER := 0b10
 ## vitesse (m/s).
 const SWIM_SINK := 1.38
 const SWIM_SPEED := 1.3
+## Avec des palmes (tenue de nageur).
+const FIN_SPEED := 2.0
+## Sortie de l'eau : temps pour ôter ses palmes et sortir l'arme du sac
+## étanche (s), part de la vitesse gardée pendant ce temps.
+const SHORE_TIME := 3.0
+const SHORE_SPEED := 0.5
 ## La zone de nage déborde de l'eau de la marge laissée par la navigation
 ## à pied (rayon d'un homme), pour se raccorder à la berge.
 const SHORE := 0.5

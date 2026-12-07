@@ -190,6 +190,22 @@ func is_civilian() -> bool:
 	return not GearCatalog.CLOTHING.get(clothing, {}).get("military", false)
 
 
+## Vrai en tenue de nageur (`GearCatalog.CLOTHING`, `"swim"`).
+func is_diver() -> bool:
+	return GearCatalog.CLOTHING.get(clothing, {}).get("swim", false)
+
+
+## Vrai s'il peut nager en eau profonde : tenue de nageur, sans gilet ni
+## sac à dos (`GearCatalog.SWIM_FORBIDDEN`).
+func can_swim() -> bool:
+	if not is_diver():
+		return false
+	for key: StringName in GearCatalog.SWIM_FORBIDDEN:
+		if get(key):
+			return false
+	return true
+
+
 ## Copie conforme du profil.
 func copy() -> OperatorProfile:
 	return from_dict(to_dict(), 0)

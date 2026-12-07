@@ -138,13 +138,13 @@ mesh = SubResource("goal_mesh")
 
 [node name="Alpha" parent="Units" instance=ExtResource("unit")]
 position = Vector3(-36, 0, 18)
-can_swim = true
+mission_clothing = &"diver"
 display_name = "Alpha"
 
 [node name="Bravo" parent="Units" instance=ExtResource("unit")]
 position = Vector3(-34, 0, 19)
 unit_index = 2
-can_swim = true
+mission_clothing = &"diver"
 display_name = "Bravo"
 
 [node name="Charlie" parent="Units" instance=ExtResource("unit")]

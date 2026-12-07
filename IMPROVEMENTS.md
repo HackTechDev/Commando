@@ -119,19 +119,14 @@ Greffon `addons/mission_editor`, première version décrite dans `MISSION_EDITOR
 
 ## 11. Nageurs de combat
 
-Opérateurs équipés pour franchir l'eau et aborder un objectif par la rive non gardée. Deux chantiers : l'eau (nouvel élément de carte, absent du jeu aujourd'hui) et l'opérateur (tenue, postures, modèle). L'eau (gués, eau profonde, carte « Essai de l'eau ») et la nage libre en surface sont faites ; en attendant la tenue (11.4), un opérateur nage si sa case `can_swim` est cochée dans la carte.
+Opérateurs équipés pour franchir l'eau et aborder un objectif par la rive non gardée. Deux chantiers : l'eau (nouvel élément de carte, absent du jeu aujourd'hui) et l'opérateur (tenue, postures, modèle). L'eau (gués, eau profonde, carte « Essai de l'eau »), la nage libre en surface et la tenue « Nageur de combat » (écran des opérateurs) sont faites.
 
-Choix arrêtés (voir `DECISIONS.md`) : nage libre (fait) ; tenue ouverte à tout opérateur (11.4) ; gués franchissables par les véhicules (fait).
+Choix arrêtés (voir `DECISIONS.md`) : nage libre (fait) ; tenue ouverte à tout opérateur (fait) ; gués franchissables par les véhicules (fait).
 
-- **11.3 Plongée** (11.3 b ; la nage en surface est faite) : invisible des gardes et silencieux, limité par une réserve d'air affichée sur la fiche de l'opérateur (HUD) ; à zéro, il remonte.
-- **11.4 Tenue de nageur** dans le catalogue d'équipement (`GearCatalog`), que tout opérateur peut choisir dans l'écran des opérateurs (pas d'opérateur spécialisé) :
-  - **a)** combinaison de plongée : autorise l'eau profonde et la plongée ;
-  - **b)** recycleur : réserve d'air plus longue, pas de bulles (un scaphandre ordinaire serait repérable) ;
-  - **c)** palmes : nage plus rapide, marche plus lente tant qu'elles ne sont pas retirées sur la berge ;
-  - **d)** contreparties : moins de munitions, pas de gilet lourd, arme dans un sac étanche (quelques secondes pour la sortir en quittant l'eau).
+- **11.3 Plongée** (11.3 b ; la nage en surface est faite) : invisible des gardes et silencieux, limité par une réserve d'air affichée sur la fiche de l'opérateur (HUD) ; à zéro, il remonte. Réservée à la tenue de nageur (recycleur : pas de bulles).
 - **11.5 Modèle et animation** (`SoldierModel`) : combinaison noire, cagoule, masque, recycleur sur la poitrine, palmes ; animations de nage en surface et en plongée, sortie de l'eau.
 - **11.6 Actions depuis l'eau** : poser une charge sous une coque ou un ponton (cibles de sabotage existantes) ; sortir derrière une sentinelle pour la neutraliser ; exfiltration par l'eau.
 - **11.7 Mission** : sabotage d'un bateau à quai ou d'un pont, abordé à la nage.
 - **11.8 Ennemis liés à l'eau** : patrouilles en bateau, projecteurs sur l'eau, gardes qui remarquent des bulles ou des traces mouillées sur le quai.
 
-Ordre conseillé : 11.4 (la tenue, qui remplace la case `can_swim`), 11.3 (plongée) et 11.5, enfin 11.6 à 11.8.
+Ordre conseillé : 11.3 (plongée) et 11.5 (modèle et animation), puis 11.6 à 11.8.

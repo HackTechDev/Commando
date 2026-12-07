@@ -2762,3 +2762,9 @@
 - **Nageurs.** Un opérateur nageur (`can_swim`) entre en eau profonde et y nage où il veut : il traverse une rivière tout droit, la longe, aborde à l'endroit choisi. Les autres opérateurs, les ennemis et les véhicules restent au bord.
 - **En surface.** Seule la tête dépasse ; 1,3 m/s même en courant ; arme inutilisable ; les gardes ne le voient pas de loin (comme un homme à plat ventre), sauf en alerte. La fiche de l'opérateur indique « À la nage ».
 - **Carte « Essai de l'eau »** : Alpha et Bravo sont nageurs, Charlie doit passer par le gué.
+
+## Tenue « Nageur de combat » (11.4)
+
+- **Nouvelle tenue** dans l'écran des opérateurs (rubrique « Tenue »), ouverte à tout opérateur : combinaison noire, cagoule, sans casque. Elle fait entrer en eau profonde et y nager à la palme (2 m/s).
+- **Contreparties.** Ni gilet ni sac à dos (retirés en la choisissant ; remis, l'écran prévient qu'il ne pourra pas nager) ; moitié moins de munitions de réserve ; en sortant de l'eau, 3 s sur la berge, au ralenti et sans tirer, le temps de sortir l'arme du sac étanche.
+- **Carte « Essai de l'eau »** : la tenue est imposée à Alpha et Bravo par la carte.

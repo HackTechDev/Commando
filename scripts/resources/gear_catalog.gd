@@ -73,12 +73,28 @@ const CLOTHING: Dictionary = {
 		"description": "Pour une réception, un gala, un quartier d'affaires.",
 		"look": {"camo": &"", "top_color": Color(0.12, 0.15, 0.24), "pants_color": Color(0.12, 0.15, 0.24), "headwear": &"none"},
 	},
+	&"diver": {
+		"name": "Nageur de combat",
+		"description": "Combinaison de plongée noire, cagoule, recycleur et palmes : il entre en eau profonde et y nage librement, plus vite qu'à la brasse. Ni gilet ni sac à dos (trop lourds pour nager) ; arme dans un sac étanche, à sortir en quittant l'eau ; moitié moins de munitions de réserve.",
+		"look": {
+			"camo": &"", "pants_camo": &"=", "vest_camo": &"", "headwear_camo": &"",
+			"top_color": Color(0.05, 0.055, 0.06), "pants_color": Color(0.05, 0.055, 0.06), "vest_color": Color(0.07, 0.07, 0.08),
+			"headwear": &"none", "balaclava": true, "nvg": false, "headset": false, "vest": false, "backpack": false,
+			"knee_pads": false, "sunglasses": false,
+		},
+		"military": true,
+		"swim": true,
+	},
 	&"casual": {
 		"name": "Décontractée",
 		"description": "Blouson, t-shirt et jean : pour une rue, un marché, un port.",
 		"look": {"camo": &"", "top_color": Color(0.36, 0.28, 0.2), "pants_color": Color(0.2, 0.27, 0.38), "headwear": &"none"},
 	},
 }
+## Tenue de nageur (`"swim"`) : équipement trop lourd pour nager, part des
+## munitions de réserve emportées (sac étanche).
+const SWIM_FORBIDDEN: Array[StringName] = [&"vest", &"backpack"]
+const SWIM_RESERVE := 0.5
 ## Équipement militaire qui trahit un opérateur en tenue civile (retiré quand
 ## on la choisit).
 const MILITARY_GEAR: Array[StringName] = [&"balaclava", &"nvg", &"headset", &"vest", &"backpack", &"radio", &"knee_pads"]
