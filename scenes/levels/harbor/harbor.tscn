@@ -413,7 +413,7 @@ transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, -4, 0, -10)
 patrol_path = NodePath("../../PatrolPaths/PatrolYard")
 
 [node name="GangwaySentry" parent="Enemies" instance=ExtResource("enemy")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 31.6, 0, 6.5)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 25.75, 0, 7.4)
 
 [node name="GateSentry" parent="Enemies" instance=ExtResource("enemy")]
 transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, -27, 0, -23)

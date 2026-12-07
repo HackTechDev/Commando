@@ -82,3 +82,21 @@ func test_charge_against_the_hull_sinks_the_boat_then_the_team_leaves_by_sea() -
 	assert_eq(exit.remaining(), 0)
 	assert_eq(objectives.status_of("swim_exit"), Objectives.Status.DONE)
 	assert_signal_emitted_with_parameters(EventBus, "mission_ended", [true, "RÉUSSITE — équipe exfiltrée par l'eau"])
+
+
+func test_boat_model_is_built_and_blackens_when_sunk() -> void:
+	await load_level(HARBOR)
+	var boat := node("NavigationRegion3D/Boat") as SabotageTarget
+	var model := boat.get_node(^"Model") as PatrolBoatModel
+	assert_not_null(model)
+	for part: String in ["Topside", "Deck", "Wheelhouse", "Radar", "Barrel", "Gangway", "MooringLine", "HullNumber"]:
+		assert_not_null(model.find_child(part, false, false), part)
+	# Tracé : le plat-bord se resserre et se relève vers l'étrave.
+	assert_lt(PatrolBoatModel.gunwale(6.5).x, PatrolBoatModel.gunwale(0.0).x * 0.4)
+	assert_gt(PatrolBoatModel.gunwale(6.5).y, PatrolBoatModel.gunwale(0.0).y + 0.3)
+	assert_almost_eq(PatrolBoatModel.gunwale(0.0).x, PatrolBoatModel.HALF_BEAM, 0.01)
+	var topside := (model.find_child("Topside", false, false) as MeshInstance3D).material_override as StandardMaterial3D
+	var paint := topside.albedo_color
+	boat.destroy()
+	assert_true(model.wrecked)
+	assert_lt(topside.albedo_color.v, paint.v * 0.5, "coque noircie")

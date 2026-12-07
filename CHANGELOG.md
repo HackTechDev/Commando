@@ -2792,3 +2792,11 @@
 
 - **Nouvelle mission** (`scenes/levels/harbor`) : un port de nuit, une vedette de patrouille amarrée au quai sous les lampadaires, cinq soldats (portail, passerelle, entrepôts, deux rondes). La clôture ferme le port par la terre ; les trois nageurs de combat la contournent par la mer depuis la plage de l'ouest, posent une charge contre la coque et repartent à la nage vers la zone balisée au large.
 - **Vedette** : nouvelle variante de la cible de sabotage (`SabotageTarget.boat`). Sa coque arrête les nageurs ; détruite, elle prend de la gîte et s'enfonce, ses munitions sautent.
+
+## Vedette : nouveau modèle
+
+- **`PatrolBoatModel`** remplace l'assemblage de boîtes : coque galbée tracée par couples (carène en V, bouchain, étrave élancée, tableau arrière), carène rouge et liston, pavois et pont en retrait, hublots, numéro de coque « P 21 ».
+- **Superstructure** : roufle à hublots et portes, timonerie à pare-brise incliné en trois vitres, toit débordant, projecteur, corne de brume, radeaux de survie, feux de route rouge et vert ; mât tripode avec radar, vergue, antennes, feu de mât et pavillon.
+- **Ponts** : canon de 20 mm sous masque, brise-lames, guindeau, ancre et bittes à l'avant ; panneau des machines, manches à air, échappements, mitrailleuse sur pivot, fûts et caisse à l'arrière ; rambardes à deux filières.
+- **Amarrage** (côté quai) : passerelle à garde-corps, défenses, amarres de pointe et de poupe sur des bollards. La sentinelle de la passerelle est déplacée à son pied.
+- À flot, la vedette roule doucement ; coulée, elle noircit et ses feux s'éteignent.
