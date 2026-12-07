@@ -2743,3 +2743,9 @@
 
 - Préréglage d'export « Linux » : un seul exécutable x86_64 (`build/linux/Commando.x86_64`), script `export_linux.sh` (`--check`, `--run`, `--archive`, `--debug`), sans tests, GUT, scripts de rendu ni paquet Web ; textures et cartes lues à côté (README).
 - Correction : `CarModel._take_mesh` ne se libérait pas par `free.call_deferred()`, refusé par le jeu exporté (la voiture de la circulation ne se compilait pas) ; `call_deferred(&"free")`.
+
+## Essai du MRAP : un quartier et une colline
+
+- **Carte refaite.** Dix petits immeubles de deux ou trois étages (`Tower`), quatre maisons basses et des murets, séparés par des rues assez larges pour le MRAP ; au nord-est, une colline de 6 m. Le cercle jaune est maintenant au sommet.
+- **Colline (`Hill`, nouvel accessoire).** Butte ronde aux pentes douces avec un replat au sommet : rayon, replat, hauteur, couleur et texture réglables dans l'éditeur. On y marche et on y roule (la navigation la couvre) ; sa masse arrête la vue et les balles.
+- **Véhicules dans une pente.** Le Sabre et le MRAP lèvent le nez en montée, le baissent en descente et penchent à flanc de colline (seul le modèle penche). Leur contrôle d'obstacles (`VehicleClearance`) ne prend plus la colline pour un mur.

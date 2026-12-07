@@ -5,6 +5,10 @@
 [ext_resource type="PackedScene" path="res://scenes/units/commando.tscn" id="unit"]
 [ext_resource type="PackedScene" path="res://scenes/ui/hud.tscn" id="hud"]
 [ext_resource type="Script" path="res://scripts/props/mrap.gd" id="mrap"]
+[ext_resource type="Script" path="res://scripts/props/tower.gd" id="tower"]
+[ext_resource type="Script" path="res://scripts/props/building.gd" id="building"]
+[ext_resource type="Script" path="res://scripts/props/hill.gd" id="hill"]
+[ext_resource type="PackedScene" path="res://scenes/props/low_wall.tscn" id="low_wall"]
 
 [sub_resource type="Environment" id="env"]
 background_mode = 1
@@ -37,24 +41,6 @@ metadata/albedo_source = "tex_nature/dirt002.png"
 [sub_resource type="BoxMesh" id="ground_mesh"]
 material = SubResource("ground_mat")
 size = Vector3(160, 1, 160)
-
-[sub_resource type="StandardMaterial3D" id="wall_mat"]
-albedo_color = Color(0.62, 0.58, 0.5, 1)
-roughness = 0.95
-
-[sub_resource type="BoxShape3D" id="wall_shape"]
-size = Vector3(12, 2.5, 0.6)
-
-[sub_resource type="BoxMesh" id="wall_mesh"]
-material = SubResource("wall_mat")
-size = Vector3(12, 2.5, 0.6)
-
-[sub_resource type="BoxShape3D" id="block_shape"]
-size = Vector3(2, 2, 2)
-
-[sub_resource type="BoxMesh" id="block_mesh"]
-material = SubResource("wall_mat")
-size = Vector3(2, 2, 2)
 
 [sub_resource type="StandardMaterial3D" id="mark_mat"]
 albedo_color = Color(0.92, 0.82, 0.2, 1)
@@ -97,100 +83,155 @@ mesh = SubResource("ground_mesh")
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -30, 0, 10)
 script = ExtResource("mrap")
 arrival_objective = &"mrap_arrive"
-arrival_point = Vector3(40, 0, -35)
+arrival_point = Vector3(32, 6, -30)
 
-[node name="WallA" type="StaticBody3D" parent="NavigationRegion3D"]
-transform = Transform3D(1.0, 0, 0.0, 0, 1, 0, -0.0, 0, 1.0, -5, 1.25, -5)
-collision_layer = 2
-collision_mask = 0
+[node name="BlockNorthWest" type="Node3D" parent="NavigationRegion3D"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -52, 0, -44)
+script = ExtResource("tower")
+storeys = 3
+size = Vector2(12, 10)
+doors = Array[Vector3]([Vector3(0, 0, 0)])
+windows = Array[Vector2]([Vector2(0, -3.8), Vector2(0, 3.8), Vector2(2, -3.8), Vector2(2, 0), Vector2(2, 3.8), Vector2(1, -2.5), Vector2(1, 2.5), Vector2(3, -2.5), Vector2(3, 2.5)])
+wall_color = Color(0.62, 0.56, 0.48, 1)
 
-[node name="CollisionShape3D" type="CollisionShape3D" parent="NavigationRegion3D/WallA"]
-shape = SubResource("wall_shape")
+[node name="BlockNorth" type="Node3D" parent="NavigationRegion3D"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -26, 0, -46)
+script = ExtResource("tower")
+storeys = 2
+size = Vector2(12, 9)
+doors = Array[Vector3]([Vector3(0, 0, 0)])
+windows = Array[Vector2]([Vector2(0, -3.8), Vector2(0, 3.8), Vector2(2, -3.8), Vector2(2, 0), Vector2(2, 3.8), Vector2(1, -2), Vector2(1, 2), Vector2(3, -2), Vector2(3, 2)])
+wall_color = Color(0.56, 0.46, 0.4, 1)
 
-[node name="MeshInstance3D" type="MeshInstance3D" parent="NavigationRegion3D/WallA"]
-mesh = SubResource("wall_mesh")
+[node name="BlockWest" type="Node3D" parent="NavigationRegion3D"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -54, 0, -14)
+script = ExtResource("tower")
+storeys = 2
+size = Vector2(10, 12)
+doors = Array[Vector3]([Vector3(1, 0, 0)])
+windows = Array[Vector2]([Vector2(0, -2.8), Vector2(0, 2.8), Vector2(2, -2.8), Vector2(2, 0), Vector2(2, 2.8), Vector2(1, -3.5), Vector2(1, 3.5), Vector2(3, -3.5), Vector2(3, 3.5)])
+wall_color = Color(0.52, 0.54, 0.58, 1)
 
-[node name="WallB" type="StaticBody3D" parent="NavigationRegion3D"]
-transform = Transform3D(0.0, 0, 1.0, 0, 1, 0, -1.0, 0, 0.0, 10, 1.25, 12)
-collision_layer = 2
-collision_mask = 0
+[node name="BlockCentre" type="Node3D" parent="NavigationRegion3D"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -8, 0, -18)
+script = ExtResource("tower")
+storeys = 3
+size = Vector2(12, 10)
+doors = Array[Vector3]([Vector3(0, 0, 0), Vector3(3, 0, 0)])
+windows = Array[Vector2]([Vector2(0, -3.8), Vector2(0, 3.8), Vector2(2, -3.8), Vector2(2, 0), Vector2(2, 3.8), Vector2(1, -2.5), Vector2(1, 2.5), Vector2(3, -2.5), Vector2(3, 2.5)])
+wall_color = Color(0.6, 0.5, 0.42, 1)
 
-[node name="CollisionShape3D" type="CollisionShape3D" parent="NavigationRegion3D/WallB"]
-shape = SubResource("wall_shape")
+[node name="BlockSouthWest" type="Node3D" parent="NavigationRegion3D"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -52, 0, 40)
+script = ExtResource("tower")
+storeys = 3
+size = Vector2(12, 10)
+doors = Array[Vector3]([Vector3(2, 0, 0)])
+windows = Array[Vector2]([Vector2(0, -3.8), Vector2(0, 3.8), Vector2(2, -3.8), Vector2(2, 3.8), Vector2(1, -2.5), Vector2(1, 2.5), Vector2(3, -2.5), Vector2(3, 2.5)])
+wall_color = Color(0.48, 0.5, 0.46, 1)
 
-[node name="MeshInstance3D" type="MeshInstance3D" parent="NavigationRegion3D/WallB"]
-mesh = SubResource("wall_mesh")
+[node name="BlockSouth" type="Node3D" parent="NavigationRegion3D"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -22, 0, 42)
+script = ExtResource("tower")
+storeys = 2
+size = Vector2(14, 10)
+doors = Array[Vector3]([Vector3(2, 0, 0)])
+windows = Array[Vector2]([Vector2(0, -4.8), Vector2(0, 4.8), Vector2(2, -4.8), Vector2(2, 4.8), Vector2(1, -2.5), Vector2(1, 2.5), Vector2(3, -2.5), Vector2(3, 2.5)])
+wall_color = Color(0.62, 0.6, 0.56, 1)
 
-[node name="WallC" type="StaticBody3D" parent="NavigationRegion3D"]
-transform = Transform3D(1.0, 0, 0.0, 0, 1, 0, -0.0, 0, 1.0, 22, 1.25, -20)
-collision_layer = 2
-collision_mask = 0
+[node name="BlockSouthCentre" type="Node3D" parent="NavigationRegion3D"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6, 0, 40)
+script = ExtResource("tower")
+storeys = 3
+size = Vector2(12, 10)
+doors = Array[Vector3]([Vector3(2, 0, 0)])
+windows = Array[Vector2]([Vector2(0, -3.8), Vector2(0, 3.8), Vector2(2, -3.8), Vector2(2, 3.8), Vector2(1, -2.5), Vector2(1, 2.5), Vector2(3, -2.5), Vector2(3, 2.5)])
+wall_color = Color(0.56, 0.46, 0.4, 1)
 
-[node name="CollisionShape3D" type="CollisionShape3D" parent="NavigationRegion3D/WallC"]
-shape = SubResource("wall_shape")
+[node name="BlockSouthEast" type="Node3D" parent="NavigationRegion3D"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 34, 0, 36)
+script = ExtResource("tower")
+storeys = 2
+size = Vector2(12, 10)
+doors = Array[Vector3]([Vector3(2, 0, 0), Vector3(3, 0, 0)])
+windows = Array[Vector2]([Vector2(0, -3.8), Vector2(0, 3.8), Vector2(2, -3.8), Vector2(2, 3.8), Vector2(1, -2.5), Vector2(1, 2.5), Vector2(3, -2.5), Vector2(3, 2.5)])
+wall_color = Color(0.62, 0.56, 0.48, 1)
 
-[node name="MeshInstance3D" type="MeshInstance3D" parent="NavigationRegion3D/WallC"]
-mesh = SubResource("wall_mesh")
+[node name="BlockEast" type="Node3D" parent="NavigationRegion3D"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 58, 0, 22)
+script = ExtResource("tower")
+storeys = 3
+size = Vector2(10, 12)
+doors = Array[Vector3]([Vector3(3, 0, 0)])
+windows = Array[Vector2]([Vector2(0, -2.8), Vector2(0, 2.8), Vector2(2, -2.8), Vector2(2, 0), Vector2(2, 2.8), Vector2(1, -3.5), Vector2(1, 3.5), Vector2(3, -3.5), Vector2(3, 3.5)])
+wall_color = Color(0.52, 0.54, 0.58, 1)
 
-[node name="WallD" type="StaticBody3D" parent="NavigationRegion3D"]
-transform = Transform3D(0.0, 0, 1.0, 0, 1, 0, -1.0, 0, 0.0, -12, 1.25, -30)
-collision_layer = 2
-collision_mask = 0
+[node name="BlockFoot" type="Node3D" parent="NavigationRegion3D"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4, 0, 10)
+script = ExtResource("tower")
+storeys = 2
+size = Vector2(10, 9)
+doors = Array[Vector3]([Vector3(0, 0, 0)])
+windows = Array[Vector2]([Vector2(0, -2.8), Vector2(0, 2.8), Vector2(2, -2.8), Vector2(2, 0), Vector2(2, 2.8), Vector2(1, -2), Vector2(1, 2), Vector2(3, -2), Vector2(3, 2)])
+wall_color = Color(0.6, 0.5, 0.42, 1)
 
-[node name="CollisionShape3D" type="CollisionShape3D" parent="NavigationRegion3D/WallD"]
-shape = SubResource("wall_shape")
+[node name="HouseA" type="Node3D" parent="NavigationRegion3D"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -30, 0, -16)
+script = ExtResource("building")
+size = Vector2(8, 6)
+doors = Array[Vector3]([Vector3(1, 0, 0)])
+windows = Array[Vector2]([Vector2(2, 0), Vector2(0, 0)])
 
-[node name="MeshInstance3D" type="MeshInstance3D" parent="NavigationRegion3D/WallD"]
-mesh = SubResource("wall_mesh")
+[node name="HouseB" type="Node3D" parent="NavigationRegion3D"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -36, 0, 22)
+script = ExtResource("building")
+size = Vector2(8, 7)
+doors = Array[Vector3]([Vector3(2, 0, 0)])
+windows = Array[Vector2]([Vector2(3, 0), Vector2(1, 0)])
 
-[node name="Block0" type="StaticBody3D" parent="NavigationRegion3D"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5, 1, -15)
-collision_layer = 2
-collision_mask = 0
+[node name="HouseC" type="Node3D" parent="NavigationRegion3D"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 60, 0, 48)
+script = ExtResource("building")
+size = Vector2(9, 7)
+doors = Array[Vector3]([Vector3(3, 0, 0)])
+windows = Array[Vector2]([Vector2(0, 0), Vector2(2, 0)])
 
-[node name="CollisionShape3D" type="CollisionShape3D" parent="NavigationRegion3D/Block0"]
-shape = SubResource("block_shape")
+[node name="HouseD" type="Node3D" parent="NavigationRegion3D"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 62, 0, -4)
+script = ExtResource("building")
+size = Vector2(7, 8)
+doors = Array[Vector3]([Vector3(3, 0, 0)])
+windows = Array[Vector2]([Vector2(0, 0), Vector2(2, 0)])
 
-[node name="MeshInstance3D" type="MeshInstance3D" parent="NavigationRegion3D/Block0"]
-mesh = SubResource("block_mesh")
+[node name="Hill" type="Node3D" parent="NavigationRegion3D"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 32, 0, -30)
+script = ExtResource("hill")
+radius = 30.0
+plateau = 8.0
+height = 6.0
 
-[node name="Block1" type="StaticBody3D" parent="NavigationRegion3D"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 8, 1, -12)
-collision_layer = 2
-collision_mask = 0
+[node name="LowWall0" parent="NavigationRegion3D" instance=ExtResource("low_wall")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -14, 0, 2)
 
-[node name="CollisionShape3D" type="CollisionShape3D" parent="NavigationRegion3D/Block1"]
-shape = SubResource("block_shape")
+[node name="LowWall1" parent="NavigationRegion3D" instance=ExtResource("low_wall")]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, -40, 0, -30)
 
-[node name="MeshInstance3D" type="MeshInstance3D" parent="NavigationRegion3D/Block1"]
-mesh = SubResource("block_mesh")
+[node name="LowWall2" parent="NavigationRegion3D" instance=ExtResource("low_wall")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 20, 0, 24)
 
-[node name="Block2" type="StaticBody3D" parent="NavigationRegion3D"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 28, 1, 5)
-collision_layer = 2
-collision_mask = 0
+[node name="LowWall3" parent="NavigationRegion3D" instance=ExtResource("low_wall")]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 46, 0, 6)
 
-[node name="CollisionShape3D" type="CollisionShape3D" parent="NavigationRegion3D/Block2"]
-shape = SubResource("block_shape")
+[node name="LowWall4" parent="NavigationRegion3D" instance=ExtResource("low_wall")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -40, 0, 30)
 
-[node name="MeshInstance3D" type="MeshInstance3D" parent="NavigationRegion3D/Block2"]
-mesh = SubResource("block_mesh")
-
-[node name="Block3" type="StaticBody3D" parent="NavigationRegion3D"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -20, 1, -12)
-collision_layer = 2
-collision_mask = 0
-
-[node name="CollisionShape3D" type="CollisionShape3D" parent="NavigationRegion3D/Block3"]
-shape = SubResource("block_shape")
-
-[node name="MeshInstance3D" type="MeshInstance3D" parent="NavigationRegion3D/Block3"]
-mesh = SubResource("block_mesh")
+[node name="LowWall5" parent="NavigationRegion3D" instance=ExtResource("low_wall")]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, -4, 0, -34)
 
 [node name="Decor" type="Node3D" parent="."]
 
 [node name="Goal" type="MeshInstance3D" parent="Decor"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 40, 0.02, -35)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 32, 6.03, -30)
 mesh = SubResource("goal_mesh")
 
 [node name="Units" type="Node3D" parent="."]

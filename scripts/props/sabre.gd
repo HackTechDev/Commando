@@ -203,6 +203,9 @@ const SIDE_NOISE := 40.0
 ## le bout de la rampe) et alignement.
 const RAMP_SPEED := 2.2
 const WHEELBASE := 3.1
+## Assiette sur une pente : demi-voie des points de mesure (m), limite (rad).
+const LEAN_HALF_TRACK := 0.9
+const LEAN_LIMIT := 0.5
 const STOW_Z := TiltrotorModel.CABIN_FRONT * Tiltrotor.SCALE + 2.85
 const RAMP_CLEARANCE := 3.6
 const ALIGN_TIME := 1.0
@@ -1367,6 +1370,7 @@ func _drive(delta: float) -> void:
 		return
 	distance = moved * signf(distance)
 	global_position.y = lerpf(global_position.y, _ground_height(), minf(1.0, delta * 4.0))
+	_lean_on_ground(delta)
 	# Mine cachée sous les roues : le véhicule saute.
 	var mine := Landmine.under(self)
 	if mine:
@@ -1498,10 +1502,35 @@ func _advance(turn: float, max_turn: float, distance: float, delta: float) -> fl
 ## Hauteur du sol sous le véhicule (le maillage de navigation flotte un peu
 ## au-dessus).
 func _ground_height() -> float:
-	var from := global_position + Vector3.UP * 2.0
+	return _ground_height_at(global_position)
+
+
+## Hauteur du sol à la verticale de `point` (monde) ; celle du véhicule si
+## rien n'est touché.
+func _ground_height_at(point: Vector3) -> float:
+	var from := Vector3(point.x, global_position.y + 2.0, point.z)
 	var query := PhysicsRayQueryParameters3D.create(from, from + Vector3.DOWN * 5.0, 1, body_rids())
 	var hit := get_world_3d().direct_space_state.intersect_ray(query)
 	return (hit["position"] as Vector3).y if not hit.is_empty() else global_position.y
+
+
+## Assiette du modèle sur une pente (`Hill`) : tangage et roulis d'après le
+## sol sous les essieux et sous chaque flanc ; à plat sur sol plat. Seul le
+## modèle penche : le corps, ses places et ses collisions restent d'aplomb.
+func _lean_on_ground(delta: float) -> void:
+	if model == null:
+		return
+	var forward := -global_basis.z
+	var right := global_basis.x
+	var half := WHEELBASE * 0.5
+	var front := _ground_height_at(global_position + forward * half)
+	var back := _ground_height_at(global_position - forward * half)
+	var left := _ground_height_at(global_position - right * LEAN_HALF_TRACK)
+	var starboard := _ground_height_at(global_position + right * LEAN_HALF_TRACK)
+	var pitch := clampf(atan2(front - back, WHEELBASE), -LEAN_LIMIT, LEAN_LIMIT)
+	var roll := clampf(atan2(starboard - left, LEAN_HALF_TRACK * 2.0), -LEAN_LIMIT, LEAN_LIMIT)
+	var goal := Basis.from_euler(Vector3(pitch, 0.0, roll))
+	model.basis = model.basis.orthonormalized().slerp(goal, minf(1.0, delta * 6.0)) * Basis.from_scale(model.basis.get_scale())
 
 
 ## Vrai si une unité debout (pas à bord) est devant le véhicule.

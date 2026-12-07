@@ -5,7 +5,8 @@ extends RefCounted
 ## boîte dans son repère) est essayée à sa future place contre la couche
 ## des obstacles (murs, bâtiments, immeubles, murets, caisses, poteaux,
 ## autres véhicules, convertible). Une mine repérée (obstacle de
-## navigation) ne compte pas : le véhicule la traite à part.
+## navigation) ne compte pas : le véhicule la traite à part. Une colline
+## (`Hill`) non plus : c'est un sol.
 ##
 ## `step` choisit le pas : le cap voulu d'abord ; contre un obstacle, il
 ## braque plus fort d'un côté ou de l'autre pour le longer (le côté le plus
@@ -40,6 +41,9 @@ static func touching(vehicle: Node3D, frame: Transform3D, box: AABB, exclude: Ar
 	for result in vehicle.get_world_3d().direct_space_state.intersect_shape(query, MAX_RESULTS):
 		var collider := result.get("collider") as Node
 		if collider and collider.get_parent() is Landmine:
+			continue
+		# Relief (`Hill`) : un sol en pente, que le véhicule gravit.
+		if collider and collider.get_parent() is Hill:
 			continue
 		found.append(result["rid"])
 	return found

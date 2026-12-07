@@ -533,3 +533,9 @@
 
 - Le trajet interpolé avance déjà au décollage : l'assiette calculée d'après la vitesse couchait les nacelles dès que l'appareil quittait le sol. `vertical_climb` les tient à la verticale les premières secondes du départ (convertible seulement, pas les escortes), puis elles se couchent à la vitesse réelle des vérins.
 - **Conversion imposée.** Suivre la vitesse du trajet laissait les nacelles à mi-course pendant tout l'éloignement. `conversion_time` les couche en un temps donné après la montée ; elles ne remontent plus ensuite.
+
+## Relief en pente (`Hill`)
+
+- **Sol et obstacle à la fois.** Comme les dalles et les plateaux (`Terrace`), la colline est sur les deux couches : on y marche, elle cache ce qui est derrière. Les véhicules l'ignorent comme obstacle (`VehicleClearance`), sinon leur emprise, qui reste horizontale, bute dans la pente.
+- **Pente sous 30°.** Profil en demi-cosinus du replat au pied ; la pente la plus forte (`max_slope`, 23° sur la carte d'essai) doit rester sous celle de la navigation (45°).
+- **Seul le modèle du véhicule penche.** Le corps, ses places et ses collisions restent d'aplomb : pas de changement pour l'embarquement ni pour les tirs.
