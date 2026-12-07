@@ -2800,3 +2800,11 @@
 - **Ponts** : canon de 20 mm sous masque, brise-lames, guindeau, ancre et bittes à l'avant ; panneau des machines, manches à air, échappements, mitrailleuse sur pivot, fûts et caisse à l'arrière ; rambardes à deux filières.
 - **Amarrage** (côté quai) : passerelle à garde-corps, défenses, amarres de pointe et de poupe sur des bollards. La sentinelle de la passerelle est déplacée à son pied.
 - À flot, la vedette roule doucement ; coulée, elle noircit et ses feux s'éteignent.
+
+## Guetteurs de l'eau (11.8)
+
+- **Projecteur** (`Searchlight`) : mât en treillis, lanterne orientable dont le faisceau balaie l'eau. La nuit, un nageur en surface resté 0,8 s dans la tache de lumière est repéré (« Repéré par le projecteur ») : les gardes à 70 m accourent, le faisceau le suit 6 s. Une balle dans la lanterne l'éteint.
+- **Patrouille en canot** (`BoatPatrol`) : semi-rigide à deux hommes qui suit un tracé sur l'eau, phare allumé la nuit. Il repère un nageur en surface dans son cône (16 m, 35°) ou à moins de 4,5 m, donne l'alerte et s'arrête sur lui.
+- **Traces mouillées** (`WetTracks`) : sorti de l'eau, un opérateur ruisselle 12 s et laisse des empreintes sombres ; un garde qui en voit de fraîches va voir et suit la piste.
+- Un plongeur échappe au projecteur comme au canot.
+- **« Eaux noires »** : un projecteur sur le quai balaie les abords de la vedette, un canot tourne dans la baie.

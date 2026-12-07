@@ -303,6 +303,8 @@ var _wade: float = 0.0
 var _swimming: bool = false
 ## Dans un gué (le nageur qui sort de l'eau profonde n'y patauge pas).
 var _in_ford: bool = false
+## Temps (s) pendant lequel il ruisselle encore, sorti de l'eau.
+var _drip_left: float = 0.0
 ## Tenue de nageur (palmes) ; temps qui reste sur la berge, en sortant de
 ## l'eau, avant d'avoir ressorti son arme (s).
 var _diver: bool = false
@@ -603,6 +605,8 @@ func _physics_process(delta: float) -> void:
 	var hands_free := (_order != null and _order.hands_free()) or (_gesture != null and _gesture.hands_free())
 	_model.weapon_slung = not is_dead and (weapon_slung or _climbing or hands_free or is_traversing() or _swimming or _shore_left > 0.0)
 	_model.swimming = _swimming and not is_dead
+	if not _swimming and not _in_ford:
+		_drip_left = maxf(_drip_left - delta, 0.0)
 	_model.hand_work = SoldierModel.HandWork.PLANT if _gesture is PlantGesture \
 			else SoldierModel.HandWork.HEAL if _gesture is HealGesture else SoldierModel.HandWork.NONE
 	_model.self_care = _gesture is HealGesture and (_gesture as HealGesture).patient == self
@@ -738,6 +742,9 @@ func _apply_velocity(horizontal: Vector3) -> void:
 	var water := Water.at(get_tree(), global_position)
 	var swims := water != null and water.is_deep()
 	_in_ford = water != null and not swims
+	# Mouillé : il ruisselle encore un moment une fois sorti.
+	if water != null:
+		_drip_left = Water.DRIP_TIME
 	if swims != _swimming:
 		_swimming = swims
 		# En sortant de l'eau : le temps d'ôter ses palmes et de sortir
@@ -1618,6 +1625,12 @@ func _update_air(delta: float) -> void:
 			flash_message(DIVE_OUT_OF_AIR)
 	else:
 		air = minf(air + delta / Water.AIR_RECOVERY_TIME, 1.0)
+
+
+## Vrai quand il ruisselle, sorti de l'eau depuis peu : il laisse des traces
+## mouillées (`WetTracks`).
+func is_dripping() -> bool:
+	return _drip_left > 0.0 and not _swimming and not _in_ford
 
 
 ## Vrai juste après la nage, sur la berge : il ôte ses palmes et sort son

@@ -123,6 +123,4 @@ Opérateurs équipés pour franchir l'eau et aborder un objectif par la rive non
 
 Choix arrêtés (voir `DECISIONS.md`) : nage libre (fait) ; tenue ouverte à tout opérateur (fait) ; gués franchissables par les véhicules (fait).
 
-- **11.8 Ennemis liés à l'eau** : patrouilles en bateau, projecteurs sur l'eau, gardes qui remarquent des bulles ou des traces mouillées sur le quai.
-
-Reste le point 11.8.
+Tous les points prévus sont faits. Pistes restantes : gardes qui remarquent les bulles d'un plongeur sans recycleur (la plongée demande aujourd'hui la tenue), canot de patrouille qui tire et que l'on peut neutraliser.

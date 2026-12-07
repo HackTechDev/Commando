@@ -12,6 +12,8 @@
 [ext_resource type="Script" path="res://scripts/props/sabotage_target.gd" id="sabotage"]
 [ext_resource type="Script" path="res://scripts/props/hiding_spot.gd" id="hiding"]
 [ext_resource type="Script" path="res://scripts/levels/swim_exit.gd" id="swim_exit"]
+[ext_resource type="Script" path="res://scripts/props/searchlight.gd" id="searchlight"]
+[ext_resource type="Script" path="res://scripts/enemies/boat_patrol.gd" id="boat_patrol"]
 
 [sub_resource type="Environment" id="env"]
 background_mode = 1
@@ -76,6 +78,13 @@ _data = {
 "tilts": PackedFloat32Array(0, 0, 0, 0)
 }
 point_count = 4
+
+[sub_resource type="Curve3D" id="patrol_boat"]
+_data = {
+"points": PackedVector3Array(0, 0, 0, 0, 0, 0, -28, 0, 38, 0, 0, 0, 0, 0, 0, 62, 0, 38, 0, 0, 0, 0, 0, 0, 62, 0, 56, 0, 0, 0, 0, 0, 0, -28, 0, 56, 0, 0, 0, 0, 0, 0, -28, 0, 38),
+"tilts": PackedFloat32Array(0, 0, 0, 0, 0)
+}
+point_count = 5
 
 [node name="Harbor" type="Node3D"]
 script = ExtResource("root")
@@ -361,6 +370,11 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -38, 0, 4)
 script = ExtResource("hiding")
 size = Vector2(3, 2.4)
 
+[node name="Searchlight" type="Node3D" parent="."]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 2, 0, 8.6)
+script = ExtResource("searchlight")
+reach = 19.0
+
 [node name="SwimExit" type="Area3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -62, 0, 44)
 script = ExtResource("swim_exit")
@@ -402,7 +416,15 @@ curve = SubResource("patrol_quay")
 [node name="PatrolYard" type="Path3D" parent="PatrolPaths"]
 curve = SubResource("patrol_yard")
 
+[node name="PatrolBoat" type="Path3D" parent="PatrolPaths"]
+curve = SubResource("patrol_boat")
+
 [node name="Enemies" type="Node3D" parent="."]
+
+[node name="BoatPatrol" type="Node3D" parent="Enemies" node_paths=PackedStringArray("patrol_path")]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, -28, 0, 38)
+script = ExtResource("boat_patrol")
+patrol_path = NodePath("../../PatrolPaths/PatrolBoat")
 
 [node name="QuayPatrol" parent="Enemies" node_paths=PackedStringArray("patrol_path") instance=ExtResource("enemy")]
 transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, -18, 0, 4)

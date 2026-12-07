@@ -22,6 +22,12 @@ const GROUND_HEIGHT := 0.25
 ## Empreintes examinées au plus par un garde, à chaque regard.
 const LOOK_LIMIT := 8
 
+## Réglages qu'une variante change (`WetTracks`) : durée d'une empreinte,
+## âge au-delà duquel un garde ne la remarque plus, teinte.
+var lifetime: float = LIFETIME
+var notice_age: float = NOTICE_AGE
+var tint := Color(0.55, 0.62, 0.72)
+
 ## Empreintes : {"at": Vector3, "yaw": float, "time": float, "prone": bool}.
 var prints: Array[Dictionary] = []
 var _time: float = 0.0
@@ -43,7 +49,7 @@ func now() -> float:
 
 
 func _ready() -> void:
-	add_to_group(GROUP)
+	add_to_group(_group())
 	add_to_group(&"saveable")
 	top_level = true
 	global_transform = Transform3D.IDENTITY
@@ -57,7 +63,7 @@ func _ready() -> void:
 	foot.size = Vector2(0.12, 0.28)
 	foot.orientation = PlaneMesh.FACE_Y
 	var look := StandardMaterial3D.new()
-	look.albedo_color = Color(0.55, 0.62, 0.72)
+	look.albedo_color = tint
 	look.vertex_color_use_as_albedo = true
 	look.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	look.roughness = 1.0
@@ -86,13 +92,18 @@ func _physics_process(delta: float) -> void:
 		var yaw := atan2(-step.x, -step.y)
 		var prone := unit.posture == SoldierModel.Posture.PRONE
 		var offset := Vector3(cos(yaw), 0.0, -sin(yaw)) * (0.0 if prone else FOOT_SPREAD * side)
-		add_print(Vector3(here.x, 0.0, here.z) + offset, yaw, prone)
+		add_print(Vector3(here.x, _print_height(unit), here.z) + offset, yaw, prone)
 		_last[unit] = [here, side]
 	_refresh_left -= delta
 	if _dirty or _refresh_left <= 0.0:
 		_refresh_left = 2.0
 		_dirty = false
 		_rebuild()
+
+
+## Groupe où se rangent ces traces.
+func _group() -> StringName:
+	return GROUP
 
 
 ## Ajoute une empreinte en `at` (au sol), orientée selon `yaw` ; trace large
@@ -102,6 +113,11 @@ func add_print(at: Vector3, yaw: float, prone: bool = false) -> void:
 	if prints.size() > MAX_PRINTS:
 		prints.pop_front()
 	_dirty = true
+
+
+## Hauteur où se pose l'empreinte de `unit`.
+func _print_height(_unit: Commando) -> float:
+	return 0.0
 
 
 ## Au sol, dehors, à pied : il marque la neige.
@@ -115,7 +131,7 @@ func _on_snow(unit: Commando) -> bool:
 ## Empreintes affichées : les recouvertes disparaissent, les autres pâlissent
 ## avec l'âge.
 func _rebuild() -> void:
-	while not prints.is_empty() and _time - float(prints[0]["time"]) > LIFETIME:
+	while not prints.is_empty() and _time - float(prints[0]["time"]) > lifetime:
 		prints.pop_front()
 	var multi := _mesh.multimesh
 	multi.instance_count = prints.size()
@@ -125,7 +141,7 @@ func _rebuild() -> void:
 		if entry["prone"]:
 			basis = basis.scaled(Vector3(4.0, 1.0, 2.0))
 		multi.set_instance_transform(i, Transform3D(basis, (entry["at"] as Vector3) + Vector3.UP * 0.015))
-		var age := clampf((_time - float(entry["time"])) / LIFETIME, 0.0, 1.0)
+		var age := clampf((_time - float(entry["time"])) / lifetime, 0.0, 1.0)
 		multi.set_instance_color(i, Color(1, 1, 1, 0.75 * (1.0 - age)))
 
 
@@ -137,7 +153,7 @@ func freshest_seen_by(enemy: Enemy, newer_than: float) -> Dictionary:
 	for i in range(prints.size() - 1, -1, -1):
 		var entry := prints[i]
 		var time: float = entry["time"]
-		if time <= newer_than or _time - time > NOTICE_AGE:
+		if time <= newer_than or _time - time > notice_age:
 			continue
 		if (entry["at"] as Vector3).distance_to(enemy.global_position) > reach:
 			continue

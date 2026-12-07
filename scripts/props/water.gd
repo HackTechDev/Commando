@@ -55,6 +55,9 @@ const AIR_RECOVERY_TIME := 15.0
 ## étanche (s), part de la vitesse gardée pendant ce temps.
 const SHORE_TIME := 3.0
 const SHORE_SPEED := 0.5
+## Temps (s) pendant lequel un opérateur sorti de l'eau ruisselle et laisse
+## des traces mouillées (`WetTracks`).
+const DRIP_TIME := 12.0
 ## La zone de nage déborde de l'eau de la marge laissée par la navigation
 ## à pied (rayon d'un homme), pour se raccorder à la berge.
 const SHORE := 0.5
@@ -80,6 +83,8 @@ var _rebuild_queued: bool = false
 func _ready() -> void:
 	add_to_group(GROUP)
 	_build()
+	if not Engine.is_editor_hint():
+		WetTracks.ensure(self)
 
 
 ## Réglage changé dans l'éditeur (inspecteur, annulation) : reconstruit.

@@ -201,6 +201,7 @@ var _crate_check_left: float = 0.0
 ## Heure (`SnowTracks.now`) de la dernière empreinte suivie : il ne réagit
 ## qu'aux plus récentes.
 var _followed_track: float = -1.0
+var _followed_wet: float = -1.0
 ## Heure (`VehicleTracks.now`) de la dernière ornière suivie.
 var _followed_rut: float = -1.0
 ## Tirs retenus parce qu'un otage couvrait la cible.
@@ -817,6 +818,15 @@ func _look_for_tracks(delta: float) -> void:
 			_followed_track = found["time"]
 			last_heard = &"tracks"
 			investigate(found["at"])
+			return
+	# Traces mouillées d'un nageur sorti de l'eau (`WetTracks`).
+	var wet := WetTracks.wet_of(get_tree())
+	if wet:
+		var damp := wet.freshest_seen_by(self, _followed_wet)
+		if not damp.is_empty():
+			_followed_wet = damp["time"]
+			last_heard = &"tracks"
+			investigate(damp["at"])
 			return
 	# Ornières fraîches de nos véhicules (Viper, MRAP) sur sol meuble.
 	var ruts := VehicleTracks.of(get_tree())
