@@ -170,6 +170,67 @@ func test_diver_carries_half_the_reserve_and_swims_without_the_map_flag() -> voi
 		assert_lt(alpha.stats.reserve_ammo, GearCatalog.apply_weapon(charlie.stats, alpha.profile.primary).reserve_ammo)
 
 
+func test_diver_goes_underwater_until_the_air_runs_out() -> void:
+	await load_level(TEST_WATER)
+	var alpha := node("Units/Alpha") as Commando
+	assert_false(alpha.toggle_underwater(), "à terre : pas de plongée")
+	alpha.global_position = Vector3(0, 0, -40)
+	await wait_physics_frames(10)
+	assert_true(alpha.is_swimming())
+	# Les touches de posture font plonger et remonter.
+	alpha.toggle_posture(SoldierModel.Posture.CROUCHED)
+	assert_true(alpha.is_underwater(), "il plonge")
+	assert_eq(alpha.posture, SoldierModel.Posture.STANDING, "la posture ne change pas")
+	assert_false(alpha.dive(Vector3(5, 0, -40)), "pas de roulade dans l'eau")
+	await wait_physics_frames(120)
+	assert_almost_eq(alpha._model.position.y, -Water.DIVE_SINK, 0.05, "sous la surface")
+	assert_lt(alpha.air, 1.0, "l'air se consomme")
+	assert_true(alpha.get_node(^"DiveShadow").visible, "reflet qui le montre au joueur")
+	alpha.toggle_posture(SoldierModel.Posture.PRONE)
+	assert_false(alpha.is_underwater(), "il remonte")
+	# Réserve vide : il remonte de lui-même et ne replonge pas aussitôt.
+	alpha.toggle_underwater()
+	alpha.air = 0.01
+	var up := await frames_until(func() -> bool: return not alpha.is_underwater(), 120)
+	assert_gt(up, -1, "plus d'air : il remonte")
+	assert_false(alpha.toggle_underwater(), "pas assez d'air pour replonger")
+	var again := await frames_until(func() -> bool: return alpha.air > Commando.AIR_TO_DIVE + 0.02, int(Water.AIR_RECOVERY_TIME * 60.0))
+	assert_gt(again, -1, "l'air se refait en surface")
+	assert_true(alpha.toggle_underwater())
+	# Sorti de l'eau, il n'est plus en plongée.
+	alpha.global_position = Vector3(-20, 0, -40)
+	await wait_physics_frames(10)
+	assert_false(alpha.is_underwater())
+
+
+func test_guards_do_not_see_a_diver() -> void:
+	await load_level(TEST_WATER)
+	var alpha := node("Units/Alpha") as Commando
+	alpha.global_position = Vector3(0, 0, -40)
+	await wait_physics_frames(10)
+	var eye := VisionComponent.new()
+	eye.config = VisionConfig.new()
+	level.add_child(eye)
+	eye.global_position = alpha.global_position + Vector3(0, 0, 3)
+	await wait_physics_frames(2)
+	assert_eq(eye.check(alpha), VisionComponent.Zone.NEAR, "en surface, de près : vu")
+	assert_true(alpha.toggle_underwater())
+	assert_eq(eye.check(alpha), VisionComponent.Zone.NONE, "en plongée : invisible")
+	assert_eq(eye.check(alpha, true), VisionComponent.Zone.NONE, "même pour un garde en alerte")
+	eye.queue_free()
+
+
+func test_swimmer_without_the_outfit_cannot_dive() -> void:
+	await load_level(TEST_WATER)
+	var charlie := node("Units/Charlie") as Commando
+	charlie.can_swim = true
+	charlie.global_position = Vector3(0, 0, -40)
+	await wait_physics_frames(10)
+	assert_true(charlie.is_swimming())
+	assert_false(charlie.toggle_underwater(), "sans recycleur : pas de plongée")
+	assert_eq(charlie.hint_text(), Commando.DIVE_NO_GEAR)
+
+
 func _length(path: PackedVector3Array) -> float:
 	var total := 0.0
 	for i in range(1, path.size()):

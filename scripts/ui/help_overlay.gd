@@ -34,7 +34,7 @@ const SECTIONS: Array = [
 		[["Clic milieu sur un passager du Sabre"], "Descendre, débarquer à l'arrivée, volant, tourelle, armes, phares, moteur"],
 		[["Clic droit sur le convertible, passager du Sabre"], "Garer le Sabre dans la soute (rampe abaissée)"],
 		[["Clic droit sur un toit"], "Y monter par l'échelle, enjamber les murets"],
-		[[&"posture_crouch", &"posture_prone"], "Accroupi / rampé"],
+		[[&"posture_crouch", &"posture_prone"], "Accroupi / rampé (à la nage : plonger / remonter)"],
 		[[&"dive"], "Roulade vers le curseur"],
 		[[&"stop"], "Annuler l'ordre en cours"],
 	]],

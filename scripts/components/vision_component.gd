@@ -119,6 +119,10 @@ func _is_on_screen() -> bool:
 ## Avec `ignore_posture` (ennemi en alerte), la zone lointaine voit aussi
 ## les cibles accroupies ou rampées.
 func check(target: Unit, ignore_posture: bool = false) -> Zone:
+	# Un plongeur (`Commando.is_underwater`) est sous la surface : personne ne
+	# le voit, même en alerte.
+	if target.has_method(&"is_underwater") and target.call(&"is_underwater"):
+		return Zone.NONE
 	var offset := to_local(target.global_position)
 	offset.y = 0.0
 	var seen := seen_posture(target)

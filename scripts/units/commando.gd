@@ -131,6 +131,11 @@ const CARRY_SPEED := 0.6
 const CARRY_BUSY := "Mains prises : déposer d'abord le corps"
 const SWIM_BUSY := "À la nage : arme inutilisable"
 const SHORE_BUSY := "Sur la berge : il sort son arme du sac étanche"
+const DIVE_NO_GEAR := "Sans recycleur : pas de plongée"
+const DIVE_NO_AIR := "Pas assez d'air pour plonger"
+const DIVE_OUT_OF_AIR := "Plus d'air : il remonte"
+## Réserve d'air en dessous de laquelle on ne replonge pas.
+const AIR_TO_DIVE := 0.15
 const CARRY_SHOULDER := 1.42
 ## Portée (m) d'un caillou lancé pour faire diversion.
 const PEBBLE_RANGE := 14.0
@@ -300,6 +305,11 @@ var _swimming: bool = false
 ## l'eau, avant d'avoir ressorti son arme (s).
 var _diver: bool = false
 var _shore_left: float = 0.0
+## Plongée : sous la surface ; réserve d'air (1 pleine, 0 vide) ; ombre
+## qui montre au joueur où il est.
+var _diving: bool = false
+var air: float = 1.0
+var _dive_shadow: MeshInstance3D
 var _wade_noise_left: float = 0.0
 var _gear_noise_left: float = 0.0
 ## Réglages des deux armes, et munitions (chargeur, réserve) de celle rangée.
@@ -729,12 +739,15 @@ func _apply_velocity(horizontal: Vector3) -> void:
 		# En sortant de l'eau : le temps d'ôter ses palmes et de sortir
 		# l'arme du sac étanche.
 		_shore_left = 0.0 if swims else Water.SHORE_TIME
+		if not swims:
+			_set_diving(false)
 		swimming_changed.emit(swims)
+	_update_air(get_physics_process_delta_time())
 	_shore_left = maxf(_shore_left - get_physics_process_delta_time(), 0.0)
-	var sink := Water.SWIM_SINK if _swimming else (water.depth if water else 0.0)
+	var sink := (Water.DIVE_SINK if _diving else Water.SWIM_SINK) if _swimming else (water.depth if water else 0.0)
 	_wade = move_toward(_wade, sink, get_physics_process_delta_time() * 1.5)
 	if _swimming:
-		horizontal = horizontal.limit_length(Water.FIN_SPEED if _diver else Water.SWIM_SPEED)
+		horizontal = horizontal.limit_length(Water.DIVE_SPEED if _diving else (Water.FIN_SPEED if _diver else Water.SWIM_SPEED))
 		if posture != SoldierModel.Posture.STANDING:
 			posture = SoldierModel.Posture.STANDING
 	elif is_wading():
@@ -1540,6 +1553,68 @@ func is_swimming() -> bool:
 	return _swimming
 
 
+## Vrai sous la surface (plongée) : les gardes ne le voient pas.
+func is_underwater() -> bool:
+	return _diving
+
+
+## Plonge ou remonte (à la nage seulement). La plongée demande la tenue de
+## nageur (recycleur) et de l'air. Renvoie vrai si l'état a changé.
+func toggle_underwater() -> bool:
+	if not _swimming or is_dead:
+		return false
+	if _diving:
+		_set_diving(false)
+		return true
+	if not _diver:
+		flash_message(DIVE_NO_GEAR)
+		return false
+	if air <= AIR_TO_DIVE:
+		flash_message(DIVE_NO_AIR)
+		return false
+	_set_diving(true)
+	return true
+
+
+func _set_diving(on: bool) -> void:
+	if on == _diving:
+		return
+	_diving = on
+	if on and _dive_shadow == null:
+		# Reflet clair à la surface : le joueur suit son plongeur.
+		_dive_shadow = MeshInstance3D.new()
+		_dive_shadow.name = "DiveShadow"
+		var disc := CylinderMesh.new()
+		disc.top_radius = 0.55
+		disc.bottom_radius = 0.55
+		disc.height = 0.01
+		_dive_shadow.mesh = disc
+		var shade := StandardMaterial3D.new()
+		shade.albedo_color = Color(0.55, 0.8, 0.85, 0.3)
+		shade.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		shade.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		_dive_shadow.material_override = shade
+		_dive_shadow.position = Vector3(0, Water.SURFACE + 0.02, 0)
+		_dive_shadow.scale = Vector3(1.0, 1.0, 1.6)
+		_dive_shadow.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(_dive_shadow)
+	if _dive_shadow:
+		_dive_shadow.visible = on
+	swimming_changed.emit(_swimming)
+
+
+## Réserve d'air : elle se vide en plongée, se refait en surface et à
+## terre ; vide, il remonte.
+func _update_air(delta: float) -> void:
+	if _diving:
+		air = maxf(air - delta / Water.DIVE_AIR_TIME, 0.0)
+		if air <= 0.0:
+			_set_diving(false)
+			flash_message(DIVE_OUT_OF_AIR)
+	else:
+		air = minf(air + delta / Water.AIR_RECOVERY_TIME, 1.0)
+
+
 ## Vrai juste après la nage, sur la berge : il ôte ses palmes et sort son
 ## arme du sac étanche (`Water.SHORE_TIME`), au ralenti et sans tirer.
 func is_landing() -> bool:
@@ -1813,6 +1888,9 @@ func toggle_sling() -> void:
 ## couché, perché, en plein geste ou un otage dans les bras. Renvoie vrai si
 ## elle commence.
 func dive(toward: Vector3) -> bool:
+	# Pas de roulade dans l'eau.
+	if _swimming:
+		return false
 	if _hostage_busy():
 		return false
 	if is_dead or _hopping or _climbing or perched_on or is_traversing() or _gesture != null:
@@ -1834,6 +1912,10 @@ func is_diving() -> bool:
 ## Bascule entre `new_posture` et debout.
 func toggle_posture(new_posture: SoldierModel.Posture) -> void:
 	if is_dead:
+		return
+	# À la nage, les touches de posture font plonger et remonter.
+	if _swimming:
+		toggle_underwater()
 		return
 	if hostage or carried_body:
 		# Debout, l'otage devant soi ou le corps sur les épaules.

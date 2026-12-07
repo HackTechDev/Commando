@@ -2768,3 +2768,9 @@
 - **Nouvelle tenue** dans l'écran des opérateurs (rubrique « Tenue »), ouverte à tout opérateur : combinaison noire, cagoule, sans casque. Elle fait entrer en eau profonde et y nager à la palme (2 m/s).
 - **Contreparties.** Ni gilet ni sac à dos (retirés en la choisissant ; remis, l'écran prévient qu'il ne pourra pas nager) ; moitié moins de munitions de réserve ; en sortant de l'eau, 3 s sur la berge, au ralenti et sans tirer, le temps de sortir l'arme du sac étanche.
 - **Carte « Essai de l'eau »** : la tenue est imposée à Alpha et Bravo par la carte.
+
+## Plongée (11.3)
+
+- **Plonger et remonter.** À la nage, en tenue de nageur, les touches « accroupi » et « rampé » (ou leurs boutons) font plonger et remonter. Sous la surface, le plongeur est invisible des gardes, même en alerte ; il avance à 1,5 m/s. Un reflet clair à la surface montre au joueur où il est, et sa fiche indique « En plongée ».
+- **Réserve d'air.** 45 s de plongée, barre bleue sur la fiche de l'opérateur ; elle se refait en 15 s en surface ou à terre. Vide, il remonte (« Plus d'air : il remonte »).
+- Sans la tenue (nageur par réglage de la carte) : « Sans recycleur : pas de plongée ». Pas de roulade dans l'eau.

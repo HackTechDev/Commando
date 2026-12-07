@@ -32,6 +32,8 @@ var _gear: Label
 ## Endurance (course, port d'un corps), sous la vie.
 var _stamina: ProgressBar
 var _stamina_fill: StyleBoxFlat
+var _air: ProgressBar
+const AIR_COLOR := Color(0.35, 0.7, 0.95)
 const STAMINA_COLOR := Color(0.85, 0.75, 0.3)
 const WINDED_COLOR := Color(0.6, 0.45, 0.25)
 ## Visage 3D de l'opérateur (à gauche de l'en-tête), sa vue et son modèle.
@@ -68,6 +70,19 @@ func setup(unit: Commando) -> void:
 	_stamina.add_theme_stylebox_override(&"background", back)
 	$Rows.add_child(_stamina)
 	$Rows.move_child(_stamina, _health.get_index() + 1)
+	# Réserve d'air du plongeur.
+	_air = ProgressBar.new()
+	_air.name = "Air"
+	_air.show_percentage = false
+	_air.custom_minimum_size = Vector2(0, 4)
+	_air.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_air.tooltip_text = "Air : la plongée le consomme, il se refait en surface"
+	var air_fill := StyleBoxFlat.new()
+	air_fill.bg_color = AIR_COLOR
+	_air.add_theme_stylebox_override(&"fill", air_fill)
+	_air.add_theme_stylebox_override(&"background", back)
+	$Rows.add_child(_air)
+	$Rows.move_child(_air, _stamina.get_index() + 1)
 	_build_face(unit)
 	_number.text = str(unit.unit_index)
 	_name.text = unit.display_name
@@ -130,6 +145,9 @@ func _process(_delta: float) -> void:
 	_stamina.value = _unit.stamina * 100.0
 	_stamina_fill.bg_color = WINDED_COLOR if _unit.winded else STAMINA_COLOR
 	_stamina.visible = not (_unit.is_dead or _unit.is_evacuated) and _unit.stamina < 0.999
+	var air: float = _unit.get(&"air") if _unit.get(&"air") != null else 1.0
+	_air.value = air * 100.0
+	_air.visible = not (_unit.is_dead or _unit.is_evacuated) and air < 0.999
 
 
 func _on_unit_event(unit: Node3D) -> void:
@@ -159,7 +177,8 @@ func _refresh() -> void:
 		return
 	modulate = Color.WHITE
 	var swimming: bool = _unit.has_method(&"is_swimming") and _unit.call(&"is_swimming")
-	_status.text = ("À la nage" if swimming else POSTURE_NAMES[_unit.posture]) + (" · boite" if _unit.is_limping() else "")
+	var diving: bool = _unit.has_method(&"is_underwater") and _unit.call(&"is_underwater")
+	_status.text = ("En plongée" if diving else "À la nage" if swimming else POSTURE_NAMES[_unit.posture]) + (" · boite" if _unit.is_limping() else "")
 	if _unit.is_reloading():
 		_ammo.text = "Rechargement…"
 	elif not _unit.has_ammo():

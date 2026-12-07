@@ -14,7 +14,9 @@ extends Node3D
 ##   empruntent (`Commando.can_swim`) : ils nagent où ils veulent, la tête
 ##   seule hors de l'eau (`SWIM_SINK`), lentement (`SWIM_SPEED`, ou
 ##   `FIN_SPEED` avec des palmes) et sans pouvoir tirer ; en ressortant, ils
-##   mettent `SHORE_TIME` s à ressortir leur arme.
+##   mettent `SHORE_TIME` s à ressortir leur arme. En tenue de nageur, ils
+##   plongent (`Commando.toggle_underwater`) : sous la surface, les gardes ne les
+##   voient plus, le temps d'une réserve d'air (`DIVE_AIR_TIME`).
 ##
 ## Repère : centrée sur l'origine, au sol ; `size` en x et z.
 
@@ -42,6 +44,13 @@ const SWIM_SINK := 1.38
 const SWIM_SPEED := 1.3
 ## Avec des palmes (tenue de nageur).
 const FIN_SPEED := 2.0
+## Plongée (tenue de nageur, recycleur) : enfoncement du modèle (m, sous
+## la surface), vitesse (m/s), durée d'une réserve d'air pleine et temps
+## pour la refaire en surface ou à terre (s).
+const DIVE_SINK := 2.3
+const DIVE_SPEED := 1.5
+const DIVE_AIR_TIME := 45.0
+const AIR_RECOVERY_TIME := 15.0
 ## Sortie de l'eau : temps pour ôter ses palmes et sortir l'arme du sac
 ## étanche (s), part de la vitesse gardée pendant ce temps.
 const SHORE_TIME := 3.0
