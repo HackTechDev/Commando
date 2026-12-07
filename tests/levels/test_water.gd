@@ -262,6 +262,80 @@ func test_other_outfits_have_no_diving_gear() -> void:
 	assert_null(charlie._model.find_child("Rebreather", true, false))
 
 
+func test_swimmer_plants_a_charge_under_water() -> void:
+	await load_level(TEST_WATER)
+	var alpha := node("Units/Alpha") as Commando
+	var target := SabotageTarget.new()
+	target.objective_id = &""
+	level.add_child(target)
+	target.global_position = Vector3(10.5, 0, -40)
+	alpha.explosives = 1
+	alpha.global_position = Vector3(6.5, 0, -40)
+	await wait_physics_frames(10)
+	assert_true(alpha.is_swimming())
+	assert_true(alpha.plant_explosive(), "pose à la nage")
+	assert_eq(alpha.posture, SoldierModel.Posture.STANDING, "sans s'accroupir")
+	var planted := await frames_until(func() -> bool: return not ExplosiveCharge.planted_by(get_tree(), alpha).is_empty(), 300)
+	assert_gt(planted, -1)
+	var charge := ExplosiveCharge.planted_by(get_tree(), alpha)[0]
+	assert_almost_eq(charge.global_position.y, alpha.global_position.y - PlantGesture.UNDERWATER, 0.01, "sous la surface")
+	alpha.global_position = Vector3(-6, 0, -40)
+	await wait_physics_frames(5)
+	assert_eq(alpha.detonate_explosives(), 1)
+	await wait_physics_frames(30)
+	assert_true(target.is_destroyed, "la cible sur la berge saute")
+
+
+func test_swimmer_comes_out_behind_a_sentry_unheard() -> void:
+	await load_level(TEST_WATER)
+	var bravo := node("Units/Bravo") as Commando
+	var enemy := (load("res://scenes/enemies/enemy.tscn") as PackedScene).instantiate() as Enemy
+	level.add_child(enemy)
+	enemy.global_position = Vector3(10.5, 0, -28)
+	# Dos à la rivière.
+	enemy.rotation.y = -PI / 2.0
+	bravo.global_position = Vector3(2, 0, -28)
+	await wait_physics_frames(10)
+	assert_true(bravo.toggle_underwater())
+	assert_true(bravo.melee(enemy, Commando.MeleeKind.KNIFE))
+	var out := await frames_until(func() -> bool: return not bravo.is_swimming(), 600)
+	assert_gt(out, -1, "il prend pied")
+	assert_false(bravo.is_wading(), "sorti de l'eau profonde : pas de pataugeage")
+	await wait_physics_frames(5)
+	assert_gt(Vector2(bravo.velocity.x, bravo.velocity.z).length(), bravo.stats.walk_speed * Water.SHORE_SPEED + 0.1, "sans s'attarder sur la berge")
+	var down := await frames_until(func() -> bool: return enemy.is_dead, 600)
+	assert_gt(down, -1, "sentinelle neutralisée")
+	assert_ne(GameState.alert_level, GameState.AlertLevel.ALARM, "sans alerte")
+
+
+func test_swim_exit_takes_the_team_once_objectives_are_done() -> void:
+	await load_level(TEST_WATER)
+	var alpha := node("Units/Alpha") as Commando
+	var bravo := node("Units/Bravo") as Commando
+	var charlie := node("Units/Charlie") as Commando
+	var exit := SwimExit.new()
+	level.add_child(exit)
+	exit.global_position = Vector3(0, 0, -60)
+	watch_signals(EventBus)
+	alpha.global_position = Vector3(0, 0, -60)
+	await wait_physics_frames(40)
+	assert_false(exit.can_leave(), "objectif de la carte encore à remplir")
+	assert_false(alpha.is_evacuated)
+	assert_eq(alpha.hint_text(), SwimExit.NOT_YET)
+	(get_tree().get_first_node_in_group(Objectives.GROUP) as Objectives).complete("sabre_arrive", "")
+	await wait_physics_frames(40)
+	assert_true(alpha.is_evacuated, "il part par l'eau")
+	assert_eq(exit.remaining(), 2)
+	assert_signal_not_emitted(EventBus, "mission_ended")
+	# Un opérateur à pied sur la berge de la zone ne part pas.
+	charlie.can_swim = true
+	bravo.global_position = Vector3(1, 0, -60)
+	charlie.global_position = Vector3(-1, 0, -61)
+	await wait_physics_frames(40)
+	assert_eq(exit.remaining(), 0)
+	assert_signal_emitted_with_parameters(EventBus, "mission_ended", [true, "RÉUSSITE — équipe exfiltrée par l'eau"])
+
+
 func _length(path: PackedVector3Array) -> float:
 	var total := 0.0
 	for i in range(1, path.size()):

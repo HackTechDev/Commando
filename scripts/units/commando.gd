@@ -301,6 +301,8 @@ var _run_noise_left: float = 0.0
 ## bruit de pas dans l'eau.
 var _wade: float = 0.0
 var _swimming: bool = false
+## Dans un gué (le nageur qui sort de l'eau profonde n'y patauge pas).
+var _in_ford: bool = false
 ## Tenue de nageur (palmes) ; temps qui reste sur la berge, en sortant de
 ## l'eau, avant d'avoir ressorti son arme (s).
 var _diver: bool = false
@@ -735,6 +737,7 @@ func _apply_velocity(horizontal: Vector3) -> void:
 	var sink_before := _wade
 	var water := Water.at(get_tree(), global_position)
 	var swims := water != null and water.is_deep()
+	_in_ford = water != null and not swims
 	if swims != _swimming:
 		_swimming = swims
 		# En sortant de l'eau : le temps d'ôter ses palmes et de sortir
@@ -753,7 +756,8 @@ func _apply_velocity(horizontal: Vector3) -> void:
 			posture = SoldierModel.Posture.STANDING
 	elif is_wading():
 		horizontal *= Water.WADE_SPEED
-	elif _shore_left > 0.0:
+	elif _shore_left > 0.0 and not (_order is MeleeOrder):
+		# (Corps à corps : il jaillit de l'eau, couteau en main.)
 		horizontal *= Water.SHORE_SPEED
 	velocity = Vector3(horizontal.x, _vertical_velocity, horizontal.z)
 	var before := global_position
@@ -1545,7 +1549,7 @@ func _most_wounded_nearby() -> Commando:
 
 ## Vrai quand l'opérateur a de l'eau aux jambes (gué, `Water`).
 func is_wading() -> bool:
-	return _wade > 0.05 and not _swimming
+	return _in_ford and _wade > 0.05
 
 
 ## Vrai quand l'opérateur nage (eau profonde, `Water`) : seule sa tête

@@ -119,12 +119,11 @@ Greffon `addons/mission_editor`, première version décrite dans `MISSION_EDITOR
 
 ## 11. Nageurs de combat
 
-Opérateurs équipés pour franchir l'eau et aborder un objectif par la rive non gardée. Deux chantiers : l'eau (nouvel élément de carte, absent du jeu aujourd'hui) et l'opérateur (tenue, postures, modèle). L'eau (gués, eau profonde, carte « Essai de l'eau »), la nage libre en surface, la plongée, la tenue « Nageur de combat » (écran des opérateurs), son modèle et l'animation de nage sont faits.
+Opérateurs équipés pour franchir l'eau et aborder un objectif par la rive non gardée. Deux chantiers : l'eau (nouvel élément de carte, absent du jeu aujourd'hui) et l'opérateur (tenue, postures, modèle). L'eau (gués, eau profonde, carte « Essai de l'eau »), la nage libre en surface, la plongée, la tenue « Nageur de combat » (écran des opérateurs), son modèle, l'animation de nage et les actions depuis l'eau (charge sous la surface, sortie derrière une sentinelle, zone d'exfiltration `SwimExit`) sont faits.
 
 Choix arrêtés (voir `DECISIONS.md`) : nage libre (fait) ; tenue ouverte à tout opérateur (fait) ; gués franchissables par les véhicules (fait).
 
-- **11.6 Actions depuis l'eau** : poser une charge sous une coque ou un ponton (cibles de sabotage existantes) ; sortir derrière une sentinelle pour la neutraliser ; exfiltration par l'eau.
 - **11.7 Mission** : sabotage d'un bateau à quai ou d'un pont, abordé à la nage.
 - **11.8 Ennemis liés à l'eau** : patrouilles en bateau, projecteurs sur l'eau, gardes qui remarquent des bulles ou des traces mouillées sur le quai.
 
-Ordre conseillé : 11.6, 11.7, 11.8.
+Ordre conseillé : 11.7, puis 11.8.

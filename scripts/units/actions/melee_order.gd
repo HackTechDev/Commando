@@ -3,7 +3,8 @@ extends CommandoAction
 ## S'approcher de `enemy` pour le neutraliser au corps à corps, puis frapper
 ## (`StrikeGesture`). Un ennemi en alerte qui le voit venir le repousse
 ## (`PushGesture`) ; un ennemi qui frappe le premier est attendu de pied
-## ferme (parade, puis contre : voir `DefendGesture`).
+## ferme (parade, puis contre : voir `DefendGesture`). Un nageur sort de
+## l'eau avant de frapper, sans s'attarder sur la berge.
 
 const REPEL_DISTANCE := 1.0
 const REPEL_TIME := 0.35
@@ -40,7 +41,10 @@ func update(delta: float) -> Vector3:
 		return Vector3.ZERO
 	var to_enemy := enemy.global_position - unit.global_position
 	to_enemy.y = 0.0
-	if to_enemy.length() <= Commando.MELEE_RANGE:
+	# Encore dans l'eau : il prend pied avant de frapper (tant que le chemin
+	# le rapproche).
+	var afloat := unit.is_swimming() and not unit._agent.is_navigation_finished()
+	if to_enemy.length() <= Commando.MELEE_RANGE and not afloat:
 		if kind == Commando.MeleeKind.TIE:
 			finish(TieGesture.new(unit, enemy))
 			return Vector3.ZERO

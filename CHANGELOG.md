@@ -2780,3 +2780,10 @@
 - **Nage.** L'opérateur s'allonge à la surface au lieu de rester debout dans l'eau : battements de jambes, brasse en avançant, bras qui godillent à l'arrêt, arme à la bretelle. Il se redresse en reprenant pied.
 - **Équipement de la tenue de nageur.** Recycleur sur la poitrine (sac, bouteille, tuyaux), ceinture de lest, bottillons noirs ; masque et palmes dans l'eau seulement.
 - En plongée, le modèle descend à 1,1 m sous la surface (allongé).
+
+## Actions depuis l'eau (11.6)
+
+- **Charge sous la surface.** Un nageur pose sa charge sans sortir de l'eau : fixée sous la surface, invisible, elle détruit la cible de sabotage voisine à la mise à feu.
+- **Sortir derrière une sentinelle.** Un ordre de corps à corps donné à la nage (en plongée aussi) fait sortir l'opérateur de l'eau pour frapper, sans le ralentissement de la berge et sans bruit de pataugeage.
+- **Exfiltration par l'eau.** Nouvelle zone `SwimExit` (cadre et bouées orange, « EXFILTRATION ») à poser en eau profonde : objectifs remplis, les nageurs qui y entrent quittent la mission ; quand tous sont partis, « RÉUSSITE — équipe exfiltrée par l'eau ».
+- Correction : en sortant de l'eau profonde, l'opérateur n'est plus ralenti ni entendu comme s'il traversait un gué.
