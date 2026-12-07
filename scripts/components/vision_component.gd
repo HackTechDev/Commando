@@ -121,12 +121,13 @@ func _is_on_screen() -> bool:
 func check(target: Unit, ignore_posture: bool = false) -> Zone:
 	var offset := to_local(target.global_position)
 	offset.y = 0.0
-	var posture := SoldierModel.Posture.STANDING if ignore_posture else target.posture
+	var seen := seen_posture(target)
+	var posture := SoldierModel.Posture.STANDING if ignore_posture else seen
 	var zone := zone_for(offset, posture, config)
 	if zone == Zone.NONE:
 		return Zone.NONE
 	var eye := global_position + Vector3.UP * config.eye_height
-	var aim := target.global_position + Vector3.UP * _target_height(target.posture)
+	var aim := target.global_position + Vector3.UP * _target_height(seen)
 	var query := PhysicsRayQueryParameters3D.create(eye, aim, MASK_OCCLUDERS)
 	if not get_world_3d().direct_space_state.intersect_ray(query).is_empty():
 		return Zone.NONE
@@ -148,6 +149,15 @@ func sees_point(point: Vector3) -> bool:
 	if not get_world_3d().direct_space_state.intersect_ray(query).is_empty():
 		return false
 	return not SmokeCloud.blocks_sight(get_tree(), eye, point)
+
+
+## Posture sous laquelle `target` est vu : la sienne, sauf à la nage
+## (`Commando.is_swimming`), où seule la tête dépasse de l'eau : comme une
+## cible à plat ventre.
+static func seen_posture(target: Unit) -> SoldierModel.Posture:
+	if target.has_method(&"is_swimming") and target.call(&"is_swimming"):
+		return SoldierModel.Posture.PRONE
+	return target.posture
 
 
 ## Logique pure : zone pour une position exprimée dans le repère du cône

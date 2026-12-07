@@ -84,3 +84,59 @@ func test_sabre_fords_the_river() -> void:
 	assert_gt(arrived, -1)
 	assert_lt(sabre.global_position.distance_to(sabre.arrival_point), Sabre.ARRIVAL_RADIUS, "sur la rive est")
 	assert_almost_eq(sabre.model.position.y, 0.0, 0.05)
+
+
+func test_swimmer_crosses_deep_water() -> void:
+	await load_level(TEST_WATER)
+	var alpha := node("Units/Alpha") as Commando
+	var charlie := node("Units/Charlie") as Commando
+	assert_true(alpha.can_swim)
+	assert_false(charlie.can_swim)
+	assert_not_null(node("NavigationRegion3D/RiverNorth").get_node_or_null(^"Swim"), "zone de nage de l'eau profonde")
+	# Chemins : le nageur coupe par la rivière, l'autre fait le tour par le gué.
+	var map := (level as Node3D).get_world_3d().navigation_map
+	var from := Vector3(-14, 0, -40)
+	var to := Vector3(14, 0, -40)
+	var swim := _length(NavigationServer3D.map_get_path(map, from, to, true, 1 | Water.NAV_LAYER))
+	var walk := _length(NavigationServer3D.map_get_path(map, from, to, true, 1))
+	assert_almost_eq(swim, 28.0, 1.0, "tout droit à la nage")
+	assert_gt(walk, 60.0, "à pied, par le gué")
+	alpha.global_position = from
+	charlie.global_position = from + Vector3(0, 0, 3)
+	await wait_physics_frames(5)
+	alpha.move_to(to, true)
+	charlie.move_to(to + Vector3(0, 0, 3), true)
+	var in_water := await frames_until(func() -> bool: return alpha.is_swimming() and absf(alpha.global_position.x) < 3.0, 900)
+	assert_gt(in_water, -1, "il nage au milieu de la rivière")
+	assert_false(alpha.is_wading())
+	assert_almost_eq(alpha._model.position.y, -Water.SWIM_SINK, 0.05, "seule la tête dépasse")
+	assert_almost_eq(Vector2(alpha.velocity.x, alpha.velocity.z).length(), Water.SWIM_SPEED, 0.1, "lentement, même en courant")
+	assert_false(alpha.fire_at(to), "arme inutilisable à la nage")
+	assert_false(charlie.is_swimming(), "le non-nageur reste au sec")
+	assert_lt(charlie.global_position.x, -8.0)
+	var landed := await frames_until(func() -> bool: return not alpha.is_swimming() and alpha.global_position.x > 9.0, 1500)
+	assert_gt(landed, -1, "il aborde sur l'autre rive")
+
+
+func test_swimmer_is_seen_like_a_prone_target() -> void:
+	await load_level(TEST_WATER)
+	var alpha := node("Units/Alpha") as Commando
+	alpha.global_position = Vector3(0, 0, -40)
+	await wait_physics_frames(10)
+	assert_true(alpha.is_swimming())
+	assert_eq(alpha.posture, SoldierModel.Posture.STANDING)
+	assert_eq(VisionComponent.seen_posture(alpha), SoldierModel.Posture.PRONE, "tête seule hors de l'eau")
+	# Loin devant, dans l'axe : un homme debout serait vu, pas un nageur.
+	var config := VisionConfig.new()
+	var far := Vector3(0, 0, -(config.near_range + config.far_range) * 0.5)
+	assert_eq(VisionComponent.zone_for(far, VisionComponent.seen_posture(alpha), config), VisionComponent.Zone.NONE)
+	assert_eq(VisionComponent.zone_for(far, alpha.posture, config), VisionComponent.Zone.FAR)
+	var charlie := node("Units/Charlie") as Commando
+	assert_eq(VisionComponent.seen_posture(charlie), charlie.posture, "au sec : sa posture")
+
+
+func _length(path: PackedVector3Array) -> float:
+	var total := 0.0
+	for i in range(1, path.size()):
+		total += path[i].distance_to(path[i - 1])
+	return total

@@ -75,6 +75,8 @@ func setup(unit: Commando) -> void:
 		tooltip_text = "%s « %s »" % [unit.profile.name, unit.profile.callsign]
 	unit.selected_changed.connect(func(_selected: bool) -> void: _refresh())
 	unit.posture_changed.connect(func(_posture: SoldierModel.Posture) -> void: _refresh())
+	if unit.has_signal(&"swimming_changed"):
+		unit.connect(&"swimming_changed", func(_swimming: bool) -> void: _refresh())
 	unit.evacuated.connect(_refresh)
 	EventBus.unit_damaged.connect(_on_unit_event.unbind(1))
 	EventBus.unit_ammo_changed.connect(_on_unit_event)
@@ -156,7 +158,8 @@ func _refresh() -> void:
 		modulate = Color(1.0, 1.0, 1.0, 0.45)
 		return
 	modulate = Color.WHITE
-	_status.text = POSTURE_NAMES[_unit.posture] + (" · boite" if _unit.is_limping() else "")
+	var swimming: bool = _unit.has_method(&"is_swimming") and _unit.call(&"is_swimming")
+	_status.text = ("À la nage" if swimming else POSTURE_NAMES[_unit.posture]) + (" · boite" if _unit.is_limping() else "")
 	if _unit.is_reloading():
 		_ammo.text = "Rechargement…"
 	elif not _unit.has_ammo():

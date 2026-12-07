@@ -129,6 +129,7 @@ const HOSTAGE_BUSY := "Bouclier humain : relâchez d'abord l'otage"
 ## refusées, hauteur (m) des épaules où repose le corps.
 const CARRY_SPEED := 0.6
 const CARRY_BUSY := "Mains prises : déposer d'abord le corps"
+const SWIM_BUSY := "À la nage : arme inutilisable"
 const CARRY_SHOULDER := 1.42
 ## Portée (m) d'un caillou lancé pour faire diversion.
 const PEBBLE_RANGE := 14.0
@@ -148,7 +149,16 @@ static var auto_parry: bool = false
 @export var display_name: String = "Opérateur"
 ## Applique en mission la personnalisation de l'opérateur `unit_index` de
 ## l'équipe (`OperatorRoster`) : indicatif, arme, équipement, apparence.
+## L'opérateur entre dans l'eau profonde ou en sort.
+signal swimming_changed(swimming: bool)
+
 @export var use_roster: bool = true
+## Nageur : il entre en eau profonde (`Water`) et y nage librement.
+@export var can_swim: bool = false:
+	set(value):
+		can_swim = value
+		if is_node_ready():
+			_agent.navigation_layers = 1 | (Water.NAV_LAYER if can_swim else 0)
 
 ## Personnalisation appliquée (null : réglages de la scène).
 var profile: OperatorProfile
@@ -282,6 +292,7 @@ var _run_noise_left: float = 0.0
 ## Gué (`Water`) : enfoncement du modèle (m, lissé) et délai du prochain
 ## bruit de pas dans l'eau.
 var _wade: float = 0.0
+var _swimming: bool = false
 var _wade_noise_left: float = 0.0
 var _gear_noise_left: float = 0.0
 ## Réglages des deux armes, et munitions (chargeur, réserve) de celle rangée.
@@ -356,6 +367,7 @@ func _ready() -> void:
 	health.health_changed.connect(_on_health_changed)
 	health.died.connect(_on_died)
 	_agent.velocity_computed.connect(_apply_velocity)
+	can_swim = can_swim
 	_traversal = LinkTraversal.new(self, _model)
 	_agent.link_reached.connect(_on_link_reached)
 	_build_callsign()
@@ -693,10 +705,21 @@ func _apply_velocity(horizontal: Vector3) -> void:
 	elif horizontal.length() < BLOCKED_RATIO * _desired_velocity.length():
 		# Freiné presque à l'arrêt par une unité pile en face : pas de côté.
 		horizontal += _desired_velocity.cross(Vector3.UP) * SIDESTEP_RATIO
-	# Dans un gué : au ralenti, enfoncé jusqu'au fond.
+	# Dans un gué : au ralenti, enfoncé jusqu'au fond. En eau profonde : à
+	# la nage, la tête seule hors de l'eau.
 	var sink_before := _wade
-	_wade = move_toward(_wade, Water.ford_at(get_tree(), global_position), get_physics_process_delta_time() * 1.5)
-	if is_wading():
+	var water := Water.at(get_tree(), global_position)
+	var swims := water != null and water.is_deep()
+	if swims != _swimming:
+		_swimming = swims
+		swimming_changed.emit(swims)
+	var sink := Water.SWIM_SINK if _swimming else (water.depth if water else 0.0)
+	_wade = move_toward(_wade, sink, get_physics_process_delta_time() * 1.5)
+	if _swimming:
+		horizontal = horizontal.limit_length(Water.SWIM_SPEED)
+		if posture != SoldierModel.Posture.STANDING:
+			posture = SoldierModel.Posture.STANDING
+	elif is_wading():
 		horizontal *= Water.WADE_SPEED
 	velocity = Vector3(horizontal.x, _vertical_velocity, horizontal.z)
 	var before := global_position
@@ -1105,6 +1128,8 @@ func switch_weapon() -> bool:
 ## Vrai si l'unité peut tirer : munitions dans l'arme en main, sinon elle
 ## dégaine l'autre arme s'il lui en reste.
 func _ready_to_fire() -> bool:
+	if _swimming:
+		return false
 	if has_ammo():
 		return true
 	if _secondary_stats and _holstered_ammo.x + _holstered_ammo.y > 0:
@@ -1486,7 +1511,13 @@ func _most_wounded_nearby() -> Commando:
 
 ## Vrai quand l'opérateur a de l'eau aux jambes (gué, `Water`).
 func is_wading() -> bool:
-	return _wade > 0.05
+	return _wade > 0.05 and not _swimming
+
+
+## Vrai quand l'opérateur nage (eau profonde, `Water`) : seule sa tête
+## dépasse, il ne peut pas se servir de ses armes.
+func is_swimming() -> bool:
+	return _swimming
 
 
 ## Gué : chaque pas dans l'eau s'entend, plus loin en courant.
@@ -2331,6 +2362,8 @@ func _has_line_of_fire(enemy: Enemy) -> bool:
 
 
 func _fire(enemy: Enemy, distance: float) -> void:
+	if _swimming:
+		return
 	if fires_shells():
 		_fire_shell(enemy.global_position, distance)
 		return
@@ -2416,6 +2449,8 @@ const FREE_FIRE_SPREAD := 0.35
 ## obstacle ; un ennemi est blessé, un objet destructible (`take_shot`)
 ## encaisse les dégâts.
 func _fire_at_point(point: Vector3) -> void:
+	if _swimming:
+		return
 	if fires_shells():
 		_fire_shell(point, Vector2(point.x - global_position.x, point.z - global_position.z).length())
 		return
@@ -2598,6 +2633,10 @@ func report_hint(hint: Hint) -> void:
 
 ## Affiche un instant pourquoi un ordre est refusé.
 func flash_hint(hint: Hint) -> void:
+	# À la nage, ce n'est pas la munition qui manque.
+	if hint == Hint.NO_AMMO and _swimming:
+		flash_message(SWIM_BUSY)
+		return
 	_flash = hint
 	_flash_left = FLASH_TIME
 

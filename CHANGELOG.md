@@ -2756,3 +2756,9 @@
 - **Gué** (jusqu'à 0,8 m de fond) : opérateurs et ennemis passent au ralenti, de l'eau jusqu'aux genoux ou à la taille, et chaque pas s'entend, même au pas. Le Sabre et le MRAP passent aussi, au ralenti, la caisse dans l'eau.
 - **Eau profonde** : infranchissable à pied et en véhicule (retirée de la navigation) ; un ordre donné dans l'eau mène au bord.
 - **Carte « Essai de l'eau »** : une rivière profonde coupée d'un gué, une mare, un Sabre à faire passer sur la rive est.
+
+## Nage libre en surface (11.2, 11.3 a)
+
+- **Nageurs.** Un opérateur nageur (`can_swim`) entre en eau profonde et y nage où il veut : il traverse une rivière tout droit, la longe, aborde à l'endroit choisi. Les autres opérateurs, les ennemis et les véhicules restent au bord.
+- **En surface.** Seule la tête dépasse ; 1,3 m/s même en courant ; arme inutilisable ; les gardes ne le voient pas de loin (comme un homme à plat ventre), sauf en alerte. La fiche de l'opérateur indique « À la nage ».
+- **Carte « Essai de l'eau »** : Alpha et Bravo sont nageurs, Charlie doit passer par le gué.

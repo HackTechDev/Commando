@@ -119,14 +119,11 @@ Greffon `addons/mission_editor`, première version décrite dans `MISSION_EDITOR
 
 ## 11. Nageurs de combat
 
-Opérateurs équipés pour franchir l'eau et aborder un objectif par la rive non gardée. Deux chantiers : l'eau (nouvel élément de carte, absent du jeu aujourd'hui) et l'opérateur (tenue, postures, modèle). L'eau elle-même (gués, eau profonde infranchissable, carte « Essai de l'eau ») est faite ; les points 11.2 et 11.3 donnent la nage.
+Opérateurs équipés pour franchir l'eau et aborder un objectif par la rive non gardée. Deux chantiers : l'eau (nouvel élément de carte, absent du jeu aujourd'hui) et l'opérateur (tenue, postures, modèle). L'eau (gués, eau profonde, carte « Essai de l'eau ») et la nage libre en surface sont faites ; en attendant la tenue (11.4), un opérateur nage si sa case `can_swim` est cochée dans la carte.
 
-Choix arrêtés (voir `DECISIONS.md`) : nage libre (11.2) ; tenue ouverte à tout opérateur (11.4) ; gués franchissables par les véhicules (fait).
+Choix arrêtés (voir `DECISIONS.md`) : nage libre (fait) ; tenue ouverte à tout opérateur (11.4) ; gués franchissables par les véhicules (fait).
 
-- **11.2 Navigation dans l'eau, nage libre** : le maillage de navigation est commun à toutes les unités. Ajouter une couche de navigation séparée pour l'eau profonde, que seuls les nageurs empruntent : ils nagent où ils veulent, longent une berge et abordent à l'endroit choisi.
-- **11.3 Nage, nouvelles postures** (en plus de debout, accroupi, rampé), avec leurs propres valeurs de vue et de bruit :
-  - **a)** en surface : seule la tête dépasse ; lent, peu de bruit, difficile à voir, arme inutilisable ;
-  - **b)** en plongée : invisible des gardes et silencieux, limité par une réserve d'air affichée sur la fiche de l'opérateur (HUD) ; à zéro, il remonte.
+- **11.3 Plongée** (11.3 b ; la nage en surface est faite) : invisible des gardes et silencieux, limité par une réserve d'air affichée sur la fiche de l'opérateur (HUD) ; à zéro, il remonte.
 - **11.4 Tenue de nageur** dans le catalogue d'équipement (`GearCatalog`), que tout opérateur peut choisir dans l'écran des opérateurs (pas d'opérateur spécialisé) :
   - **a)** combinaison de plongée : autorise l'eau profonde et la plongée ;
   - **b)** recycleur : réserve d'air plus longue, pas de bulles (un scaphandre ordinaire serait repérable) ;
@@ -137,4 +134,4 @@ Choix arrêtés (voir `DECISIONS.md`) : nage libre (11.2) ; tenue ouverte à tou
 - **11.7 Mission** : sabotage d'un bateau à quai ou d'un pont, abordé à la nage.
 - **11.8 Ennemis liés à l'eau** : patrouilles en bateau, projecteurs sur l'eau, gardes qui remarquent des bulles ou des traces mouillées sur le quai.
 
-Ordre conseillé : 11.2 avec 11.3 a, puis 11.3 b, 11.4 et 11.5, enfin 11.6 à 11.8.
+Ordre conseillé : 11.4 (la tenue, qui remplace la case `can_swim`), 11.3 (plongée) et 11.5, enfin 11.6 à 11.8.

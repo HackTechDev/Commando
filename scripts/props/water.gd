@@ -9,7 +9,11 @@ extends Node3D
 ##   en véhicule, au ralenti (`WADE_SPEED`, `VEHICLE_SPEED`) et à grand
 ##   bruit (`WADE_NOISE`, `WADE_RUN_NOISE`).
 ## - Eau profonde (au-delà) : retirée de la navigation, donc infranchissable
-##   à pied et en véhicule.
+##   à pied et en véhicule. Elle a sa propre zone de navigation (`Swim`,
+##   couche `NAV_LAYER`), raccordée aux berges, que seuls les nageurs
+##   empruntent (`Commando.can_swim`) : ils nagent où ils veulent, la tête
+##   seule hors de l'eau (`SWIM_SINK`), lentement (`SWIM_SPEED`) et sans
+##   pouvoir tirer.
 ##
 ## Repère : centrée sur l'origine, au sol ; `size` en x et z.
 
@@ -29,6 +33,15 @@ const WADE_NOISE_INTERVAL := 0.6
 ## grand de sa caisse (m).
 const VEHICLE_SPEED := 0.45
 const VEHICLE_SINK := 0.45
+## Couche de navigation de l'eau profonde, réservée aux nageurs.
+const NAV_LAYER := 0b10
+## Nage en surface : enfoncement du modèle (m, seule la tête dépasse),
+## vitesse (m/s).
+const SWIM_SINK := 1.38
+const SWIM_SPEED := 1.3
+## La zone de nage déborde de l'eau de la marge laissée par la navigation
+## à pied (rayon d'un homme), pour se raccorder à la berge.
+const SHORE := 0.5
 ## Hauteur (m) autour du sol de la nappe où l'on est encore dans l'eau.
 const REACH := 1.5
 const FORD_COLOR := Color(0.2, 0.36, 0.38, 0.72)
@@ -127,6 +140,8 @@ func _build() -> void:
 	add_child(surface)
 	if is_deep():
 		_build_obstacle()
+		if not Engine.is_editor_hint():
+			_build_swim_region()
 
 
 ## Surface : couleur selon le fond, rides qui passent.
@@ -172,3 +187,46 @@ func _build_obstacle() -> void:
 	for corner: Vector2 in [Vector2(-1, -1), Vector2(1, -1), Vector2(1, 1), Vector2(-1, 1)]:
 		corners.append(global_basis * Vector3(corner.x * size.x * 0.5, 0.0, corner.y * size.y * 0.5))
 	obstacle.vertices = corners
+
+
+## Zone de nage : un rectangle à la surface, sur la couche des nageurs. Il
+## n'est créé qu'une fois la navigation de la carte prête, à la hauteur du
+## maillage de la berge, pour que leurs bords se raccordent.
+func _build_swim_region() -> void:
+	var map := get_world_3d().navigation_map
+	var reach := size * 0.5 + Vector2.ONE * (SHORE + 0.3)
+	var probes: Array[Vector3] = []
+	for side: Vector2 in [Vector2(1, 0), Vector2(-1, 0), Vector2(0, 1), Vector2(0, -1)]:
+		probes.append(global_position + global_basis * Vector3(side.x * reach.x, 0.0, side.y * reach.y))
+	var height := INF
+	for attempt in 900:
+		await get_tree().physics_frame
+		if not is_inside_tree():
+			return
+		if NavigationServer3D.map_get_iteration_id(map) == 0:
+			continue
+		for probe in probes:
+			var shore := NavigationServer3D.map_get_closest_point(map, probe)
+			if Vector2(shore.x - probe.x, shore.z - probe.z).length() < 0.6:
+				height = shore.y
+				break
+		if height != INF:
+			break
+	if height == INF or has_node(^"Swim"):
+		return
+	var region := NavigationRegion3D.new()
+	region.name = "Swim"
+	region.navigation_layers = NAV_LAYER
+	var half := size * 0.5 + Vector2.ONE * SHORE
+	var mesh := NavigationMesh.new()
+	var corners := PackedVector3Array()
+	for corner: Vector2 in [Vector2(-1, -1), Vector2(1, -1), Vector2(1, 1), Vector2(-1, 1)]:
+		# Sommets dans le repère du monde, à la hauteur de la berge.
+		var at := global_position + global_basis * Vector3(corner.x * half.x, 0.0, corner.y * half.y)
+		corners.append(Vector3(at.x, height, at.z))
+	mesh.vertices = corners
+	mesh.add_polygon(PackedInt32Array([0, 1, 2, 3]))
+	region.navigation_mesh = mesh
+	region.top_level = true
+	add_child(region)
+	region.global_transform = Transform3D.IDENTITY
