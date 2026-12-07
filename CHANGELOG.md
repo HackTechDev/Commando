@@ -2808,3 +2808,13 @@
 - **Traces mouillées** (`WetTracks`) : sorti de l'eau, un opérateur ruisselle 12 s et laisse des empreintes sombres ; un garde qui en voit de fraîches va voir et suit la piste.
 - Un plongeur échappe au projecteur comme au canot.
 - **« Eaux noires »** : un projecteur sur le quai balaie les abords de la vedette, un canot tourne dans la baie.
+
+## Vedette : on monte à bord et on la pilote
+
+- **Véhicule** (`PatrolBoat`, dérivé du `Sabre`) : la vedette du port n'est plus un décor à faire sauter. Clic droit dessus : les opérateurs montent par la passerelle (au large, à la nage, au même endroit) ; six places : la barre et un siège dans la timonerie, le canon de 20 mm à l'avant, trois sur la plage arrière.
+- **Intérieur** : la timonerie est une coque creuse aménagée (pupitre, roue, fauteuil, table à cartes) ; son toit et le mât s'effacent tant que quelqu'un est dedans.
+- **Navigation** : clic droit sur l'eau, points de passage comme pour les autres véhicules. Amarres larguées et passerelle rentrée, elle déborde du quai puis fait route en ligne droite, 7 m/s, en virant large ; elle ne quitte pas l'eau profonde (« la vedette ne navigue qu'en eau profonde », « la terre barre la route »).
+- **Canon de 20 mm** servi depuis sa place (tir à volonté ou cible désignée), sur l'avant et les côtés.
+- **Dégâts** : les balles l'entament à peine ; une charge contre la coque la coule toujours (équipage jeté à l'eau, plus personne n'y monte).
+- **« Eaux noires »** : la mission se gagne aussi en volant la vedette. Arrivée dans la zone d'exfiltration avec l'équipe à bord, elle remplit l'objectif de sabotage et l'équipe part avec elle.
+- `SabotageTarget` perd sa variante `boat`.

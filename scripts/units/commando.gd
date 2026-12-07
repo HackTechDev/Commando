@@ -739,7 +739,8 @@ func _apply_velocity(horizontal: Vector3) -> void:
 	# Dans un gué : au ralenti, enfoncé jusqu'au fond. En eau profonde : à
 	# la nage, la tête seule hors de l'eau.
 	var sink_before := _wade
-	var water := Water.at(get_tree(), global_position)
+	# À bord d'un bateau (`PatrolBoat`) : au sec.
+	var water := Water.at(get_tree(), global_position) if riding == null else null
 	var swims := water != null and water.is_deep()
 	_in_ford = water != null and not swims
 	# Mouillé : il ruisselle encore un moment une fois sorti.

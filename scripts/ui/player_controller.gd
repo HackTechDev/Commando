@@ -1270,10 +1270,10 @@ static func sabre_options(sabre: Sabre, rider: Commando) -> Array[Dictionary]:
 	]
 	var index := sabre.seat_of(rider)
 	var walker := sabre is Hexapod
-	var gun_name := "Gatling" if walker else "12,7"
+	var gun_name := "Gatling" if walker else ("Canon de 20" if sabre is PatrolBoat else "12,7")
 	if index != Sabre.DRIVER_SEAT:
 		var free := sabre.driver() == null
-		options.append({"id": &"drive", "label": "Prendre les commandes" if walker else "Prendre le volant",
+		options.append({"id": &"drive", "label": "Prendre les commandes" if walker else ("Prendre la barre" if sabre is PatrolBoat else "Prendre le volant"),
 			"detail": ("il marche au clic droit" if walker else "le véhicule roule au clic droit") if free and moving == "" else (moving if moving != "" else "%s conduit" % sabre.driver().display_name),
 			"enabled": free and moving == ""})
 	if index == Sabre.DRIVER_SEAT and LevelRoot.is_night(sabre):

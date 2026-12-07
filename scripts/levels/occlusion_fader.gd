@@ -106,8 +106,10 @@ func _find_occluders() -> Dictionary:
 			var exclude: Array[RID] = [unit.get_rid()]
 			# À bord d'un Viper découpé : sa caisse est déjà ouverte sur lui,
 			# l'estomper voilerait l'aménagement.
-			if unit.riding is Viper:
-				exclude.append_array((unit.riding as Viper).body_rids())
+			# Vedette (`PatrolBoat`) : pont découvert, timonerie sans toit
+			# quand on y est.
+			if unit.riding is Viper or unit.riding is PatrolBoat:
+				exclude.append_array(unit.riding.body_rids())
 			var query := PhysicsRayQueryParameters3D.create(from, target, MASK_OCCLUDERS, exclude)
 			for layer in MAX_LAYERS:
 				var hit := space.intersect_ray(query)

@@ -3,7 +3,8 @@ class_name SwimExit
 extends Area3D
 ## Exfiltration par l'eau : zone balisée en eau profonde (`Water`). Un
 ## opérateur qui y arrive à la nage, objectifs remplis, quitte la mission
-## (`Commando.evacuate`) ; quand il ne reste plus d'opérateur sur la carte,
+## (`Commando.evacuate`), comme l'équipage d'une vedette volée
+## (`PatrolBoat`) qui y arrive ; quand il ne reste plus d'opérateur sur la carte,
 ## l'objectif `objective_id` est rempli et la mission réussie.
 ##
 ## Avant que les autres objectifs soient remplis, elle ne prend personne
@@ -57,12 +58,34 @@ func _physics_process(delta: float) -> void:
 			continue
 		unit.evacuate()
 		left = true
+	# Vedette volée (`PatrolBoat`) arrivée dans la zone avec du monde à
+	# bord : son objectif est rempli, son équipage part avec elle.
+	for node in get_tree().get_nodes_in_group(Sabre.GROUP):
+		var boat := node as PatrolBoat
+		if boat == null or boat.is_wrecked or boat.crew().is_empty() or not contains(boat.global_position):
+			continue
+		if boat.objective_id != &"":
+			EventBus.objective_completed.emit(boat.objective_id)
+		if not can_leave():
+			boat.crew()[0].flash_message(NOT_YET)
+			continue
+		boat.stop_driving()
+		for unit in boat.crew():
+			boat.release(unit)
+			unit.evacuate()
+			left = true
 	if left and remaining() == 0:
 		is_over = true
 		if objective_id != &"":
 			EventBus.objective_completed.emit(objective_id)
 		if ends_mission:
 			EventBus.mission_ended.emit(true, "RÉUSSITE — équipe exfiltrée par l'eau")
+
+
+## Vrai si `point` est dans la zone (à plat).
+func contains(point: Vector3) -> bool:
+	var local := to_local(point)
+	return absf(local.x) <= size.x * 0.5 and absf(local.z) <= size.y * 0.5
 
 
 ## Vrai quand les autres objectifs de la mission sont remplis.

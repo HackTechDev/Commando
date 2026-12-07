@@ -1,11 +1,17 @@
 @tool
 class_name PatrolBoatModel
-extends Node3D
-## Modèle procédural d'une vedette de patrouille de 14 m, amarrée.
+extends SabreModel
+## Modèle procédural d'une vedette de patrouille de 14 m (`PatrolBoat`).
 ##
-## Repère : l'avant vers +X, tribord vers +Z, l'origine à la flottaison au
-## milieu du bateau. Le quai est à bâbord (-Z), son arête à `QUAY` m de
-## l'axe : la passerelle, les défenses et les amarres sont de ce côté.
+## Repère du modèle : celui des véhicules (l'avant vers -Z, tribord vers
+## +X), l'origine à la flottaison au milieu du bateau. La coque est tracée
+## dans son propre repère (`_hull` : l'avant vers +X, tribord vers +Z),
+## tourné d'un quart de tour. Le quai est à bâbord, son arête à `QUAY` m de
+## l'axe : la passerelle, les défenses et les amarres sont de ce côté ;
+## amarres et passerelle disparaissent quand elle largue (`moored`).
+##
+## La timonerie est une coque ouverte : son toit et le mât (`_top`)
+## s'effacent quand quelqu'un est dedans (`open`), pour le voir à la barre.
 ##
 ## Coque galbée (carène en V, bouchain vif, étrave élancée, tableau
 ## arrière), pavois et pont en retrait, roufle et timonerie à pare-brise
@@ -40,6 +46,12 @@ const ROLL := 0.018
 const ROLL_RATE := 0.9
 const HEAVE := 0.025
 
+## Plancher de la timonerie, place du canonnier, bouche du canon (repère du
+## pivot du canon).
+const HOUSE_FLOOR := 1.92
+const GUN_AT := 3.5
+const MUZZLE := Vector3(0.0, 0.02, -2.2)
+
 ## Numéro de coque peint à l'avant.
 @export var hull_number: String = "P 21"
 ## Coulée : noircie, feux éteints, plus de roulis.
@@ -48,7 +60,27 @@ var wrecked: bool = false:
 		wrecked = value
 		_apply_wreck()
 
-var _materials: Array[StandardMaterial3D] = []
+## Amarrée : passerelle et amarres en place.
+var moored: bool = true:
+	set(value):
+		moored = value
+		if _moorings:
+			_moorings.visible = value
+## Timonerie ouverte : toit et mât effacés.
+var open: bool = false:
+	set(value):
+		open = value
+		if _top:
+			_top.visible = not value
+
+## Tout le bateau (roulis), la coque et ses apparaux (repère de tracé), le
+## toit et le mât, l'amarrage ; nœud qui reçoit les pièces en construction.
+var _rig: Node3D
+var _hull: Node3D
+var _top: Node3D
+var _moorings: Node3D
+var _into: Node3D
+var _boat_materials: Array[StandardMaterial3D] = []
 var _colors: Array[Color] = []
 var _time: float = 0.0
 
@@ -77,23 +109,65 @@ func _ready() -> void:
 	_m_rope = _mat(Color(0.55, 0.47, 0.32), 1.0)
 	_m_wood = _mat(Color(0.42, 0.31, 0.18), 0.9)
 	_m_rubber = _mat(Color(0.05, 0.05, 0.05), 0.9)
-	_build_hull()
+	_rig = Node3D.new()
+	_rig.name = "Rig"
+	add_child(_rig)
+	_hull = _group(_rig, "Hull")
+	# Repère de tracé (avant +X) vers celui des véhicules (avant -Z).
+	_hull.rotation.y = PI / 2.0
+	_top = _group(_hull, "Top")
+	_moorings = _group(_hull, "Moorings")
+	gun_pivot = _group(_rig, "GunPivot")
+	gun_pivot.position = Vector3(0.0, deck_height(GUN_AT) + 0.86, -GUN_AT)
+	_into = _hull
+	_build_shell()
 	_build_house()
+	_into = _top
+	_build_roof()
 	_build_mast()
+	_into = _hull
 	_build_foredeck()
 	_build_afterdeck()
 	_build_rails()
+	_into = _moorings
 	_build_mooring()
+	_into = _hull
+	_build_fenders()
 	_build_markings()
+	_into = gun_pivot
+	_build_gun()
+	_into = _hull
+	_moorings.visible = moored
+	_top.visible = not open
 	_apply_wreck()
+
+
+func _group(parent: Node3D, group_name: String) -> Node3D:
+	var node := Node3D.new()
+	node.name = group_name
+	parent.add_child(node)
+	return node
+
+
+## Pas de roues ni d'arceau.
+func roll(_distance: float) -> void:
+	pass
+
+
+func steer(_angle: float) -> void:
+	pass
+
+
+func fold(_folded: bool) -> void:
+	pass
 
 
 func _process(delta: float) -> void:
 	if Engine.is_editor_hint() or wrecked:
 		return
 	_time += delta
-	rotation.x = ROLL * sin(_time * ROLL_RATE)
-	position.y = HEAVE * sin(_time * ROLL_RATE * 0.7 + 1.0)
+	_rig.rotation.z = ROLL * sin(_time * ROLL_RATE)
+	_rig.position.y = HEAVE * sin(_time * ROLL_RATE * 0.7 + 1.0)
 
 
 # --- Tracé -----------------------------------------------------------------
@@ -127,7 +201,7 @@ static func _hull_point(x: float, half: float, y: float) -> Vector3:
 	return Vector3(x - back, y, half)
 
 
-func _build_hull() -> void:
+func _build_shell() -> void:
 	var bottom: Array[PackedVector3Array] = []
 	var boot: Array[PackedVector3Array] = []
 	var side: Array[PackedVector3Array] = []
@@ -154,12 +228,12 @@ func _build_hull() -> void:
 		inner.append(PackedVector3Array([lip, floor_edge]))
 		deck.append(PackedVector3Array([floor_edge * Vector3(1, 1, -1), floor_edge]))
 	for mirror: float in [1.0, -1.0]:
-		_loft(bottom, _m_bottom, mirror).name = "Bottom"
-		_loft(boot, _m_bottom, mirror).name = "BootTop"
-		_loft(side, _m_hull, mirror).name = "Topside"
-		_loft(cap, _m_hull, mirror).name = "Gunwale"
-		_loft(inner, _m_hull, mirror).name = "Bulwark"
-	_loft(deck, _m_deck, 1.0).name = "Deck"
+		_skin(bottom, _m_bottom, mirror).name = "Bottom"
+		_skin(boot, _m_bottom, mirror).name = "BootTop"
+		_skin(side, _m_hull, mirror).name = "Topside"
+		_skin(cap, _m_hull, mirror).name = "Gunwale"
+		_skin(inner, _m_hull, mirror).name = "Bulwark"
+	_skin(deck, _m_deck, 1.0).name = "Deck"
 	# Tableau arrière : carène, bordé, pavois.
 	var stern := -LENGTH * 0.5
 	var top := gunwale(stern)
@@ -196,7 +270,15 @@ func _build_house() -> void:
 	var roof := top + 1.1
 	# Roufle, puis timonerie à pare-brise incliné.
 	_prism(PackedVector2Array([Vector2(-3.4, base), Vector2(-3.4, top), Vector2(1.0, top), Vector2(1.3, base)]), -1.15, 1.15, _m_house).name = "Deckhouse"
-	_prism(PackedVector2Array([Vector2(-2.3, top), Vector2(-2.45, roof), Vector2(0.1, roof), Vector2(0.75, top)]), -1.0, 1.0, _m_house).name = "Wheelhouse"
+	# Timonerie : une coque ouverte en haut (le toit est à part).
+	_prism(PackedVector2Array([Vector2(-2.3, top), Vector2(-2.45, roof), Vector2(0.1, roof), Vector2(0.75, top)]), -1.0, 1.0, _m_house, false, [1, 3]).name = "Wheelhouse"
+	# Poste de barre : pupitre, roue, fauteuil, table à cartes.
+	_cube(Vector3(0.35, 0.75, 1.5), Vector3(0.25, top + 0.375, 0), _m_dark).name = "Console"
+	_beam(Vector3(0.1, top + 0.75, 0), Vector3(0.42, top + 0.95, 0), 0.03, 1.4, _m_steel)
+	_disc(Vector3(0.04, top + 0.85, 0.3), 0.19, Vector3(1, 0.3, 0).normalized(), _m_wood).name = "Wheel"
+	_cube(Vector3(0.45, 0.45, 0.45), Vector3(-0.75, top + 0.225, 0.3), _m_dark).name = "Chair"
+	_cube(Vector3(0.08, 0.5, 0.45), Vector3(-1.0, top + 0.7, 0.3), _m_dark)
+	_cube(Vector3(0.7, 0.7, 0.5), Vector3(-1.9, top + 0.35, -0.7), _m_wood).name = "ChartTable"
 	# Pare-brise en trois vitres, montants entre elles.
 	var low := Vector3(0.75, top, 0).lerp(Vector3(0.1, roof, 0), 0.22) + Vector3(0.02, 0, 0)
 	var high := Vector3(0.75, top, 0).lerp(Vector3(0.1, roof, 0), 0.86) + Vector3(0.02, 0, 0)
@@ -205,9 +287,9 @@ func _build_house() -> void:
 	# Vitres latérales et arrière, portes, hublots du roufle.
 	for mirror: float in [1.0, -1.0]:
 		for x: float in [-1.75, -0.95, -0.2]:
-			_box(Vector3(0.66, 0.52, 0.03), Vector3(x, top + 0.68, 1.0 * mirror), _m_glass)
-		_box(Vector3(0.62, 0.92, 0.03), Vector3(-2.85, base + 0.52, 1.15 * mirror), _m_hull).name = "Door"
-		_box(Vector3(0.05, 0.05, 0.05), Vector3(-2.62, base + 0.55, 1.18 * mirror), _m_steel)
+			_cube(Vector3(0.66, 0.52, 0.03), Vector3(x, top + 0.68, 1.0 * mirror), _m_glass)
+		_cube(Vector3(0.62, 0.92, 0.03), Vector3(-2.85, base + 0.52, 1.15 * mirror), _m_hull).name = "Door"
+		_cube(Vector3(0.05, 0.05, 0.05), Vector3(-2.62, base + 0.55, 1.18 * mirror), _m_steel)
 		_disc(Vector3(-2.85, base + 0.75, 1.17 * mirror), 0.1, Vector3(0, 0, mirror), _m_glass)
 		for x: float in [-1.9, -1.0, -0.1]:
 			_disc(Vector3(x, base + 0.62, 1.155 * mirror), 0.11, Vector3(0, 0, mirror), _m_glass)
@@ -215,21 +297,27 @@ func _build_house() -> void:
 		_rod(Vector3(-2.3, base + 0.98, 1.2 * mirror), Vector3(0.8, base + 0.98, 1.2 * mirror), 0.018, _m_steel)
 		# Feux de route : rouge à bâbord, vert à tribord.
 		var lamp := _light(Color(0.1, 0.9, 0.25) if mirror > 0.0 else Color(0.95, 0.1, 0.08))
-		_box(Vector3(0.14, 0.1, 0.06), Vector3(-0.6, roof - 0.12, 1.04 * mirror), lamp).name = "SideLight"
-	_box(Vector3(0.03, 0.5, 1.2), Vector3(-2.47, top + 0.68, 0), _m_glass)
+		_cube(Vector3(0.14, 0.1, 0.06), Vector3(-0.6, roof - 0.3, 1.04 * mirror), lamp).name = "SideLight"
+	_cube(Vector3(0.03, 0.5, 1.2), Vector3(-2.47, top + 0.68, 0), _m_glass)
+	for z: float in [-0.62, 0.62]:
+		_rod(Vector3(-3.3, top + 0.24, z), Vector3(-2.55, top + 0.24, z), 0.2, _m_white).name = "LifeRaft"
+		for x: float in [-3.15, -2.7]:
+			_cube(Vector3(0.05, 0.1, 0.46), Vector3(x, top + 0.05, z), _m_steel)
+
+
+## Toit de la timonerie et ce qu'il porte (effacés quand elle est ouverte).
+func _build_roof() -> void:
+	var top := deck_height(-1.0) - 0.03 + 1.05
+	var roof := top + 1.1
 	# Toit débordant, visière au-dessus du pare-brise.
-	_box(Vector3(3.0, 0.07, 2.3), Vector3(-1.1, roof + 0.035, 0), _m_hull).name = "Roof"
+	_cube(Vector3(3.0, 0.07, 2.3), Vector3(-1.1, roof + 0.035, 0), _m_hull).name = "Roof"
 	_beam(Vector3(0.38, roof + 0.05, 0), Vector3(0.75, roof - 0.06, 0), 0.03, 2.2, _m_hull)
 	# Projecteur orientable.
 	_rod(Vector3(-0.1, roof + 0.05, 0.75), Vector3(-0.1, roof + 0.3, 0.75), 0.03, _m_steel)
 	_rod(Vector3(-0.22, roof + 0.36, 0.75), Vector3(0.06, roof + 0.36, 0.75), 0.13, _m_dark).name = "Searchlight"
 	_disc(Vector3(0.065, roof + 0.36, 0.75), 0.115, Vector3(1, 0, 0), _light(Color(1.0, 0.95, 0.8)))
-	# Corne de brume, radeaux de survie sur le roufle.
+	# Corne de brume.
 	_rod(Vector3(-0.3, roof + 0.12, -0.7), Vector3(0.1, roof + 0.12, -0.7), 0.05, _m_steel)
-	for z: float in [-0.62, 0.62]:
-		_rod(Vector3(-3.3, top + 0.24, z), Vector3(-2.55, top + 0.24, z), 0.2, _m_white).name = "LifeRaft"
-		for x: float in [-3.15, -2.7]:
-			_box(Vector3(0.05, 0.1, 0.46), Vector3(x, top + 0.05, z), _m_steel)
 
 
 func _build_mast() -> void:
@@ -239,9 +327,9 @@ func _build_mast() -> void:
 	for foot: Vector3 in [Vector3(-2.3, roof, -0.55), Vector3(-2.3, roof, 0.55), Vector3(-1.2, roof, 0.0)]:
 		_rod(foot, head, 0.035, _m_steel)
 	# Plateforme et radar.
-	_box(Vector3(0.6, 0.04, 0.6), Vector3(-1.75, roof + 1.05, 0), _m_steel)
+	_cube(Vector3(0.6, 0.04, 0.6), Vector3(-1.75, roof + 1.05, 0), _m_steel)
 	_rod(Vector3(-1.75, roof + 1.07, 0), Vector3(-1.75, roof + 1.25, 0), 0.07, _m_white)
-	var scanner := _box(Vector3(0.1, 0.09, 1.35), Vector3(-1.75, roof + 1.3, 0), _m_white)
+	var scanner := _cube(Vector3(0.1, 0.09, 1.35), Vector3(-1.75, roof + 1.3, 0), _m_white)
 	scanner.name = "Radar"
 	scanner.rotation.y = 0.5
 	# Vergue, antennes fouets, feu de mât.
@@ -252,55 +340,43 @@ func _build_mast() -> void:
 	_sphere(head + Vector3(0, 0.4, 0), 0.06, _light(Color(1.0, 0.97, 0.9))).name = "MastLight"
 	# Pavillon à la corne.
 	_rod(head + Vector3(0, -0.3, 0), head + Vector3(-0.75, 0.05, 0), 0.012, _m_steel)
-	_box(Vector3(0.5, 0.3, 0.012), head + Vector3(-0.62, -0.28, 0), _mat(Color(0.5, 0.1, 0.1), 0.9)).name = "Ensign"
+	_cube(Vector3(0.5, 0.3, 0.012), head + Vector3(-0.62, -0.28, 0), _mat(Color(0.5, 0.1, 0.1), 0.9)).name = "Ensign"
 
 
 # --- Ponts -------------------------------------------------------------------
 
 func _build_foredeck() -> void:
-	# Canon de 20 mm : embase, fût, berceau, tube, tambour, masque.
-	var at := 3.5
+	# Canon de 20 mm : embase et fût (l'arme elle-même tourne, `_build_gun`).
+	var at := GUN_AT
 	var deck := deck_height(at)
 	_rod(Vector3(at, deck - 0.02, 0), Vector3(at, deck + 0.1, 0), 0.5, _m_steel).name = "GunRing"
 	_rod(Vector3(at, deck + 0.1, 0), Vector3(at, deck + 0.75, 0), 0.16, _m_hull)
-	_box(Vector3(0.75, 0.24, 0.3), Vector3(at + 0.05, deck + 0.86, 0), _m_dark).name = "Cradle"
-	var breech := Vector3(at + 0.4, deck + 0.88, 0)
-	var muzzle := Vector3(at + 2.15, deck + 1.1, 0)
-	_rod(breech, muzzle, 0.03, _m_dark).name = "Barrel"
-	_rod(muzzle.lerp(breech, 0.06), muzzle, 0.05, _m_dark)
-	_rod(breech, breech.lerp(muzzle, 0.3), 0.055, _m_dark)
-	_rod(Vector3(at + 0.05, deck + 0.9, 0.16), Vector3(at + 0.05, deck + 0.9, 0.4), 0.17, _m_steel).name = "Drum"
-	for z: float in [-0.36, 0.36]:
-		_beam(Vector3(at + 0.62, deck + 0.5, z), Vector3(at + 0.38, deck + 1.28, z), 0.03, 0.5, _m_hull).name = "Shield"
-	# Épaulières et poignées du tireur.
-	for z: float in [-0.2, 0.2]:
-		_rod(Vector3(at - 0.3, deck + 0.9, z), Vector3(at - 0.75, deck + 1.05, z), 0.02, _m_steel)
 	# Brise-lames en V.
 	var wave := deck_height(2.0)
 	for mirror: float in [1.0, -1.0]:
 		_beam(Vector3(1.75, wave + 0.13, 1.45 * mirror), Vector3(2.35, wave + 0.13, 0.0), 0.26, 0.04, _m_hull)
 	# Guindeau, chaîne, ancre à poste, bittes d'amarrage.
 	var bow := deck_height(5.5)
-	_box(Vector3(0.4, 0.22, 0.5), Vector3(5.2, bow + 0.11, 0), _m_steel).name = "Windlass"
+	_cube(Vector3(0.4, 0.22, 0.5), Vector3(5.2, bow + 0.11, 0), _m_steel).name = "Windlass"
 	_rod(Vector3(5.2, bow + 0.2, -0.32), Vector3(5.2, bow + 0.2, 0.32), 0.1, _m_dark)
 	_rod(Vector3(5.4, bow + 0.08, 0.1), Vector3(6.35, deck_height(6.3) + 0.06, 0.05), 0.025, _m_dark)
 	var stem := gunwale(6.4)
-	_box(Vector3(0.1, 0.5, 0.06), _hull_point(6.4, stem.x + 0.03, stem.y - 0.35), _m_dark).name = "Anchor"
-	_box(Vector3(0.34, 0.07, 0.07), _hull_point(6.4, stem.x + 0.04, stem.y - 0.58), _m_dark)
+	_cube(Vector3(0.1, 0.5, 0.06), _hull_point(6.4, stem.x + 0.03, stem.y - 0.35), _m_dark).name = "Anchor"
+	_cube(Vector3(0.34, 0.07, 0.07), _hull_point(6.4, stem.x + 0.04, stem.y - 0.58), _m_dark)
 	_bitts(Vector3(5.85, bow, -0.32))
 	_bitts(Vector3(5.85, bow, 0.32))
 	# Panneau d'écoutille avant.
 	var hatch := deck_height(4.5)
-	_box(Vector3(0.7, 0.1, 0.7), Vector3(4.55, hatch + 0.05, 0), _m_hull)
+	_cube(Vector3(0.7, 0.1, 0.7), Vector3(4.55, hatch + 0.05, 0), _m_hull)
 	_rod(Vector3(4.55, hatch + 0.1, 0), Vector3(4.55, hatch + 0.14, 0), 0.08, _m_steel)
 
 
 func _build_afterdeck() -> void:
 	var deck := deck_height(-5.0)
 	# Panneau de la salle des machines, manches à air, échappements.
-	_box(Vector3(1.5, 0.14, 1.5), Vector3(-4.75, deck + 0.07, 0), _m_hull).name = "EngineHatch"
+	_cube(Vector3(1.5, 0.14, 1.5), Vector3(-4.75, deck + 0.07, 0), _m_hull).name = "EngineHatch"
 	for z: float in [-0.5, 0.5]:
-		_box(Vector3(0.9, 0.02, 0.1), Vector3(-4.75, deck + 0.15, z), _m_steel)
+		_cube(Vector3(0.9, 0.02, 0.1), Vector3(-4.75, deck + 0.15, z), _m_steel)
 	for mirror: float in [1.0, -1.0]:
 		_rod(Vector3(-3.75, deck, 0.85 * mirror), Vector3(-3.75, deck + 0.55, 0.85 * mirror), 0.07, _m_house)
 		_rod(Vector3(-3.75, deck + 0.55, 0.85 * mirror), Vector3(-3.95, deck + 0.62, 0.85 * mirror), 0.09, _m_house).name = "Cowl"
@@ -309,17 +385,33 @@ func _build_afterdeck() -> void:
 	# Mitrailleuse de 12,7 sur pivot.
 	var gun := Vector3(-5.95, deck, 0)
 	_rod(gun, gun + Vector3(0, 0.95, 0), 0.04, _m_steel)
-	_box(Vector3(0.5, 0.11, 0.1), gun + Vector3(-0.05, 1.0, 0), _m_dark).name = "MachineGun"
+	_cube(Vector3(0.5, 0.11, 0.1), gun + Vector3(-0.05, 1.0, 0), _m_dark).name = "MachineGun"
 	_rod(gun + Vector3(-0.3, 1.0, 0), gun + Vector3(-1.05, 1.03, 0), 0.02, _m_dark)
-	_box(Vector3(0.22, 0.16, 0.12), gun + Vector3(0.05, 0.93, 0.12), _m_steel)
+	_cube(Vector3(0.22, 0.16, 0.12), gun + Vector3(0.05, 0.93, 0.12), _m_steel)
 	# Fûts arrimés à tribord, caisse à bâbord.
 	for i in 2:
 		_rod(Vector3(-5.3 + i * 0.62, deck, 1.25), Vector3(-5.3 + i * 0.62, deck + 0.85, 1.25), 0.27,
 				_mat(Color(0.45, 0.14, 0.1) if i == 0 else Color(0.17, 0.26, 0.4), 0.7)).name = "Drum"
-	_box(Vector3(0.9, 0.5, 0.6), Vector3(-5.9, deck + 0.25, -1.15), _m_wood).name = "Crate"
+	_cube(Vector3(0.9, 0.5, 0.6), Vector3(-5.9, deck + 0.25, -1.15), _m_wood).name = "Crate"
 	# Hampe de pavillon à la poupe.
 	var stern := gunwale(-6.95)
 	_rod(Vector3(-6.95, stern.y, 0), Vector3(-7.25, stern.y + 1.2, 0), 0.015, _m_steel)
+
+
+## Canon de 20 mm, dans le repère de son pivot (bouche vers -Z) : berceau,
+## tube, frein de bouche, tambour, masque en deux volets, épaulières.
+func _build_gun() -> void:
+	_cube(Vector3(0.3, 0.24, 0.75), Vector3(0, 0, -0.05), _m_dark).name = "Cradle"
+	var breech := Vector3(0, 0.02, -0.4)
+	var muzzle := Vector3(0, 0.02, -2.15)
+	_rod(breech, muzzle, 0.03, _m_dark).name = "Barrel"
+	_rod(muzzle.lerp(breech, 0.06), muzzle, 0.05, _m_dark)
+	_rod(breech, breech.lerp(muzzle, 0.3), 0.055, _m_dark)
+	_rod(Vector3(0.16, 0.04, -0.05), Vector3(0.4, 0.04, -0.05), 0.17, _m_steel).name = "Drum"
+	for x: float in [-0.36, 0.36]:
+		_beam(Vector3(x, -0.36, -0.62), Vector3(x, 0.42, -0.38), 0.03, 0.5, _m_hull).name = "Shield"
+	for x: float in [-0.2, 0.2]:
+		_rod(Vector3(x, 0.04, 0.3), Vector3(x, 0.19, 0.75), 0.02, _m_steel)
 
 
 ## Rambardes : chandeliers sur le plat-bord, deux filières.
@@ -359,12 +451,6 @@ func _build_mooring() -> void:
 		_rod(rail_top, rail_foot, 0.015, _m_rope)
 		for share: float in [0.0, 0.5, 1.0]:
 			_rod(top.lerp(foot, share) + Vector3(side, 0, 0), rail_top.lerp(rail_foot, share), 0.015, _m_steel)
-	# Défenses pendues le long du bord.
-	for at: float in [-5.8, -1.6, 2.6]:
-		var edge := gunwale(at)
-		var hang := Vector3(at, edge.y, -edge.x - 0.14)
-		_rod(hang + Vector3(0, -0.95, 0), hang + Vector3(0, -0.35, 0), 0.15, _m_rubber).name = "Fender"
-		_rod(hang + Vector3(0, -0.35, 0), Vector3(at, edge.y, -edge.x + 0.03), 0.012, _m_rope)
 	# Amarres de pointe et de poupe, bollards du quai.
 	var bow := Vector3(5.85, deck_height(5.5) + 0.18, -0.32)
 	var stern := Vector3(-6.3, deck_height(-5.0) + 0.18, -1.25)
@@ -377,6 +463,15 @@ func _build_mooring() -> void:
 		_rod(over, to, 0.02, _m_rope).name = "MooringLine"
 		_rod(Vector3(to.x, 0.0, to.z), Vector3(to.x, 0.36, to.z), 0.11, _m_dark).name = "Bollard"
 		_rod(Vector3(to.x, 0.36, to.z), Vector3(to.x, 0.42, to.z), 0.15, _m_dark)
+
+
+## Défenses pendues le long du bord, à bâbord.
+func _build_fenders() -> void:
+	for at: float in [-5.8, -1.6, 2.6]:
+		var edge := gunwale(at)
+		var hang := Vector3(at, edge.y, -edge.x - 0.14)
+		_rod(hang + Vector3(0, -0.95, 0), hang + Vector3(0, -0.35, 0), 0.15, _m_rubber).name = "Fender"
+		_rod(hang + Vector3(0, -0.35, 0), Vector3(at, edge.y, -edge.x + 0.03), 0.012, _m_rope)
 
 
 ## Numéro de coque à l'avant, des deux bords.
@@ -397,7 +492,7 @@ func _build_markings() -> void:
 		label.shaded = true
 		label.position = _hull_point(x, rim.x + 0.012, rim.y - 0.55) * Vector3(1, 1, mirror)
 		label.rotation.y = -turn if mirror > 0.0 else PI + turn
-		add_child(label)
+		_hull.add_child(label)
 
 
 ## Bitte double.
@@ -410,14 +505,14 @@ func _bitts(at: Vector3) -> void:
 # --- État ----------------------------------------------------------------------
 
 func _apply_wreck() -> void:
-	for i in _materials.size():
-		var material := _materials[i]
+	for i in _boat_materials.size():
+		var material := _boat_materials[i]
 		material.albedo_color = _colors[i].darkened(0.75) if wrecked else _colors[i]
 		if material.has_meta(&"light"):
 			material.emission_enabled = not wrecked
-	if wrecked:
-		rotation.x = 0.0
-		position.y = 0.0
+	if wrecked and _rig:
+		_rig.rotation.z = 0.0
+		_rig.position.y = 0.0
 
 
 # --- Briques ----------------------------------------------------------------
@@ -429,7 +524,7 @@ func _mat(color: Color, roughness: float, metallic: float = 0.0) -> StandardMate
 	material.metallic = metallic
 	# Maillages tracés à la main : visibles des deux faces.
 	material.cull_mode = BaseMaterial3D.CULL_DISABLED
-	_materials.append(material)
+	_boat_materials.append(material)
 	_colors.append(color)
 	return material
 
@@ -448,11 +543,11 @@ func _add(mesh: Mesh, material: Material) -> MeshInstance3D:
 	var instance := MeshInstance3D.new()
 	instance.mesh = mesh
 	instance.material_override = material
-	add_child(instance)
+	_into.add_child(instance)
 	return instance
 
 
-func _box(size: Vector3, at: Vector3, material: Material) -> MeshInstance3D:
+func _cube(size: Vector3, at: Vector3, material: Material) -> MeshInstance3D:
 	var mesh := BoxMesh.new()
 	mesh.size = size
 	var instance := _add(mesh, material)
@@ -515,7 +610,7 @@ static func _basis_along(direction: Vector3, axis: Vector3) -> Basis:
 
 ## Surface tendue entre des profils (un par couple, même nombre de points),
 ## lissée ; `mirror` -1 : l'autre bord.
-func _loft(rows: Array[PackedVector3Array], material: Material, mirror: float) -> MeshInstance3D:
+func _skin(rows: Array[PackedVector3Array], material: Material, mirror: float) -> MeshInstance3D:
 	var tool := SurfaceTool.new()
 	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var width := rows[0].size()
@@ -537,7 +632,8 @@ func _loft(rows: Array[PackedVector3Array], material: Material, mirror: float) -
 ## Prisme : le polygone `profile` extrudé de `from` à `to`. Par défaut le
 ## profil est dans le plan XY (extrusion le long de Z) ; `across` : profil
 ## dans le plan ZY (x = Z), extrusion le long de X.
-func _prism(profile: PackedVector2Array, from: float, to: float, material: Material, across: bool = false) -> MeshInstance3D:
+## `open_edges` : côtés du profil laissés ouverts (coque creuse).
+func _prism(profile: PackedVector2Array, from: float, to: float, material: Material, across: bool = false, open_edges: Array[int] = []) -> MeshInstance3D:
 	var tool := SurfaceTool.new()
 	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var place := func(point: Vector2, depth: float) -> Vector3:
@@ -547,6 +643,8 @@ func _prism(profile: PackedVector2Array, from: float, to: float, material: Mater
 		for index in triangles:
 			tool.add_vertex(place.call(profile[index], depth))
 	for i in profile.size():
+		if open_edges.has(i):
+			continue
 		var a := profile[i]
 		var b := profile[(i + 1) % profile.size()]
 		for corner: Array in [[a, from], [b, from], [b, to], [a, from], [b, to], [a, to]]:

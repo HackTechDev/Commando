@@ -9,7 +9,7 @@
 [ext_resource type="PackedScene" path="res://scenes/props/crate.tscn" id="crate"]
 [ext_resource type="Script" path="res://scripts/props/water.gd" id="water"]
 [ext_resource type="Script" path="res://scripts/props/building.gd" id="building"]
-[ext_resource type="Script" path="res://scripts/props/sabotage_target.gd" id="sabotage"]
+[ext_resource type="Script" path="res://scripts/props/patrol_boat.gd" id="patrol_boat"]
 [ext_resource type="Script" path="res://scripts/props/hiding_spot.gd" id="hiding"]
 [ext_resource type="Script" path="res://scripts/levels/swim_exit.gd" id="swim_exit"]
 [ext_resource type="Script" path="res://scripts/props/searchlight.gd" id="searchlight"]
@@ -121,9 +121,9 @@ size = Vector2(160, 70)
 depth = 3.0
 
 [node name="Boat" type="StaticBody3D" parent="NavigationRegion3D"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 30, 0, 12.5)
-script = ExtResource("sabotage")
-boat = true
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 30, 0, 12.5)
+script = ExtResource("patrol_boat")
+objective_id = &"sabotage"
 
 [node name="Fence1" parent="NavigationRegion3D" instance=ExtResource("wall")]
 transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, -30, 0, -47)

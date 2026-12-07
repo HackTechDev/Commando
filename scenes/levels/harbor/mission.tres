@@ -6,12 +6,12 @@
 [sub_resource type="Resource" id="sabotage"]
 script = ExtResource("1_obj")
 id = "sabotage"
-text = "Couler la vedette à quai (charge posée contre sa coque)"
+text = "Couler la vedette (charge contre sa coque), ou la voler et prendre le large"
 
 [sub_resource type="Resource" id="swim_exit"]
 script = ExtResource("1_obj")
 id = "swim_exit"
-text = "Repartir par la mer : zone balisée au sud-ouest"
+text = "Repartir par la mer : zone balisée au sud-ouest, à la nage ou à bord"
 
 [sub_resource type="Resource" id="no_loss"]
 script = ExtResource("1_obj")

@@ -10,12 +10,6 @@ extends StaticBody3D
 ##
 ## Variante dépôt de carburant (`fuel`) : citerne couchée et fûts ; détruit,
 ## il s'embrase dans une explosion secondaire qui s'entend de loin.
-##
-## Variante vedette (`boat`) : patrouilleur à quai, à poser dans l'eau
-## (`Water`), l'origine à la flottaison, bâbord (-Z, passerelle et amarres) vers le
-## quai, dont l'arête est à `PatrolBoatModel.QUAY` m de l'axe. Sa coque arrête les nageurs ; une charge posée contre elle sous la
-## surface (`PlantGesture`) l'envoie par le fond : elle prend de la gîte et
-## s'enfonce, ses munitions sautent.
 
 const GROUP := &"sabotage_targets"
 ## Part du rayon d'une explosion qui détruit la cible (en plus de sa
@@ -23,10 +17,6 @@ const GROUP := &"sabotage_targets"
 const BLAST_SHARE := 0.8
 const SIZE := Vector3(2.4, 1.6, 1.3)
 const FUEL_SIZE := Vector3(3.2, 1.7, 2.4)
-const BOAT_SIZE := Vector3(14.0, 3.0, 3.6)
-## Vedette coulée : gîte (rad) et enfoncement (m).
-const BOAT_LIST := Vector3(0.3, 0.0, 0.07)
-const BOAT_SINK := 0.9
 
 ## Objectif rempli à sa destruction (vide : aucun).
 @export var objective_id: StringName = &"sabotage"
@@ -35,12 +25,9 @@ const BOAT_SINK := 0.9
 @export var lights: NodePath
 ## Dépôt de carburant (citerne et fûts) plutôt que groupe électrogène.
 @export var fuel: bool = false
-## Vedette à quai plutôt que groupe électrogène.
-@export var boat: bool = false
 
 var is_destroyed: bool = false
 var _parts: Array[MeshInstance3D] = []
-var _boat_model: PatrolBoatModel
 
 
 func _enter_tree() -> void:
@@ -62,9 +49,6 @@ func _ready() -> void:
 	shape.shape = box
 	shape.position = Vector3(0, box.size.y * 0.5, 0)
 	add_child(shape)
-	if boat:
-		_build_boat()
-		return
 	if fuel:
 		_build_fuel()
 		return
@@ -87,15 +71,7 @@ func _ready() -> void:
 
 ## Encombrement (m).
 func size() -> Vector3:
-	return BOAT_SIZE if boat else (FUEL_SIZE if fuel else SIZE)
-
-
-## Vedette : modèle `PatrolBoatModel` (coque galbée, timonerie, mât, canon,
-## rambardes, passerelle et amarres vers le quai, à bâbord).
-func _build_boat() -> void:
-	_boat_model = PatrolBoatModel.new()
-	_boat_model.name = "Model"
-	add_child(_boat_model)
+	return FUEL_SIZE if fuel else SIZE
 
 
 ## Citerne couchée sur berceaux, échelle, et fûts alignés à côté.
@@ -166,9 +142,8 @@ func destroy() -> void:
 		return
 	_set_destroyed(true)
 	_call_guard()
-	if fuel or boat:
-		# Le carburant (les munitions) s'embrase : explosion secondaire,
-		# entendue de loin.
+	if fuel:
+		# Le carburant s'embrase : explosion secondaire, entendue de loin.
 		Explosion.detonate(get_parent(), global_position + Vector3.UP * 0.5, 5.0, 80.0, 70.0)
 	if objective_id != &"":
 		EventBus.objective_completed.emit(objective_id)
@@ -198,13 +173,6 @@ func _set_destroyed(value: bool) -> void:
 			part.set_meta(&"color", material.albedo_color)
 		var color: Color = part.get_meta(&"color")
 		material.albedo_color = color.darkened(0.75) if value else color
-	if boat:
-		_boat_model.wrecked = value
-		# Coulée : elle prend de la gîte et s'enfonce.
-		if not has_meta(&"afloat"):
-			set_meta(&"afloat", transform)
-		var afloat: Transform3D = get_meta(&"afloat")
-		transform = afloat * Transform3D(Basis.from_euler(BOAT_LIST), Vector3.DOWN * BOAT_SINK) if value else afloat
 	var source := get_node_or_null(lights)
 	if source == null:
 		return
