@@ -3,6 +3,15 @@
 Jeu d'infiltration tactique en temps réel, vue 3D isométrique (Godot 4.7, GDScript typé).
 Voir `CAHIER_DES_CHARGES.md` pour la vision, l'architecture et les jalons.
 
+## Captures d'écran
+
+| | |
+|---|---|
+| ![Infiltration de jour : l'équipe entre les cônes de vision des gardes](docs/screenshots/infiltration.jpg) | ![Port de nuit en vision nocturne : la vedette à quai sous le regard d'une sentinelle](docs/screenshots/port_de_nuit.jpg) |
+| Terrain gardé : se glisser entre les cônes de vision | « Eaux noires » : la vedette à quai, en vision nocturne |
+| ![Aéroglisseur de débarquement échoué sur la plage, un MRAP sur le pont et un hélicoptère sur l'hélipont](docs/screenshots/aeroglisseur.jpg) | ![Blindé lourd Viper à coupole et son équipe](docs/screenshots/viper.jpg) |
+| Aéroglisseur de débarquement, MRAP et hélicoptère à bord | Le Viper, blindé lourd à coupole |
+
 ## Lancement
 
 ```sh
