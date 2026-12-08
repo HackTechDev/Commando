@@ -12,6 +12,11 @@
 [ext_resource type="PackedScene" path="res://scenes/enemies/enemy.tscn" id="enemy"]
 [ext_resource type="Script" path="res://scripts/props/sabotage_target.gd" id="depot"]
 [ext_resource type="Script" path="res://scripts/levels/reinforcements.gd" id="reinforcements"]
+[ext_resource type="Script" path="res://scripts/props/dune.gd" id="dune"]
+[ext_resource type="Script" path="res://scripts/props/cliff.gd" id="cliff"]
+[ext_resource type="Script" path="res://scripts/props/reef.gd" id="reef"]
+[ext_resource type="Script" path="res://scripts/props/beach_obstacle.gd" id="hedgehogs"]
+[ext_resource type="Script" path="res://scripts/props/landmine.gd" id="mine"]
 
 [sub_resource type="Environment" id="env"]
 background_mode = 1
@@ -44,17 +49,6 @@ metadata/albedo_source = "tex_nature/dirt002.png"
 [sub_resource type="BoxMesh" id="ground_mesh"]
 material = SubResource("ground_mat")
 size = Vector3(360, 1, 420)
-
-[sub_resource type="StandardMaterial3D" id="rock_mat"]
-albedo_color = Color(0.42, 0.39, 0.35, 1)
-roughness = 1.0
-
-[sub_resource type="BoxShape3D" id="rock_shape"]
-size = Vector3(22, 7, 20)
-
-[sub_resource type="BoxMesh" id="rock_mesh"]
-material = SubResource("rock_mat")
-size = Vector3(22, 7, 20)
 
 [node name="Beachhead" type="Node3D"]
 script = ExtResource("root")
@@ -103,187 +97,170 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 7.6, 127)
 script = ExtResource("mrap")
 
 [node name="FuelDepot" type="StaticBody3D" parent="NavigationRegion3D"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 60, 0, -110)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 40, 0, -110)
 script = ExtResource("depot")
 objective_id = &"depot"
 fuel = true
 
-[node name="Rock1" type="StaticBody3D" parent="NavigationRegion3D"]
-transform = Transform3D(1.0, 0, 0.0, 0, 1, 0, -0.0, 0, 1.0, -22, 0, 12)
-collision_layer = 2
-collision_mask = 0
+[node name="CliffWest" type="Node3D" parent="NavigationRegion3D"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -47.5, 0, 5)
+script = ExtResource("cliff")
+size = Vector2(45, 50)
+height = 8.0
+seed = 3
 
-[node name="CollisionShape3D" type="CollisionShape3D" parent="NavigationRegion3D/Rock1"]
-position = Vector3(0, 3.5, 0)
-shape = SubResource("rock_shape")
+[node name="CliffEast" type="Node3D" parent="NavigationRegion3D"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 47.5, 0, 5)
+script = ExtResource("cliff")
+size = Vector2(45, 50)
+height = 8.0
+seed = 8
 
-[node name="MeshInstance3D" type="MeshInstance3D" parent="NavigationRegion3D/Rock1"]
-position = Vector3(0, 3.5, 0)
-mesh = SubResource("rock_mesh")
+[node name="CoveReef" type="Node3D" parent="NavigationRegion3D"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 48)
+script = ExtResource("reef")
+size = Vector2(60, 24)
+seed = 4
 
-[node name="Rock2" type="StaticBody3D" parent="NavigationRegion3D"]
-transform = Transform3D(0.9781, 0, 0.2079, 0, 1, 0, -0.2079, 0, 0.9781, 0, 0, 8)
-collision_layer = 2
-collision_mask = 0
+[node name="DuneWest" type="Node3D" parent="NavigationRegion3D"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -122, 0, -14)
+script = ExtResource("dune")
+length = 84.0
+width = 36.0
+height = 2.5
 
-[node name="CollisionShape3D" type="CollisionShape3D" parent="NavigationRegion3D/Rock2"]
-position = Vector3(0, 3.5, 0)
-shape = SubResource("rock_shape")
+[node name="DuneEast" type="Node3D" parent="NavigationRegion3D"]
+transform = Transform3D(0.9397, 0, 0.342, 0, 1, 0, -0.342, 0, 0.9397, 150, 0, -34)
+script = ExtResource("dune")
+length = 44.0
+width = 30.0
+height = 2.0
 
-[node name="MeshInstance3D" type="MeshInstance3D" parent="NavigationRegion3D/Rock2"]
-position = Vector3(0, 3.5, 0)
-mesh = SubResource("rock_mesh")
+[node name="Hedgehogs" type="Node3D" parent="NavigationRegion3D"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 126, 0, 40)
+script = ExtResource("hedgehogs")
+length = 116.0
+objective_id = &"beach_open"
 
-[node name="Rock3" type="StaticBody3D" parent="NavigationRegion3D"]
-transform = Transform3D(0.9903, 0, -0.1392, 0, 1, 0, 0.1392, 0, 0.9903, 22, 0, 12)
-collision_layer = 2
-collision_mask = 0
+[node name="Mine1" type="Node3D" parent="NavigationRegion3D"]
+transform = Transform3D(1.0, 0, 0.0, 0, 1, 0, -0.0, 0, 1.0, 104, 0, -2)
+script = ExtResource("mine")
 
-[node name="CollisionShape3D" type="CollisionShape3D" parent="NavigationRegion3D/Rock3"]
-position = Vector3(0, 3.5, 0)
-shape = SubResource("rock_shape")
+[node name="Mine2" type="Node3D" parent="NavigationRegion3D"]
+transform = Transform3D(1.0, 0, 0.0, 0, 1, 0, -0.0, 0, 1.0, 118, 0, -6)
+script = ExtResource("mine")
 
-[node name="MeshInstance3D" type="MeshInstance3D" parent="NavigationRegion3D/Rock3"]
-position = Vector3(0, 3.5, 0)
-mesh = SubResource("rock_mesh")
-
-[node name="Rock4" type="StaticBody3D" parent="NavigationRegion3D"]
-transform = Transform3D(0.9397, 0, 0.342, 0, 1, 0, -0.342, 0, 0.9397, -10, 0, -10)
-collision_layer = 2
-collision_mask = 0
-
-[node name="CollisionShape3D" type="CollisionShape3D" parent="NavigationRegion3D/Rock4"]
-position = Vector3(0, 3.5, 0)
-shape = SubResource("rock_shape")
-
-[node name="MeshInstance3D" type="MeshInstance3D" parent="NavigationRegion3D/Rock4"]
-position = Vector3(0, 3.5, 0)
-mesh = SubResource("rock_mesh")
-
-[node name="Rock5" type="StaticBody3D" parent="NavigationRegion3D"]
-transform = Transform3D(0.9659, 0, -0.2588, 0, 1, 0, 0.2588, 0, 0.9659, 12, 0, -12)
-collision_layer = 2
-collision_mask = 0
-
-[node name="CollisionShape3D" type="CollisionShape3D" parent="NavigationRegion3D/Rock5"]
-position = Vector3(0, 3.5, 0)
-shape = SubResource("rock_shape")
-
-[node name="MeshInstance3D" type="MeshInstance3D" parent="NavigationRegion3D/Rock5"]
-position = Vector3(0, 3.5, 0)
-mesh = SubResource("rock_mesh")
-
-[node name="Rock6" type="StaticBody3D" parent="NavigationRegion3D"]
-transform = Transform3D(0.9962, 0, 0.0872, 0, 1, 0, -0.0872, 0, 0.9962, 0, 0, 30)
-collision_layer = 2
-collision_mask = 0
-
-[node name="CollisionShape3D" type="CollisionShape3D" parent="NavigationRegion3D/Rock6"]
-position = Vector3(0, 3.5, 0)
-shape = SubResource("rock_shape")
-
-[node name="MeshInstance3D" type="MeshInstance3D" parent="NavigationRegion3D/Rock6"]
-position = Vector3(0, 3.5, 0)
-mesh = SubResource("rock_mesh")
+[node name="Mine3" type="Node3D" parent="NavigationRegion3D"]
+transform = Transform3D(1.0, 0, 0.0, 0, 1, 0, -0.0, 0, 1.0, 132, 0, -1)
+script = ExtResource("mine")
 
 [node name="LowWall1" parent="NavigationRegion3D" instance=ExtResource("wall")]
-transform = Transform3D(1.0, 0, 0.0, 0, 1, 0, -0.0, 0, 1.0, 52, 0, -98)
+transform = Transform3D(1.0, 0, 0.0, 0, 1, 0, -0.0, 0, 1.0, 32, 0, -98)
 
 [node name="LowWall2" parent="NavigationRegion3D" instance=ExtResource("wall")]
-transform = Transform3D(1.0, 0, 0.0, 0, 1, 0, -0.0, 0, 1.0, 56, 0, -98)
+transform = Transform3D(1.0, 0, 0.0, 0, 1, 0, -0.0, 0, 1.0, 36, 0, -98)
 
 [node name="LowWall3" parent="NavigationRegion3D" instance=ExtResource("wall")]
-transform = Transform3D(1.0, 0, 0.0, 0, 1, 0, -0.0, 0, 1.0, 64, 0, -98)
+transform = Transform3D(1.0, 0, 0.0, 0, 1, 0, -0.0, 0, 1.0, 44, 0, -98)
 
 [node name="LowWall4" parent="NavigationRegion3D" instance=ExtResource("wall")]
-transform = Transform3D(1.0, 0, 0.0, 0, 1, 0, -0.0, 0, 1.0, 68, 0, -98)
+transform = Transform3D(1.0, 0, 0.0, 0, 1, 0, -0.0, 0, 1.0, 48, 0, -98)
 
 [node name="LowWall5" parent="NavigationRegion3D" instance=ExtResource("wall")]
-transform = Transform3D(0.0, 0, 1.0, 0, 1, 0, -1.0, 0, 0.0, 48, 0, -106)
+transform = Transform3D(0.0, 0, 1.0, 0, 1, 0, -1.0, 0, 0.0, 28, 0, -106)
 
 [node name="LowWall6" parent="NavigationRegion3D" instance=ExtResource("wall")]
-transform = Transform3D(0.0, 0, 1.0, 0, 1, 0, -1.0, 0, 0.0, 48, 0, -114)
+transform = Transform3D(0.0, 0, 1.0, 0, 1, 0, -1.0, 0, 0.0, 28, 0, -114)
 
 [node name="LowWall7" parent="NavigationRegion3D" instance=ExtResource("wall")]
-transform = Transform3D(0.0, 0, 1.0, 0, 1, 0, -1.0, 0, 0.0, 72, 0, -106)
+transform = Transform3D(0.0, 0, 1.0, 0, 1, 0, -1.0, 0, 0.0, 52, 0, -106)
 
 [node name="LowWall8" parent="NavigationRegion3D" instance=ExtResource("wall")]
-transform = Transform3D(0.0, 0, 1.0, 0, 1, 0, -1.0, 0, 0.0, 72, 0, -114)
+transform = Transform3D(0.0, 0, 1.0, 0, 1, 0, -1.0, 0, 0.0, 52, 0, -114)
 
 [node name="LowWall9" parent="NavigationRegion3D" instance=ExtResource("wall")]
-transform = Transform3D(1.0, 0, 0.0, 0, 1, 0, -0.0, 0, 1.0, -92, 0, -6)
+transform = Transform3D(1.0, 0, 0.0, 0, 1, 0, -0.0, 0, 1.0, -96, 0, -40)
 
 [node name="LowWall10" parent="NavigationRegion3D" instance=ExtResource("wall")]
-transform = Transform3D(1.0, 0, 0.0, 0, 1, 0, -0.0, 0, 1.0, -88, 0, -6)
+transform = Transform3D(1.0, 0, 0.0, 0, 1, 0, -0.0, 0, 1.0, -92, 0, -40)
 
 [node name="LowWall11" parent="NavigationRegion3D" instance=ExtResource("wall")]
-transform = Transform3D(0.0, 0, 1.0, 0, 1, 0, -1.0, 0, 0.0, -72, 0, -36)
+transform = Transform3D(0.0, 0, 1.0, 0, 1, 0, -1.0, 0, 0.0, -76, 0, -62)
 
 [node name="LowWall12" parent="NavigationRegion3D" instance=ExtResource("wall")]
-transform = Transform3D(1.0, 0, 0.0, 0, 1, 0, -0.0, 0, 1.0, 84, 0, -2)
+transform = Transform3D(1.0, 0, 0.0, 0, 1, 0, -0.0, 0, 1.0, 96, 0, -12)
 
 [node name="LowWall13" parent="NavigationRegion3D" instance=ExtResource("wall")]
-transform = Transform3D(1.0, 0, 0.0, 0, 1, 0, -0.0, 0, 1.0, 88, 0, -2)
+transform = Transform3D(1.0, 0, 0.0, 0, 1, 0, -0.0, 0, 1.0, 100, 0, -12)
 
 [node name="LowWall14" parent="NavigationRegion3D" instance=ExtResource("wall")]
-transform = Transform3D(1.0, 0, 0.0, 0, 1, 0, -0.0, 0, 1.0, 100, 0, -22)
+transform = Transform3D(1.0, 0, 0.0, 0, 1, 0, -0.0, 0, 1.0, 138, 0, -24)
 
 [node name="LowWall15" parent="NavigationRegion3D" instance=ExtResource("wall")]
-transform = Transform3D(1.0, 0, 0.0, 0, 1, 0, -0.0, 0, 1.0, 104, 0, -22)
+transform = Transform3D(0.0, 0, 1.0, 0, 1, 0, -1.0, 0, 0.0, 84, 0, -42)
 
 [node name="LowWall16" parent="NavigationRegion3D" instance=ExtResource("wall")]
-transform = Transform3D(0.0, 0, 1.0, 0, 1, 0, -1.0, 0, 0.0, 70, 0, -28)
+transform = Transform3D(1.0, 0, 0.0, 0, 1, 0, -0.0, 0, 1.0, -10, 0, -34)
 
 [node name="LowWall17" parent="NavigationRegion3D" instance=ExtResource("wall")]
-transform = Transform3D(1.0, 0, 0.0, 0, 1, 0, -0.0, 0, 1.0, -30, 0, -68)
+transform = Transform3D(1.0, 0, 0.0, 0, 1, 0, -0.0, 0, 1.0, -6, 0, -34)
 
 [node name="LowWall18" parent="NavigationRegion3D" instance=ExtResource("wall")]
-transform = Transform3D(1.0, 0, 0.0, 0, 1, 0, -0.0, 0, 1.0, -26, 0, -68)
+transform = Transform3D(1.0, 0, 0.0, 0, 1, 0, -0.0, 0, 1.0, 8, 0, -38)
 
 [node name="LowWall19" parent="NavigationRegion3D" instance=ExtResource("wall")]
-transform = Transform3D(1.0, 0, 0.0, 0, 1, 0, -0.0, 0, 1.0, 40, 0, -72)
+transform = Transform3D(1.0, 0, 0.0, 0, 1, 0, -0.0, 0, 1.0, 12, 0, -38)
 
 [node name="LowWall20" parent="NavigationRegion3D" instance=ExtResource("wall")]
-transform = Transform3D(1.0, 0, 0.0, 0, 1, 0, -0.0, 0, 1.0, 44, 0, -72)
+transform = Transform3D(1.0, 0, 0.0, 0, 1, 0, -0.0, 0, 1.0, -22, 0, -76)
 
 [node name="LowWall21" parent="NavigationRegion3D" instance=ExtResource("wall")]
-transform = Transform3D(0.0, 0, 1.0, 0, 1, 0, -1.0, 0, 0.0, -60, 0, -90)
+transform = Transform3D(1.0, 0, 0.0, 0, 1, 0, -0.0, 0, 1.0, -18, 0, -76)
 
 [node name="LowWall22" parent="NavigationRegion3D" instance=ExtResource("wall")]
-transform = Transform3D(1.0, 0, 0.0, 0, 1, 0, -0.0, 0, 1.0, 10, 0, -50)
+transform = Transform3D(0.0, 0, 1.0, 0, 1, 0, -1.0, 0, 0.0, -60, 0, -90)
 
 [node name="LowWall23" parent="NavigationRegion3D" instance=ExtResource("wall")]
-transform = Transform3D(1.0, 0, 0.0, 0, 1, 0, -0.0, 0, 1.0, 14, 0, -50)
+transform = Transform3D(1.0, 0, 0.0, 0, 1, 0, -0.0, 0, 1.0, 70, 0, -70)
+
+[node name="LowWall24" parent="NavigationRegion3D" instance=ExtResource("wall")]
+transform = Transform3D(1.0, 0, 0.0, 0, 1, 0, -0.0, 0, 1.0, 74, 0, -70)
 
 [node name="Crate1" parent="NavigationRegion3D" instance=ExtResource("crate")]
-transform = Transform3D(1.0, 0, 0.0, 0, 1, 0, -0.0, 0, 1.0, -100, 0, -14)
+transform = Transform3D(1.0, 0, 0.0, 0, 1, 0, -0.0, 0, 1.0, -140, 0, 2)
 
 [node name="Crate2" parent="NavigationRegion3D" instance=ExtResource("crate")]
-transform = Transform3D(1.0, 0, 0.0, 0, 1, 0, -0.0, 0, 1.0, -101.4, 0, -14.3)
+transform = Transform3D(1.0, 0, 0.0, 0, 1, 0, -0.0, 0, 1.0, -141.4, 0, 1.7)
 
 [node name="Crate3" parent="NavigationRegion3D" instance=ExtResource("crate")]
-transform = Transform3D(1.0, 0, 0.0, 0, 1, 0, -0.0, 0, 1.0, -64, 0, -52)
+transform = Transform3D(1.0, 0, 0.0, 0, 1, 0, -0.0, 0, 1.0, -84, 0, -52)
 
 [node name="Crate4" parent="NavigationRegion3D" instance=ExtResource("crate")]
-transform = Transform3D(1.0, 0, 0.0, 0, 1, 0, -0.0, 0, 1.0, 92, 0, -12)
+transform = Transform3D(1.0, 0, 0.0, 0, 1, 0, -0.0, 0, 1.0, 110, 0, -20)
 
 [node name="Crate5" parent="NavigationRegion3D" instance=ExtResource("crate")]
-transform = Transform3D(1.0, 0, 0.0, 0, 1, 0, -0.0, 0, 1.0, 76, 0, -44)
+transform = Transform3D(1.0, 0, 0.0, 0, 1, 0, -0.0, 0, 1.0, 90, 0, -50)
 
 [node name="Crate6" parent="NavigationRegion3D" instance=ExtResource("crate")]
-transform = Transform3D(1.0, 0, 0.0, 0, 1, 0, -0.0, 0, 1.0, 77.4, 0, -44.2)
+transform = Transform3D(1.0, 0, 0.0, 0, 1, 0, -0.0, 0, 1.0, 91.4, 0, -50.2)
 
 [node name="Crate7" parent="NavigationRegion3D" instance=ExtResource("crate")]
-transform = Transform3D(1.0, 0, 0.0, 0, 1, 0, -0.0, 0, 1.0, 20, 0, -84)
+transform = Transform3D(1.0, 0, 0.0, 0, 1, 0, -0.0, 0, 1.0, 10, 0, -84)
 
 [node name="Crate8" parent="NavigationRegion3D" instance=ExtResource("crate")]
-transform = Transform3D(1.0, 0, 0.0, 0, 1, 0, -0.0, 0, 1.0, -20, 0, -40)
+transform = Transform3D(1.0, 0, 0.0, 0, 1, 0, -0.0, 0, 1.0, -30, 0, -50)
 
 [node name="Crate9" parent="NavigationRegion3D" instance=ExtResource("crate")]
-transform = Transform3D(1.0, 0, 0.0, 0, 1, 0, -0.0, 0, 1.0, 55, 0, -120)
+transform = Transform3D(1.0, 0, 0.0, 0, 1, 0, -0.0, 0, 1.0, 35, 0, -120)
 
 [node name="Crate10" parent="NavigationRegion3D" instance=ExtResource("crate")]
-transform = Transform3D(1.0, 0, 0.0, 0, 1, 0, -0.0, 0, 1.0, 66, 0, -121)
+transform = Transform3D(1.0, 0, 0.0, 0, 1, 0, -0.0, 0, 1.0, 46, 0, -121)
+
+[node name="Crate11" parent="NavigationRegion3D" instance=ExtResource("crate")]
+transform = Transform3D(1.0, 0, 0.0, 0, 1, 0, -0.0, 0, 1.0, 0, 0, -22)
+
+[node name="Crate12" parent="NavigationRegion3D" instance=ExtResource("crate")]
+transform = Transform3D(1.0, 0, 0.0, 0, 1, 0, -0.0, 0, 1.0, 1.4, 0, -22.3)
 
 [node name="Units" type="Node3D" parent="."]
 
@@ -304,52 +281,62 @@ display_name = "Charlie"
 [node name="Enemies" type="Node3D" parent="."]
 
 [node name="WestSentry" parent="Enemies" instance=ExtResource("enemy")]
-transform = Transform3D(-1.0, 0, 0.0, 0, 1, 0, -0.0, 0, -1.0, -90, 0, -9)
+transform = Transform3D(-1.0, 0, 0.0, 0, 1, 0, -0.0, 0, -1.0, -110, 0, -42)
 stationary = true
 sweeping = true
 
 [node name="WestGuard" parent="Enemies" instance=ExtResource("enemy")]
-transform = Transform3D(-0.866, 0, 0.5, 0, 1, 0, -0.5, 0, -0.866, -70, 0, -38)
+transform = Transform3D(-0.866, 0, 0.5, 0, 1, 0, -0.5, 0, -0.866, -80, 0, -64)
 stationary = true
 
-[node name="EastSentry" parent="Enemies" instance=ExtResource("enemy")]
-transform = Transform3D(-1.0, 0, 0.0, 0, 1, 0, -0.0, 0, -1.0, 86, 0, -5)
+[node name="CoveWatch" parent="Enemies" instance=ExtResource("enemy")]
+transform = Transform3D(-1.0, 0, 0.0, 0, 1, 0, -0.0, 0, -1.0, 40, 8, 14)
+stationary = true
+sweeping = true
+launcher = true
+
+[node name="CoveGuardA" parent="Enemies" instance=ExtResource("enemy")]
+transform = Transform3D(-1.0, 0, 0.0, 0, 1, 0, -0.0, 0, -1.0, -8, 0, -37)
+stationary = true
+
+[node name="CoveGuardB" parent="Enemies" instance=ExtResource("enemy")]
+transform = Transform3D(-1.0, 0, 0.0, 0, 1, 0, -0.0, 0, -1.0, 10, 0, -41)
 stationary = true
 sweeping = true
 
-[node name="EastLauncher" parent="Enemies" instance=ExtResource("enemy")]
-transform = Transform3D(-1.0, 0, 0.0, 0, 1, 0, -0.0, 0, -1.0, 102, 0, -25)
+[node name="EastSentry" parent="Enemies" instance=ExtResource("enemy")]
+transform = Transform3D(-1.0, 0, 0.0, 0, 1, 0, -0.0, 0, -1.0, 98, 0, -15)
 stationary = true
-launcher = true
+sweeping = true
 
 [node name="EastGuard" parent="Enemies" instance=ExtResource("enemy")]
-transform = Transform3D(-0.9397, 0, -0.342, 0, 1, 0, 0.342, 0, -0.9397, 68, 0, -30)
+transform = Transform3D(-1.0, 0, 0.0, 0, 1, 0, -0.0, 0, -1.0, 138, 0, -27)
+stationary = true
+
+[node name="EastRear" parent="Enemies" instance=ExtResource("enemy")]
+transform = Transform3D(-0.9397, 0, -0.342, 0, 1, 0, 0.342, 0, -0.9397, 86, 0, -46)
 stationary = true
 
 [node name="RoadWest" parent="Enemies" instance=ExtResource("enemy")]
-transform = Transform3D(-0.9397, 0, 0.342, 0, 1, 0, -0.342, 0, -0.9397, -28, 0, -71)
+transform = Transform3D(-0.9397, 0, 0.342, 0, 1, 0, -0.342, 0, -0.9397, -20, 0, -79)
 stationary = true
 sweeping = true
 
-[node name="RoadEast" parent="Enemies" instance=ExtResource("enemy")]
-transform = Transform3D(-1.0, 0, 0.0, 0, 1, 0, -0.0, 0, -1.0, 42, 0, -75)
-stationary = true
-
 [node name="DepotSouth" parent="Enemies" instance=ExtResource("enemy")]
-transform = Transform3D(-1.0, 0, 0.0, 0, 1, 0, -0.0, 0, -1.0, 60, 0, -101)
+transform = Transform3D(-1.0, 0, 0.0, 0, 1, 0, -0.0, 0, -1.0, 40, 0, -101)
 stationary = true
 sweeping = true
 
 [node name="DepotWest" parent="Enemies" instance=ExtResource("enemy")]
-transform = Transform3D(0.0, 0, 1.0, 0, 1, 0, -1.0, 0, 0.0, 45, 0, -110)
+transform = Transform3D(0.0, 0, 1.0, 0, 1, 0, -1.0, 0, 0.0, 25, 0, -110)
 stationary = true
 
 [node name="DepotEast" parent="Enemies" instance=ExtResource("enemy")]
-transform = Transform3D(0.0, 0, -1.0, 0, 1, 0, 1.0, 0, 0.0, 75, 0, -110)
+transform = Transform3D(0.0, 0, -1.0, 0, 1, 0, 1.0, 0, 0.0, 55, 0, -110)
 stationary = true
 
 [node name="DepotNorth" parent="Enemies" instance=ExtResource("enemy")]
-transform = Transform3D(1.0, 0, 0.0, 0, 1, 0, -0.0, 0, 1.0, 60, 0, -124)
+transform = Transform3D(1.0, 0, 0.0, 0, 1, 0, -0.0, 0, 1.0, 40, 0, -124)
 stationary = true
 sweeping = true
 

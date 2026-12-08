@@ -124,6 +124,14 @@ const RAIL_REACH := 1.6
 const DECK_SWAY := 0.45
 ## Distance (m) à reprendre en mer pour « repartir » (`away_objective`).
 const AWAY_DISTANCE := 60.0
+## Relief : pente la plus forte qu'il franchit (rapport), distance (m) sur
+## laquelle elle se mesure, vitesse (m/s) à laquelle il monte ou descend,
+## demi-écarts (m) des points où il sonde le sol (long, travers).
+const MAX_GRADE := 0.3
+const GRADE_REACH := 12.0
+const CLIMB_RATE := 1.5
+const GROUND_PROBE := Vector2(25.0, 12.0)
+const TOO_STEEP := "Pente trop forte"
 const LOUD_NOISE := 90.0
 const SLOW_NOISE := 30.0
 const SLOW_SPEED := 2.5
@@ -160,6 +168,8 @@ var _cargo: Array[Dictionary] = []
 ## (repère du véhicule), index, speed}.
 var _walks: Dictionary = {}
 var _last_yaw: float = 0.0
+## Corps du relief franchissable, relevés au départ.
+var _relief: Array[RID] = []
 var _parts: Array[CollisionObject3D] = []
 var _floor: StaticBody3D
 var _ramp_body: StaticBody3D
@@ -707,13 +717,20 @@ func _set_path(target: Vector3) -> String:
 	target.y = global_position.y
 	if global_position.distance_to(target) < 2.0:
 		return "trop près"
+	if too_steep(target):
+		return TOO_STEEP
 	var exclude := _route_exclusions()
+	_relief = _relief_rids()
+	exclude.append_array(_relief)
 	var free := func(point: Vector3) -> bool:
-		return CraftRoute.disc_clear(self, point, ROUTE_RADIUS, 0.4, 12.0, exclude)
+		return on_map(point) and CraftRoute.disc_clear(self, point, ROUTE_RADIUS, 0.4, 12.0, exclude) and not too_steep(point)
 	var route := CraftRoute.find(global_position, target, ROUTE_STEP, free)
 	# Pas de route à sa taille (point serré contre un obstacle) : droit
 	# dessus, il s'arrêtera devant.
 	if route.size() < 2:
+		# Point perché (replat d'une falaise) : il n'y montera pas.
+		if ground_at(target) - _rest_y > MAX_GRADE * GRADE_REACH:
+			return TOO_STEEP
 		route = PackedVector3Array([global_position, target])
 	_path = route
 	_path_index = 1
@@ -807,12 +824,70 @@ func _slide(step: float, delta: float) -> bool:
 	_velocity = _velocity.lerp(-frame.basis.z * _speed, 1.0 - exp(-HOVER_GRIP * delta))
 	_velocity.y = 0.0
 	frame.origin += _velocity * delta
-	if VehicleClearance.hits(self, frame, footprint(), _own_rids()):
+	var steep := _velocity.length() > 0.2 and too_steep(frame.origin + _velocity.normalized() * GROUND_PROBE.x)
+	if steep or VehicleClearance.hits(self, frame, footprint(), _own_rids()):
+		if steep and driver():
+			driver().flash_message(TOO_STEEP)
 		_velocity = Vector3.ZERO
 		_speed = 0.0
 		return false
+	# Il épouse le relief (plage en pente, dune), à plat.
+	_rest_y = move_toward(_rest_y, terrain_height(frame), CLIMB_RATE * delta)
+	frame.origin.y = _rest_y + _lift * LIFT_HEIGHT
 	global_transform = frame
 	return true
+
+
+# --- Relief ----------------------------------------------------------------------
+
+## Corps du relief franchissable (`Dune`, `Hill`) : ni obstacles ni murs
+## pour lui.
+func _relief_rids() -> Array[RID]:
+	var rids: Array[RID] = []
+	for node in get_tree().get_nodes_in_group(Dune.GROUP):
+		var body := node as CollisionObject3D
+		if body:
+			rids.append(body.get_rid())
+	return rids
+
+
+## Hauteur du sol (m) à la verticale de `point` (monde), hors de l'engin et
+## de sa cargaison ; 0 si rien n'est touché.
+func ground_at(point: Vector3) -> float:
+	var from := Vector3(point.x, 60.0, point.z)
+	var query := PhysicsRayQueryParameters3D.create(from, from + Vector3.DOWN * 80.0, 1, _carried_rids())
+	var hit := get_world_3d().direct_space_state.intersect_ray(query)
+	return (hit["position"] as Vector3).y if not hit.is_empty() else 0.0
+
+
+## Vrai s'il y a du sol ou de l'eau sous `point` : la route ne sort pas de
+## la carte pour contourner un obstacle.
+func on_map(point: Vector3) -> bool:
+	var from := Vector3(point.x, 60.0, point.z)
+	var query := PhysicsRayQueryParameters3D.create(from, from + Vector3.DOWN * 80.0, 0b1000001, _carried_rids())
+	query.collide_with_areas = true
+	return not get_world_3d().direct_space_state.intersect_ray(query).is_empty()
+
+
+## Hauteur à laquelle il se pose en `frame` : le sol sous son milieu, pour
+## moitié, et sous son avant, son arrière et ses flancs.
+func terrain_height(frame: Transform3D) -> float:
+	var forward := -frame.basis.z
+	var right := frame.basis.x
+	var around := 0.0
+	for offset: Vector3 in [forward * GROUND_PROBE.x, -forward * GROUND_PROBE.x, right * GROUND_PROBE.y, -right * GROUND_PROBE.y]:
+		around += ground_at(frame.origin + offset)
+	return ground_at(frame.origin) * 0.5 + around * 0.125
+
+
+## Vrai si le sol monte ou descend trop vite autour de `point` (monde) :
+## falaise, talus raide.
+func too_steep(point: Vector3) -> bool:
+	var here := ground_at(point)
+	for offset: Vector3 in [Vector3(GRADE_REACH, 0, 0), Vector3(-GRADE_REACH, 0, 0), Vector3(0, 0, GRADE_REACH), Vector3(0, 0, -GRADE_REACH)]:
+		if absf(ground_at(point + offset) - here) > MAX_GRADE * GRADE_REACH:
+			return true
+	return false
 
 
 ## Raison pour laquelle on ne peut pas manœuvrer la rampe à la main (vide :
@@ -1196,6 +1271,13 @@ func is_walking_on_deck(unit: Commando) -> bool:
 
 ## Corps à ignorer en avançant : les siens et ceux de sa cargaison.
 func _own_rids() -> Array[RID]:
+	var rids := _carried_rids()
+	rids.append_array(_relief)
+	return rids
+
+
+## Ses corps et ceux de sa cargaison.
+func _carried_rids() -> Array[RID]:
 	var rids := body_rids()
 	for entry in _cargo:
 		var thing := entry["node"] as Node3D

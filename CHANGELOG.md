@@ -2869,3 +2869,10 @@
   - c) tir : ordres d'attaque, de tir libre et de lance-roquettes acceptés depuis le pont, précision réduite jusqu'à 45 % à pleine vitesse (`Hovercraft.steadiness`) ; debout au pavois (`at_rail`, 1,6 m du bord), l'opérateur tire par-dessus la coque ; accroupi, il est à couvert et ne tire pas dehors ;
   - d) vulnérable : le corps reste présent ; debout au pavois, la vue et les balles ennemies ignorent la coque (`Unit.sight_exclusions`) ; ailleurs, c'est la géométrie qui décide ;
   - e) ennemis emportés : un garde surpris à bord voit, donne l'alerte et tire depuis sa place.
+- **Relief des plages (12.10)** :
+  - a) pente et dunes : `Dune` (dune allongée, sol et masque de vue) ; l'aéroglisseur épouse le relief (`terrain_height`, 1,5 m/s au plus), franchit `Dune` et `Hill` au lieu de les contourner, refuse une pente de plus de 30 % (`too_steep`, « Pente trop forte ») et ne sort plus de la carte pour contourner (`on_map`) ;
+  - b) falaises : `Cliff`, massif à facettes et éboulis, replat accessible au grappin ou à l'échelle seulement ;
+  - c) hauts-fonds : `Reef`, zone où la vedette (`PatrolBoat`) n'a pas assez d'eau et que l'aéroglisseur franchit ;
+  - d) obstacles de plage : `BeachObstacle`, rangée de hérissons qui ferme une plage à l'engin ; une explosion à leur contact ouvre une brèche de 52 m (objectif `objective_id`) ; mines derrière la plage de l'est ;
+  - e) « Tête de pont » refaite : grande plage de l'ouest derrière sa dune (loin, peu gardée), crique centrale entre deux falaises derrière un haut-fond (courte, tireur de roquettes sur le replat), plage de l'est (proche, hérissons et mines) ; objectif bonus `beach_open`.
+

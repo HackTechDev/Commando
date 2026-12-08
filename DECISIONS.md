@@ -607,3 +607,10 @@ La mission se gagne en reprenant le large, pas en touchant une zone : l'engin do
 - **Poste de manœuvre.** Une bande à l'avant du plateau, libre dans les deux versions, est le seul endroit où l'on peut se tenir pendant la manœuvre : c'est de là qu'on la commande. Quiconque est ailleurs à bord, ou au sol sous les flancs, la bloque (ennemis compris : il faut d'abord vider le pont).
 - **Roulage sur itinéraire.** Le convoi (44 m) ne se pilote pas au clic : il suit un tracé posé par la carte, porté par deux points du tracé distants de 24 m (il coupe peu les virages). Il ne recalcule la navigation qu'à l'arrêt, comme l'aéroglisseur, et emporte ses passagers figés.
 - **Lumières.** Plutôt qu'un système à part, chaque lampe est un support `Light` + `Bulb` que `StreetLamp` adopte : toutes les règles des lampadaires s'appliquent (nuit, balle, garde qui répare, vue comme de jour).
+
+### Aéroglisseur : relief des plages
+
+L'engin reste d'aplomb : il ne penche pas, il monte et descend. Sa hauteur est celle du sol sous son milieu (pour moitié) et sous ses quatre bords, rejointe à 1,5 m/s : une dune de 2,5 m le soulève d'environ 1,6 m, sans à-coup pour ce qu'il porte. Le relief franchissable (`Dune`, `Hill`, groupe `relief`) n'est ni un obstacle de route ni un mur pour lui ; tout le reste l'est. Une pente se juge sur 12 m : au-delà de 30 %, la route l'évite et l'engin s'arrête devant ; un point perché (replat d'une falaise) est refusé à l'ordre.
+
+Les hérissons sont reliés entre eux : une seule charge à leur contact couche la rangée sur 26 m de part et d'autre, de quoi passer avec un engin de 38 m d'encombrement. Sans cela il faudrait une demi-douzaine de charges, et l'équipe n'en a qu'une par opérateur. Un haut-fond n'a pas de collision : c'est une règle de tirant d'eau, que seule la vedette applique.
+

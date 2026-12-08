@@ -28,7 +28,7 @@ godot --path . scenes/levels/test_mantis/test_mantis.tscn  # essai du Mantis, sa
 godot --path . scenes/levels/test_osprey/test_osprey.tscn  # essai du CV-22B Osprey, sans ennemis (stationnaire, rappel, arrivée, décollage)
 godot --path . scenes/levels/test_dap/test_dap.tscn  # essai du MH-60L DAP (canonnière), sans ennemis (stationnaire, rappel, arrivée, décollage)
 godot --path . scenes/levels/test_mrap/test_mrap.tscn  # essai du MRAP (Cougar 6×6), sans ennemis (embarquement, conduite entre des murs, tourelle)
-godot --path . scenes/levels/test_hovercraft/test_hovercraft.tscn  # essai de l'aéroglisseur, sans ennemis (rampe, pont, passerelle, pilotage, MRAP et hélicoptère à bord)
+godot --path . scenes/levels/test_hovercraft/test_hovercraft.tscn  # essai de l'aéroglisseur, sans ennemis (dune, falaise, haut-fond, hérissons, rampe, pont, passerelle, pilotage, MRAP et hélicoptère à bord)
 godot --path . scenes/levels/test_viper/test_viper.tscn  # essai du Viper (blindé lourd à coupole), sans ennemis : embarquement par l'échelle, conduite, deux livrées
 godot --path . scenes/levels/test_prometheus/test_prometheus.tscn  # essai du vaisseau Prometheus, sans ennemis (soute et poste de pilotage, Sabre à embarquer ; pupitres : décollage et atterrissage, tour de piste, départ et retour par le bord)
 godot --path . scenes/levels/airbase/airbase.tscn          # lance directement la base aérienne (sabotage du convertible)

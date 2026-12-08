@@ -555,3 +555,60 @@ func test_standing_at_the_rail_exposes_and_frees_the_shot() -> void:
 	bravo.posture = SoldierModel.Posture.CROUCHED
 	assert_false(bravo.fires_over_rail(), "accroupi derrière le pavois : à couvert")
 	assert_eq(bravo.sight_exclusions().size(), 0)
+
+
+# --- Relief des plages (12.10) -------------------------------------------------
+
+func test_craft_reads_the_relief() -> void:
+	await load_level(MAP)
+	var craft := _craft()
+	var dune := node("NavigationRegion3D/Dune") as Dune
+	assert_lt(dune.max_slope(), rad_to_deg(atan(Hovercraft.MAX_GRADE)), "dune franchissable")
+	assert_almost_eq(craft.ground_at(dune.global_position), dune.height, 0.1)
+	assert_false(craft.too_steep(dune.global_position + Vector3(0, 0, 8)), "pente douce")
+	assert_true(craft.too_steep(Vector3(96, 0, -70)), "pied de la falaise")
+	assert_false(craft.too_steep(Vector3(0, 0, -100)), "sol plat")
+	assert_false(craft.on_map(Vector3(400, 0, 0)), "hors de la carte")
+
+
+func test_craft_climbs_a_dune_and_refuses_a_cliff() -> void:
+	await load_level(MAP)
+	var craft := _craft()
+	assert_true(craft.seat(node("Units/Alpha") as Commando, Hovercraft.HELM_SEAT))
+	await frames(20)
+	assert_eq(craft.drive_to(Vector3(120, 0, -70)), Hovercraft.TOO_STEEP, "replat de la falaise")
+	assert_eq(craft.drive_to(Vector3(-100, 0, -60)), "")
+	await frames_until(func() -> bool: return not craft.is_under_way(), 6000)
+	assert_gt(craft.global_position.y, 1.0, "posé sur la dune")
+	assert_almost_eq(craft.global_position.x, -100.0, 3.0)
+	assert_false(craft.is_wrecked)
+
+
+func test_hedgehogs_close_the_beach_until_breached() -> void:
+	await load_level(MAP)
+	var craft := _craft()
+	var hogs := node("NavigationRegion3D/Hedgehogs") as BeachObstacle
+	var spot := hogs.global_position
+	var exclude := craft._route_exclusions()
+	assert_false(CraftRoute.disc_clear(craft, spot, Hovercraft.ROUTE_RADIUS, 0.4, 12.0, exclude), "rangée fermée")
+	assert_false(hogs.is_breached())
+	Explosion.detonate(level, spot + Vector3(0, 0.5, 30), 4.0, 100.0, 20.0)
+	await frames(3)
+	assert_false(hogs.is_breached(), "trop loin")
+	Explosion.detonate(level, spot + Vector3(0, 0.5, 1), 4.0, 100.0, 20.0)
+	await frames(3)
+	assert_true(hogs.is_breached())
+	assert_true(CraftRoute.disc_clear(craft, spot, Hovercraft.ROUTE_RADIUS, 0.4, 12.0, exclude), "brèche à sa taille")
+	var saved := hogs.save_state()
+	assert_eq((saved["fallen"] as Array).count(true), hogs.count() - hogs.standing())
+
+
+func test_reef_marks_shallow_water() -> void:
+	await load_level(MAP)
+	var reef := node("NavigationRegion3D/Reef") as Reef
+	assert_eq(Reef.at(get_tree(), reef.global_position), reef)
+	assert_null(Reef.at(get_tree(), reef.global_position + Vector3(60, 0, 0)))
+	# L'aéroglisseur, lui, y passe : ce n'est pas un obstacle.
+	var craft := _craft()
+	assert_true(CraftRoute.disc_clear(craft, reef.global_position, Hovercraft.ROUTE_RADIUS, 0.4, 12.0, craft._route_exclusions()))
+

@@ -124,12 +124,6 @@ Tous les points prévus sont faits, ainsi que l'apnée à bulles et le canot arm
 
 Le grand aéroglisseur de débarquement (`Hovercraft`, `HovercraftModel`) a sa carte d'essai et sa mission (« Tête de pont »). Tous les points prévus sont faits (voir `CHANGELOG.md`). Pistes restantes :
 
-- **12.10 Relief des plages** : les cartes de l'aéroglisseur sont plates (un sol à zéro, la mer posée dessus) et la pointe de « Tête de pont » est faite de blocs.
-  - **a)** plage en pente et dunes : l'engin garde aujourd'hui une hauteur fixe (`_rest_y`) ; le faire suivre une pente douce (et refuser une pente trop forte), dunes qui masquent le débarquement aux sentinelles (`Hill` existe déjà) ;
-  - **b)** falaises et rochers modelés à la place des blocs : infranchissables par l'engin, à escalader au grappin par l'équipe ;
-  - **c)** hauts-fonds et récifs : zones où l'aéroglisseur passe et où la vedette (`PatrolBoat`) s'échoue, pour donner un avantage à l'un ou à l'autre selon l'itinéraire ;
-  - **d)** obstacles de plage : hérissons, pieux et mines qui interdisent une plage tant qu'un nageur ne l'a pas ouverte (lien avec la section 11) ;
-  - **e)** deux ou trois plages vraiment différentes dans « Tête de pont » (largeur, garde, distance), au lieu de deux bandes de sable semblables.
 - **12.11 Aéroglisseur ennemi en patrouille côtière** : l'ennemi n'a qu'un engin de renfort (`EnemyLandingCraft`), qui fait un aller-retour scripté et ne voit ni ne tire.
   - **a)** ronde en mer le long d'un tracé (`Path3D`), avec haltes, en contournant les obstacles (`CraftRoute`) ;
   - **b)** veille : projecteur la nuit, repérage d'un nageur en surface, d'un canot ou de l'aéroglisseur du joueur, alerte donnée à la côte (même règle que `BoatPatrol` et `Searchlight`) ;

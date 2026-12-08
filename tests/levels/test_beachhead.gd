@@ -78,3 +78,35 @@ func test_disabled_craft_fails_the_mission() -> void:
 	craft._hit_fan(1, 1.0e6)
 	await frames(40)
 	assert_signal_emitted_with_parameters(EventBus, "mission_ended", [false, "ÉCHEC — aéroglisseur hors d'usage"])
+
+
+# --- Trois plages (12.10 e) ------------------------------------------------------
+
+func _route_to(craft: Hovercraft, target: Vector3) -> PackedVector3Array:
+	var exclude := craft._route_exclusions()
+	var free := func(point: Vector3) -> bool:
+		return craft.on_map(point) and CraftRoute.disc_clear(craft, point, Hovercraft.ROUTE_RADIUS, 0.4, 12.0, exclude) and not craft.too_steep(point)
+	return CraftRoute.find(craft.global_position, target, Hovercraft.ROUTE_STEP, free)
+
+
+func test_three_beaches_differ() -> void:
+	await load_level(MAP)
+	var craft := _craft()
+	assert_gt(_route_to(craft, Vector3(-125, 0, 22)).size(), 1, "plage de l'ouest ouverte")
+	assert_gt(_route_to(craft, Vector3(0, 0, 14)).size(), 1, "crique : par-dessus le haut-fond")
+	assert_not_null(Reef.at(get_tree(), Vector3(0, 0, 48)))
+	assert_eq(_route_to(craft, Vector3(120, 0, 18)).size(), 0, "plage de l'est fermée par les hérissons")
+	Explosion.detonate(level, Vector3(126, 0.5, 41), 4.0, 100.0, 20.0)
+	await frames(3)
+	assert_gt(_route_to(craft, Vector3(120, 0, 18)).size(), 1, "ouverte par la brèche")
+	assert_eq(craft._set_path(Vector3(47, 0, 5)), Hovercraft.TOO_STEEP, "pas sur la falaise")
+
+
+func test_cliff_top_is_reached_by_grapnel() -> void:
+	await load_level(MAP)
+	var bravo := node("Units/Bravo") as Commando
+	bravo.global_position = Vector3(40, 0, -30)
+	await frames(30)
+	assert_true(bravo.grapple_route(Vector3(40, 8, -16))["ok"])
+	assert_almost_eq((node("Enemies/CoveWatch") as Enemy).global_position.y, 8.0, 0.3, "le guetteur tient le replat")
+

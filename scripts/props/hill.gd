@@ -94,6 +94,8 @@ func _build() -> void:
 	body.name = "Body"
 	body.collision_layer = LAYER
 	body.collision_mask = 0
+	# Relief que les gros engins franchissent (`Dune.GROUP`).
+	body.add_to_group(&"relief")
 	add_child(body)
 	var mesh := _surface()
 	var instance := MeshInstance3D.new()

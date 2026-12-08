@@ -6,7 +6,12 @@
 [sub_resource type="Resource" id="beach_unload"]
 script = ExtResource("1_obj")
 id = "beach_unload"
-text = "Débarquer le MRAP sur l'une des deux plages"
+text = "Débarquer le MRAP sur l'une des trois plages"
+
+[sub_resource type="Resource" id="beach_open"]
+script = ExtResource("1_obj")
+id = "beach_open"
+text = "Bonus : ouvrir la plage de l'est (hérissons)"
 
 [sub_resource type="Resource" id="depot"]
 script = ExtResource("1_obj")
@@ -31,8 +36,8 @@ text = "Ne perdre aucun opérateur"
 [resource]
 script = ExtResource("2_info")
 title = "Tête de pont"
-description = "L'équipe arrive du large à bord de l'aéroglisseur, un MRAP sur le pont. Une pointe rocheuse sépare deux plages : celle de l'ouest, peu gardée mais loin du dépôt ; celle de l'est, toute proche, tenue par un tireur de roquettes. Prenez les commandes (clic droit sur l'engin, puis clic droit sur la mer ou la plage), échouez-vous, abaissez la rampe, débarquez le MRAP et faites sauter le dépôt de carburant au nord-est (chacun a une charge). Dès l'explosion, des renforts sont en route : rembarquez tout le monde, à pied ou avec le MRAP, et reprenez la mer (60 m au moins). L'aéroglisseur est votre seul moyen de repartir : s'il est mis hors d'usage, la mission échoue."
+description = "L'équipe arrive du large à bord de l'aéroglisseur, un MRAP sur le pont. Deux falaises encadrent une crique et séparent trois plages. À l'ouest, une grande plage peu gardée, masquée de l'intérieur par une dune, mais loin du dépôt. Au centre, la crique, étroite, derrière un haut-fond que l'aéroglisseur franchit : c'est le plus court, mais un tireur de roquettes veille du haut de la falaise est (on y monte au grappin) et deux gardes tiennent la sortie. À l'est, une plage proche du dépôt, barrée au large par une rangée de hérissons — une charge posée par un nageur y ouvre une brèche — et minée derrière : faites ouvrir la route au MRAP par un opérateur à pied. Prenez les commandes (clic droit sur l'engin, puis sur la mer ou la plage), échouez-vous, abaissez la rampe, débarquez le MRAP et faites sauter le dépôt de carburant au nord (chacun a une charge). Dès l'explosion, des renforts sont en route : rembarquez tout le monde et reprenez la mer (60 m au moins). L'aéroglisseur est votre seul moyen de repartir : hors d'usage, la mission échoue."
 camo = "desert"
 time = "06:30"
 order = 212
-objectives = Array[ExtResource("1_obj")]([SubResource("beach_unload"), SubResource("depot"), SubResource("raid_in_time"), SubResource("beach_away"), SubResource("no_operator_lost")])
+objectives = Array[ExtResource("1_obj")]([SubResource("beach_unload"), SubResource("depot"), SubResource("raid_in_time"), SubResource("beach_open"), SubResource("beach_away"), SubResource("no_operator_lost")])

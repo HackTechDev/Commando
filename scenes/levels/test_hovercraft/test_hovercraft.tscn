@@ -9,6 +9,10 @@
 [ext_resource type="Script" path="res://scripts/props/mrap.gd" id="mrap"]
 [ext_resource type="Script" path="res://scripts/props/tiltrotor.gd" id="tiltrotor"]
 [ext_resource type="PackedScene" path="res://scenes/props/crate.tscn" id="crate"]
+[ext_resource type="Script" path="res://scripts/props/dune.gd" id="dune"]
+[ext_resource type="Script" path="res://scripts/props/cliff.gd" id="cliff"]
+[ext_resource type="Script" path="res://scripts/props/reef.gd" id="reef"]
+[ext_resource type="Script" path="res://scripts/props/beach_obstacle.gd" id="hedgehogs"]
 
 [sub_resource type="Environment" id="env"]
 background_mode = 1
@@ -102,6 +106,25 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -15.4, 0, -58.4)
 
 [node name="CrateC" parent="NavigationRegion3D" instance=ExtResource("crate")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 16, 0, -60)
+
+[node name="Dune" type="Node3D" parent="NavigationRegion3D"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -100, 0, -60)
+script = ExtResource("dune")
+length = 70.0
+
+[node name="Cliff" type="Node3D" parent="NavigationRegion3D"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 120, 0, -70)
+script = ExtResource("cliff")
+size = Vector2(36, 28)
+
+[node name="Reef" type="Node3D" parent="NavigationRegion3D"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -110, 0, 70)
+script = ExtResource("reef")
+
+[node name="Hedgehogs" type="Node3D" parent="NavigationRegion3D"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 115, 0, 60)
+script = ExtResource("hedgehogs")
+length = 48.0
 
 [node name="Units" type="Node3D" parent="."]
 
