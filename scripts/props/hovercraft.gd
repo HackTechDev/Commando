@@ -32,6 +32,9 @@ const HOVER_STRUCTURE := 6000.0
 const BULLET_SHARE := 0.02
 ## Durée de la manœuvre de la rampe (s).
 const RAMP_TIME := 2.5
+## Sous la rampe, le flanc de la jupe s'arrête à cette distance (m) sous
+## elle.
+const RAMP_WALL_DROP := 3.0
 const LAYER_FLOOR := 0b01
 const HELM_SEAT := 0
 const HOVER_SEAT_ORDER: Array[int] = [0, 2, 5, 3, 4, 1]
@@ -132,7 +135,11 @@ func _build_bodies() -> void:
 		var top := deck - 0.05
 		if minf(a.x, b.x) > 30.0 and minf(absf(a.y), absf(b.y)) < HovercraftModel.RAMP_HALF + 0.8:
 			var slope := (deck - HovercraftModel.RAMP_TIP_HEIGHT) / (HovercraftModel.RAMP_TIP - HovercraftModel.RAMP_HINGE)
-			top = deck - (maxf(a.x, b.x) - HovercraftModel.RAMP_HINGE) * slope - 0.5
+			# Bien plus bas que la rampe : l'emprise (horizontale) d'un
+			# véhicule qui la gravit dépasse sous elle, vers l'avant.
+			top = deck - (maxf(a.x, b.x) - HovercraftModel.RAMP_HINGE) * slope - RAMP_WALL_DROP
+			if top < 0.2:
+				continue
 		_quad(walls, HovercraftModel.at(a.x, a.y, 0.0), HovercraftModel.at(b.x, b.y, 0.0), HovercraftModel.at(b.x, b.y, top), HovercraftModel.at(a.x, a.y, top))
 	var coaming := HovercraftModel.outline(1.9, 120)
 	for i in coaming.size():
@@ -363,6 +370,28 @@ func _headlight_mounts() -> Array[Vector3]:
 ## Vrai si la rampe est abaissée (on monte et on descend à pied).
 func ramp_down() -> bool:
 	return _craft().ramp_angle <= 0.01
+
+
+## Vrai si un opérateur, un ennemi ou un véhicule est sur la rampe.
+func ramp_occupied() -> bool:
+	for group: StringName in [Sabre.GROUP, &"commandos", Enemy.ALL_GROUP]:
+		for node in get_tree().get_nodes_in_group(group):
+			var thing := node as Node3D
+			if thing == null or thing == self:
+				continue
+			if thing is Commando and (thing as Commando).riding != null:
+				continue
+			var local := to_local(thing.global_position)
+			if -local.z > HovercraftModel.RAMP_HINGE - 0.5 and -local.z < HovercraftModel.RAMP_TIP + 1.0 and absf(local.x) < HovercraftModel.RAMP_HALF + 0.8 and local.y < HovercraftModel.DECK + 1.0:
+				return true
+	return false
+
+
+func drive_problem() -> String:
+	var problem := super()
+	if problem == "" and not is_driving and ramp_down() and ramp_occupied():
+		return "quelqu'un sur la rampe"
+	return problem
 
 
 ## Route droite jusqu'à `target`, sur terre comme sur l'eau.

@@ -114,3 +114,30 @@ func test_bullets_barely_scratch_it() -> void:
 	var craft := _craft()
 	craft.take_shot(50.0, craft.global_position, Vector3.ZERO)
 	assert_almost_eq(craft.structure, Hovercraft.HOVER_STRUCTURE - 50.0 * Hovercraft.BULLET_SHARE, 0.01)
+
+
+func test_mrap_drives_down_the_ramp_and_back_up() -> void:
+	await load_level(MAP)
+	var mrap := node("NavigationRegion3D/Mrap") as Sabre
+	var unit := node("Units/Alpha") as Commando
+	assert_true(mrap.seat(unit))
+	assert_eq(mrap.drive_to(Vector3(8, 0, -70)), "")
+	await frames_until(func() -> bool: return not mrap.is_driving, 2400)
+	assert_almost_eq(mrap.global_position.y, 0.0, 0.1, "sur la plage")
+	assert_lt(mrap.global_position.distance_to(Vector3(8, 0, -70)), 3.0)
+	assert_eq(mrap.drive_to(Vector3(0, HovercraftModel.DECK, -5)), "")
+	await frames_until(func() -> bool: return not mrap.is_driving, 3000)
+	assert_almost_eq(mrap.global_position.y, HovercraftModel.DECK, 0.1, "remonté sur le pont")
+	assert_true(_craft().is_aboard(mrap.global_position))
+
+
+func test_it_does_not_leave_with_someone_on_the_ramp() -> void:
+	await load_level(MAP)
+	var craft := _craft()
+	var pilot := node("Units/Alpha") as Commando
+	var walker := node("Units/Bravo") as Commando
+	assert_true(craft.seat(pilot))
+	walker.global_position = craft.to_global(HovercraftModel.at(42.0, 0.0, 3.8))
+	await frames(5)
+	assert_true(craft.ramp_occupied())
+	assert_eq(craft.drive_problem(), "quelqu'un sur la rampe")

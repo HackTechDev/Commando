@@ -2834,3 +2834,7 @@
 - **Porte d'équipage** à bâbord, sous l'aile avant : porte coulissante à hublot et marchepied, ouverte avec la rampe. Un opérateur plus près d'elle que du bas de la rampe monte et descend par là.
 - **Potence de corde** sous l'aile, au-dessus de la porte, avec treuil et poulie : la corde de rappel et de treuil y pend, et c'est elle que « Déplacer » amène au-dessus du point cliqué.
 - **Missions chronométrées** : l'approche réaliste dure 13 s (14 s avant) et le décompte ne part qu'en stationnaire : les fenêtres (60, 75, 90 s) sont gardées. Le stationnaire d'extraction est décalé pour que la corde tombe au même endroit que celle du bout de la rampe (terrasse, toit).
+
+## Aéroglisseur : suite (`IMPROVEMENTS.md` §12)
+
+- **Véhicules par la rampe (12.2)** : le MRAP descend la rampe et la remonte. Il se bloquait à mi-pente : son emprise, horizontale, butait sous la rampe contre le flanc de la jupe, qui s'arrête maintenant 3 m plus bas. L'aéroglisseur refuse de partir tant qu'un piéton ou un véhicule est sur la rampe.
