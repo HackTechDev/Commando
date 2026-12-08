@@ -57,7 +57,10 @@ class Lantern extends StaticBody3D:
 ## Vrai si `unit` peut être vu à découvert : en vie, à pied, ni en plongée
 ## ni sous un toit.
 static func exposed(unit: Commando) -> bool:
-	if unit == null or unit.is_dead or unit.is_evacuated or unit.is_underwater():
+	if unit == null or unit.is_dead or unit.is_evacuated:
+		return false
+	# En plongée, seul celui qui laisse des bulles (sans recycleur) se voit.
+	if unit.is_underwater() and not unit.leaves_bubbles():
 		return false
 	if unit.airborne_in or unit.riding:
 		return false

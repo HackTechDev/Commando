@@ -131,7 +131,14 @@ const CARRY_SPEED := 0.6
 const CARRY_BUSY := "Mains prises : déposer d'abord le corps"
 const SWIM_BUSY := "À la nage : arme inutilisable"
 const SHORE_BUSY := "Sur la berge : il sort son arme du sac étanche"
-const DIVE_NO_GEAR := "Sans recycleur : pas de plongée"
+const DIVE_APNEA := "Apnée : des bulles en surface"
+const BUBBLES_SEEN := "Bulles repérées"
+## Bulles d'un plongeur sans recycleur : distance (m) à laquelle un garde
+## qui regarde par là les remarque, temps qu'il lui faut (s), délai avant
+## qu'il s'y laisse reprendre (s).
+const BUBBLE_SIGHT := 10.0
+const BUBBLE_TIME := 1.5
+const BUBBLE_COOLDOWN := 8.0
 const DIVE_NO_AIR := "Pas assez d'air pour plonger"
 const DIVE_OUT_OF_AIR := "Plus d'air : il remonte"
 ## Réserve d'air en dessous de laquelle on ne replonge pas.
@@ -313,6 +320,10 @@ var _shore_left: float = 0.0
 ## qui montre au joueur où il est.
 var _diving: bool = false
 var air: float = 1.0
+## Bulles d'apnée (`leaves_bubbles`), et temps depuis lequel chaque garde
+## les regarde (négatif : il est déjà venu voir).
+var _bubbles: CPUParticles3D
+var _bubble_watch: Dictionary = {}
 var _dive_shadow: MeshInstance3D
 var _wade_noise_left: float = 0.0
 var _gear_noise_left: float = 0.0
@@ -759,7 +770,7 @@ func _apply_velocity(horizontal: Vector3) -> void:
 	var sink := (Water.DIVE_SINK if _diving else Water.SWIM_SINK) if _swimming else (water.depth if water else 0.0)
 	_wade = move_toward(_wade, sink, get_physics_process_delta_time() * 1.5)
 	if _swimming:
-		horizontal = horizontal.limit_length(Water.DIVE_SPEED if _diving else (Water.FIN_SPEED if _diver else Water.SWIM_SPEED))
+		horizontal = horizontal.limit_length((Water.DIVE_SPEED if _diver else Water.APNEA_SPEED) if _diving else (Water.FIN_SPEED if _diver else Water.SWIM_SPEED))
 		if posture != SoldierModel.Posture.STANDING:
 			posture = SoldierModel.Posture.STANDING
 	elif is_wading():
@@ -1577,22 +1588,28 @@ func is_underwater() -> bool:
 	return _diving
 
 
-## Plonge ou remonte (à la nage seulement). La plongée demande la tenue de
-## nageur (recycleur) et de l'air. Renvoie vrai si l'état a changé.
+## Plonge ou remonte (à la nage seulement). Il faut de l'air ; sans la
+## tenue de nageur (recycleur), c'est une apnée courte, lente, et qui
+## laisse des bulles (`leaves_bubbles`). Renvoie vrai si l'état a changé.
 func toggle_underwater() -> bool:
 	if not _swimming or is_dead:
 		return false
 	if _diving:
 		_set_diving(false)
 		return true
-	if not _diver:
-		flash_message(DIVE_NO_GEAR)
-		return false
 	if air <= AIR_TO_DIVE:
 		flash_message(DIVE_NO_AIR)
 		return false
 	_set_diving(true)
+	if not _diver:
+		flash_message(DIVE_APNEA)
 	return true
+
+
+## Vrai s'il plonge sans recycleur : ses bulles crèvent la surface, les
+## gardes proches, le projecteur et le canot les remarquent.
+func leaves_bubbles() -> bool:
+	return _diving and not _diver
 
 
 func _set_diving(on: bool) -> void:
@@ -1619,14 +1636,78 @@ func _set_diving(on: bool) -> void:
 		add_child(_dive_shadow)
 	if _dive_shadow:
 		_dive_shadow.visible = on
+	if on and not _diver and _bubbles == null:
+		_bubbles = _make_bubbles()
+		add_child(_bubbles)
+	if _bubbles:
+		_bubbles.emitting = on and not _diver
+	_bubble_watch.clear()
 	swimming_changed.emit(_swimming)
+
+
+## Chapelet de bulles à la surface, au-dessus du plongeur.
+func _make_bubbles() -> CPUParticles3D:
+	var bubbles := CPUParticles3D.new()
+	bubbles.name = "Bubbles"
+	bubbles.position = Vector3(0, Water.SURFACE + 0.04, 0)
+	bubbles.amount = 14
+	bubbles.lifetime = 0.9
+	bubbles.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
+	bubbles.emission_sphere_radius = 0.3
+	bubbles.direction = Vector3.UP
+	bubbles.spread = 25.0
+	bubbles.gravity = Vector3.ZERO
+	bubbles.initial_velocity_min = 0.05
+	bubbles.initial_velocity_max = 0.2
+	bubbles.scale_amount_min = 0.5
+	bubbles.scale_amount_max = 1.3
+	var ball := SphereMesh.new()
+	ball.radius = 0.06
+	ball.height = 0.12
+	ball.radial_segments = 8
+	ball.rings = 4
+	var foam := StandardMaterial3D.new()
+	foam.albedo_color = Color(0.9, 0.96, 1.0, 0.8)
+	foam.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	foam.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	foam.render_priority = 1
+	ball.material = foam
+	bubbles.mesh = ball
+	bubbles.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	return bubbles
+
+
+## Bulles : un garde au calme ou méfiant, à moins de `BUBBLE_SIGHT` m, qui
+## les a dans son cône de vue pendant `BUBBLE_TIME` s vient voir.
+func _watch_bubbles(delta: float) -> void:
+	var at := Vector3(global_position.x, Water.SURFACE, global_position.z)
+	for node in get_tree().get_nodes_in_group(&"enemies"):
+		var enemy := node as Enemy
+		if enemy == null or enemy.is_dead or enemy.is_stunned() or enemy.state == Enemy.State.ALERT:
+			continue
+		var held: float = _bubble_watch.get(enemy, 0.0)
+		if held < 0.0:
+			# Déjà venu voir : il ne s'y laisse pas reprendre tout de suite.
+			_bubble_watch[enemy] = minf(held + delta, 0.0)
+			continue
+		if enemy.global_position.distance_to(at) <= BUBBLE_SIGHT and enemy._vision.sees_point(at):
+			held += delta
+			if held >= BUBBLE_TIME:
+				held = -BUBBLE_COOLDOWN
+				enemy.investigate(at)
+				flash_message(BUBBLES_SEEN)
+		else:
+			held = maxf(held - delta, 0.0)
+		_bubble_watch[enemy] = held
 
 
 ## Réserve d'air : elle se vide en plongée, se refait en surface et à
 ## terre ; vide, il remonte.
 func _update_air(delta: float) -> void:
 	if _diving:
-		air = maxf(air - delta / Water.DIVE_AIR_TIME, 0.0)
+		air = maxf(air - delta / (Water.DIVE_AIR_TIME if _diver else Water.APNEA_AIR_TIME), 0.0)
+		if not _diver:
+			_watch_bubbles(delta)
 		if air <= 0.0:
 			_set_diving(false)
 			flash_message(DIVE_OUT_OF_AIR)

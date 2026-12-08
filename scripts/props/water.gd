@@ -51,6 +51,9 @@ const DIVE_SINK := 1.1
 const DIVE_SPEED := 1.5
 const DIVE_AIR_TIME := 45.0
 const AIR_RECOVERY_TIME := 15.0
+## Apnée (sans recycleur) : durée d'une plongée (s), vitesse (m/s).
+const APNEA_AIR_TIME := 14.0
+const APNEA_SPEED := 1.0
 ## Sortie de l'eau : temps pour ôter ses palmes et sortir l'arme du sac
 ## étanche (s), part de la vitesse gardée pendant ce temps.
 const SHORE_TIME := 3.0

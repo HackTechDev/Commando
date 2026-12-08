@@ -220,15 +220,56 @@ func test_guards_do_not_see_a_diver() -> void:
 	eye.queue_free()
 
 
-func test_swimmer_without_the_outfit_cannot_dive() -> void:
+func test_swimmer_without_the_outfit_dives_in_apnea_with_bubbles() -> void:
 	await load_level(TEST_WATER)
 	var charlie := node("Units/Charlie") as Commando
 	charlie.can_swim = true
+	charlie._diver = false
 	charlie.global_position = Vector3(0, 0, -40)
 	await wait_physics_frames(10)
 	assert_true(charlie.is_swimming())
-	assert_false(charlie.toggle_underwater(), "sans recycleur : pas de plongée")
-	assert_eq(charlie.hint_text(), Commando.DIVE_NO_GEAR)
+	assert_true(charlie.toggle_underwater(), "apnée")
+	assert_eq(charlie.hint_text(), Commando.DIVE_APNEA)
+	assert_true(charlie.leaves_bubbles())
+	assert_true((charlie.get_node("Bubbles") as CPUParticles3D).emitting)
+	assert_true(Searchlight.exposed(charlie), "bulles visibles sous un projecteur")
+	var before := charlie.air
+	await wait_physics_frames(60)
+	assert_almost_eq(before - charlie.air, 1.0 / Water.APNEA_AIR_TIME, 0.02, "l'air file vite")
+	charlie.toggle_underwater()
+	assert_false(charlie.leaves_bubbles())
+	assert_false((charlie.get_node("Bubbles") as CPUParticles3D).emitting)
+
+
+func test_diver_with_rebreather_leaves_no_bubbles() -> void:
+	await load_level(TEST_WATER)
+	var alpha := node("Units/Alpha") as Commando
+	alpha.can_swim = true
+	alpha._diver = true
+	alpha.global_position = Vector3(0, 0, -40)
+	await wait_physics_frames(10)
+	assert_true(alpha.toggle_underwater())
+	assert_false(alpha.leaves_bubbles())
+	assert_false(Searchlight.exposed(alpha))
+
+
+func test_guard_notices_bubbles_and_comes_to_look() -> void:
+	await load_level(TEST_WATER)
+	var charlie := node("Units/Charlie") as Commando
+	charlie.can_swim = true
+	charlie._diver = false
+	charlie.global_position = Vector3(0, 0, -40)
+	await wait_physics_frames(10)
+	assert_true(charlie.toggle_underwater())
+	var guard := (load("res://scenes/enemies/enemy.tscn") as PackedScene).instantiate() as Enemy
+	guard.stationary = true
+	get_tree().current_scene.add_child(guard)
+	guard.global_position = charlie.global_position + Vector3(0, 0, 6)
+	guard.look_at(Vector3(charlie.global_position.x, guard.global_position.y, charlie.global_position.z))
+	var noticed := await frames_until(func() -> bool: return guard.state != Enemy.State.PATROL, 300)
+	assert_true(noticed, "le garde a vu les bulles")
+	assert_ne(guard.state, Enemy.State.ALERT, "méfiant, pas en alerte")
+	assert_eq(charlie.hint_text(), Commando.BUBBLES_SEEN)
 
 
 func test_swimmer_lies_flat_with_fins_and_mask() -> void:
