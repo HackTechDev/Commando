@@ -750,7 +750,22 @@ func set_gun_firing(firing: bool) -> bool:
 
 ## Index de la 7,62 servie depuis la place de `unit` (-1 : aucune).
 func side_gun_of(unit: Commando) -> int:
-	return SIDE_GUN_SEATS.find(seat_of(unit))
+	return _side_seats().find(seat_of(unit))
+
+
+## Places d'où l'on sert les armes de bord secondaires (`_side_guns`).
+func _side_seats() -> Array[int]:
+	return SIDE_GUN_SEATS
+
+
+## Nom de l'arme secondaire `index` (menu de bord, messages).
+func side_gun_name(_index: int) -> String:
+	return "7,62"
+
+
+## Champ de tir de l'arme secondaire `index` (menu de bord).
+func side_gun_field(index: int) -> String:
+	return ("à l'avant et à droite" if index == 0 else "à l'arrière et à gauche") + ", %d m" % int(SIDE_RANGE)
 
 
 ## Ouvre ou cesse le feu avec la 7,62 de la place de `unit`.
@@ -760,7 +775,7 @@ func set_side_firing(unit: Commando, firing: bool) -> bool:
 		return false
 	side_firing[index] = firing
 	if firing:
-		unit.flash_message("7,62 : feu à volonté")
+		unit.flash_message(side_gun_name(index) + " : feu à volonté")
 	return true
 
 
@@ -1596,7 +1611,7 @@ func _physics_process(delta: float) -> void:
 	_gun.update(delta, (gun_firing or _gun.designated != null) and gunner() != null and not model.is_folded and not is_wrecked)
 	_update_missile(delta)
 	for index in _side_guns.size():
-		var crew_member := seats[SIDE_GUN_SEATS[index]]
+		var crew_member := seats[_side_seats()[index]]
 		if side_firing[index] and crew_member == null:
 			side_firing[index] = false
 		_side_guns[index].update(delta, side_firing[index] and stowed_in == null and not is_wrecked)

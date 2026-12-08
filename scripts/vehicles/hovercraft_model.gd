@@ -68,6 +68,8 @@ const BRIDGE_SLOPE := 1.9
 ## sur le flanc intérieur.
 const BRIDGE_CUT := 1.25
 const DOOR_AT := 12.4
+## Demi-largeur de la porte de la passerelle (côté pont).
+const DOOR_HALF := 0.8
 const MID_HEIGHT := 3.6
 ## Hélipont : avant et arrière du rectangle (s), demi-largeur, centre du
 ## cercle, son rayon.
@@ -89,6 +91,8 @@ const FAN_HEIGHT := 10.3
 const FAN_RADIUS := 5.35
 ## Tourelles avant (s, t), et bouche du canon dans le repère de son pivot.
 const TURRET := Vector2(25.85, 8.75)
+## Mitrailleuse de plat-bord servie (m vers l'avant).
+const RAIL_GUN_AT := 11.1
 const MUZZLE := Vector3(0.0, 0.25, -2.4)
 ## Tours par seconde des hélices en marche, du radar.
 const FAN_RATE := 14.0
@@ -136,6 +140,14 @@ var ramp_angle: float = 0.0:
 var _ramp_rest: float = 0.0
 var _rotors: Array[Node3D] = []
 var _rudders: Array[Node3D] = []
+## Pivots des autres armes servies : tourelle bâbord, mitrailleuses de
+## plat-bord tribord et bâbord.
+var port_gun_pivot: Node3D
+var rail_gun_pivots: Array[Node3D] = [null, null]
+## Bouche d'une mitrailleuse de plat-bord (repère de son pivot).
+const RAIL_MUZZLE := Vector3(0.0, 0.05, -1.3)
+## Lance-missiles des toits (repère du modèle), tribord puis bâbord.
+var launchers: Array[Vector3] = []
 var _skirt: Node3D
 var _radar: Node3D
 var _into: Node3D
@@ -342,11 +354,27 @@ func _build_shell() -> void:
 			_block(s - 1.6, s + 1.6, edge - 0.04, edge + 0.04, DECK - 1.05, DECK - 0.85, _m_lamp)
 		# Postes de mitrailleuse sur le plat-bord.
 		for s: float in [11.1, -14.9]:
+			# Mitrailleuses de plat-bord : avec la coque (elles restent quand
+			# le toit s'efface) ; celle de l'avant est servie, sur son pivot.
+			var roof_group := _into
+			_into = parts[&"Hull"]
 			var post := at(s, 14.6 * side, DECK)
 			_rod(post, post + Vector3.UP * 1.1, 0.09, _m_steel, 8)
-			_beam(post + Vector3(-0.3 * side, 1.15, 0), post + Vector3(1.3 * side, 1.25, 0), 0.09, 0.09, _m_dark)
 			_block(s - 0.45, s + 0.45, 14.75 * side - 0.03, 14.75 * side + 0.03, DECK + 0.8, DECK + 1.5, _m_hull)
 			_rail(PackedVector3Array([at(s - 1.2, 13.4 * side, DECK), at(s - 1.2, 15.3 * side, DECK), at(s + 1.2, 15.3 * side, DECK), at(s + 1.2, 13.4 * side, DECK)]), _m_steel)
+			if is_equal_approx(s, RAIL_GUN_AT):
+				var pivot := Node3D.new()
+				pivot.name = "RailGunR" if side > 0.0 else "RailGunL"
+				(parts[&"Hull"] as Node3D).add_child(pivot)
+				pivot.position = post + Vector3.UP * 1.2
+				pivot.rotation.y = -side * PI * 0.5
+				rail_gun_pivots[0 if side > 0.0 else 1] = pivot
+				_into = pivot
+				_beam(Vector3(0, 0.0, 0.3), Vector3(0, 0.05, -1.3), 0.09, 0.09, _m_dark)
+				_cube(Vector3(0.22, 0.2, 0.35), Vector3(0, -0.02, 0.05), _m_steel)
+			else:
+				_beam(post + Vector3(-0.3 * side, 1.15, 0), post + Vector3(1.3 * side, 1.25, 0), 0.09, 0.09, _m_dark)
+			_into = roof_group
 
 
 ## Avant : pavois arrondi ouvert sur la rampe, tourelles, canots.
@@ -379,8 +407,16 @@ func _build_bow() -> void:
 	for side: float in [1.0, -1.0]:
 		var foot := at(TURRET.x, TURRET.y * side, DECK)
 		if side < 0.0:
-			# Tourelle bâbord, fixe (celle de tribord est l'arme servie).
-			_build_gun_mount(foot)
+			# Tourelle bâbord, sur son pivot elle aussi.
+			_rod(foot, foot + Vector3.UP * 1.0, 1.15, _m_hull, 16)
+			port_gun_pivot = Node3D.new()
+			port_gun_pivot.name = "PortGunPivot"
+			(parts[&"Hull"] as Node3D).add_child(port_gun_pivot)
+			port_gun_pivot.position = foot + Vector3.UP * 1.0
+			var keep := _into
+			_into = port_gun_pivot
+			_build_turret_head(Vector3.ZERO)
+			_into = keep
 		# Canot sur ses chantiers, en travers.
 		var boat := at(20.8, 10.6 * side, DECK + 0.95)
 		_ball(boat, Vector3(2.85, 0.85, 1.25), _m_white, true)
@@ -487,8 +523,14 @@ func _build_house(side: float) -> void:
 	# `_build_bridge_roof`), pour qu'on voie dedans une fois le toit effacé.
 	for edge: float in [t0, t1]:
 		var inward := -signf(edge - (t0 + t1) * 0.5)
-		_block(BRIDGE_BACK, BRIDGE_FRONT, edge, edge + inward * wall, DECK, DECK + BRIDGE_CUT, _m_white)
-	_ext(PackedVector3Array([at(DOOR_AT + 0.5, t0, DECK + 0.1), at(DOOR_AT + 0.5, t0, DECK + BRIDGE_CUT), at(DOOR_AT - 0.5, t0, DECK + BRIDGE_CUT), at(DOOR_AT - 0.5, t0, DECK + 0.1)]), Vector3(-side * 0.05, 0, 0), _m_hull)
+		if edge == t0:
+			# Cloison côté pont : ouverte à la porte.
+			_block(BRIDGE_BACK, DOOR_AT - DOOR_HALF, edge, edge + inward * wall, DECK, DECK + BRIDGE_CUT, _m_white)
+			_block(DOOR_AT + DOOR_HALF, BRIDGE_FRONT, edge, edge + inward * wall, DECK, DECK + BRIDGE_CUT, _m_white)
+			for jamb: float in [DOOR_AT - DOOR_HALF, DOOR_AT + DOOR_HALF]:
+				_block(jamb - 0.06, jamb + 0.06, edge - inward * 0.04, edge + inward * (wall + 0.04), DECK, DECK + BRIDGE_CUT, _m_dark)
+		else:
+			_block(BRIDGE_BACK, BRIDGE_FRONT, edge, edge + inward * wall, DECK, DECK + BRIDGE_CUT, _m_white)
 	_block(BRIDGE_FRONT - wall, BRIDGE_FRONT, t0, t1, DECK, DECK + BRIDGE_CUT, _m_white)
 	_block(BRIDGE_BACK, BRIDGE_BACK + wall, t0, t1, DECK, DECK + BRIDGE_CUT, _m_white)
 	# Poste de pilotage : pupitre, fauteuils, armoire.
@@ -559,7 +601,7 @@ func _build_bridge_roof(side: float) -> void:
 		for s: float in [10.9, 9.2, 7.5]:
 			_ext(PackedVector3Array([at(s, edge, DECK + 2.3), at(s, edge, DECK + 2.62), at(s - 1.3, edge, DECK + 2.62), at(s - 1.3, edge, DECK + 2.3)]), outward, _m_glass)
 	var door := HOUSE_IN * side
-	_ext(PackedVector3Array([at(DOOR_AT + 0.5, door, DECK + BRIDGE_CUT), at(DOOR_AT + 0.5, door, DECK + 2.0), at(DOOR_AT - 0.5, door, DECK + 2.0), at(DOOR_AT - 0.5, door, DECK + BRIDGE_CUT)]), Vector3(-side * 0.05, 0, 0), _m_hull)
+	_ext(PackedVector3Array([at(DOOR_AT + DOOR_HALF, door, DECK + BRIDGE_CUT), at(DOOR_AT + DOOR_HALF, door, DECK + 2.1), at(DOOR_AT - DOOR_HALF, door, DECK + 2.1), at(DOOR_AT - DOOR_HALF, door, DECK + BRIDGE_CUT)]), Vector3(-side * 0.05, 0, 0), _m_dark)
 	# Avant : allège, pare-brise incliné en trois vitres ; arrière.
 	_block(BRIDGE_FRONT - wall, BRIDGE_FRONT, t0, t1, DECK + BRIDGE_CUT, DECK + BRIDGE_SILL, _m_white)
 	_block(BRIDGE_BACK, BRIDGE_BACK + wall, t0, t1, DECK + BRIDGE_CUT, DECK + BRIDGE_HEIGHT, _m_white)
@@ -576,6 +618,7 @@ func _build_bridge_roof(side: float) -> void:
 		var across := lerpf(t0, t1, (pane + 0.5) / 3.0)
 		_cube(Vector3((t1 - t0) / 3.0 - 0.22, low.distance_to(high) * 0.62, 0.06), (low + high) * 0.5 + Vector3(across, 0, 0) + face * 0.07 + slope * 0.15, _m_glass, screen)
 	var mount := at(12.3, mid, roof + 0.16)
+	launchers.append(mount + Vector3(0, 1.6, -1.4))
 	_rod(mount, mount + Vector3.UP * 0.7, 0.5, _m_hull, 12)
 	_cube(Vector3(1.9, 0.5, 0.6), mount + Vector3.UP * 0.95, _m_steel)
 	for x: float in [-0.62, 0.62]:

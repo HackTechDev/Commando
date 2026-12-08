@@ -585,3 +585,5 @@
 - Jupe gonflée : c'est l'engin entier qui monte de 60 cm en marche (corps, sols, équipage, cargaison), la jupe s'étirant jusqu'au sol. Au repos la géométrie est celle d'avant : rampe au sol, pont à sa hauteur, navigation inchangée. L'affaisser à l'arrêt aurait fait flotter les piétons au-dessus du pont.
 - Fin de course en deux temps (`is_settling`) : il glisse, se dégonfle, puis rabaisse la rampe ; la cargaison n'est rendue et la navigation refaite qu'à ce moment.
 - Point d'arrivée serré contre un obstacle (pas de route à sa taille) : il y va droit et s'arrête devant, comme avant le contournement.
+- Intérieur praticable : seules les passerelles s'ouvrent (cloisons à porte au lieu d'une boîte pleine). Le clic droit sur l'engin garde l'embarquement aux places, nécessaire pour piloter et servir les armes ; entrer à pied sert à se mettre à l'abri ou à fouiller. La soute sous l'hélipont est le pont lui-même, déjà praticable ; les blocs médian et arrière restent pleins.
+- Les postes d'armes supplémentaires réutilisent les armes secondaires du `Sabre` (`_side_guns`, `_side_seats`) : même menu, même sauvegarde.

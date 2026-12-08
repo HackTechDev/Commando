@@ -236,3 +236,64 @@ func test_rudders_turn_and_fans_spool_up() -> void:
 	assert_lt(model.fan_speed, 0.5, "les hélices montent en régime peu à peu")
 	model.lift = 1.0
 	assert_gt(model._skirt.scale.y, 1.0, "jupe étirée jusqu'au sol")
+
+
+func test_boarding_from_port_takes_the_port_bridge() -> void:
+	await load_level(MAP)
+	var craft := _craft()
+	var unit := node("Units/Alpha") as Commando
+	unit.global_position = craft.to_global(HovercraftModel.at(12.0, -4.0, HovercraftModel.DECK))
+	await frames(10)
+	assert_lt(craft.nearest_side(unit.global_position), 0.0)
+	assert_true(craft.request_board(unit, true))
+	await frames_until(func() -> bool: return unit.riding == craft, 1500)
+	assert_true(Hovercraft.PORT_SEATS.has(craft.seat_of(unit)), "place de la passerelle bâbord")
+	assert_true(craft.dismount(unit))
+	assert_lt(craft.to_local(unit.global_position).x, 0.0, "il ressort par la porte bâbord")
+
+
+func test_operator_walks_into_a_bridge_and_its_roof_opens() -> void:
+	await load_level(MAP)
+	var craft := _craft()
+	var unit := node("Units/Alpha") as Commando
+	unit.global_position = craft.to_global(HovercraftModel.at(20.0, 0.0, HovercraftModel.DECK))
+	await frames(10)
+	var inside := craft.to_global(HovercraftModel.at(9.0, 10.0, HovercraftModel.DECK))
+	unit.move_to(inside, false)
+	await frames_until(func() -> bool: return craft.in_bridge(unit.global_position, 1.0), 2400)
+	assert_true(craft.in_bridge(unit.global_position, 1.0), "entré à pied par la porte")
+	await frames(3)
+	assert_false((craft.model.parts[&"RoofR"] as Node3D).visible, "toit effacé")
+	assert_true((craft.model.parts[&"RoofL"] as Node3D).visible)
+
+
+func test_weapon_posts_and_roof_missiles() -> void:
+	await load_level(MAP)
+	var craft := _craft()
+	var unit := node("Units/Alpha") as Commando
+	assert_true(craft.seat(unit, 2))
+	var labels := PlayerController.sabre_options(craft, unit).map(func(option: Dictionary) -> String: return option["label"])
+	for label: String in ["Tourelle bâbord", "Mitrailleuse tribord", "Mitrailleuse bâbord", "Missile antichar (%d)" % Hovercraft.HOVER_MISSILES]:
+		assert_true(labels.has(label), label)
+	for post in Hovercraft.POST_SEATS:
+		assert_true(craft.move_seat(unit, post), "poste %d" % post)
+		assert_eq(craft.side_gun_of(unit), Hovercraft.POST_SEATS.find(post))
+		assert_true(craft.set_side_firing(unit, true))
+		assert_true(craft.set_side_firing(unit, false))
+	assert_eq(craft.fire_missile(unit, craft.global_position + Vector3(40, 0, -60)), "")
+	await frames_until(func() -> bool: return craft.missiles < Hovercraft.HOVER_MISSILES, 600)
+	assert_eq(craft.missiles, Hovercraft.HOVER_MISSILES - 1)
+
+
+func test_ramp_is_raised_and_lowered_from_the_menu() -> void:
+	await load_level(MAP)
+	var craft := _craft()
+	var pilot := node("Units/Alpha") as Commando
+	assert_true(craft.seat(pilot, Hovercraft.HELM_SEAT))
+	assert_true(craft.set_ramp(false))
+	await frames_until(func() -> bool: return craft.ramp_up(), 600)
+	assert_true(craft.ramp_up())
+	assert_eq(craft._ramp_body.collision_layer, 0, "plus un sol")
+	assert_true(craft.set_ramp(true))
+	await frames_until(func() -> bool: return craft.ramp_down(), 600)
+	assert_eq(craft._ramp_body.collision_layer, Hovercraft.LAYER_FLOOR)

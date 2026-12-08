@@ -11,8 +11,12 @@ extends Sabre
 ## conduite par clic droit avec points de passage, l'arme servie, les phares
 ## et la sauvegarde. Diffère par :
 ## - les places : six, dans les deux passerelles (dont le haut s'efface quand
-##   on y est) et à la tourelle avant ; on y entre par la porte de la
-##   passerelle tribord, côté pont ;
+##   on y est) et à la tourelle avant tribord ; on y entre par la porte de la
+##   passerelle la plus proche, côté pont, ou à pied (les passerelles sont
+##   des pièces ouvertes). Trois postes d'armes en plus, pris depuis le menu
+##   de bord : tourelle bâbord, mitrailleuses de plat-bord ; missiles des
+##   lance-missiles de toit ;
+## - la rampe : commandée aussi à la main depuis le menu de bord ;
 ## - la marche : sur terre comme sur l'eau, droit vers le point visé ou en
 ##   contournant les obstacles (`CraftRoute`), avec de l'inertie : il
 ##   accélère lentement, chasse en virage, freine de loin, pivote sur place
@@ -25,7 +29,7 @@ extends Sabre
 ##   piétons ne bougent pas pendant le trajet ;
 ## - les dégâts : ni pneus ni moteur à toucher, les balles ne l'entament
 ##   presque pas.
-## Ni plateau, ni missile, ni 7,62, ni transport aérien, ni VIP.
+## Ni plateau, ni transport aérien, ni VIP.
 ##
 ## Repère : l'avant vers -Z, l'origine au sol au milieu de l'engin.
 
@@ -66,9 +70,20 @@ const ROUTE_STEP := 10.0
 const LAYER_FLOOR := 0b01
 const HELM_SEAT := 0
 const HOVER_SEAT_ORDER: Array[int] = [0, 2, 5, 3, 4, 1]
+## Ordre des places pour qui monte par la porte bâbord.
+const PORT_SEAT_ORDER: Array[int] = [3, 4, 0, 2, 5, 1]
 ## Places de la passerelle tribord, de la passerelle bâbord.
 const STARBOARD_SEATS: Array[int] = [0, 2, 5]
 const PORT_SEATS: Array[int] = [3, 4]
+## Autres postes d'armes, pris depuis le menu de bord : tourelle bâbord,
+## mitrailleuses de plat-bord tribord et bâbord (dans l'ordre de
+## `_side_guns`).
+const POST_SEATS: Array[int] = [6, 7, 8]
+const SEAT_COUNT := 9
+const RAIL_RANGE := 45.0
+const RAIL_DAMAGE := 45.0
+## Missiles des lance-missiles de toit.
+const HOVER_MISSILES := 6
 ## Canon de la tourelle avant.
 const CANNON_RANGE := 70.0
 const CANNON_DAMAGE := 110.0
@@ -89,6 +104,8 @@ var _lift: float = 0.0
 var _rest_y: float = 0.0
 var _settling: bool = false
 var _backing: bool = false
+## Rampe voulue à l'arrêt (menu de bord) : abaissée, ou gardée relevée.
+var ramp_wanted_down: bool = true
 var _spray: CPUParticles3D
 var _wake: CPUParticles3D
 var _wash: Array[CPUParticles3D] = []
@@ -101,9 +118,10 @@ func _ready() -> void:
 	add_child(model)
 	if Engine.is_editor_hint():
 		return
-	seats.resize(6)
-	vip_seats.resize(6)
-	missiles = 0
+	seats.resize(SEAT_COUNT)
+	vip_seats.resize(SEAT_COUNT)
+	missiles = HOVER_MISSILES
+	side_firing = [false, false, false]
 	structure = HOVER_STRUCTURE
 	collision_layer = LAYER_OCCLUDERS
 	collision_mask = 0
@@ -118,6 +136,30 @@ func _ready() -> void:
 	_gun.noise = GUN_NOISE + 10.0
 	_gun.excluded = body_rids
 	_gun.covers = _cannon_covers
+	# Tourelle bâbord, puis mitrailleuses de plat-bord.
+	var port := MountedGun.new(self, craft.port_gun_pivot, HovercraftModel.MUZZLE)
+	port.reach = CANNON_RANGE
+	port.damage = CANNON_DAMAGE
+	port.burst = 4
+	port.round_interval = 0.16
+	port.burst_pause = 1.2
+	port.spread = GUN_SPREAD
+	port.noise = GUN_NOISE + 10.0
+	port.excluded = body_rids
+	port.covers = _cannon_covers
+	_side_guns.append(port)
+	for index in 2:
+		var rail := MountedGun.new(self, craft.rail_gun_pivots[index], HovercraftModel.RAIL_MUZZLE)
+		rail.reach = RAIL_RANGE
+		rail.damage = RAIL_DAMAGE
+		rail.burst = SIDE_BURST
+		rail.round_interval = SIDE_ROUND_INTERVAL
+		rail.burst_pause = SIDE_BURST_PAUSE
+		rail.spread = SIDE_SPREAD
+		rail.noise = SIDE_NOISE
+		rail.excluded = body_rids
+		rail.covers = _rail_covers.bind(1.0 if index == 0 else -1.0)
+		_side_guns.append(rail)
 	_watch_night()
 	_build_headlights()
 	_rest_y = global_position.y
@@ -132,6 +174,37 @@ func _craft() -> HovercraftModel:
 func _cannon_covers(point: Vector3) -> bool:
 	var local := to_local(point)
 	return absf(Vector2(local.x, local.z).angle_to(Vector2(0, -1))) <= CANNON_ARC
+
+
+## Champ d'une mitrailleuse de plat-bord : son bord (`side` : 1 tribord).
+func _rail_covers(point: Vector3, side: float) -> bool:
+	var local := to_local(point)
+	local.y = 0.0
+	return local.length() > HovercraftModel.HALF_BEAM and local.normalized().x * side > 0.35
+
+
+func _side_seats() -> Array[int]:
+	return POST_SEATS
+
+
+func side_gun_name(index: int) -> String:
+	return "Tourelle bâbord" if index == 0 else "Mitrailleuse"
+
+
+func side_gun_field(index: int) -> String:
+	if index == 0:
+		return "sur l'avant et les côtés, %d m" % int(CANNON_RANGE)
+	return ("par le travers tribord" if index == 1 else "par le travers bâbord") + ", %d m" % int(RAIL_RANGE)
+
+
+## Nom du poste d'armes `seat_index` (menu de bord).
+static func post_name(seat_index: int) -> String:
+	match seat_index:
+		6:
+			return "Tourelle bâbord"
+		7:
+			return "Mitrailleuse tribord"
+	return "Mitrailleuse bâbord"
 
 
 # --- Corps ----------------------------------------------------------------------
@@ -205,7 +278,16 @@ func _build_bodies() -> void:
 		var house := _part("HouseR" if side > 0.0 else "HouseL", [&"HouseR", &"RoofR"] if side > 0.0 else [&"HouseL", &"RoofL"])
 		var inner := HovercraftModel.HOUSE_IN * side
 		var outer := HovercraftModel.HOUSE_OUT * side
-		house.add_box(plan_box(HovercraftModel.BRIDGE_BACK, HovercraftModel.BRIDGE_FRONT, inner, outer, deck, deck + HovercraftModel.BRIDGE_HEIGHT))
+		# Passerelle : quatre cloisons, ouvertes à la porte côté pont (on y
+		# entre à pied), et le pupitre.
+		var high := deck + HovercraftModel.BRIDGE_HEIGHT
+		var thick := 0.4 * side
+		house.add_box(plan_box(HovercraftModel.BRIDGE_BACK, HovercraftModel.BRIDGE_FRONT, outer - thick, outer, deck, high))
+		house.add_box(plan_box(HovercraftModel.BRIDGE_FRONT - 0.4, HovercraftModel.BRIDGE_FRONT, inner, outer, deck, high))
+		house.add_box(plan_box(HovercraftModel.BRIDGE_BACK, HovercraftModel.BRIDGE_BACK + 0.4, inner, outer, deck, high))
+		house.add_box(plan_box(HovercraftModel.BRIDGE_BACK, HovercraftModel.DOOR_AT - HovercraftModel.DOOR_HALF, inner, inner + thick, deck, high))
+		house.add_box(plan_box(HovercraftModel.DOOR_AT + HovercraftModel.DOOR_HALF, HovercraftModel.BRIDGE_FRONT, inner, inner + thick, deck, high))
+		house.add_box(plan_box(17.3, 17.9, (inner + outer) * 0.5 - 1.7, (inner + outer) * 0.5 + 1.7, deck, deck + 1.05))
 		house.add_box(plan_box(HovercraftModel.PAD_FRONT, HovercraftModel.BRIDGE_BACK, inner, outer, deck, deck + HovercraftModel.MID_HEIGHT))
 		house.add_box(plan_box(HovercraftModel.PAD_BACK, HovercraftModel.PAD_FRONT, inner, outer, deck, pad - HovercraftModel.PAD_THICKNESS))
 	# Hélipont (dessous de la dalle) et mât.
@@ -292,8 +374,9 @@ func _vip_seat_order() -> Array[int]:
 
 
 ## Places dans le repère du véhicule : aux commandes et à côté dans la
-## passerelle tribord, à la tourelle, deux dans la passerelle bâbord, une
-## au fond de la passerelle tribord.
+## passerelle tribord, à la tourelle tribord, deux dans la passerelle
+## bâbord, une au fond de la passerelle tribord ; puis les postes d'armes :
+## tourelle bâbord, mitrailleuses de plat-bord.
 static func seat_local(index: int) -> Vector3:
 	var deck := HovercraftModel.DECK
 	match index:
@@ -307,6 +390,12 @@ static func seat_local(index: int) -> Vector3:
 			return HovercraftModel.at(16.7, -9.1, deck)
 		4:
 			return HovercraftModel.at(16.7, -10.9, deck)
+		6:
+			return HovercraftModel.at(HovercraftModel.TURRET.x - 2.0, -HovercraftModel.TURRET.y, deck)
+		7:
+			return HovercraftModel.at(HovercraftModel.RAIL_GUN_AT, 13.7, deck)
+		8:
+			return HovercraftModel.at(HovercraftModel.RAIL_GUN_AT, -13.7, deck)
 	return HovercraftModel.at(13.2, 10.6, deck)
 
 
@@ -321,9 +410,16 @@ func _place(unit: Commando, index: int) -> void:
 		unit.add_collision_exception_with(part)
 	unit.velocity = Vector3.ZERO
 	unit.global_position = _seat_point(index)
-	unit.global_rotation = Vector3(0.0, global_rotation.y, 0.0)
+	unit.global_rotation = Vector3(0.0, global_rotation.y + _seat_yaw(index), 0.0)
 	unit.posture = SoldierModel.Posture.STANDING
 	_show_bridges()
+
+
+## Cap du poste `index` : face à la route, ou au large aux mitrailleuses.
+func _seat_yaw(index: int) -> float:
+	if index == 7:
+		return -PI * 0.5
+	return PI * 0.5 if index == 8 else 0.0
 
 
 func _carry_crew() -> void:
@@ -331,27 +427,67 @@ func _carry_crew() -> void:
 		var unit := seats[index]
 		if unit:
 			unit.global_position = _seat_point(index)
-			unit.global_rotation = Vector3(0.0, global_rotation.y, 0.0)
+			unit.global_rotation = Vector3(0.0, global_rotation.y + _seat_yaw(index), 0.0)
 			unit.velocity = Vector3.ZERO
 
 
-## Haut d'une passerelle effacé tant qu'il y a quelqu'un dedans.
+## Vrai si `point` (monde) est dans la passerelle du bord `side`.
+func in_bridge(point: Vector3, side: float) -> bool:
+	var local := to_local(point)
+	var across := local.x * side
+	return across > HovercraftModel.HOUSE_IN and across < HovercraftModel.HOUSE_OUT and -local.z > HovercraftModel.BRIDGE_BACK \
+			and -local.z < HovercraftModel.BRIDGE_FRONT and local.y > HovercraftModel.DECK - 0.5 and local.y < HovercraftModel.DECK + HovercraftModel.BRIDGE_HEIGHT
+
+
+## Haut d'une passerelle effacé tant qu'il y a quelqu'un dedans, assis ou
+## entré à pied.
 func _show_bridges() -> void:
-	_craft().open_roof(1.0, STARBOARD_SEATS.any(func(index: int) -> bool: return seats[index] != null))
-	_craft().open_roof(-1.0, PORT_SEATS.any(func(index: int) -> bool: return seats[index] != null))
+	var open_right := STARBOARD_SEATS.any(func(index: int) -> bool: return seats[index] != null)
+	var open_left := PORT_SEATS.any(func(index: int) -> bool: return seats[index] != null)
+	if is_inside_tree():
+		for node in get_tree().get_nodes_in_group(&"commandos"):
+			var unit := node as Commando
+			if unit == null or unit.is_dead or unit.riding != null:
+				continue
+			open_right = open_right or in_bridge(unit.global_position, 1.0)
+			open_left = open_left or in_bridge(unit.global_position, -1.0)
+	_craft().open_roof(1.0, open_right)
+	_craft().open_roof(-1.0, open_left)
 
 
-## Porte de la passerelle tribord, côté pont.
-func door_point() -> Vector3:
-	return to_global(HovercraftModel.at(HovercraftModel.DOOR_AT, HovercraftModel.HOUSE_IN - 1.6, HovercraftModel.DECK))
+## Porte de la passerelle du bord `side` (1 tribord, -1 bâbord), côté pont.
+func door_point(side: float = 1.0) -> Vector3:
+	return to_global(HovercraftModel.at(HovercraftModel.DOOR_AT, (HovercraftModel.HOUSE_IN - 1.6) * side, HovercraftModel.DECK))
 
 
-func boarding_point(_from: Vector3) -> Vector3:
-	return _on_navmesh(door_point())
+## Bord (1 tribord, -1 bâbord) dont la porte est la plus proche de `from`.
+func nearest_side(from: Vector3) -> float:
+	return 1.0 if from.distance_to(door_point(1.0)) <= from.distance_to(door_point(-1.0)) else -1.0
+
+
+func boarding_point(from: Vector3) -> Vector3:
+	return _on_navmesh(door_point(nearest_side(from)))
 
 
 func request_board(unit: Commando, run: bool) -> bool:
 	return not is_wrecked and super(unit, run)
+
+
+## Sans place demandée : dans la passerelle dont la porte est la plus
+## proche, tant qu'il y reste une place.
+func seat(unit: Commando, index: int = -1) -> bool:
+	if index < 0:
+		var order := HOVER_SEAT_ORDER if nearest_side(unit.global_position) > 0.0 else PORT_SEAT_ORDER
+		for candidate in order:
+			if seats[candidate] == null:
+				index = candidate
+				break
+	return super(unit, index)
+
+
+## Bord de la place `index` : celui de sa passerelle ou de son poste.
+static func seat_side(index: int) -> float:
+	return -1.0 if index == 3 or index == 4 or index == 6 or index == 8 else 1.0
 
 
 func dismount(unit: Commando) -> bool:
@@ -365,7 +501,11 @@ func dismount(unit: Commando) -> bool:
 	unit.process_mode = Node.PROCESS_MODE_INHERIT
 	for part in _parts:
 		unit.remove_collision_exception_with(part)
-	unit.global_position = _on_navmesh(door_point() + global_basis.z * (index - 2.5) * 0.8)
+	# Par la porte de son bord ; sur place depuis un poste du pont.
+	var out := _seat_point(index)
+	if index != GUNNER_SEAT and not POST_SEATS.has(index):
+		out = door_point(seat_side(index)) + global_basis.z * (index - 2.5) * 0.8
+	unit.global_position = _on_navmesh(out)
 	unit.velocity = Vector3.ZERO
 	_show_bridges()
 	return true
@@ -418,6 +558,11 @@ func ramp_down() -> bool:
 	return _craft().ramp_angle <= 0.01
 
 
+## Vrai si la rampe est relevée.
+func ramp_up() -> bool:
+	return _craft().ramp_angle >= HovercraftModel.RAMP_UP - 0.02
+
+
 ## Vrai si un opérateur, un ennemi ou un véhicule est sur la rampe.
 func ramp_occupied() -> bool:
 	for group: StringName in [Sabre.GROUP, &"commandos", Enemy.ALL_GROUP]:
@@ -435,7 +580,7 @@ func ramp_occupied() -> bool:
 
 func drive_problem() -> String:
 	var problem := super()
-	if problem == "" and not is_driving and ramp_down() and ramp_occupied():
+	if problem == "" and not is_driving and not ramp_up() and ramp_occupied():
 		return "quelqu'un sur la rampe"
 	return problem
 
@@ -524,7 +669,10 @@ func _settle(delta: float) -> void:
 		_velocity = Vector3.ZERO
 		_craft().running = false
 		_release_cargo()
-		_move_ramp(0.0)
+		if ramp_wanted_down:
+			_move_ramp(0.0)
+		else:
+			EventBus.navigation_obstacle_moved.emit()
 
 
 func _set_lift(value: float) -> void:
@@ -548,8 +696,30 @@ func _slide(step: float, delta: float) -> bool:
 	return true
 
 
-## Manœuvre la rampe ; abaissée, elle redevient un sol et la carte refait sa
-## navigation.
+## Raison pour laquelle on ne peut pas manœuvrer la rampe à la main (vide :
+## c'est possible).
+func ramp_problem() -> String:
+	if is_wrecked:
+		return "épave"
+	if is_driving or _settling:
+		return "en route"
+	if ramp_wanted_down and ramp_occupied():
+		return "quelqu'un sur la rampe"
+	return ""
+
+
+## Rampe abaissée (`down`) ou gardée relevée à l'arrêt, depuis le menu de
+## bord. Elle se relève toujours au départ.
+func set_ramp(down: bool) -> bool:
+	if ramp_problem() != "":
+		return false
+	ramp_wanted_down = down
+	_move_ramp(0.0 if down else HovercraftModel.RAMP_UP)
+	return true
+
+
+## Manœuvre la rampe ; abaissée, elle redevient un sol ; dans les deux cas
+## la carte refait sa navigation.
 func _move_ramp(angle: float) -> void:
 	if _bow_tween:
 		_bow_tween.kill()
@@ -560,6 +730,8 @@ func _move_ramp(angle: float) -> void:
 		_bow_tween.tween_callback(func() -> void:
 			_ramp_body.collision_layer = LAYER_FLOOR
 			EventBus.navigation_obstacle_moved.emit())
+	elif not is_driving:
+		_bow_tween.tween_callback(func() -> void: EventBus.navigation_obstacle_moved.emit())
 
 
 ## Point d'appontage (monde) : milieu de l'hélipont.
@@ -880,12 +1052,9 @@ func has_bed() -> bool:
 	return false
 
 
-func side_gun_of(_unit: Commando) -> int:
-	return -1
-
-
-func missile_problem(_unit: Commando) -> String:
-	return "pas de missile"
+func _missile_tube() -> Vector3:
+	var tubes := _craft().launchers
+	return to_global(tubes[missiles % tubes.size()])
 
 
 func bed_problem(_unit: Commando) -> String:
@@ -910,6 +1079,12 @@ func _make_engine_sound() -> EngineSound:
 
 # --- Sauvegarde -----------------------------------------------------------------
 
+func save_state() -> Dictionary:
+	var data := super()
+	data["ramp_up"] = not ramp_wanted_down
+	return data
+
+
 func load_state(data: Dictionary) -> void:
 	super(data)
 	_release_cargo()
@@ -922,6 +1097,7 @@ func load_state(data: Dictionary) -> void:
 	_craft().running = false
 	if _bow_tween:
 		_bow_tween.kill()
-	_craft().ramp_angle = 0.0
-	_ramp_body.collision_layer = LAYER_FLOOR
+	ramp_wanted_down = not data.get("ramp_up", false)
+	_craft().ramp_angle = 0.0 if ramp_wanted_down else HovercraftModel.RAMP_UP
+	_ramp_body.collision_layer = LAYER_FLOOR if ramp_wanted_down else 0
 	_show_bridges()

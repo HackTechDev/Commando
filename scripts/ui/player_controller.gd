@@ -1270,7 +1270,7 @@ static func sabre_options(sabre: Sabre, rider: Commando) -> Array[Dictionary]:
 	]
 	var index := sabre.seat_of(rider)
 	var walker := sabre is Hexapod
-	var gun_name := "Gatling" if walker else ("Canon de 20" if sabre is PatrolBoat else ("Tourelle" if sabre is Hovercraft else "12,7"))
+	var gun_name := "Gatling" if walker else ("Canon de 20" if sabre is PatrolBoat else ("Tourelle tribord" if sabre is Hovercraft else "12,7"))
 	if index != Sabre.DRIVER_SEAT:
 		var free := sabre.driver() == null
 		options.append({"id": &"drive", "label": "Prendre les commandes" if walker or sabre is Hovercraft else ("Prendre la barre" if sabre is PatrolBoat else "Prendre le volant"),
@@ -1297,8 +1297,22 @@ static func sabre_options(sabre: Sabre, rider: Commando) -> Array[Dictionary]:
 	var side := sabre.side_gun_of(rider)
 	if side >= 0:
 		var firing := sabre.side_firing[side]
-		options.append({"id": &"side_gun", "label": "7,62 : cesser le feu" if firing else "7,62 : feu à volonté",
-			"detail": "la mitrailleuse se tait" if firing else ("à l'avant et à droite" if side == 0 else "à l'arrière et à gauche") + ", %d m" % int(Sabre.SIDE_RANGE)})
+		options.append({"id": &"side_gun", "label": sabre.side_gun_name(side) + (" : cesser le feu" if firing else " : feu à volonté"),
+			"detail": "l'arme se tait" if firing else sabre.side_gun_field(side)})
+	# Aéroglisseur : rampe à la main, autres postes d'armes.
+	if sabre is Hovercraft:
+		var craft := sabre as Hovercraft
+		if index == Sabre.DRIVER_SEAT:
+			var ramp := craft.ramp_problem()
+			options.append({"id": &"ramp", "label": "Relever la rampe" if craft.ramp_wanted_down else "Abaisser la rampe",
+				"detail": ("plus personne ne monte ni ne descend" if craft.ramp_wanted_down else "le pont rouvre sur la plage") if ramp == "" else ramp, "enabled": ramp == ""})
+		for post in Hovercraft.POST_SEATS:
+			if post == index:
+				continue
+			var holder := craft.seats[post]
+			options.append({"id": StringName("post_%d" % post), "label": Hovercraft.post_name(post),
+				"detail": "prendre ce poste" if holder == null and moving == "" else (moving if moving != "" else "%s y est" % holder.display_name),
+				"enabled": holder == null and moving == ""})
 	var supply := sabre.resupply_problem(rider)
 	if not walker:
 		options.append({"id": &"resupply", "label": "Se ravitailler (%d)" % sabre.supplies,
@@ -1320,7 +1334,7 @@ static func sabre_options(sabre: Sabre, rider: Commando) -> Array[Dictionary]:
 			"detail": "puis clic sur un ennemi ou un objet : feu concentré", "enabled": not sabre.model.is_folded})
 	else:
 		var free_turret := sabre.gunner() == null
-		options.append({"id": &"turret", "label": "Tourelle " + gun_name,
+		options.append({"id": &"turret", "label": gun_name if sabre is Hovercraft else "Tourelle " + gun_name,
 			"detail": "passer à la mitrailleuse" if free_turret and moving == "" else (moving if moving != "" else "%s y est" % sabre.gunner().display_name),
 			"enabled": free_turret and moving == ""})
 	return options
@@ -1550,6 +1564,11 @@ func _on_radial_chosen(id: StringName) -> void:
 				&"side_gun":
 					var side := sabre.side_gun_of(rider)
 					ok = side >= 0 and sabre.set_side_firing(rider, not sabre.side_firing[side])
+				&"ramp":
+					ok = sabre is Hovercraft and (sabre as Hovercraft).set_ramp(not (sabre as Hovercraft).ramp_wanted_down)
+				_:
+					if String(id).begins_with("post_"):
+						ok = sabre.move_seat(rider, int(String(id).trim_prefix("post_")))
 		Sfx.play_ui(&"order" if ok else &"denied")
 		return
 	if _menu_radio:
