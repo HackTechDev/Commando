@@ -55,7 +55,7 @@ tirés du paquet `Godot_v4.7.2-stable_export_templates.tpz`), puis :
 ./export_linux.sh             # exporte dans build/linux/Commando-<commit>-<AAMMJJ>.x86_64
 ./export_linux.sh --check     # puis lance le jeu sans affichage pour repérer les erreurs de script
 ./export_linux.sh --run       # puis lance le jeu
-./export_linux.sh --archive   # puis range l'exécutable dans build/Commando-linux.tar.gz
+./export_linux.sh --archive   # puis range l'exécutable dans build/Commando-linux-<commit>-<AAMMJJ>.tar.gz
 ./export_linux.sh --debug     # export en mode débogage
 ```
 

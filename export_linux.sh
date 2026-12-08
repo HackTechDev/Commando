@@ -2,14 +2,14 @@
 # Exporte le jeu en exécutable Linux x86_64 dans
 # build/linux/Commando-<commit>-<AAMMJJ>.x86_64 : identifiant court du commit
 # exporté (suivi de « -modif » si le dossier de travail a des changements non
-# commités) et date de l'export.
+# commités) et date de l'export. L'archive porte les mêmes repères.
 #
 # Usage :
 #   ./export_linux.sh             exporte
 #   ./export_linux.sh --debug     exporte en mode débogage
 #   ./export_linux.sh --check     exporte puis lance le jeu sans affichage 10 s pour repérer les erreurs de script
 #   ./export_linux.sh --run       exporte puis lance le jeu
-#   ./export_linux.sh --archive   exporte puis range l'exécutable dans build/Commando-linux.tar.gz (sans les ressources UFO:AI)
+#   ./export_linux.sh --archive   exporte puis range l'exécutable dans build/Commando-linux-<commit>-<AAMMJJ>.tar.gz (sans les ressources UFO:AI)
 #
 # L'exécutable Godot est pris dans la variable GODOT, sinon dans le PATH
 # (godot, godot4), sinon à l'emplacement par défaut ci-dessous.
@@ -22,7 +22,9 @@ PROJECT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 OUT_DIR="$PROJECT_DIR/build/linux"
 # Version : identifiant court du commit ; date de l'export : AAMMJJ.
 commit="$(git -C "$PROJECT_DIR" describe --always --dirty=-modif 2>/dev/null || echo inconnu)"
-NAME="Commando-$commit-$(date +%y%m%d).x86_64"
+stamp="$commit-$(date +%y%m%d)"
+NAME="Commando-$stamp.x86_64"
+ARCHIVE="Commando-linux-$stamp.tar.gz"
 BINARY="$OUT_DIR/$NAME"
 # Textures et cartes UFO:AI : le jeu les cherche dans ../CommandoAsset à côté
 # de son dossier, donc build/CommandoAsset.
@@ -143,9 +145,9 @@ fi
 
 # --- Archive ----------------------------------------------------------------------
 if $archive; then
-	tarball="$PROJECT_DIR/build/Commando-linux.tar.gz"
+	tarball="$PROJECT_DIR/build/$ARCHIVE"
 	tar -czf "$tarball" -C "$PROJECT_DIR/build" linux
-	echo "Archive : build/Commando-linux.tar.gz ($(du -sh "$tarball" | cut -f1)), sans les ressources UFO:AI."
+	echo "Archive : build/$ARCHIVE ($(du -sh "$tarball" | cut -f1)), sans les ressources UFO:AI."
 fi
 
 # --- Lancement ----------------------------------------------------------------------
