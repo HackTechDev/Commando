@@ -57,7 +57,15 @@ tirés du paquet `Godot_v4.7.2-stable_export_templates.tpz`), puis :
 ./export_linux.sh --run       # puis lance le jeu
 ./export_linux.sh --archive   # puis range l'exécutable dans build/Commando-linux-<commit>-<AAMMJJ>.tar.gz
 ./export_linux.sh --debug     # export en mode débogage
+./export_linux.sh --no-site   # export sans toucher au site web
+./update_website.sh           # met le site web à jour avec la dernière archive de build/
 ```
+
+Si le site web du jeu existe (`../Commando_website`, ou le dossier donné par
+`COMMANDO_WEBSITE`), chaque export d'un commit propre, hors débogage, fait
+aussi l'archive et met le site à jour (`update_website.sh`) : archive et
+empreinte dans `downloads/`, nom des fichiers, version, date et taille dans
+`index.html`. Un export avec des changements non commités n'y touche pas.
 
 Le script crée au besoin le lien `build/CommandoAsset` vers les ressources
 UFO:AI (voir plus bas).

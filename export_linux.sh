@@ -10,6 +10,11 @@
 #   ./export_linux.sh --check     exporte puis lance le jeu sans affichage 10 s pour repérer les erreurs de script
 #   ./export_linux.sh --run       exporte puis lance le jeu
 #   ./export_linux.sh --archive   exporte puis range l'exécutable dans build/Commando-linux-<commit>-<AAMMJJ>.tar.gz (sans les ressources UFO:AI)
+#   ./export_linux.sh --no-site   exporte sans toucher au site web
+#
+# Si le site web existe (COMMANDO_WEBSITE, sinon ../Commando_website), chaque
+# export d'un commit propre, hors débogage, fait aussi l'archive et met le
+# site à jour (update_website.sh).
 #
 # L'exécutable Godot est pris dans la variable GODOT, sinon dans le PATH
 # (godot, godot4), sinon à l'emplacement par défaut ci-dessous.
@@ -35,6 +40,7 @@ mode="--export-release"
 check=false
 run=false
 archive=false
+site=true
 
 while [[ $# -gt 0 ]]; do
 	case "$1" in
@@ -50,8 +56,11 @@ while [[ $# -gt 0 ]]; do
 		--archive)
 			archive=true
 			;;
+		--no-site)
+			site=false
+			;;
 		-h|--help)
-			sed -n '2,15p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'
+			sed -n '2,20p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'
 			exit 0
 			;;
 		*)
@@ -143,11 +152,30 @@ if $check; then
 	echo "Vérification réussie : aucune erreur au lancement."
 fi
 
+# --- Site web : seulement un commit propre, en version finale ---------------------
+SITE="${COMMANDO_WEBSITE:-$PROJECT_DIR/../Commando_website}"
+if $site && [[ -f "$SITE/index.html" ]]; then
+	if [[ "$mode" == "--export-debug" ]]; then
+		echo "Site web non mis à jour : export de débogage."
+		site=false
+	elif [[ "$commit" == *-modif || "$commit" == "inconnu" ]]; then
+		echo "Site web non mis à jour : changements non commités ($commit)."
+		site=false
+	else
+		archive=true
+	fi
+else
+	site=false
+fi
+
 # --- Archive ----------------------------------------------------------------------
 if $archive; then
 	tarball="$PROJECT_DIR/build/$ARCHIVE"
 	tar -czf "$tarball" -C "$PROJECT_DIR/build" linux
 	echo "Archive : build/$ARCHIVE ($(du -sh "$tarball" | cut -f1)), sans les ressources UFO:AI."
+fi
+if $site; then
+	"$PROJECT_DIR/update_website.sh" "$PROJECT_DIR/build/$ARCHIVE"
 fi
 
 # --- Lancement ----------------------------------------------------------------------
