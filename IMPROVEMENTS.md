@@ -119,7 +119,7 @@ Opérateurs équipés pour franchir l'eau et aborder un objectif par la rive non
 
 Choix arrêtés (voir `DECISIONS.md`) : nage libre (fait) ; tenue ouverte à tout opérateur (fait) ; gués franchissables par les véhicules (fait).
 
-Tous les points prévus sont faits. Pistes restantes : gardes qui remarquent les bulles d'un plongeur sans recycleur (la plongée demande aujourd'hui la tenue), canot de patrouille qui tire et que l'on peut neutraliser.
+Tous les points prévus sont faits, ainsi que l'apnée à bulles et le canot armé et neutralisable (voir `CHANGELOG.md`). Pistes restantes : neutraliser le canot depuis l'eau (chavirer, charge sous la coque), tirer depuis un gué ou un canot ami.
 
 ## 12. Aéroglisseur
 

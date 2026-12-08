@@ -109,3 +109,76 @@ func test_guard_follows_fresh_wet_prints() -> void:
 	var noticed := await frames_until(func() -> bool: return guard.state == Enemy.State.SUSPICIOUS, 120)
 	assert_gt(noticed, -1, "il remarque les traces")
 	assert_eq(guard.last_heard, &"tracks")
+
+
+func test_armed_boat_patrol_fires_on_the_swimmer_it_holds() -> void:
+	await load_level(HARBOR)
+	var boat := node("Enemies/BoatPatrol") as BoatPatrol
+	assert_true(boat.armed)
+	await wait_physics_frames(240)
+	var alpha := node("Units/Alpha") as Commando
+	var held := await frames_until(func() -> bool:
+		alpha.global_position = boat.global_position - boat.global_basis.z * 9.0
+		return boat.is_holding(), 400)
+	assert_true(held, "repéré")
+	var before := alpha.health.health
+	var hurt := await frames_until(func() -> bool: return alpha.health.health < before, 900)
+	assert_true(hurt, "le guetteur a tiré et touché")
+
+
+func test_unarmed_boat_patrol_only_watches() -> void:
+	await load_level(HARBOR)
+	var boat := node("Enemies/BoatPatrol") as BoatPatrol
+	boat.armed = false
+	await wait_physics_frames(240)
+	var alpha := node("Units/Alpha") as Commando
+	var held := await frames_until(func() -> bool:
+		alpha.global_position = boat.global_position - boat.global_basis.z * 9.0
+		return boat.is_holding(), 400)
+	assert_true(held)
+	await wait_physics_frames(400)
+	assert_eq(alpha.health.health, alpha.health.max_health, "il ne tire pas")
+
+
+func test_boat_patrol_crew_can_be_shot_down() -> void:
+	await load_level(HARBOR)
+	var boat := node("Enemies/BoatPatrol") as BoatPatrol
+	boat.objective_id = &"canoe_down"
+	watch_signals(EventBus)
+	await wait_physics_frames(60)
+	var shooter := boat.global_position + Vector3(12, 1, 0)
+	# La balle part bien sur sa coque.
+	var ray := PhysicsRayQueryParameters3D.create(shooter + Vector3.UP * 2.0, boat.to_global(Vector3(0, 1.0, -1.1)), Commando.MASK_FREE_FIRE)
+	var hit := boat.get_world_3d().direct_space_state.intersect_ray(ray)
+	assert_true(hit.get("collider") is BoatPatrol.Hull, "coque sur la trajectoire")
+	boat.take_shot(60.0, boat.to_global(Vector3(0, 1.0, -1.1)), shooter)
+	assert_false(boat.crew_alive(BoatPatrol.LOOKOUT), "guetteur tombé")
+	assert_true(boat.crew_alive(BoatPatrol.HELMSMAN))
+	assert_true(boat.is_holding(), "touché : il s'arrête et cherche le tireur")
+	assert_false(boat.watches(boat.global_position - boat.global_basis.z * 9.0), "plus de cône de vue")
+	assert_true(boat.watches(boat.global_position + Vector3(2, 0, 0)), "il reste le tour du bord")
+	boat.take_shot(60.0, boat.to_global(Vector3(0, 1.0, 0.85)), shooter)
+	assert_true(boat.is_neutralized)
+	assert_false(boat.is_sunk)
+	assert_signal_emitted_with_parameters(EventBus, "objective_completed", [&"canoe_down"])
+	var at := boat.global_position
+	await wait_physics_frames(120)
+	assert_almost_eq(boat.global_position.distance_to(at), 0.0, 0.05, "il ne patrouille plus")
+	assert_false(boat.watches(boat.global_position + Vector3(2, 0, 0)), "plus personne ne veille")
+
+
+func test_boat_patrol_sinks_under_a_blast_and_keeps_it_in_the_save() -> void:
+	await load_level(HARBOR)
+	var boat := node("Enemies/BoatPatrol") as BoatPatrol
+	await wait_physics_frames(30)
+	boat.take_shot(40.0, boat.to_global(Vector3(0.9, 0.3, -2.5)), boat.global_position + Vector3(10, 1, 0))
+	assert_almost_eq(boat.hull_health, BoatPatrol.HULL_HEALTH - 40.0, 0.01, "loin des hommes : les boudins")
+	boat.blast(boat.global_position + Vector3(1.0, 0, 0), 3.0)
+	assert_true(boat.is_neutralized)
+	assert_true(boat.is_sunk)
+	var data := boat.save_state()
+	var twin := BoatPatrol.new()
+	add_child_autofree(twin)
+	twin.load_state(data)
+	assert_true(twin.is_neutralized)
+	assert_true(twin.is_sunk)
