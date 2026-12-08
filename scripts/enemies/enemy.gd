@@ -206,6 +206,9 @@ var _followed_wet: float = -1.0
 var _followed_rut: float = -1.0
 ## Tirs retenus parce qu'un otage couvrait la cible.
 var hesitations: int = 0
+## Aéroglisseur en route qui l'emporte sur son pont (null sinon) : il ne
+## se déplace plus, mais voit et tire.
+var carried_by: Node3D
 ## Cartouches restantes (négatif : sans limite).
 var ammo: int = -1
 ## Désarmé : mains en l'air, inoffensif.
@@ -362,6 +365,10 @@ func is_traversing() -> bool:
 ## Applique la vitesse horizontale (éventuellement corrigée par l'évitement).
 func _apply_velocity(horizontal: Vector3) -> void:
 	if is_dead or is_traversing():
+		return
+	# Emporté sur le pont d'un aéroglisseur en route : il se bat sur place.
+	if is_instance_valid(carried_by):
+		velocity = Vector3.ZERO
 		return
 	# Une unité à l'arrêt ne se laisse pas pousser par l'évitement.
 	if not _wants_to_move:

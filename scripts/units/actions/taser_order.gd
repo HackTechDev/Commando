@@ -43,7 +43,7 @@ func update(delta: float) -> Vector3:
 		return Vector3.ZERO
 	_aim_left = Commando.TASER_AIM_TIME
 	unit.report_hint(Commando.Hint.OUT_OF_RANGE if to_enemy.length() > Commando.TASER_RANGE else Commando.Hint.OBSTACLE)
-	if unit.airborne_in or unit.riding:
+	if unit.airborne_in or unit.riding or is_instance_valid(unit.deck_of):
 		return Vector3.ZERO
 	if unit._agent.target_position.distance_to(enemy.global_position) > 0.3:
 		unit._agent.target_position = enemy.global_position

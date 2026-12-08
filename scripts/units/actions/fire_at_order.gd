@@ -64,7 +64,7 @@ func update(delta: float) -> Vector3:
 	unit._fire_cooldown = unit.stats.aim_time
 	# En vol ou à bord d'un véhicule, on ne s'approche pas : on attend que la
 	# cible passe à portée.
-	if unit.airborne_in or unit.riding:
+	if unit.airborne_in or unit.riding or is_instance_valid(unit.deck_of):
 		return Vector3.ZERO
 	if unit.perched_on:
 		unit._descend(point, func() -> void: pass)

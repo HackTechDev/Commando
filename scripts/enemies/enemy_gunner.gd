@@ -143,6 +143,7 @@ func try_fire(delta: float, to_target: Vector3) -> void:
 	var ride := target.get(&"riding") as Sabre
 	if ride:
 		ignored.append_array(ride.body_rids())
+	ignored.append_array(target.sight_exclusions())
 	var cover := Cover.measure(enemy.get_world_3d(), muzzle, target.global_position, target.posture, ignored)
 	enemy.last_cover = cover
 	chance *= cover.hit_factor()

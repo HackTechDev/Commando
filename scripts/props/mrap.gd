@@ -280,6 +280,15 @@ func dismount(unit: Commando) -> bool:
 	if index == GUNNER_SEAT:
 		set_gun_firing(false)
 	unit.riding = null
+	# Sur un aéroglisseur en route : il saute sur le pont, derrière.
+	var deck := Hovercraft.moving_under(self)
+	if deck:
+		unit.global_position = _exit_point(index)
+		unit.velocity = Vector3.ZERO
+		unit.visible = true
+		unit.process_mode = Node.PROCESS_MODE_INHERIT
+		deck.adopt_walker(unit)
+		return true
 	_leave(unit, _exit_point(index), false)
 	return true
 

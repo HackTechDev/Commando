@@ -414,7 +414,7 @@ func test_operator_walks_the_deck_under_way() -> void:
 	assert_almost_eq(local.z, 14.0, 0.2)
 
 
-func test_deck_walk_stays_on_its_level_and_off_obstacles() -> void:
+func test_deck_walk_stays_aboard_and_off_obstacles() -> void:
 	await load_level(MAP)
 	var craft := _craft()
 	var deck := HovercraftModel.DECK
@@ -427,4 +427,131 @@ func test_deck_walk_stays_on_its_level_and_off_obstacles() -> void:
 	await frames(30)
 	assert_eq(craft.drive_to(Vector3(30, 0, 140)), "")
 	await frames(60)
-	assert_false(craft.walk_on_deck(bravo, craft.to_global(Vector3(0, HovercraftModel.PAD, -HovercraftModel.PAD_CENTER)), false), "pas d'escalier en route")
+	assert_false(craft.walk_on_deck(bravo, craft.to_global(Vector3(60, deck, 0)), false), "pas par-dessus bord")
+
+
+# --- Pont vivant en route (12.9) ------------------------------------------------
+
+## Bravo et Charlie sur le pont avant, Alpha à la barre, engin parti vers
+## le large au régime lent. Renvoie [bravo, charlie].
+func _under_way(craft: Hovercraft) -> Array[Commando]:
+	var deck := HovercraftModel.DECK
+	var bravo := node("Units/Bravo") as Commando
+	var charlie := node("Units/Charlie") as Commando
+	bravo.global_position = craft.to_global(Vector3(3, deck + 0.05, -12))
+	charlie.global_position = craft.to_global(Vector3(-3, deck + 0.05, -12))
+	assert_true(craft.seat(node("Units/Alpha") as Commando, Hovercraft.HELM_SEAT))
+	await frames(30)
+	craft.set_slow(true)
+	assert_eq(craft.drive_to(Vector3(0, 0, 150)), "")
+	await frames(90)
+	return [bravo, charlie]
+
+
+func _deck_enemy(craft: Hovercraft, local: Vector3, armed: bool) -> Enemy:
+	var foe := (load("res://scenes/enemies/enemy.tscn") as PackedScene).instantiate() as Enemy
+	foe.stationary = true
+	foe.armed = armed
+	level.add_child(foe)
+	foe.global_position = craft.to_global(local)
+	return foe
+
+
+func test_carried_walkers_stay_active() -> void:
+	await load_level(MAP)
+	var craft := _craft()
+	var team := await _under_way(craft)
+	assert_eq(team[0].deck_of, craft)
+	assert_eq(team[0].process_mode, Node.PROCESS_MODE_INHERIT, "ni figé ni désactivé")
+	var seat := craft.to_local(team[0].global_position)
+	await frames(120)
+	assert_almost_eq(craft.to_local(team[0].global_position).distance_to(seat), 0.0, 0.05, "il suit le pont")
+	await frames_until(func() -> bool: return not craft.is_under_way(), 6000)
+	await frames(10)
+	assert_null(team[0].deck_of, "libéré à l'arrêt")
+
+
+func test_walker_takes_the_stairs_to_the_pad_under_way() -> void:
+	await load_level(MAP)
+	var craft := _craft()
+	var team := await _under_way(craft)
+	var route := craft.deck_route(craft.to_local(team[0].global_position), Vector3(7, HovercraftModel.PAD, 4))
+	assert_gt(route.size(), 3, "par un escalier")
+	team[0].move_to(craft.to_global(Vector3(7, HovercraftModel.PAD, 4)), true)
+	assert_true(craft.is_walking_on_deck(team[0]))
+	await frames_until(func() -> bool: return not craft.is_walking_on_deck(team[0]), 1500)
+	assert_true(craft.is_driving, "arrivé avant la fin du trajet")
+	assert_almost_eq(craft.to_local(team[0].global_position).y, HovercraftModel.PAD, 0.1)
+	team[0].move_to(craft.to_global(Vector3(3, HovercraftModel.DECK, -12)), true)
+	await frames_until(func() -> bool: return not craft.is_walking_on_deck(team[0]), 1500)
+	assert_almost_eq(craft.to_local(team[0].global_position).y, HovercraftModel.DECK, 0.1, "et redescendu")
+
+
+func test_operator_fires_from_the_deck_under_way() -> void:
+	await load_level(MAP)
+	var craft := _craft()
+	var foe := _deck_enemy(craft, Vector3(-3, HovercraftModel.DECK + 0.05, -5), false)
+	var team := await _under_way(craft)
+	assert_eq(foe.carried_by, craft)
+	assert_lt(craft.steadiness(), 1.0, "précision réduite en route")
+	assert_eq(team[1].steadiness(), craft.steadiness())
+	team[1].attack(foe, false)
+	await frames_until(func() -> bool: return foe.is_dead, 900)
+	assert_true(foe.is_dead)
+	assert_true(craft.is_under_way())
+	# Tout autre ordre attend l'arrêt.
+	team[1].throw_grenade(craft.to_global(Vector3(0, HovercraftModel.DECK, 5)))
+	assert_eq(team[1].hint_text(), "En route : déplacement et tir seulement")
+
+
+func test_enemy_carried_on_the_deck_fights_from_his_place() -> void:
+	await load_level(MAP)
+	var craft := _craft()
+	var foe := _deck_enemy(craft, Vector3(3, HovercraftModel.DECK + 0.05, 0), true)
+	foe.look_at(craft.to_global(Vector3(3, HovercraftModel.DECK + 0.05, -12)))
+	var team := await _under_way(craft)
+	var seat := craft.to_local(foe.global_position)
+	var before := team[0].health.health
+	await frames_until(func() -> bool: return team[0].health.health < before or team[0].is_dead, 900)
+	assert_lt(team[0].health.health, before, "l'opérateur emporté est vu et touché")
+	assert_true(craft.is_under_way())
+	assert_almost_eq(craft.to_local(foe.global_position).distance_to(seat), 0.0, 0.2, "le garde reste à sa place")
+
+
+func test_boarding_the_mrap_and_the_bridge_under_way() -> void:
+	await load_level(MAP)
+	var craft := _craft()
+	var mrap := node("NavigationRegion3D/Mrap") as Sabre
+	var team := await _under_way(craft)
+	var charlie := team[1]
+	assert_true(mrap.request_board(charlie, true))
+	await frames_until(func() -> bool: return charlie.riding == mrap, 900)
+	assert_eq(charlie.riding, mrap)
+	assert_null(charlie.deck_of)
+	assert_true(mrap.dismount(charlie))
+	assert_eq(charlie.deck_of, craft, "redevenu piéton du pont")
+	assert_true(charlie.visible)
+	assert_almost_eq(craft.to_local(charlie.global_position).y, HovercraftModel.DECK, 0.1)
+	assert_true(craft.request_board(charlie, true))
+	await frames_until(func() -> bool: return charlie.riding == craft, 900)
+	assert_eq(charlie.riding, craft)
+	assert_true(craft.dismount(charlie), "on sort de la passerelle en route")
+	assert_eq(charlie.deck_of, craft)
+	assert_true(craft.is_under_way())
+
+
+func test_standing_at_the_rail_exposes_and_frees_the_shot() -> void:
+	await load_level(MAP)
+	var craft := _craft()
+	var team := await _under_way(craft)
+	var bravo := team[0]
+	assert_false(craft.at_rail(bravo), "au milieu du pont")
+	assert_eq(bravo.sight_exclusions().size(), 0)
+	bravo.move_to(craft.to_global(Vector3(12.6, HovercraftModel.DECK, -24)), true)
+	await frames_until(func() -> bool: return not craft.is_walking_on_deck(bravo), 1500)
+	assert_true(craft.at_rail(bravo), "au pavois")
+	assert_true(bravo.fires_over_rail())
+	assert_gt(bravo.sight_exclusions().size(), 0, "la coque ne compte plus, dans les deux sens")
+	bravo.posture = SoldierModel.Posture.CROUCHED
+	assert_false(bravo.fires_over_rail(), "accroupi derrière le pavois : à couvert")
+	assert_eq(bravo.sight_exclusions().size(), 0)

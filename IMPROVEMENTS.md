@@ -124,12 +124,6 @@ Tous les points prévus sont faits, ainsi que l'apnée à bulles et le canot arm
 
 Le grand aéroglisseur de débarquement (`Hovercraft`, `HovercraftModel`) a sa carte d'essai et sa mission (« Tête de pont »). Tous les points prévus sont faits (voir `CHANGELOG.md`). Pistes restantes :
 
-- **12.9 Pont vivant en route** : pendant le trajet, un opérateur à pied ne peut que marcher sur son niveau (`walk_on_deck`) ; il reste désactivé (ni physique, ni navigation, ni ordres autres que le déplacement).
-  - **a)** changer de niveau : emprunter les escaliers du pont à l'hélipont et aux toits des roufs. La route sur le pont (`CraftRoute`, `deck_free`) ne connaît qu'un plan ; il faut y ajouter les escaliers comme liens entre deux plans et faire monter l'unité le long de la volée ;
-  - **b)** entrer et sortir en route : passer du pont à la passerelle, aux postes d'armes ou à un véhicule arrimé (monter dans le MRAP avant l'échouage), et l'inverse ; aujourd'hui il faut attendre l'arrêt ;
-  - **c)** tirer depuis le pont : ordres d'attaque et de tir libre acceptés pour un opérateur emporté, depuis sa place, avec une précision réduite selon la vitesse de l'engin ; accroupi derrière le pavois, il est à couvert ;
-  - **d)** être pris pour cible : vérifier qu'un opérateur emporté reste visible et vulnérable (son corps est désactivé pendant le trajet), sinon le pont en marche est un abri parfait ;
-  - **e)** ennemis emportés : un garde surpris à bord au départ reste figé jusqu'à l'arrêt ; le laisser se battre sur le pont.
 - **12.10 Relief des plages** : les cartes de l'aéroglisseur sont plates (un sol à zéro, la mer posée dessus) et la pointe de « Tête de pont » est faite de blocs.
   - **a)** plage en pente et dunes : l'engin garde aujourd'hui une hauteur fixe (`_rest_y`) ; le faire suivre une pente douce (et refuser une pente trop forte), dunes qui masquent le débarquement aux sentinelles (`Hill` existe déjà) ;
   - **b)** falaises et rochers modelés à la place des blocs : infranchissables par l'engin, à escalader au grappin par l'équipe ;

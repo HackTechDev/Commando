@@ -46,6 +46,12 @@ static func targets(tree: SceneTree) -> Array[Unit]:
 	return result
 
 
+## Corps que la vue et les balles ennemies traversent pour atteindre cette
+## unité (pavois de l'engin par-dessus lequel elle se tient debout).
+func sight_exclusions() -> Array[RID]:
+	return []
+
+
 ## Coup au corps à corps porté par `enemy` : l'unité l'encaisse. Renvoie vrai
 ## s'il est évité (voir `Commando.defend_against`).
 func defend_against(enemy: Enemy) -> bool:

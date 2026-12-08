@@ -133,6 +133,8 @@ func check(target: Unit, ignore_posture: bool = false) -> Zone:
 	var eye := global_position + Vector3.UP * config.eye_height
 	var aim := target.global_position + Vector3.UP * _target_height(seen)
 	var query := PhysicsRayQueryParameters3D.create(eye, aim, MASK_OCCLUDERS)
+	# Debout au pavois d'un aéroglisseur en route : la coque ne le cache pas.
+	query.exclude = target.sight_exclusions()
 	if not get_world_3d().direct_space_state.intersect_ray(query).is_empty():
 		return Zone.NONE
 	if SmokeCloud.blocks_sight(get_tree(), eye, aim):

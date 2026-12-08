@@ -593,6 +593,10 @@ func boarding_point(from: Vector3) -> Vector3:
 
 
 func _on_navmesh(point: Vector3) -> Vector3:
+	# Arrimé sur un aéroglisseur en route : la navigation du pont est
+	# restée au point de départ.
+	if Hovercraft.moving_under(self):
+		return point
 	var map := get_world_3d().navigation_map
 	return NavigationServer3D.map_get_closest_point(map, point)
 
@@ -600,6 +604,10 @@ func _on_navmesh(point: Vector3) -> Vector3:
 ## Envoie `unit` monter à bord. Renvoie faux si c'est impossible (déjà à
 ## bord, plus de place, véhicule en route).
 func request_board(unit: Commando, run: bool) -> bool:
+	# Depuis le pont d'un aéroglisseur en route : c'est lui qui l'y mène.
+	var deck := Hovercraft.carrying_walker(unit) if unit else null
+	if deck and not unit.is_dead and not slung_by and (deck == self or not is_driving):
+		return deck.board_from_deck(unit, self, run)
 	if unit == null or unit.is_dead or unit.riding != null or is_driving or slung_by:
 		return false
 	var free := 0
@@ -653,6 +661,9 @@ func dismount(unit: Commando) -> bool:
 	var beside := Vector3(side * 0.7, 0.0, 3.3) if stowed_in else Vector3(side * (SabreModel.HALF_WIDTH + 0.9), 0.0, local.z)
 	unit.global_position = _on_navmesh(to_global(beside))
 	unit.velocity = Vector3.ZERO
+	var deck := Hovercraft.moving_under(self)
+	if deck:
+		deck.adopt_walker(unit)
 	return true
 
 

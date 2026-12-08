@@ -2860,3 +2860,12 @@
 - **Lumières** : projecteurs aux quatre coins du pont et lampes des portes (déployé), lampes de la coursive et du caisson arrière (replié) sont de vraies lampes gérées par `StreetLamp` : allumées la nuit, elles éclairent comme en plein jour ceux qui passent dessous, se brisent d'une balle, se coupent du poste (`set_lights`) ou par un groupe électrogène dont `lights` désigne le nœud `Lamps`.
 - **Commandes** : clic milieu sur le centre (un opérateur à bord) ou sur un opérateur à bord : « Déployer » / « Replier », « Rouler » / « Arrêter », « Éteindre / Allumer les lumières ». Sauvegarde rapide comprise.
 - `OcclusionFader` ne garde plus de référence à un décor détruit entre deux relevés.
+
+## Aéroglisseur : pont vivant, relief des plages (12.9, 12.10)
+
+- **Pont vivant en route (12.9)** : les piétons emportés ne sont plus désactivés (`Commando.deck_of`, `Enemy.carried_by`) ; l'engin les déplace, ils gardent leurs sens et leurs armes.
+  - a) escaliers : `walk_on_deck` mène du pont à l'hélipont et retour par l'escalier le plus court (`deck_route`, `stair_ends`) ;
+  - b) entrer et sortir : on monte en route dans la passerelle ou dans un véhicule arrimé (`board_from_deck`), on en redescend sur le pont (`adopt_walker`) ; le MRAP se quitte par l'arrière sans sa séquence d'échelle ;
+  - c) tir : ordres d'attaque, de tir libre et de lance-roquettes acceptés depuis le pont, précision réduite jusqu'à 45 % à pleine vitesse (`Hovercraft.steadiness`) ; debout au pavois (`at_rail`, 1,6 m du bord), l'opérateur tire par-dessus la coque ; accroupi, il est à couvert et ne tire pas dehors ;
+  - d) vulnérable : le corps reste présent ; debout au pavois, la vue et les balles ennemies ignorent la coque (`Unit.sight_exclusions`) ; ailleurs, c'est la géométrie qui décide ;
+  - e) ennemis emportés : un garde surpris à bord voit, donne l'alerte et tire depuis sa place.

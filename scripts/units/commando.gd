@@ -256,6 +256,9 @@ var perched_on: Climbable
 ## Appareil en vol stationnaire dont l'unité occupe la soute (`Tiltrotor`) :
 ## elle n'y reçoit que des ordres de tir, et ne tire que porte ouverte.
 var airborne_in: Tiltrotor
+## Aéroglisseur en route qui l'emporte à pied sur son pont (null sinon) :
+## c'est lui qui le déplace ; l'opérateur tire depuis sa place.
+var deck_of: Hovercraft
 ## Véhicule (Sabre) dont l'opérateur occupe une place : il ne marche plus,
 ## il tire depuis sa place. Descendu, il n'est plus assis.
 var riding: Sabre:
@@ -635,6 +638,9 @@ func _physics_process(delta: float) -> void:
 		if posture != SoldierModel.Posture.STANDING:
 			posture = SoldierModel.Posture.STANDING
 		_place_carried_body()
+	if is_instance_valid(deck_of):
+		_deck_tick(delta)
+		return
 	if not is_dead and _traversal.update(delta):
 		return
 	if _hopping:
@@ -665,6 +671,31 @@ func _physics_process(delta: float) -> void:
 		_agent.velocity = horizontal
 	else:
 		_apply_velocity(horizontal)
+
+
+## Sur le pont d'un aéroglisseur en route : ni physique ni navigation
+## (l'engin le déplace), seulement ses ordres de tir et ses gestes.
+func _deck_tick(delta: float) -> void:
+	velocity = Vector3.ZERO
+	_wants_to_move = false
+	if not is_dead:
+		if _gesture:
+			_run(_gesture, delta)
+		elif _order:
+			_run(_order, delta)
+	_model.posture = posture
+	_model.move_ratio = deck_of.deck_speed(self) / stats.walk_speed
+	_model.limp = 1.0 if is_limping() else 0.0
+
+
+## Vrai s'il tire par-dessus le pavois de l'aéroglisseur qui l'emporte :
+## debout, au bord. La coque ne l'abrite plus et ne gêne plus son tir.
+func fires_over_rail() -> bool:
+	return is_instance_valid(deck_of) and posture == SoldierModel.Posture.STANDING and deck_of.at_rail(self)
+
+
+func sight_exclusions() -> Array[RID]:
+	return deck_of.body_rids() if fires_over_rail() else super()
 
 
 ## Avance `action` d'une image ; une fois terminée, elle laisse la place à
@@ -704,6 +735,9 @@ func _set_order(order: CommandoAction) -> void:
 		return
 	if riding and order != null and not (order is AttackOrder or order is FireAtOrder or order is LauncherOrder):
 		flash_message("À bord : tir seulement")
+		return
+	if is_instance_valid(deck_of) and order != null and not (order is AttackOrder or order is FireAtOrder or order is LauncherOrder):
+		flash_message("En route : déplacement et tir seulement")
 		return
 	if _order and _order != order:
 		_order.cancel()
@@ -854,6 +888,7 @@ func move_to(target: Vector3, run: bool) -> void:
 	# marcher, dans son repère.
 	var deck := Hovercraft.carrying_walker(self)
 	if deck:
+		_set_order(null)
 		deck.walk_on_deck(self, target, run)
 		return
 	if is_handling_crate():
@@ -2557,6 +2592,8 @@ func fire_range() -> float:
 func steadiness() -> float:
 	if airborne_in:
 		return airborne_in.steadiness()
+	if is_instance_valid(deck_of):
+		return deck_of.steadiness()
 	return 1.0
 
 
@@ -2572,6 +2609,8 @@ func _has_line_of_fire(enemy: Enemy) -> bool:
 		query.exclude = airborne_in.body_rids()
 	elif riding:
 		query.exclude = riding.body_rids()
+	elif fires_over_rail():
+		query.exclude = deck_of.body_rids()
 	return get_world_3d().direct_space_state.intersect_ray(query).is_empty()
 
 
@@ -2593,6 +2632,7 @@ func _fire(enemy: Enemy, distance: float) -> void:
 		ignored.append_array(airborne_in.body_rids())
 	if riding:
 		ignored.append_array(riding.body_rids())
+	ignored.append_array(sight_exclusions())
 	if hostage:
 		ignored.append(hostage.get_rid())
 	# Ennemi en partie à couvert : plus dur à toucher, et la balle manquée
@@ -2687,6 +2727,7 @@ func _fire_at_point(point: Vector3) -> void:
 	var excluded: Array[RID] = [get_rid()]
 	if hostage:
 		excluded.append(hostage.get_rid())
+	excluded.append_array(sight_exclusions())
 	var query := PhysicsRayQueryParameters3D.create(muzzle, aim + direction * ShotImpact.MISS_RANGE, MASK_FREE_FIRE, excluded)
 	var hit := get_world_3d().direct_space_state.intersect_ray(query)
 	var scene := get_tree().current_scene as Node3D

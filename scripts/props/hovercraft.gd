@@ -26,8 +26,12 @@ extends Sabre
 ##   refait sa navigation ;
 ## - la cargaison : tout ce qui est à bord au départ (véhicules, aéronefs
 ##   posés, opérateurs et ennemis à pied sur le pont) voyage avec lui ; les
-##   opérateurs à pied gardent leurs ordres de déplacement sur le pont
-##   (`walk_on_deck` : même niveau, obstacles contournés) ;
+##   piétons restent actifs : un opérateur marche sur le pont et prend les
+##   escaliers (`walk_on_deck`), entre dans la passerelle ou dans un
+##   véhicule arrimé et en sort (`board_from_deck`, `adopt_walker`), tire
+##   depuis sa place (précision réduite par la vitesse, `steadiness`) ; au
+##   pavois et debout, il tire par-dessus et s'expose (`at_rail`) ; un
+##   ennemi surpris à bord se bat depuis sa place ;
 ## - les dégâts : les balles n'entament presque pas la structure, mais
 ##   elles usent la jupe (touchée en bas) et les hélices ; une charge crève
 ##   la jupe (il se traîne en mer, s'échoue à terre), détruit une hélice (il
@@ -114,6 +118,10 @@ const DECK_WALK := 1.6
 const DECK_RUN := 3.2
 const DECK_STEP := 1.0
 const DECK_MARGIN := 0.6
+## Distance (m) du bord où l'on est « au pavois » ; part de la précision
+## perdue à pleine vitesse par un tireur du pont.
+const RAIL_REACH := 1.6
+const DECK_SWAY := 0.45
 ## Distance (m) à reprendre en mer pour « repartir » (`away_objective`).
 const AWAY_DISTANCE := 60.0
 const LOUD_NOISE := 90.0
@@ -151,6 +159,7 @@ var _cargo: Array[Dictionary] = []
 ## Piétons qui marchent sur le pont pendant le trajet : par unité, {path
 ## (repère du véhicule), index, speed}.
 var _walks: Dictionary = {}
+var _last_yaw: float = 0.0
 var _parts: Array[CollisionObject3D] = []
 var _floor: StaticBody3D
 var _ramp_body: StaticBody3D
@@ -557,6 +566,11 @@ func request_board(unit: Commando, run: bool) -> bool:
 	return not is_wrecked and super(unit, run)
 
 
+func _on_navmesh(point: Vector3) -> Vector3:
+	# En route, la navigation du pont est restée au point de départ.
+	return point if is_under_way() else super(point)
+
+
 ## Sans place demandée : dans la passerelle dont la porte est la plus
 ## proche, tant qu'il y reste une place.
 func seat(unit: Commando, index: int = -1) -> bool:
@@ -566,7 +580,10 @@ func seat(unit: Commando, index: int = -1) -> bool:
 			if seats[candidate] == null:
 				index = candidate
 				break
-	return super(unit, index)
+	if not super(unit, index):
+		return false
+	drop_walker(unit)
+	return true
 
 
 ## Bord de la place `index` : celui de sa passerelle ou de son poste.
@@ -576,7 +593,7 @@ static func seat_side(index: int) -> float:
 
 func dismount(unit: Commando) -> bool:
 	var index := seat_of(unit)
-	if index < 0 or is_driving or (_settling and not is_wrecked):
+	if index < 0:
 		return false
 	seats[index] = null
 	if index == GUNNER_SEAT:
@@ -591,6 +608,8 @@ func dismount(unit: Commando) -> bool:
 		out = door_point(seat_side(index)) + global_basis.z * (index - 2.5) * 0.8
 	unit.global_position = _on_navmesh(out)
 	unit.velocity = Vector3.ZERO
+	# En route : il devient un piéton du pont.
+	adopt_walker(unit)
 	_show_bridges()
 	return true
 
@@ -861,31 +880,53 @@ func is_aboard(point: Vector3) -> bool:
 	return local.y > HovercraftModel.DECK - 1.0 and HovercraftModel.inside(-local.z, local.x, 1.0)
 
 
-## Tout ce qui est à bord et n'est pas à une place du véhicule.
+## Tout ce qui est à bord et n'est pas à une place du véhicule. Les
+## piétons restent actifs (`Commando.deck_of`, `Enemy.carried_by`) : ils ne
+## se déplacent plus d'eux-mêmes, mais voient, tirent et encaissent.
 func _take_cargo() -> void:
 	_cargo.clear()
+	_last_yaw = global_rotation.y
 	var tree := get_tree()
 	for group: StringName in [Sabre.GROUP, Tiltrotor.GROUP, &"commandos", Enemy.ALL_GROUP]:
 		for node in tree.get_nodes_in_group(group):
 			var thing := node as Node3D
 			if thing == null or thing == self or not is_aboard(thing.global_position):
 				continue
-			if _cargo.any(func(entry: Dictionary) -> bool: return entry["node"] == thing):
+			if _cargo_entry(thing) >= 0:
 				continue
-			var walker := thing is CharacterBody3D
 			if thing is Commando and (thing as Commando).riding != null:
 				continue
-			if walker:
-				if thing.has_method(&"stop"):
-					thing.call(&"stop")
-				thing.process_mode = Node.PROCESS_MODE_DISABLED
-			_cargo.append({"node": thing, "offset": global_transform.affine_inverse() * thing.global_transform, "frozen": walker})
+			_add_cargo(thing)
 
 
+func _add_cargo(thing: Node3D) -> void:
+	var walker := thing is CharacterBody3D
+	if walker:
+		if thing.has_method(&"stop"):
+			thing.call(&"stop")
+		if thing is Commando:
+			(thing as Commando).deck_of = self
+		elif thing is Enemy:
+			(thing as Enemy).carried_by = self
+		(thing as CharacterBody3D).velocity = Vector3.ZERO
+		var soldier := thing.get_node_or_null(^"SoldierModel") as SoldierModel
+		if soldier:
+			soldier.motion_frame = self
+	_cargo.append({"node": thing, "offset": global_transform.affine_inverse() * thing.global_transform, "frozen": walker})
+
+
+## Les véhicules et aéronefs suivent tout entiers ; un piéton ne suit qu'en
+## position, et tourne avec l'engin (il garde son propre cap).
 func _carry_cargo() -> void:
+	var turned := wrapf(global_rotation.y - _last_yaw, -PI, PI)
+	_last_yaw = global_rotation.y
 	for entry in _cargo:
 		var thing := entry["node"] as Node3D
 		if not is_instance_valid(thing):
+			continue
+		if entry["frozen"]:
+			thing.global_position = to_global((entry["offset"] as Transform3D).origin)
+			thing.global_rotation.y += turned
 			continue
 		thing.global_transform = global_transform * (entry["offset"] as Transform3D)
 		if thing is Sabre:
@@ -895,28 +936,45 @@ func _carry_cargo() -> void:
 func _release_cargo() -> void:
 	_walks.clear()
 	for entry in _cargo:
-		var thing := entry["node"] as Node3D
-		if is_instance_valid(thing) and entry["frozen"]:
-			thing.process_mode = Node.PROCESS_MODE_INHERIT
-			# Le modèle d'un piéton qui a marché en route reprend son repère.
-			var soldier := thing.get_node_or_null(^"SoldierModel") as SoldierModel
-			if soldier:
-				soldier.motion_frame = null
-				soldier.process_mode = Node.PROCESS_MODE_INHERIT
+		_free_walker(entry["node"] as Node3D)
 	_cargo.clear()
+
+
+func _free_walker(thing: Node3D) -> void:
+	if not is_instance_valid(thing):
+		return
+	if thing is Commando and (thing as Commando).deck_of == self:
+		(thing as Commando).deck_of = null
+	elif thing is Enemy and (thing as Enemy).carried_by == self:
+		(thing as Enemy).carried_by = null
+	var soldier := thing.get_node_or_null(^"SoldierModel") as SoldierModel
+	if soldier and soldier.motion_frame == self:
+		soldier.motion_frame = null
 
 
 # --- Piétons en route -----------------------------------------------------------
 
 ## Aéroglisseur en marche qui emporte `unit` à pied sur son pont, ou null.
 static func carrying_walker(unit: Commando) -> Hovercraft:
-	if unit == null or not unit.is_inside_tree() or unit.riding != null:
+	if unit == null or not is_instance_valid(unit.deck_of) or unit.riding != null:
 		return null
-	for node in unit.get_tree().get_nodes_in_group(Sabre.GROUP):
+	return unit.deck_of if unit.deck_of.is_under_way() else null
+
+
+## Aéroglisseur en marche qui emporte `thing` (véhicule, aéronef), ou null.
+static func moving_under(thing: Node3D) -> Hovercraft:
+	if thing == null or not thing.is_inside_tree():
+		return null
+	for node in thing.get_tree().get_nodes_in_group(Sabre.GROUP):
 		var craft := node as Hovercraft
-		if craft and (craft.is_driving or craft.is_settling()) and craft._cargo_entry(unit) >= 0:
+		if craft and craft != thing and craft.is_under_way() and craft._cargo_entry(thing) >= 0:
 			return craft
 	return null
+
+
+## Vrai en route (trajet ou arrêt en cours).
+func is_under_way() -> bool:
+	return is_driving or _settling
 
 
 func _cargo_entry(thing: Node3D) -> int:
@@ -926,33 +984,138 @@ func _cargo_entry(thing: Node3D) -> int:
 	return -1
 
 
+func _level_of(local: Vector3) -> bool:
+	return local.y > (HovercraftModel.DECK + HovercraftModel.PAD) * 0.5
+
+
+## Bouts d'un escalier (repère du véhicule) : pied sur le pont, tête sur
+## l'hélipont, côté `side`.
+static func stair_ends(side: float) -> Array[Vector3]:
+	var t := (HovercraftModel.STAIR_IN + HovercraftModel.STAIR_OUT) * 0.5 * side
+	return [HovercraftModel.at(HovercraftModel.STAIR_FOOT + DECK_MARGIN + 0.5, t, HovercraftModel.DECK),
+		HovercraftModel.at(HovercraftModel.STAIR_HEAD - DECK_MARGIN - 0.5, t, HovercraftModel.PAD)]
+
+
+## Point libre du niveau le plus proche de `point` (repère du véhicule), ou
+## INF à plus de 3 m.
+func _free_near(point: Vector3, on_pad: bool) -> Vector3:
+	if deck_free(point, on_pad):
+		return point
+	for ring in range(1, 7):
+		for k in 12:
+			var angle := TAU * k / 12.0
+			var spot := point + Vector3(cos(angle), 0.0, sin(angle)) * ring * 0.5
+			if deck_free(spot, on_pad):
+				return spot
+	return Vector3.INF
+
+
+## Route sur le pont de `from` à `to` (repère du véhicule), par un escalier
+## si les niveaux diffèrent ; vide s'il n'y en a pas.
+func deck_route(from: Vector3, to: Vector3) -> PackedVector3Array:
+	var start_pad := _level_of(from)
+	var goal_pad := _level_of(to)
+	to.y = HovercraftModel.PAD if goal_pad else HovercraftModel.DECK
+	to = _free_near(to, goal_pad)
+	if to == Vector3.INF:
+		return PackedVector3Array()
+	if start_pad == goal_pad:
+		return CraftRoute.find(from, to, DECK_STEP, func(point: Vector3) -> bool: return deck_free(point, start_pad))
+	var best := PackedVector3Array()
+	var best_length := INF
+	for side: float in [1.0, -1.0]:
+		var ends := stair_ends(side)
+		var near: Vector3 = ends[1] if start_pad else ends[0]
+		var far: Vector3 = ends[0] if start_pad else ends[1]
+		var first := CraftRoute.find(from, near, DECK_STEP, func(point: Vector3) -> bool: return deck_free(point, start_pad))
+		var last := CraftRoute.find(far, to, DECK_STEP, func(point: Vector3) -> bool: return deck_free(point, goal_pad))
+		if first.size() < 2 or last.size() < 2:
+			continue
+		var route := first.duplicate()
+		route.append_array(last)
+		var length := 0.0
+		for i in range(1, route.size()):
+			length += route[i].distance_to(route[i - 1])
+		if length < best_length:
+			best_length = length
+			best = route
+	return best
+
+
 ## `unit`, emporté à pied, marche jusqu'à `target` (monde) sur le pont
-## pendant le trajet : en ligne droite ou en contournant roufs, véhicules
-## et aéronefs. Même niveau seulement (pont ou hélipont) : pas d'escalier
-## en route. Renvoie faux si c'est impossible.
-func walk_on_deck(unit: Commando, target: Vector3, run: bool) -> bool:
+## pendant le trajet : il contourne roufs, véhicules et aéronefs, et prend
+## un escalier pour changer de niveau (pont, hélipont). `then` est appelé
+## à l'arrivée. Renvoie faux si c'est impossible.
+func walk_on_deck(unit: Commando, target: Vector3, run: bool, then: Callable = Callable()) -> bool:
 	var index := _cargo_entry(unit)
 	if index < 0:
 		return false
 	var from := (_cargo[index]["offset"] as Transform3D).origin
 	var to := to_local(target)
-	var on_pad := from.y > (HovercraftModel.DECK + HovercraftModel.PAD) * 0.5
-	if (to.y > (HovercraftModel.DECK + HovercraftModel.PAD) * 0.5) != on_pad or to.y < HovercraftModel.DECK - 1.0:
-		unit.flash_message("En route : on reste sur son niveau du pont")
+	if to.y < HovercraftModel.DECK - 1.0 or not HovercraftModel.inside(-to.z, to.x, 1.0):
+		unit.flash_message("En route : on reste à bord")
 		return false
-	to.y = from.y
-	var free := func(point: Vector3) -> bool: return deck_free(point, on_pad)
-	var route := CraftRoute.find(from, to, DECK_STEP, free)
+	var route := deck_route(from, to)
 	if route.size() < 2:
 		unit.flash_message("Pas de passage sur le pont")
 		return false
-	_walks[unit] = {"path": route, "index": 1, "speed": DECK_RUN if run else DECK_WALK}
-	# Son modèle s'anime de nouveau, à l'allure qu'il a sur le pont.
-	var soldier := unit.get_node_or_null(^"SoldierModel") as SoldierModel
-	if soldier:
-		soldier.motion_frame = self
-		soldier.process_mode = Node.PROCESS_MODE_PAUSABLE
+	_walks[unit] = {"path": route, "index": 1, "speed": DECK_RUN if run else DECK_WALK, "then": then}
 	return true
+
+
+## Allure de `unit` sur le pont (m/s) : nulle à l'arrêt.
+func deck_speed(unit: Commando) -> float:
+	return float(_walks[unit]["speed"]) if _walks.has(unit) else 0.0
+
+
+## Vrai si `unit` est au pavois (ou au bord de l'hélipont), à moins de
+## `RAIL_REACH` m du bord : debout, il tire par-dessus et s'expose.
+func at_rail(unit: Node3D) -> bool:
+	var local := to_local(unit.global_position)
+	if _level_of(local):
+		return absf(local.x) > HovercraftModel.PAD_HALF - RAIL_REACH or -local.z < HovercraftModel.PAD_BACK + RAIL_REACH
+	return not HovercraftModel.inside(-local.z, local.x, 3.4 + RAIL_REACH)
+
+
+## Part de la précision qui reste à un tireur du pont : entière à l'arrêt,
+## réduite avec la vitesse.
+func steadiness() -> float:
+	return 1.0 - DECK_SWAY * clampf(_velocity.length() / HOVER_SPEED, 0.0, 1.0)
+
+
+## En route, `unit` (à pied sur le pont) va monter dans `vehicle` : la
+## passerelle de l'engin, ou un véhicule arrimé.
+func board_from_deck(unit: Commando, vehicle: Sabre, run: bool) -> bool:
+	if _cargo_entry(unit) < 0 or (vehicle != self and _cargo_entry(vehicle) < 0) or vehicle._free_seat() < 0:
+		return false
+	var door := vehicle.boarding_point(unit.global_position)
+	return walk_on_deck(unit, door, run, func() -> void:
+		if is_instance_valid(vehicle) and vehicle.seat(unit):
+			drop_walker(unit))
+
+
+## `unit` n'est plus un piéton du pont (il a pris une place).
+func drop_walker(unit: Commando) -> void:
+	var index := _cargo_entry(unit)
+	if index < 0:
+		return
+	_walks.erase(unit)
+	_free_walker(unit)
+	_cargo.remove_at(index)
+
+
+## `unit`, descendu en route d'une place ou d'un véhicule arrimé, devient
+## un piéton du pont.
+func adopt_walker(unit: Commando) -> void:
+	if _cargo_entry(unit) >= 0 or not is_under_way():
+		return
+	var local := to_local(unit.global_position)
+	var on_pad := _level_of(local)
+	local.y = HovercraftModel.PAD if on_pad else HovercraftModel.DECK
+	var spot := _free_near(local, on_pad)
+	unit.global_position = to_global(spot if spot != Vector3.INF else local)
+	unit.velocity = Vector3.ZERO
+	_add_cargo(unit)
 
 
 ## Vrai si un piéton tient en `point` (repère du véhicule), sur l'hélipont
@@ -1009,29 +1172,26 @@ func _walk_cargo(delta: float) -> void:
 		while left > 0.0 and int(walk["index"]) < path.size():
 			var goal := path[int(walk["index"])]
 			var gap := goal - frame.origin
-			gap.y = 0.0
 			if gap.length() <= left:
-				frame.origin = Vector3(goal.x, frame.origin.y, goal.z)
+				frame.origin = goal
 				left -= gap.length()
 				walk["index"] = int(walk["index"]) + 1
 			else:
 				frame.origin += gap.normalized() * left
-				frame.basis = Basis(Vector3.UP, atan2(-gap.x, -gap.z))
+				if Vector2(gap.x, gap.z).length() > 0.05:
+					unit.global_rotation.y = global_rotation.y + atan2(-gap.x, -gap.z)
 				left = 0.0
 		_cargo[index]["offset"] = frame
 		if int(walk["index"]) >= path.size():
-			_end_walk(unit)
+			_walks.erase(unit)
+			var then: Callable = walk.get("then", Callable())
+			if then.is_valid():
+				then.call()
 
 
 ## Vrai si `unit` marche sur le pont en route.
 func is_walking_on_deck(unit: Commando) -> bool:
 	return _walks.has(unit)
-
-
-## Fin de la marche : le modèle reste animé dans le repère du pont (il
-## reprend sa pose d'arrêt) jusqu'à la fin du trajet (`_release_cargo`).
-func _end_walk(unit: Commando) -> void:
-	_walks.erase(unit)
 
 
 ## Corps à ignorer en avançant : les siens et ceux de sa cargaison.

@@ -54,7 +54,7 @@ func update(delta: float) -> Vector3:
 		return Vector3.ZERO
 	unit.report_hint(Commando.Hint.OUT_OF_RANGE)
 	unit._fire_cooldown = Commando.LAUNCHER_AIM_TIME
-	if unit.airborne_in or unit.riding:
+	if unit.airborne_in or unit.riding or is_instance_valid(unit.deck_of):
 		return Vector3.ZERO
 	if unit.perched_on:
 		unit._descend(point, func() -> void: pass)

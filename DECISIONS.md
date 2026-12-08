@@ -591,9 +591,11 @@
 - Aéroglisseur ennemi : un décor scripté (`EnemyLandingCraft`), pas un `Hovercraft` piloté par une IA, sur le modèle de l'`EnemyTransport`. Même contrat (`dispatch`, `on_landed`, `destroyed`, `elapsed`) pour que `Reinforcements` les traite de la même façon, sauvegarde comprise.
 - Hélice perdue : plutôt qu'un lacet permanent (ingouvernable), il ne peut plus virer que vers l'hélice morte. Il arrive encore quelque part, en faisant le tour.
 
-### Aéroglisseur : marcher sur le pont en route
+### Aéroglisseur : le pont en route
 
-Les piétons emportés restent désactivés (ni physique ni navigation : le navmesh du pont ne suit pas l'engin) ; seul leur décalage dans le repère du véhicule avance, sur une route `CraftRoute` calculée dans ce repère. Conséquences assumées : pas de changement de niveau en route, pas de tir ni d'action, les ennemis emportés restent figés.
+Le navmesh du pont ne suit pas l'engin : un piéton emporté ne se déplace donc jamais par la navigation. Mais il n'est plus désactivé : l'engin fixe sa position à chaque image (décalage dans son repère, route `CraftRoute` par niveau, escaliers comme liens entre le pont et l'hélipont) et l'unité fait tourner le reste elle-même — ordres de tir, gestes, posture pour l'opérateur ; perception et tir pour l'ennemi, qui ne poursuit pas. Seuls le déplacement et le tir sont acceptés en route ; le corps à corps, les grenades et le reste attendent l'arrêt.
+
+Le pont est à 7,6 m : du sol, la coque cache presque tout, et elle arrêterait aussi les balles tirées du bord. Règle retenue, symétrique : debout à moins de 1,6 m du bord, on tire par-dessus le pavois et on est vu et touché par-dessus ; accroupi au même endroit, on est à couvert et on ne tire pas dehors. Loin du bord, la géométrie décide seule.
 
 ### Aéroglisseur : repartir par la mer
 
