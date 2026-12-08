@@ -2881,3 +2881,9 @@
 - Le toit où l'équipe descend à la corde n'était qu'une dalle sombre entre quatre murets. `OpeningCredits._build_roof_details` y ajoute : lés d'étanchéité à joints visibles, reprises et flaques, couvertine de pierre sur l'acrotère, chemin de dalles de l'édicule aux climatiseurs, six lanterneaux éclairés par les étages, gaine de ventilation sur supports le long d'un acrotère, chapeaux d'aération, réservoir d'eau en bois sur pieds dans un angle, porte, auvent et lampe de l'édicule, antenne, parabole, armoires électriques, conduits et palettes.
 - Tout est placé hors de la zone de descente et de course de l'équipe, et hors du titre dans le plan final.
 
+## Générique et cinématique de sortie : musiques enregistrées
+
+- `assets/musics/intro.wav` accompagne le générique du lancement, `assets/musics/outro.wav` la cinématique de sortie (`OpeningCredits.INTRO_MUSIC`, `OUTRO_MUSIC`), sur le bus « Musique » (réglage du volume des options).
+- La musique remplace la nappe synthétique et le coup grave du titre (`CreditsSound.music`) ; la rumeur de la ville, les klaxons et la sirène restent. Le silence de tête du fichier est sauté (2 s et 1 s), le volume est à −4 dB, fondu sur les 4 dernières secondes.
+- Sans le fichier, la nappe synthétique joue comme avant.
+

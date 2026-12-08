@@ -33,6 +33,13 @@ static var played: bool = false
 var _roll_call: RollCall
 ## Scène de la cinématique de sortie.
 const CLOSING_SCENE := "res://scenes/ui/closing_credits.tscn"
+## Musiques du générique et de la cinématique de sortie (facultatives : sans
+## le fichier, la nappe synthétique de `CreditsSound`), et durée (s) de
+## leur silence de tête, sauté.
+const INTRO_MUSIC := "res://assets/musics/intro.wav"
+const OUTRO_MUSIC := "res://assets/musics/outro.wav"
+const INTRO_MUSIC_FROM := 2.0
+const OUTRO_MUSIC_FROM := 1.0
 ## Vrai juste après le générique : le menu s'ouvre sur un fondu du noir.
 static var fade_menu_in: bool = false
 
@@ -289,6 +296,10 @@ func _add_sound(cinematic: IntroCinematic) -> void:
 	_sound.title_time = cinematic.title_time.x
 	_sound.fade_out = cinematic.fade_out
 	_sound.end = cinematic.duration
+	var track := OUTRO_MUSIC if closing else INTRO_MUSIC
+	if ResourceLoader.exists(track):
+		_sound.music = load(track) as AudioStream
+		_sound.music_from = OUTRO_MUSIC_FROM if closing else INTRO_MUSIC_FROM
 	add_child(_sound)
 
 

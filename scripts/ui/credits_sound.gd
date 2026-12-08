@@ -27,6 +27,15 @@ const SILENT_DB := -60.0
 @export var fade_out: float = 31.0
 @export var end: float = 32.0
 
+## Musique enregistrée : elle remplace la nappe et le coup du titre. Jouée
+## à partir de `music_from` s (silence de tête sauté), à `music_db`, fondue
+## sur les `music_fade` dernières secondes.
+@export var music: AudioStream
+@export var music_from: float = 0.0
+@export var music_db: float = -4.0
+@export var music_fade: float = 4.0
+
+var _music: AudioStreamPlayer
 var _city: AudioStreamPlayer
 var _drone: AudioStreamPlayer
 var _shimmer: AudioStreamPlayer
@@ -37,13 +46,17 @@ var _rng := RandomNumberGenerator.new()
 func _ready() -> void:
 	_rng.seed = 41
 	_city = _player(_wav_loop(_city_rumble(), MIX_RATE / 4), &"SFX")
-	_drone = _player(_wav_loop(_drone_pad(), 0), &"Musique")
-	_shimmer = _player(_wav_loop(_shimmer_pad(), 0), &"Musique")
+	if music:
+		_music = _player(music, &"Musique")
+	else:
+		_drone = _player(_wav_loop(_drone_pad(), 0), &"Musique")
+		_shimmer = _player(_wav_loop(_shimmer_pad(), 0), &"Musique")
 	var horn := _wav(_horn())
 	for at in horns:
 		_events.append({"at": at, "stream": horn, "db": -24.0 + _rng.randf_range(-3.0, 0.0), "pitch": _rng.randf_range(0.9, 1.08), "bus": &"SFX"})
 	_events.append({"at": siren_time, "stream": _wav(_siren()), "db": -22.0, "pitch": 1.0, "bus": &"SFX"})
-	_events.append({"at": title_time, "stream": _wav(_boom()), "db": -6.0, "pitch": 1.0, "bus": &"Musique"})
+	if music == null:
+		_events.append({"at": title_time, "stream": _wav(_boom()), "db": -6.0, "pitch": 1.0, "bus": &"Musique"})
 
 
 ## Volumes à l'instant `t` de la cinématique (s), et sons ponctuels dont
@@ -51,9 +64,15 @@ func _ready() -> void:
 func update(t: float) -> void:
 	var outro := 1.0 - smoothstep(fade_out, end, t)
 	_level(_city, city_db, (1.0 - smoothstep(city_fade.x, city_fade.y, t)) * outro)
-	var rise := smoothstep(0.0, title_time, t)
-	_level(_drone, lerpf(drone_low_db, drone_high_db, rise * rise), outro)
-	_level(_shimmer, drone_high_db - 6.0, smoothstep(title_time - 8.0, title_time, t) * outro)
+	if _music:
+		var level := 1.0 - smoothstep(end - music_fade, end, t)
+		_music.volume_db = music_db + linear_to_db(maxf(level, 0.001))
+		if not _music.playing and level > 0.001:
+			_music.play(music_from + maxf(t, 0.0))
+	else:
+		var rise := smoothstep(0.0, title_time, t)
+		_level(_drone, lerpf(drone_low_db, drone_high_db, rise * rise), outro)
+		_level(_shimmer, drone_high_db - 6.0, smoothstep(title_time - 8.0, title_time, t) * outro)
 	for event in _events:
 		if not event.get("done", false) and t >= float(event["at"]):
 			event["done"] = true
