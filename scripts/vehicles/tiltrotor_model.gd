@@ -117,6 +117,30 @@ const QUAD_DISC_LEAD := 0.8
 const QUAD_DISC_LIMIT := 0.14
 ## Durée de la pose d'un dévers, de la première roue à la dernière (s).
 const SETTLE_TIME := 1.2
+## Conversion du quadrirotor : bascule maximale des nacelles vers l'avant
+## (degrés depuis la verticale), vitesses (m/s) où elle commence et où elle
+## est complète, vitesse des vérins (°/s), part de l'accélération (° par
+## m/s²), hauteur (m) sous laquelle elles restent dressées, part de la
+## croisière où elles sont couchées en vol rapide.
+const QUAD_TILT_MAX := 70.0
+const QUAD_TILT_FROM := 8.0
+const QUAD_TILT_FULL := 30.0
+const QUAD_TILT_RATE := 30.0
+const QUAD_TILT_ACCEL := 2.0
+const QUAD_TILT_HEIGHT := 2.0
+const QUAD_CRUISE_CONVERTED := 0.8
+## Vitesse du vol rapide du quadrirotor (m/s).
+const QUAD_CRUISE_SPEED := 40.0
+## Porte d'équipage du quadrirotor, à bâbord sous l'aile avant : de z à z,
+## flanc (x), course de la porte coulissante vers l'avant.
+const QUAD_DOOR_Z := Vector2(-3.1, -2.15)
+const QUAD_DOOR_X := -1.66
+const QUAD_DOOR_TOP := 2.62
+const QUAD_DOOR_SLIDE := 1.05
+## Potence de la corde, sous l'aile avant, au-dessus de la porte : pied
+## contre le flanc, bout (où pend la corde).
+const HOIST_ROOT := Vector3(-1.62, 2.66, -2.625)
+const HOIST_TIP := Vector3(-2.55, 2.66, -2.625)
 ## Point visé par les tireurs, crochets d'élingage (milieu sous la coque),
 ## réservoirs (de part et d'autre, x positif), points qui doivent toucher un
 ## sol plat pour se poser.
@@ -135,6 +159,21 @@ var ground_pivot := Vector3.ZERO
 var _settle: float = 0.0
 var _quad_attitude := Vector2.ZERO
 var _quad_disc := Vector2.ZERO
+## Bascule des nacelles du quadrirotor vers l'avant (degrés depuis la
+## verticale), sur leurs pivots (`quad_pivots`).
+var quad_tilt: float = 0.0:
+	set(value):
+		quad_tilt = clampf(value, 0.0, QUAD_TILT_MAX)
+		for pivot in quad_pivots:
+			pivot.rotation.x = -deg_to_rad(quad_tilt)
+var quad_pivots: Array[Node3D] = []
+## Porte d'équipage coulissante (quadrirotor) et son marchepied ; bout de
+## la potence de corde (`Vector3.INF` : cellule sans potence).
+var _quad_door: Node3D
+var _quad_step: Node3D
+var _quad_door_tween: Tween
+var _hoist_tip := Vector3.INF
+var _pivot_lights: Array[MeshInstance3D] = []
 var _rotor_mounts: Array[Node3D] = []
 ## Sens de rotation de chaque rotor (+1, -1).
 var rotor_turn: Array[float] = []
@@ -344,6 +383,15 @@ func ramp_hinge() -> Transform3D:
 	return Transform3D(Basis.IDENTITY, Vector3(0, floor_height, cabin_back))
 
 
+## Point (repère du modèle) que l'appareil amène au-dessus du point visé
+## en vol stationnaire : bout de la potence du quadrirotor (la corde y
+## pend), bout de la rampe abaissée sinon.
+func hover_reference() -> Vector3:
+	if _hoist_tip != Vector3.INF:
+		return _hoist_tip
+	return ramp_tip_local()
+
+
 ## Bout de la rampe abaissée (repère du modèle).
 func ramp_tip_local() -> Vector3:
 	return ramp_hinge() * (Basis(Vector3.RIGHT, ramp_open_angle) * Vector3(0, 0, ramp_length()))
@@ -367,7 +415,10 @@ func ground_frame(height: float, delta: float) -> Transform3D:
 ## Porte d'équipage praticable à pied : [devant la porte au sol, dans la
 ## soute] (repère du modèle), vide s'il n'y en a pas. Ouverte avec la rampe.
 func crew_door_entry() -> Array[Vector3]:
-	return []
+	if _quad_door == null:
+		return []
+	var middle := (QUAD_DOOR_Z.x + QUAD_DOOR_Z.y) * 0.5
+	return [Vector3(QUAD_DOOR_X - 1.0, 0.0, middle), Vector3(-0.85, FLOOR, middle + 0.25)]
 
 
 ## Départs des roquettes et bouches des canons d'appui (repère du modèle).
@@ -388,7 +439,7 @@ func rest_frame() -> Transform3D:
 ## Point (repère du modèle) où pend la corde de rappel et de treuil :
 ## `Vector3.INF` pour le bout de la rampe abaissée.
 func rope_anchor() -> Vector3:
-	return Vector3.INF
+	return _hoist_tip
 
 
 ## Point (repère du modèle) où s'accroche la corde lisse d'une descente
@@ -408,7 +459,8 @@ func clear_glass(clear: bool) -> void:
 
 
 ## Allure au début d'une arrivée à `speed` m/s (cellules réelles).
-func prepare_arrival(_speed: float) -> void:
+func prepare_arrival(speed: float) -> void:
+	quad_tilt = _quad_conversion(speed, false) if realistic_flight else 0.0
 	_quad_attitude = Vector2.ZERO
 	_quad_disc = Vector2.ZERO
 	ground_tilt = Vector2.ZERO
@@ -481,7 +533,19 @@ func update_flight(velocity: Vector3, acceleration: Vector3, yaw_rate: float, he
 		return
 	var forward := -velocity.z
 	var push := -acceleration.z
-	var pitch := -rad_to_deg(atan(push / 9.81)) - clampf(forward * QUAD_CRUISE_PITCH, 0.0, 8.0)
+	# Conversion : les nacelles basculent vers l'avant avec la vitesse,
+	# penchées par l'accélération, redressées au freinage et près du sol
+	# (les disques y toucheraient).
+	var tilt_goal := _quad_conversion(forward, cruising) + clampf(push * QUAD_TILT_ACCEL, -8.0, 10.0)
+	if height < QUAD_TILT_HEIGHT:
+		tilt_goal = 0.0
+	quad_tilt = move_toward(quad_tilt, clampf(tilt_goal, 0.0, QUAD_TILT_MAX), QUAD_TILT_RATE * delta)
+	# Nacelles couchées, ce sont elles qui tirent : la cellule ne pique
+	# presque plus, elle suit la pente de sa trajectoire.
+	var airplane := quad_tilt / QUAD_TILT_MAX
+	var pitch := (-rad_to_deg(atan(push / 9.81)) - clampf(forward * QUAD_CRUISE_PITCH, 0.0, 8.0)) * (1.0 - airplane * 0.8)
+	if forward > 5.0:
+		pitch += rad_to_deg(atan2(velocity.y, forward)) * airplane * 0.8
 	if velocity.y < -0.2 and height < 3.0:
 		pitch += QUAD_FLARE * (1.0 - height / 3.0)
 	pitch = clampf(pitch + upset.x, -QUAD_PITCH_LIMIT, QUAD_PITCH_LIMIT)
@@ -500,6 +564,15 @@ func update_flight(velocity: Vector3, acceleration: Vector3, yaw_rate: float, he
 		mount.rotation = Vector3(_quad_disc.x, 0.0, _quad_disc.y)
 
 
+## Bascule des nacelles (degrés) à la vitesse `speed` : couloir de
+## conversion ; en vol rapide (`fast`), couchées dès `QUAD_CRUISE_CONVERTED`
+## de la croisière.
+func _quad_conversion(speed: float, fast: bool) -> float:
+	if fast and cruise_speed > 0.0:
+		return QUAD_TILT_MAX * clampf(speed / (cruise_speed * QUAD_CRUISE_CONVERTED), 0.0, 1.0)
+	return QUAD_TILT_MAX * smoothstep(QUAD_TILT_FROM, QUAD_TILT_FULL, speed)
+
+
 ## Réglages du quadrirotor en vol réaliste (appelé par `Tiltrotor` pour
 ## cette cellule seulement : les autres gardent les valeurs par défaut,
 ## celles de l'Osprey). Fictif et vif : mise en route courte, arrivée
@@ -507,6 +580,8 @@ func update_flight(velocity: Vector3, acceleration: Vector3, yaw_rate: float, he
 ## le rotor perdu.
 func use_quad_flight() -> void:
 	realistic_flight = true
+	# Vol rapide, nacelles couchées (bridé à l'échelle des cartes).
+	cruise_speed = QUAD_CRUISE_SPEED
 	spin_up_time = 2.5
 	spin_down_time = 3.0
 	hover_time = 4.5
@@ -536,15 +611,17 @@ func _build() -> void:
 		rotor_turn.append(1.0 if at.x > 0.0 else -1.0)
 	_build_hull()
 	_build_wings()
-	for i in NACELLES.size():
-		_build_nacelle(i)
 	_build_weapons()
 	_build_gear()
+	_build_hoist_boom()
 	_body = _commit("Body")
 	_build_interior()
 	_commit("Interior")
 	_build_ramp()
+	_build_quad_door()
 	_build_door_gun()
+	for i in NACELLES.size():
+		_build_nacelle(i)
 	for i in NACELLES.size():
 		_build_rotor(i)
 	_build_lights()
@@ -634,6 +711,7 @@ func ramp_length() -> float:
 func set_ramp_closed(closed: bool, duration: float = 0.0) -> void:
 	var angle := ramp_closed_angle if closed else ramp_open_angle
 	var length := ramp_closed_length if closed else 1.0
+	_slide_quad_door(closed, duration)
 	if _ramp_tween:
 		_ramp_tween.kill()
 	if duration <= 0.0:
@@ -643,6 +721,73 @@ func set_ramp_closed(closed: bool, duration: float = 0.0) -> void:
 	_ramp_tween = create_tween().set_parallel()
 	_ramp_tween.tween_property(ramp_pivot, "rotation:x", angle, duration).set_trans(Tween.TRANS_SINE)
 	_ramp_tween.tween_property(ramp_pivot, "scale:z", length, duration)
+
+
+## Potence de la corde de rappel et de treuil (quadrirotor) : bras sous
+## l'aile avant, à bâbord, au-dessus de la porte d'équipage ; treuil et
+## poulie.
+func _build_hoist_boom() -> void:
+	_hoist_tip = HOIST_TIP
+	_cylinder(&"dark", HOIST_ROOT, HOIST_TIP + Vector3(-0.1, 0, 0), 0.05, 8)
+	# Treuil, contre l'intrados, et poulie au bout.
+	_box(&"panel", Vector3((HOIST_ROOT.x + HOIST_TIP.x) * 0.5 + 0.2, HOIST_ROOT.y - 0.02, HOIST_ROOT.z + 0.22), Vector3(0.4, 0.14, 0.22))
+	_cylinder(&"panel", HOIST_TIP + Vector3(0, -0.02, -0.05), HOIST_TIP + Vector3(0, -0.02, 0.05), 0.1, 10)
+
+
+## Porte d'équipage (quadrirotor) : embrasure sombre sur le flanc bâbord,
+## porte coulissante à hublot (`_quad_door`, qui s'efface vers l'avant
+## quand la rampe s'abaisse) et marchepied rabattable (`_quad_step`).
+func _build_quad_door() -> void:
+	var middle := (QUAD_DOOR_Z.x + QUAD_DOOR_Z.y) * 0.5
+	var width := QUAD_DOOR_Z.y - QUAD_DOOR_Z.x
+	var tall := QUAD_DOOR_TOP - FLOOR
+	_box(&"dark", Vector3(QUAD_DOOR_X - 0.005, FLOOR + tall * 0.5, middle), Vector3(0.03, tall, width))
+	# Rail de la porte, le long du flanc.
+	_box(&"panel", Vector3(QUAD_DOOR_X - 0.03, QUAD_DOOR_TOP + 0.05, middle - QUAD_DOOR_SLIDE * 0.5), Vector3(0.05, 0.06, width + QUAD_DOOR_SLIDE))
+	_commit("CrewDoorFrame")
+	_quad_door = Node3D.new()
+	_quad_door.name = "CrewDoor"
+	_quad_door.position = Vector3(QUAD_DOOR_X - 0.045, FLOOR + tall * 0.5, middle)
+	add_child(_quad_door)
+	_box(&"hull", Vector3.ZERO, Vector3(0.05, tall - 0.04, width - 0.04))
+	_box(&"dark", Vector3(-0.03, 0.3, 0.0), Vector3(0.02, 0.36, 0.45))
+	_box(&"panel", Vector3(-0.04, -0.1, width * 0.5 - 0.14), Vector3(0.04, 0.06, 0.16))
+	_commit("Mesh", _quad_door)
+	_quad_step = Node3D.new()
+	_quad_step.name = "CrewStep"
+	_quad_step.position = Vector3(QUAD_DOOR_X - 0.02, FLOOR - 0.05, middle)
+	add_child(_quad_step)
+	_box(&"panel", Vector3(-0.2, -0.38, 0.0), Vector3(0.4, 0.05, width - 0.15))
+	for z: float in [-width * 0.5 + 0.12, width * 0.5 - 0.12]:
+		_box(&"dark", Vector3(-0.2, -0.19, z), Vector3(0.04, 0.4, 0.04))
+	_commit("Mesh", _quad_step)
+	_pose_quad_door(0.0)
+
+
+## Porte d'équipage : 0 ouverte (effacée vers l'avant, marchepied sorti),
+## 1 fermée (marchepied rabattu contre le flanc).
+func _pose_quad_door(closed: float) -> void:
+	if _quad_door == null:
+		return
+	var middle := (QUAD_DOOR_Z.x + QUAD_DOOR_Z.y) * 0.5
+	var open := 1.0 - closed
+	_quad_door.position.z = middle - QUAD_DOOR_SLIDE * open
+	_quad_door.position.x = QUAD_DOOR_X - 0.045 - 0.05 * clampf(open * 4.0, 0.0, 1.0)
+	_quad_step.rotation.z = -closed * PI * 0.5
+	_quad_step.set_meta(&"closed", closed)
+
+
+func _slide_quad_door(closed: bool, duration: float) -> void:
+	if _quad_door == null:
+		return
+	if _quad_door_tween:
+		_quad_door_tween.kill()
+	var goal := 1.0 if closed else 0.0
+	if duration <= 0.0:
+		_pose_quad_door(goal)
+		return
+	_quad_door_tween = create_tween()
+	_quad_door_tween.tween_method(_pose_quad_door, float(_quad_step.get_meta(&"closed", 0.0)), goal, duration).set_trans(Tween.TRANS_SINE)
 
 
 func _build_wings() -> void:
@@ -655,9 +800,16 @@ func _build_wings() -> void:
 		_loft(rings)
 
 
+## Nacelle sur son pivot, à hauteur de l'aile (`quad_pivots`) : elle
+## bascule vers l'avant en vol (`quad_tilt`), son rotor avec elle.
 func _build_nacelle(index: int) -> void:
 	var at := NACELLES[index]
-	var origin := Vector3(at.x, 0, at.y)
+	var pivot := Node3D.new()
+	pivot.name = "Nacelle%d" % index
+	pivot.position = Vector3(at.x, WING_HEIGHT, at.y)
+	add_child(pivot)
+	quad_pivots.append(pivot)
+	var origin := Vector3(0, -WING_HEIGHT, 0)
 	var rings: Array[PackedVector3Array] = []
 	# Anneaux horizontaux, du bas (effilé) au haut.
 	for s: Array in [[NACELLE_BOTTOM, 0.7], [NACELLE_BOTTOM + 0.45, 1.0], [NACELLE_TOP - 0.35, 1.0], [NACELLE_TOP, 0.78]]:
@@ -687,7 +839,8 @@ func _build_nacelle(index: int) -> void:
 			label.position = origin + Vector3(outward * (NACELLE_HALF.x + 0.02), 4.25, -0.1)
 			label.rotation.y = outward * PI * 0.5
 		label.name = "Number%d_%d" % [index, face]
-		add_child(label)
+		pivot.add_child(label)
+	_faded.append(_commit("Mesh", pivot))
 
 
 func _build_weapons() -> void:
@@ -750,8 +903,8 @@ func _build_rotor(index: int) -> void:
 	# Support du disque (il s'incline en vol), rotor qui tourne dessus.
 	var mount := Node3D.new()
 	mount.name = "RotorMount%d" % index
-	mount.position = Vector3(at.x, NACELLE_TOP + 0.16, at.y)
-	add_child(mount)
+	mount.position = Vector3(0, NACELLE_TOP + 0.16 - WING_HEIGHT, 0)
+	quad_pivots[index].add_child(mount)
 	_rotor_mounts.append(mount)
 	var rotor := Node3D.new()
 	rotor.name = "Rotor%d" % index
@@ -794,10 +947,13 @@ func _build_rotor(index: int) -> void:
 
 ## Feux de position (rouge à gauche, vert à droite), feu de nez et feux bas.
 func _build_lights() -> void:
-	for at in NACELLES:
+	# Feux des nacelles, sur leurs pivots (ils basculent avec elles).
+	for i in NACELLES.size():
+		var at := NACELLES[i]
 		var key := &"red" if at.x < 0.0 else &"green"
-		_box(key, Vector3(at.x + signf(at.x) * 0.45, NACELLE_TOP - 0.15, at.y - 0.6), Vector3(0.1, 0.1, 0.1))
-		_box(&"white", Vector3(at.x, NACELLE_BOTTOM - 0.02, at.y), Vector3(0.18, 0.04, 0.18))
+		_box(key, Vector3(signf(at.x) * 0.45, NACELLE_TOP - 0.15 - WING_HEIGHT, -0.6), Vector3(0.1, 0.1, 0.1))
+		_box(&"white", Vector3(0, NACELLE_BOTTOM - 0.02 - WING_HEIGHT, 0), Vector3(0.18, 0.04, 0.18))
+		_pivot_lights.append(_commit("Lights", quad_pivots[i]))
 	_box(&"red", Vector3(0, 2.1, -8.32), Vector3(0.18, 0.08, 0.04))
 	_lights = _commit("Lights")
 	# Stroboscope infrarouge sur le dos (`Tiltrotor` le fait clignoter).
@@ -817,5 +973,7 @@ func _build_lights() -> void:
 
 ## Feux de position allumés ou éteints (vol de nuit tous feux éteints).
 func set_lights(on: bool) -> void:
+	for mesh in _pivot_lights:
+		mesh.visible = on
 	if _lights:
 		_lights.visible = on

@@ -609,6 +609,12 @@ func _ready() -> void:
 	_build_crew()
 	passes_left = model.fire_passes
 	_landing = global_position
+	# Treuillage chronométré d'une cellule à potence : stationnaire décalé
+	# pour que la corde tombe où pendait celle du bout de la rampe (les
+	# cartes sont réglées sur ce point : toit, terrasse).
+	if pickup_window > 0.0:
+		var shift := (model.ramp_tip_local() - model.hover_reference()) * frame_scale
+		_landing += global_basis.orthonormalized() * Vector3(shift.x, 0.0, shift.z)
 	for index in model.gun_mounts.size():
 		var mount := model.gun_mounts[index]
 		var gun := MountedGun.new(self, mount["pivot"], mount["muzzle"])
@@ -1290,7 +1296,7 @@ func _highest_along(points: PackedVector3Array) -> float:
 ## Stationnaire d'arrivée au-dessus de `point`, cap `yaw` : bout de la
 ## rampe au-dessus du point, à `height` au-dessus du sol (ou du toit).
 func _hover_goal(point: Vector3, yaw: float, height: float) -> Vector3:
-	var tip := model.ramp_tip_local() * frame_scale
+	var tip := model.hover_reference() * frame_scale
 	var goal := point - Basis(Vector3.UP, yaw) * Vector3(tip.x, 0.0, tip.z)
 	var below := _surface_below(Vector3(goal.x, global_position.y, goal.z), Vector3(goal.x, ground_y, goal.z))
 	goal.y = maxf(point.y, below.y) + height

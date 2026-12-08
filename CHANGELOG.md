@@ -2826,3 +2826,11 @@
 - **Intérieur** : clic droit sur l'engin, les opérateurs entrent dans la passerelle par sa porte (six places : commandes, navigateur, tourelle avant, trois autres). Le haut de la passerelle occupée s'efface : on voit l'équipage à son pupitre.
 - **Pilotage** : clic droit au sol ou sur l'eau. La rampe se relève, les hélices tournent, il file en ligne droite à 6 m/s, sur terre comme sur mer ; à l'arrêt la rampe redescend et la carte refait sa navigation. Tout ce qui est à bord voyage avec lui (véhicules, aéronefs posés, piétons, immobiles pendant le trajet).
 - **Carte d'essai** (`scenes/levels/test_hovercraft`) : une plage, la mer, l'aéroglisseur échoué rampe abaissée, un MRAP sur le pont, un hélicoptère de combat (DAP) sur l'hélipont.
+
+## Convertible quadrirotor : conversion, vol rapide, porte et potence (10.10)
+
+- **Nacelles basculantes** : chaque nacelle est sur un pivot à hauteur d'aile, son rotor et ses feux avec elle. Elles se couchent vers l'avant avec la vitesse (de 8 à 30 m/s, 70° au plus), penchent à l'accélération, se redressent au freinage et sous 2 m ; couchées, la cellule ne pique presque plus et suit la pente de sa trajectoire.
+- **Vol rapide** : « Vol rapide (mode avion) » vaut aussi pour le quadrirotor (40 m/s, contre 55 pour l'Osprey), avec le même trajet (montée au-dessus des obstacles, virage incliné, bruit à 90 m).
+- **Porte d'équipage** à bâbord, sous l'aile avant : porte coulissante à hublot et marchepied, ouverte avec la rampe. Un opérateur plus près d'elle que du bas de la rampe monte et descend par là.
+- **Potence de corde** sous l'aile, au-dessus de la porte, avec treuil et poulie : la corde de rappel et de treuil y pend, et c'est elle que « Déplacer » amène au-dessus du point cliqué.
+- **Missions chronométrées** : l'approche réaliste dure 13 s (14 s avant) et le décompte ne part qu'en stationnaire : les fenêtres (60, 75, 90 s) sont gardées. Le stationnaire d'extraction est décalé pour que la corde tombe au même endroit que celle du bout de la rampe (terrasse, toit).

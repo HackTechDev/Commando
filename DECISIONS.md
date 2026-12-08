@@ -364,7 +364,9 @@
 ## Vol réaliste du quadrirotor
 
 - Le convertible quadrirotor passe par la même chaîne de vol que l'Osprey et le DAP (`realistic_flight`), mais ses réglages sont posés par `TiltrotorModel.use_quad_flight`, appelé par `Tiltrotor` pour cette cellule seulement : les valeurs par défaut de la classe restent celles de l'Osprey, et l'avion ennemi (`EnemyAircraft`, même modèle) n'est pas touché. Cellule fictive : durées plus courtes que les vraies, pour garder le rythme des missions écrites pour lui (approche d'environ 13 s comme avant).
-- Ses nacelles sont fixes (modèle d'origine) : l'assiette est celle d'un multirotor (toute la cellule penche), seuls les disques s'inclinent en avance.
+- Ses nacelles basculent (10.10) sans en faire un Osprey : 70° au plus (les disques ne passent pas à l'horizontale, ils toucheraient l'aile voisine), couloir de conversion court (8 à 30 m/s) puisque la cellule est fictive, et l'assiette de multirotor s'efface à mesure qu'elles se couchent. Dressées sous 2 m : couchées, les pales toucheraient le sol.
+- Sa corde pend à une potence au-dessus de la porte d'équipage, plus au bout de la rampe. `TiltrotorModel.hover_reference` donne le point que l'appareil amène au-dessus de la cible (potence du quadrirotor, bout de rampe pour les autres : le DAP garde son comportement). Les extractions chronométrées (`pickup_window`) décalent leur stationnaire d'autant, pour ne pas avoir à replacer les appareils dans six cartes réglées sur l'ancien point de corde.
+- Fenêtres d'extraction inchangées : le décompte commence en stationnaire, après l'approche ; le vol réaliste ne les raccourcit pas.
 
 ## Mode avion de l'Osprey
 
