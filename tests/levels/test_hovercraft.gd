@@ -163,3 +163,23 @@ func test_gunship_takes_off_from_the_pad_and_lands_back_on_it() -> void:
 	assert_true(dap.land())
 	await frames_until(func() -> bool: return not dap.is_airborne and not dap.is_moving, 2400)
 	assert_almost_eq(dap.global_position.y, HovercraftModel.PAD, 0.1, "apponté")
+
+
+func test_it_finds_its_way_round_an_obstacle() -> void:
+	await load_level(MAP)
+	var craft := _craft()
+	var wall := StaticBody3D.new()
+	wall.collision_layer = 2
+	var shape := CollisionShape3D.new()
+	var box := BoxShape3D.new()
+	box.size = Vector3(50, 10, 10)
+	shape.shape = box
+	wall.add_child(shape)
+	add_child_autofree(wall)
+	wall.global_position = Vector3(0, 5, -85)
+	await frames(3)
+	assert_true(craft.seat(node("Units/Alpha") as Commando))
+	assert_eq(craft.drive_to(Vector3(0, 0, -135)), "")
+	assert_gt(craft._path.size(), 2, "route coudée autour du mur")
+	await frames_until(func() -> bool: return not craft.is_driving, 6000)
+	assert_lt(craft.global_position.distance_to(Vector3(0, 0, -135)), 6.0, "arrivé derrière le mur")

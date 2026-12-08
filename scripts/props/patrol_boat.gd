@@ -14,8 +14,8 @@ extends Sabre
 ##   plage arrière ;
 ## - on monte par la passerelle, à bâbord arrière ; au large, depuis l'eau,
 ##   au même endroit (à la nage) ; on redescend là ;
-## - la navigation : en eau profonde seulement, en ligne droite vers le
-##   point visé. Amarrée, elle déborde d'abord du quai (`CAST_OFF`), amarres
+## - la navigation : en eau profonde seulement, droit vers le point visé ou
+##   en contournant la terre (`CraftRoute`). Amarrée, elle déborde d'abord du quai (`CAST_OFF`), amarres
 ##   larguées ; elle vire lentement (`BOAT_TURN`) ;
 ## - les dégâts : ni pneus ni moteur à toucher ; les balles l'entament à
 ##   peine (`BULLET_SHARE`), une charge contre la coque l'envoie par le fond
@@ -27,6 +27,11 @@ extends Sabre
 ## emmenant l'équipe dans la zone d'exfiltration (`SwimExit`).
 
 const BOAT_SPEED := 7.0
+## Recherche de route : rayon de la vedette (m), pas de la grille (m), points
+## sondés autour d'elle (tous en eau profonde).
+const ROUTE_RADIUS := 3.5
+const ROUTE_STEP := 4.0
+const ROUTE_PROBES: Array[Vector3] = [Vector3.ZERO, Vector3(4, 0, 0), Vector3(-4, 0, 0), Vector3(0, 0, 4), Vector3(0, 0, -4)]
 const BOAT_TURN := 0.55
 const BOAT_STRUCTURE := 1500.0
 ## Part des dégâts d'une balle qui entame la coque.
@@ -269,12 +274,19 @@ func _set_path(target: Vector3) -> String:
 	var from := global_position + global_basis.x * cast_off
 	if cast_off > 0.0 and not _afloat(Transform3D(global_basis, from)):
 		return "pas la place de déborder du quai"
-	var length := from.distance_to(target)
-	for i in range(1, int(length / 2.0) + 1):
-		if not _deep(from.lerp(target, minf(i * 2.0 / length, 1.0))):
-			return "la terre barre la route"
+	# Droit au but, ou en contournant la terre et les obstacles.
+	var exclude := body_rids()
+	var free := func(point: Vector3) -> bool:
+		for offset: Vector3 in ROUTE_PROBES:
+			if not _deep(point + offset):
+				return false
+		return CraftRoute.disc_clear(self, point, ROUTE_RADIUS, 0.3, 4.0, exclude)
+	var route := CraftRoute.find(from, target, ROUTE_STEP, free)
+	if route.size() < 2:
+		return "la terre barre la route"
 	_cast_off_left = cast_off
-	_path = PackedVector3Array([global_position, target])
+	route[0] = global_position
+	_path = route
 	_path_index = 1
 	_blocked_left = BLOCK_GIVE_UP
 	_stuck_left = STUCK_GIVE_UP
@@ -321,7 +333,7 @@ func _drive(delta: float) -> void:
 		var speed := _top_speed() * lerpf(1.0, 0.35, sharpness)
 		if _night and not headlights:
 			speed *= NIGHT_DARK_SHARE
-		if waypoints.is_empty():
+		if waypoints.is_empty() and _path_index == _path.size() - 1:
 			speed = minf(speed, maxf(to_next.length() * 0.8, 1.2))
 		frame = frame.rotated_local(Vector3.UP, clampf(turn, -_turn_rate() * delta, _turn_rate() * delta))
 		frame.origin += -frame.basis.z * speed * delta

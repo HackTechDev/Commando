@@ -13,8 +13,8 @@ extends Sabre
 ## - les places : six, dans les deux passerelles (dont le haut s'efface quand
 ##   on y est) et à la tourelle avant ; on y entre par la porte de la
 ##   passerelle tribord, côté pont ;
-## - la marche : sur terre comme sur l'eau, en ligne droite vers le point
-##   visé (pas de contournement : poser des points de passage). Il relève
+## - la marche : sur terre comme sur l'eau, droit vers le point visé ou en
+##   contournant les obstacles (`CraftRoute`). Il relève
 ##   d'abord sa rampe, puis vire lentement ; à l'arrêt il la rabaisse et la
 ##   carte refait sa navigation ;
 ## - la cargaison : tout ce qui est à bord au départ (véhicules, aéronefs
@@ -37,6 +37,9 @@ const RAMP_TIME := 2.5
 const RAMP_WALL_DROP := 3.0
 ## Point d'appontage, le long de l'engin (m vers l'avant).
 const PAD_SPOT := -8.9
+## Recherche de route : rayon de l'engin (m), pas de la grille (m).
+const ROUTE_RADIUS := 19.0
+const ROUTE_STEP := 10.0
 const LAYER_FLOOR := 0b01
 const HELM_SEAT := 0
 const HOVER_SEAT_ORDER: Array[int] = [0, 2, 5, 3, 4, 1]
@@ -396,18 +399,41 @@ func drive_problem() -> String:
 	return problem
 
 
-## Route droite jusqu'à `target`, sur terre comme sur l'eau.
+## Route jusqu'à `target`, sur terre comme sur l'eau : droit au but, ou en
+## contournant les obstacles (`CraftRoute`).
 func _set_path(target: Vector3) -> String:
 	target.y = global_position.y
 	if global_position.distance_to(target) < 2.0:
 		return "trop près"
-	_path = PackedVector3Array([global_position, target])
+	var exclude := _route_exclusions()
+	var free := func(point: Vector3) -> bool:
+		return CraftRoute.disc_clear(self, point, ROUTE_RADIUS, 0.4, 12.0, exclude)
+	var route := CraftRoute.find(global_position, target, ROUTE_STEP, free)
+	if route.size() < 2:
+		return "pas de route"
+	_path = route
 	_path_index = 1
 	_blocked_left = BLOCK_GIVE_UP
 	_stuck_left = STUCK_GIVE_UP
 	_reverse_left = 0.0
 	_maneuvers = 0
 	return ""
+
+
+## Corps à ignorer en cherchant la route : les siens et ceux de ce qui est à
+## bord (la cargaison n'est prise en charge qu'au départ).
+func _route_exclusions() -> Array[RID]:
+	var rids := body_rids()
+	for group: StringName in [Sabre.GROUP, Tiltrotor.GROUP]:
+		for node in get_tree().get_nodes_in_group(group):
+			var thing := node as Node3D
+			if thing == null or thing == self or not is_aboard(thing.global_position):
+				continue
+			if thing is CollisionObject3D:
+				rids.append((thing as CollisionObject3D).get_rid())
+			for child in thing.find_children("*", "CollisionObject3D", true, false):
+				rids.append((child as CollisionObject3D).get_rid())
+	return rids
 
 
 ## Au départ : rampe relevée, hélices lancées, cargaison prise en charge.
@@ -552,7 +578,7 @@ func _drive(delta: float) -> void:
 	var speed := _top_speed() * lerpf(1.0, 0.25, sharpness)
 	if _night and not headlights:
 		speed *= NIGHT_DARK_SHARE
-	if waypoints.is_empty():
+	if waypoints.is_empty() and _path_index == _path.size() - 1:
 		speed = minf(speed, maxf(to_next.length() * 0.6, 1.0))
 	var frame := global_transform.rotated_local(Vector3.UP, clampf(turn, -_turn_rate() * delta, _turn_rate() * delta))
 	frame.origin += -frame.basis.z * speed * delta

@@ -577,3 +577,8 @@
 - **Voir dans la passerelle.** Ses cloisons font 5 m : effacer le toit ne suffisait pas. Elle est coupée à 1,25 m ; tout le haut (cloisons, vitres, toit, lance-missiles) s'efface quand elle est occupée.
 - **Les escaliers longent les roufs** jusqu'au bord avant de l'hélipont, plus longs que sur la planche, pour rester sous la pente que la navigation accepte (31°). La porte de la passerelle est en avant de leur pied.
 - **Ligne droite.** Comme la vedette : pas de recherche de chemin pour un engin de cette taille, le joueur pose des points de passage ; un obstacle sur la route l'arrête.
+
+## Route des gros engins (`CraftRoute`)
+
+- L'aéroglisseur et la vedette ne passent pas par le maillage de navigation : il est fait pour le sol, pas pour l'eau, et le régénérer au rayon d'un engin de 74 m coûterait cher. Une grille A* à la demande, autour du départ, suffit : l'engin n'est testé que comme un disque (rayon 19 m pour l'aéroglisseur), la vraie emprise orientée reste vérifiée à chaque pas par `VehicleClearance`.
+- La ligne droite est toujours essayée d'abord : les ordres simples gardent leur trajectoire d'avant.
