@@ -3,6 +3,26 @@
 [ext_resource type="Script" path="res://scripts/resources/mission_objective.gd" id="1_obj"]
 [ext_resource type="Script" path="res://scripts/resources/mission_info.gd" id="2_info"]
 
+[sub_resource type="Resource" id="hover_helm"]
+script = ExtResource("1_obj")
+id = "hover_helm"
+text = "Prendre les commandes de l'aéroglisseur"
+
+[sub_resource type="Resource" id="hover_unload"]
+script = ExtResource("1_obj")
+id = "hover_unload"
+text = "Débarquer le MRAP sur la plage par la rampe"
+
+[sub_resource type="Resource" id="hover_sail"]
+script = ExtResource("1_obj")
+id = "hover_sail"
+text = "Prendre la mer et s'y arrêter"
+
+[sub_resource type="Resource" id="hover_pad"]
+script = ExtResource("1_obj")
+id = "hover_pad"
+text = "Décoller de l'hélipont avec l'hélicoptère et revenir y apponter"
+
 [resource]
 script = ExtResource("2_info")
 title = "Essai de l'aéroglisseur"
@@ -10,4 +30,4 @@ description = "Carte d'essai de l'aéroglisseur de débarquement, sans ennemis :
 camo = "desert"
 time = "10:00"
 order = 30
-objectives = Array[ExtResource("1_obj")]([])
+objectives = Array[ExtResource("1_obj")]([SubResource("hover_helm"), SubResource("hover_unload"), SubResource("hover_sail"), SubResource("hover_pad")])

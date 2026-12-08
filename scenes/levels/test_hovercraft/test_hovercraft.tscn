@@ -77,6 +77,10 @@ depth = 3.0
 [node name="Hovercraft" type="StaticBody3D" parent="NavigationRegion3D"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
 script = ExtResource("hovercraft")
+helm_objective = &"hover_helm"
+unload_objective = &"hover_unload"
+sail_objective = &"hover_sail"
+pad_objective = &"hover_pad"
 
 [node name="Mrap" type="StaticBody3D" parent="NavigationRegion3D"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 7.6, -23)

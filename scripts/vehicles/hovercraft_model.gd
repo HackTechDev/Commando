@@ -78,6 +78,8 @@ const PAD_BACK := -21.65
 const PAD_HALF := 10.4
 const PAD_CENTER := -8.9
 const PAD_RING := 6.75
+## Arrière des filets de sécurité de l'hélipont.
+const NET_BACK := -16.4
 ## Escaliers : bords (t), pied (s, sur le pont) et tête (s, sur l'hélipont).
 const STAIR_IN := 5.75
 const STAIR_OUT := 7.75
@@ -107,6 +109,28 @@ const RADAR_RATE := 1.6
 
 ## Hélices en marche.
 var running: bool = false
+## Livrée (à régler avant l'ajout à la scène) : gris marine, camouflage à
+## taches, sable.
+enum Paint { GREY, CAMO, SAND }
+var paint: int = Paint.GREY
+## Numéro de coque, peint sur les deux flancs à l'avant (vide : aucun).
+var hull_number: String = "782"
+## Feux de navigation (rouge à bâbord, vert à tribord, blancs en tête de
+## mât et à la poupe) allumés ou non.
+var lights_on: bool = false:
+	set(value):
+		lights_on = value
+		if _nav_lights:
+			_nav_lights.visible = value
+## Balisage de l'hélipont (plots verts du cercle, feux de bord, éclairage)
+## allumé ou non.
+var pad_lit: bool = false:
+	set(value):
+		pad_lit = value
+		if _pad_lights:
+			_pad_lights.visible = value
+var _nav_lights: Node3D
+var _pad_lights: Node3D
 ## Régime demandé aux hélices en marche (0 ralenti, 1 plein régime) ; régime
 ## atteint (elles montent et retombent lentement).
 var throttle: float = 0.0
@@ -184,6 +208,7 @@ func _ready() -> void:
 	_m_lamp.emission_enabled = true
 	_m_lamp.emission = Color(1.0, 0.95, 0.8)
 	_m_lamp.emission_energy_multiplier = 1.5
+	_apply_livery()
 	_use(&"Hull")
 	# Jupe à part (sous la coque) : elle se gonfle.
 	_skirt = Node3D.new()
@@ -208,7 +233,15 @@ func _ready() -> void:
 	_build_mast()
 	_use(&"Fans")
 	_build_fans()
+	_use(&"Hull")
+	_build_aft_gear()
+	_build_markings()
+	_use(&"Pad")
+	_build_pad_nets()
+	_build_lights()
 	_flush()
+	lights_on = lights_on
+	pad_lit = pad_lit
 	# Charnière de la rampe.
 	var ramp := parts[&"Ramp"] as Node3D
 	var hinge := at(RAMP_HINGE, 0.0, DECK)
@@ -523,14 +556,170 @@ func _build_stern() -> void:
 		_rod(lift + Vector3.UP * 1.3, lift + Vector3.UP * 1.36, 1.9, _m_dark, 20)
 		_rod(at(-30.4, 7.25 * side, DECK + 0.75), at(-34.0, 7.25 * side, DECK + 0.75), 0.7, _m_white, 12)
 		_rod(at(-34.0, 7.25 * side, DECK + 0.75), at(-35.2, 6.4 * side, DECK + 1.6), 0.7, _m_white, 12)
-		# Réservoirs couchés le long du bord.
-		for s: float in [-27.5, -31.0]:
+		# Réservoirs couchés le long du bord tribord (à bâbord : le canot
+		# pneumatique, `_build_aft_gear`).
+		for s: float in ([-27.5, -31.0] if side > 0.0 else []):
 			_rod(at(s, 13.0 * side, DECK + 0.85), at(s - 2.8, 13.0 * side, DECK + 0.85), 0.8, _m_white, 12)
 			for ring: float in [0.5, 1.4, 2.3]:
 				_rod(at(s - ring, 13.0 * side, DECK + 0.85), at(s - ring - 0.12, 13.0 * side, DECK + 0.85), 0.86, _m_steel, 12)
 		for row in 4:
 			_block(-29.6 - row * 0.95, -30.4 - row * 0.95, 1.2 * side - 0.9, 1.2 * side + 0.9, DECK, DECK + 0.9, _m_steel)
 	_block(-29.4, -33.6, -3.4, 3.4, DECK, DECK + 0.25, _m_dark)
+
+
+# --- Finitions -------------------------------------------------------------------
+
+func _apply_livery() -> void:
+	match paint:
+		Paint.SAND:
+			_m_hull.albedo_color = Color(0.62, 0.55, 0.4)
+			_m_white.albedo_color = Color(0.72, 0.66, 0.52)
+		Paint.CAMO:
+			var camo := _camo_texture()
+			for material: StandardMaterial3D in [_m_hull, _m_white]:
+				material.albedo_color = Color.WHITE
+				material.albedo_texture = camo
+				material.uv1_triplanar = true
+				material.uv1_scale = Vector3.ONE * 0.045
+				material.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
+
+
+## Camouflage à grandes taches : trois gris bleutés.
+static func _camo_texture() -> ImageTexture:
+	var noise := FastNoiseLite.new()
+	noise.seed = 782
+	noise.noise_type = FastNoiseLite.TYPE_SIMPLEX_SMOOTH
+	noise.frequency = 0.035
+	var image := Image.create(96, 96, false, Image.FORMAT_RGB8)
+	var tones: Array[Color] = [Color(0.36, 0.4, 0.44), Color(0.55, 0.58, 0.6), Color(0.72, 0.74, 0.75)]
+	for y in 96:
+		for x in 96:
+			# Bouclé sur lui-même : pas de couture au raccord.
+			var a := TAU * x / 96.0
+			var b := TAU * y / 96.0
+			var value := noise.get_noise_3d(cos(a) * 15.0 + sin(b) * 15.0, sin(a) * 15.0, cos(b) * 15.0)
+			image.set_pixel(x, y, tones[0 if value < -0.12 else (1 if value < 0.18 else 2)])
+	return ImageTexture.create_from_image(image)
+
+
+## Numéro de coque, sur les deux flancs à l'avant.
+func _build_markings() -> void:
+	if hull_number == "":
+		return
+	for side: float in [1.0, -1.0]:
+		var label := Label3D.new()
+		label.name = "HullNumberR" if side > 0.0 else "HullNumberL"
+		label.text = hull_number
+		label.font_size = 96
+		label.outline_size = 0
+		label.pixel_size = 0.009
+		label.modulate = Color(0.1, 0.11, 0.13)
+		label.double_sided = false
+		label.shaded = true
+		label.position = at(8.0, (HALF_BEAM - HULL_INSET + 0.06) * side, 7.02)
+		label.rotation.y = side * PI * 0.5
+		(parts[&"Hull"] as Node3D).add_child(label)
+
+
+## Plage arrière : canot pneumatique sur ses chantiers à bâbord, fûts et
+## caisse à tribord, bittes et touret d'amarrage à la poupe.
+func _build_aft_gear() -> void:
+	# Canot pneumatique : boudins noirs, fond gris, moteur hors-bord.
+	var boat := at(-29.6, -13.3, DECK + 0.75)
+	for tube: float in [-0.8, 0.8]:
+		_rod(boat + Vector3(tube, 0, -2.2), boat + Vector3(tube, 0, 2.4), 0.36, _m_skirt, 10)
+		_rod(boat + Vector3(tube, 0, -2.2), boat + Vector3(tube * 0.25, 0.12, -3.3), 0.36, _m_skirt, 10, 0.3)
+	_rod(boat + Vector3(-0.8, 0, 2.4), boat + Vector3(0.8, 0, 2.4), 0.36, _m_skirt, 10)
+	_cube(Vector3(1.3, 0.1, 4.4), boat + Vector3(0, -0.25, 0.1), _m_steel)
+	_cube(Vector3(0.9, 0.5, 0.5), boat + Vector3(0, 0.05, 0.6), _m_dark)
+	_cube(Vector3(0.4, 0.9, 0.5), boat + Vector3(0, 0.15, 2.85), _m_dark)
+	for z: float in [-1.5, 1.5]:
+		_cube(Vector3(2.4, 0.4, 0.25), boat + Vector3(0, -0.55, z), _m_steel)
+	# Fûts et caisse arrimés à tribord, entre l'entrée d'air et les
+	# réservoirs.
+	for k in 4:
+		var drum := at(-27.4 - (k % 2) * 0.9, 10.4 + float(k / 2) * 0.9, DECK)
+		_rod(drum, drum + Vector3.UP * 1.0, 0.36, _m_dark if k % 2 == 0 else _m_steel, 10)
+	_block(-31.4, -30.0, 10.1, 11.6, DECK, DECK + 0.9, _m_hull)
+	_block(-31.2, -30.2, 10.3, 11.4, DECK + 0.9, DECK + 1.4, _m_steel)
+	# Bittes et touret à la poupe.
+	for t: float in [-3.0, 3.0]:
+		for pair: float in [-0.35, 0.35]:
+			var post := at(-35.2, t + pair, DECK)
+			_rod(post, post + Vector3.UP * 0.5, 0.14, _m_dark, 8)
+		_cube(Vector3(1.2, 0.08, 0.5), at(-35.2, t, DECK + 0.04), _m_dark)
+	var reel := at(-34.6, 0.0, DECK + 0.55)
+	_rod(reel + Vector3(-0.7, 0, 0), reel + Vector3(0.7, 0, 0), 0.45, _m_dark, 12)
+	for x: float in [-0.75, 0.75]:
+		_rod(reel + Vector3(x - 0.04, 0, 0), reel + Vector3(x + 0.04, 0, 0), 0.6, _m_steel, 12)
+		_cube(Vector3(0.1, 0.55, 0.5), reel + Vector3(x, -0.28, 0), _m_steel)
+
+
+## Filets de sécurité de l'hélipont : cadres en porte-à-faux sur ses deux
+## bords, relevés vers l'extérieur.
+func _build_pad_nets() -> void:
+	var reach := 1.4
+	var rise := 0.45
+	for side: float in [1.0, -1.0]:
+		var inner := PAD_HALF * side
+		var outer := (PAD_HALF + reach) * side
+		_beam(at(NET_BACK, outer, PAD + rise), at(PAD_FRONT, outer, PAD + rise), 0.07, 0.07, _m_steel)
+		var s := NET_BACK
+		while s <= PAD_FRONT + 0.01:
+			_beam(at(s, inner, PAD - 0.05), at(s, outer, PAD + rise), 0.06, 0.06, _m_steel)
+			s += (PAD_FRONT - NET_BACK) / 6.0
+		for share: float in [0.33, 0.66]:
+			var t := lerpf(inner, outer, share)
+			_beam(at(NET_BACK, t, PAD - 0.05 + rise * share), at(PAD_FRONT, t, PAD - 0.05 + rise * share), 0.025, 0.025, _m_dark)
+		var cross := NET_BACK + 0.6
+		while cross < PAD_FRONT:
+			_beam(at(cross, inner, PAD - 0.05), at(cross, outer, PAD + rise), 0.025, 0.025, _m_dark)
+			cross += 0.6
+
+
+## Feux de navigation et balisage de l'hélipont, chacun dans son groupe
+## (`lights_on`, `pad_lit`).
+func _build_lights() -> void:
+	var red := _lamp_glow(Color(1.0, 0.12, 0.1))
+	var green := _lamp_glow(Color(0.15, 1.0, 0.3))
+	var white := _lamp_glow(Color(1.0, 0.97, 0.88))
+	_nav_lights = Node3D.new()
+	_nav_lights.name = "NavLights"
+	(parts[&"Pad"] as Node3D).add_child(_nav_lights)
+	_into = _nav_lights
+	var roof := DECK + BRIDGE_HEIGHT + 0.35
+	_cube(Vector3(0.3, 0.25, 0.5), at(16.0, HOUSE_OUT + 0.2, roof), green)
+	_cube(Vector3(0.3, 0.25, 0.5), at(16.0, -HOUSE_OUT - 0.2, roof), red)
+	_cube(Vector3(0.3, 0.3, 0.3), at(-24.6, 0.0, PAD + 12.9), white)
+	_cube(Vector3(0.5, 0.25, 0.25), at(-36.3, 0.0, DECK + 1.3), white)
+	_pad_lights = Node3D.new()
+	_pad_lights.name = "PadLights"
+	(parts[&"Pad"] as Node3D).add_child(_pad_lights)
+	_into = _pad_lights
+	var center := at(PAD_CENTER, 0.0, PAD + 0.06)
+	for i in 16:
+		var a := TAU * i / 16.0
+		_cube(Vector3(0.22, 0.08, 0.22), center + Vector3(cos(a), 0, sin(a)) * (PAD_RING + 0.5), green)
+	for side: float in [1.0, -1.0]:
+		var s := NET_BACK
+		while s <= PAD_FRONT + 0.01:
+			_cube(Vector3(0.2, 0.1, 0.2), at(s, (PAD_HALF - 0.3) * side, PAD + 0.07), white)
+			s += (PAD_FRONT - NET_BACK) / 5.0
+	var lamp := OmniLight3D.new()
+	lamp.name = "PadLamp"
+	lamp.light_color = Color(0.85, 1.0, 0.88)
+	lamp.light_energy = 1.4
+	lamp.omni_range = 18.0
+	lamp.position = at(PAD_CENTER, 0.0, PAD + 4.0)
+	_pad_lights.add_child(lamp)
+	_into = parts[&"Pad"]
+
+
+func _lamp_glow(color: Color) -> StandardMaterial3D:
+	var material := StandardMaterial3D.new()
+	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	material.albedo_color = color
+	return material
 
 
 # --- Roufs ----------------------------------------------------------------------

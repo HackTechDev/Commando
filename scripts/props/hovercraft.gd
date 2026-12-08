@@ -114,6 +114,16 @@ const SLOW_SPEED := 2.5
 ## Objectif rempli quand l'engin est immobilisé (jupe crevée, les deux
 ## hélices détruites) ou détruit : cible de sabotage.
 @export var objective_id: StringName = &""
+## Numéro de coque et livrée (`HovercraftModel.Paint`) du modèle.
+@export var hull_number: String = "782"
+@export_enum("Gris:0", "Camouflage:1", "Sable:2") var paint: int = 0
+## Objectifs remplis quand un opérateur prend les commandes, quand un
+## véhicule du pont est débarqué à terre, quand l'engin s'arrête en mer,
+## quand un aéronef revient apponter (vides : aucun).
+@export var helm_objective: StringName = &""
+@export var unload_objective: StringName = &""
+@export var sail_objective: StringName = &""
+@export var pad_objective: StringName = &""
 ## Canon de la tourelle avant.
 const CANNON_RANGE := 70.0
 const CANNON_DAMAGE := 110.0
@@ -144,6 +154,10 @@ var slow_mode: bool = false
 var _fan_health: Array[float] = [FAN_HEALTH, FAN_HEALTH]
 var _fires: Array[Dictionary] = []
 var _immobilized_told: bool = false
+var _watch_left: float = 0.0
+## Véhicules vus sur le pont, aéronefs vus en vol loin de l'hélipont (ids).
+var _was_aboard: Dictionary = {}
+var _was_away: Dictionary = {}
 var _spray: CPUParticles3D
 var _wake: CPUParticles3D
 var _wash: Array[CPUParticles3D] = []
@@ -152,6 +166,8 @@ var _wash: Array[CPUParticles3D] = []
 func _ready() -> void:
 	var craft := HovercraftModel.new()
 	craft.name = "Model"
+	craft.hull_number = hull_number
+	craft.paint = paint
 	model = craft
 	add_child(model)
 	if Engine.is_editor_hint():
@@ -203,6 +219,12 @@ func _ready() -> void:
 	_rest_y = global_position.y
 	_craft().lift_height = LIFT_HEIGHT
 	_build_effects()
+	_update_lights()
+	# Aire de rangement et radeaux de la plage arrière.
+	var gear := _parts[2] as VehiclePart
+	gear.add_box(plan_box(-33.0, -26.3, -14.3, -12.3, HovercraftModel.DECK, HovercraftModel.DECK + 1.2))
+	gear.add_box(plan_box(-34.0, -27.3, 12.1, 13.9, HovercraftModel.DECK, HovercraftModel.DECK + 1.7))
+	gear.add_box(plan_box(-31.4, -26.9, 10.0, 11.7, HovercraftModel.DECK, HovercraftModel.DECK + 1.4))
 
 
 func _craft() -> HovercraftModel:
@@ -559,6 +581,7 @@ func _physics_process(delta: float) -> void:
 	_show_bridges()
 	_update_effects()
 	_update_fires(delta)
+	_watch_objectives(delta)
 
 
 # --- Marche ---------------------------------------------------------------------
@@ -717,6 +740,9 @@ func _settle(delta: float) -> void:
 		_velocity = Vector3.ZERO
 		_craft().running = false
 		_release_cargo()
+		if sail_objective != &"" and on_water() and not is_wrecked:
+			EventBus.objective_completed.emit(sail_objective)
+			sail_objective = &""
 		if ramp_wanted_down:
 			_move_ramp(0.0)
 		else:
@@ -955,6 +981,61 @@ func set_slow(slow: bool) -> bool:
 	slow_mode = slow
 	_announce("Régime lent : %d m/s, entendu à %d m" % [int(SLOW_SPEED), int(SLOW_NOISE)] if slow else "Plein régime : entendu à %d m" % int(LOUD_NOISE))
 	return true
+
+
+# --- Feux et objectifs ----------------------------------------------------------
+
+## Feux de navigation et balisage de l'hélipont : la nuit, phares allumés
+## (tous feux éteints sinon).
+func _update_lights() -> void:
+	var lit := _night and headlights and not is_wrecked
+	_craft().lights_on = lit
+	_craft().pad_lit = lit
+
+
+func _on_night_changed(night: bool) -> void:
+	super(night)
+	_update_lights()
+
+
+func set_headlights(on: bool, announce: bool = true) -> bool:
+	var done := super(on, announce)
+	_update_lights()
+	return done
+
+
+## Suivi des objectifs de carte, deux fois par seconde.
+func _watch_objectives(delta: float) -> void:
+	_watch_left -= delta
+	if _watch_left > 0.0:
+		return
+	_watch_left = 0.5
+	if helm_objective != &"" and seats[HELM_SEAT] != null:
+		EventBus.objective_completed.emit(helm_objective)
+		helm_objective = &""
+	if is_driving or _settling:
+		return
+	for node in get_tree().get_nodes_in_group(Sabre.GROUP):
+		var vehicle := node as Sabre
+		if vehicle == null or vehicle == self:
+			continue
+		var key := vehicle.get_instance_id()
+		if is_aboard(vehicle.global_position):
+			_was_aboard[key] = true
+		elif unload_objective != &"" and _was_aboard.has(key) and not vehicle.is_driving \
+				and absf(to_local(vehicle.global_position).z) > HovercraftModel.RAMP_TIP:
+			EventBus.objective_completed.emit(unload_objective)
+			unload_objective = &""
+	for node in get_tree().get_nodes_in_group(Tiltrotor.GROUP):
+		var aircraft := node as Tiltrotor
+		if aircraft == null:
+			continue
+		var key := aircraft.get_instance_id()
+		if aircraft.is_in_air() and not over_pad(aircraft.global_position):
+			_was_away[key] = true
+		elif pad_objective != &"" and _was_away.has(key) and not aircraft.is_in_air() and over_pad(aircraft.global_position):
+			EventBus.objective_completed.emit(pad_objective)
+			pad_objective = &""
 
 
 # --- Embruns, sable, sillage ----------------------------------------------------
@@ -1232,6 +1313,7 @@ func _wreck() -> void:
 	_speed = 0.0
 	_velocity = Vector3.ZERO
 	_show_bridges()
+	_update_lights()
 	_check_immobilized()
 
 

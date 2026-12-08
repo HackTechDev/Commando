@@ -362,3 +362,33 @@ func test_enemy_landing_craft_beaches_unloads_and_leaves() -> void:
 	assert_almost_eq(exits[0].z, -5.0 - HovercraftModel.RAMP_TIP - EnemyLandingCraft.EXIT_AHEAD, 0.1)
 	boat.blast(boat.global_position + Vector3(0, 3, 0), 3.0)
 	assert_true(boat.destroyed)
+
+
+func test_markings_lights_and_details() -> void:
+	var model := HovercraftModel.new()
+	model.paint = HovercraftModel.Paint.CAMO
+	model.hull_number = "417"
+	add_child_autofree(model)
+	var number := model.find_child("HullNumberR", true, false) as Label3D
+	assert_not_null(number)
+	assert_eq(number.text, "417")
+	assert_not_null(model._m_hull.albedo_texture, "camouflage")
+	assert_false(model._nav_lights.visible, "feux éteints par défaut")
+	model.lights_on = true
+	model.pad_lit = true
+	assert_true(model._nav_lights.visible)
+	assert_true(model._pad_lights.visible)
+	assert_not_null(model._pad_lights.find_child("PadLamp", true, false))
+
+
+func test_test_map_has_its_own_objectives() -> void:
+	await load_level(MAP)
+	var craft := _craft()
+	watch_signals(EventBus)
+	assert_true(craft.seat(node("Units/Alpha") as Commando, Hovercraft.HELM_SEAT))
+	await frames(40)
+	assert_signal_emitted_with_parameters(EventBus, "objective_completed", [&"hover_helm"])
+	assert_eq(craft.drive_to(Vector3(30, 0, 120)), "")
+	await frames_until(func() -> bool: return not craft.is_driving and not craft.is_settling(), 8000)
+	assert_true(craft.on_water())
+	assert_signal_emitted_with_parameters(EventBus, "objective_completed", [&"hover_sail"])

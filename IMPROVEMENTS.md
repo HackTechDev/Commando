@@ -127,7 +127,4 @@ Le grand aéroglisseur de débarquement (`Hovercraft`, `HovercraftModel`) est li
 
 - **12.1 Mission de débarquement** : il n'a qu'une carte d'essai. Une mission où l'équipe part du large, choisit sa plage, débarque le MRAP et repart avant l'arrivée des renforts.
 - **12.8 Finitions** :
-  - **a)** livrée et marquages : numéro de coque, camouflage, feux de navigation, projecteurs, éclairage de l'hélipont la nuit ;
-  - **b)** détails de la planche laissés de côté : canot pneumatique, filets de l'hélipont, matériel de la plage arrière ;
   - **c)** piétons libres en route : ils sont figés pendant le trajet ; les laisser marcher sur le pont en mouvement (le plus lourd techniquement) ;
-  - **d)** objectifs propres à la carte d'essai, qui affiche ceux par défaut.
