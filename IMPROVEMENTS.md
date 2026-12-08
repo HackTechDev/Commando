@@ -123,6 +123,4 @@ Tous les points prévus sont faits. Pistes restantes : gardes qui remarquent les
 
 ## 12. Aéroglisseur
 
-Le grand aéroglisseur de débarquement (`Hovercraft`, `HovercraftModel`) est livré avec sa carte d'essai : on y monte par la rampe, on entre dans la passerelle, on le pilote sur terre et sur mer avec sa cargaison. Reste à lui donner un rôle, des sensations et des finitions.
-
-- **12.1 Mission de débarquement** : il n'a qu'une carte d'essai. Une mission où l'équipe part du large, choisit sa plage, débarque le MRAP et repart avant l'arrivée des renforts.
+Le grand aéroglisseur de débarquement (`Hovercraft`, `HovercraftModel`) a sa carte d'essai et sa mission (« Tête de pont »). Tous les points prévus sont faits (voir `CHANGELOG.md`). Pistes restantes : changer de niveau (escaliers) et tirer depuis le pont en route, relief des plages (falaises, dunes), version ennemie en patrouille côtière.

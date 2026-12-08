@@ -1,0 +1,38 @@
+[gd_resource type="Resource" script_class="MissionInfo" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/mission_objective.gd" id="1_obj"]
+[ext_resource type="Script" path="res://scripts/resources/mission_info.gd" id="2_info"]
+
+[sub_resource type="Resource" id="beach_unload"]
+script = ExtResource("1_obj")
+id = "beach_unload"
+text = "Débarquer le MRAP sur l'une des deux plages"
+
+[sub_resource type="Resource" id="depot"]
+script = ExtResource("1_obj")
+id = "depot"
+text = "Faire sauter le dépôt de carburant"
+
+[sub_resource type="Resource" id="raid_in_time"]
+script = ExtResource("1_obj")
+id = "raid_in_time"
+text = "Bonus : repartir avant l'arrivée des renforts (3 min après le dépôt)"
+
+[sub_resource type="Resource" id="beach_away"]
+script = ExtResource("1_obj")
+id = "beach_away"
+text = "Rembarquer toute l'équipe et reprendre le large"
+
+[sub_resource type="Resource" id="no_operator_lost"]
+script = ExtResource("1_obj")
+id = "no_operator_lost"
+text = "Ne perdre aucun opérateur"
+
+[resource]
+script = ExtResource("2_info")
+title = "Tête de pont"
+description = "L'équipe arrive du large à bord de l'aéroglisseur, un MRAP sur le pont. Une pointe rocheuse sépare deux plages : celle de l'ouest, peu gardée mais loin du dépôt ; celle de l'est, toute proche, tenue par un tireur de roquettes. Prenez les commandes (clic droit sur l'engin, puis clic droit sur la mer ou la plage), échouez-vous, abaissez la rampe, débarquez le MRAP et faites sauter le dépôt de carburant au nord-est (chacun a une charge). Dès l'explosion, des renforts sont en route : rembarquez tout le monde, à pied ou avec le MRAP, et reprenez la mer (60 m au moins). L'aéroglisseur est votre seul moyen de repartir : s'il est mis hors d'usage, la mission échoue."
+camo = "desert"
+time = "06:30"
+order = 212
+objectives = Array[ExtResource("1_obj")]([SubResource("beach_unload"), SubResource("depot"), SubResource("raid_in_time"), SubResource("beach_away"), SubResource("no_operator_lost")])

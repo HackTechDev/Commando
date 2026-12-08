@@ -114,6 +114,8 @@ const DECK_WALK := 1.6
 const DECK_RUN := 3.2
 const DECK_STEP := 1.0
 const DECK_MARGIN := 0.6
+## Distance (m) à reprendre en mer pour « repartir » (`away_objective`).
+const AWAY_DISTANCE := 60.0
 const LOUD_NOISE := 90.0
 const SLOW_NOISE := 30.0
 const SLOW_SPEED := 2.5
@@ -131,6 +133,14 @@ const SLOW_SPEED := 2.5
 @export var unload_objective: StringName = &""
 @export var sail_objective: StringName = &""
 @export var pad_objective: StringName = &""
+## Mission de débarquement : une fois l'objectif `away_after` rempli (vide :
+## dès le début), l'engin arrêté en mer à plus de `AWAY_DISTANCE` de
+## l'endroit où il était alors, tous les opérateurs vivants à bord, remplit
+## `away_objective` et, si `ends_mission`, termine la mission ; hors
+## d'usage avant cela, il la fait échouer.
+@export var away_objective: StringName = &""
+@export var away_after: StringName = &""
+@export var ends_mission: bool = false
 ## Canon de la tourelle avant.
 const CANNON_RANGE := 70.0
 const CANNON_DAMAGE := 110.0
@@ -165,6 +175,10 @@ var _fan_health: Array[float] = [FAN_HEALTH, FAN_HEALTH]
 var _fires: Array[Dictionary] = []
 var _immobilized_told: bool = false
 var _watch_left: float = 0.0
+## Point d'où il faut s'éloigner pour repartir (INF : pas encore demandé).
+var _away_from := Vector3.INF
+var _away_watched: bool = false
+var _away_done: bool = false
 ## Véhicules vus sur le pont, aéronefs vus en vol loin de l'hélipont (ids).
 var _was_aboard: Dictionary = {}
 var _was_away: Dictionary = {}
@@ -1156,11 +1170,19 @@ func _watch_objectives(delta: float) -> void:
 	if _watch_left > 0.0:
 		return
 	_watch_left = 0.5
+	if not _away_watched:
+		_away_watched = true
+		if away_objective != &"" or ends_mission:
+			if away_after == &"":
+				_away_from = global_position
+			else:
+				EventBus.objective_completed.connect(_on_away_objective)
 	if helm_objective != &"" and seats[HELM_SEAT] != null:
 		EventBus.objective_completed.emit(helm_objective)
 		helm_objective = &""
 	if is_driving or _settling:
 		return
+	_check_away()
 	for node in get_tree().get_nodes_in_group(Sabre.GROUP):
 		var vehicle := node as Sabre
 		if vehicle == null or vehicle == self:
@@ -1182,6 +1204,37 @@ func _watch_objectives(delta: float) -> void:
 		elif pad_objective != &"" and _was_away.has(key) and not aircraft.is_in_air() and over_pad(aircraft.global_position):
 			EventBus.objective_completed.emit(pad_objective)
 			pad_objective = &""
+
+
+func _on_away_objective(id: StringName) -> void:
+	if id == away_after and _away_from == Vector3.INF:
+		_away_from = global_position
+
+
+## Vrai si tous les opérateurs vivants (au moins un) sont à bord.
+func team_aboard() -> bool:
+	var alive := 0
+	for node in get_tree().get_nodes_in_group(&"commandos"):
+		var unit := node as Commando
+		if unit == null or unit.is_dead:
+			continue
+		if not is_aboard(unit.global_position):
+			return false
+		alive += 1
+	return alive > 0
+
+
+## Reparti : à l'arrêt en mer, assez loin, toute l'équipe à bord.
+func _check_away() -> void:
+	if _away_done or _away_from == Vector3.INF or is_wrecked or not on_water():
+		return
+	if global_position.distance_to(_away_from) < AWAY_DISTANCE or not team_aboard():
+		return
+	_away_done = true
+	if away_objective != &"":
+		EventBus.objective_completed.emit(away_objective)
+	if ends_mission:
+		EventBus.mission_ended.emit(true, "RÉUSSITE — équipe repartie en mer")
 
 
 # --- Embruns, sable, sillage ----------------------------------------------------
@@ -1380,6 +1433,8 @@ func _check_immobilized() -> void:
 	_immobilized_told = true
 	if objective_id != &"":
 		EventBus.objective_completed.emit(objective_id)
+	if ends_mission and not _away_done:
+		EventBus.mission_ended.emit(false, "ÉCHEC — aéroglisseur hors d'usage")
 
 
 ## Incendie sur le pont en `local` (repère du véhicule) : il ronge la
@@ -1530,6 +1585,9 @@ func save_state() -> Dictionary:
 	data["skirt"] = skirt_damage
 	data["fans_out"] = fans_out.duplicate()
 	data["slow"] = slow_mode
+	data["away_done"] = _away_done
+	if _away_from != Vector3.INF:
+		data["away_from"] = [_away_from.x, _away_from.y, _away_from.z]
 	return data
 
 
@@ -1551,6 +1609,9 @@ func load_state(data: Dictionary) -> void:
 	skirt_damage = data.get("skirt", 0.0)
 	_craft().skirt_torn = skirt_torn()
 	slow_mode = data.get("slow", false)
+	_away_done = data.get("away_done", false)
+	var from: Array = data.get("away_from", [])
+	_away_from = Vector3(from[0], from[1], from[2]) if from.size() == 3 else (global_position if away_after == &"" and (away_objective != &"" or ends_mission) else Vector3.INF)
 	var lost: Array = data.get("fans_out", [false, false])
 	for index in 2:
 		if bool(lost[index]) and not fans_out[index]:
