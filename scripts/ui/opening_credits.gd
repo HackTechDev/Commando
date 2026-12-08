@@ -37,8 +37,8 @@ const CLOSING_SCENE := "res://scenes/ui/closing_credits.tscn"
 ## le fichier, la nappe synthétique de `CreditsSound`), et instant (s) de
 ## leur temps fort — l'entrée du final, après la respiration — que l'on
 ## cale sur l'apparition du titre.
-const INTRO_MUSIC := "res://assets/musics/intro.wav"
-const OUTRO_MUSIC := "res://assets/musics/outro.wav"
+const INTRO_MUSIC := "res://assets/musics/intro.ogg"
+const OUTRO_MUSIC := "res://assets/musics/outro.ogg"
 const INTRO_MUSIC_HIT := 120.3
 const OUTRO_MUSIC_HIT := 119.5
 ## Vrai juste après le générique : le menu s'ouvre sur un fondu du noir.
