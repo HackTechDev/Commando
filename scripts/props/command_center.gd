@@ -19,6 +19,23 @@ extends Node3D
 ##   rapprochée, la tour de contrôle et un mât d'antennes. On peut se glisser
 ##   sous le pont (2,1 m de haut) par les bouts et entre les jupes.
 ##
+## En mission, il change d'état (`set_deployed_live`) : les flancs se
+## rabattent ou se relèvent avec leurs vérins en `TRANSFORM_TIME` s, puis
+## le véhicule est reconstruit dans l'autre version et la navigation
+## recalculée. Il faut un opérateur au poste de manœuvre (`POST`, pupitre à
+## l'avant du plateau), personne d'autre à bord ni sous les flancs. Replié,
+## il roule (`roll`) le long de `route` (un `Path3D`) : vérins relevés,
+## escaliers du sol remontés, à `ROLL_SPEED` m/s, phares allumés la nuit ;
+## il emporte ceux qui sont à bord et s'arrête devant qui lui barre la
+## route. Au bout (ou sur `halt`), il repose ses vérins. `trigger` (zone de
+## déclenchement) et `flee_on_alarm` (alerte générale) le replient et le
+## font partir. Le joueur le commande au clic milieu sur le véhicule.
+##
+## Lumières (`Lamps`) : projecteurs du pont et lampes des portes sont de
+## vraies lampes (`StreetLamp`) : allumées la nuit, elles font voir comme
+## de jour, se brisent d'une balle, se coupent (`set_lights`, ou groupe
+## électrogène dont `lights` désigne `Lamps`).
+##
 ## Repère : centré sur le milieu du véhicule, au sol ; porteurs vers -X.
 ## Plateau, pont, coursive et escaliers sont des sols (couches 1 et 2 : la
 ## navigation les suit, ils arrêtent la vue) ; le reste arrête le passage, la
@@ -54,6 +71,21 @@ const DARK := Color(0.1, 0.1, 0.1)
 const YELLOW := Color(0.92, 0.72, 0.12)
 const LAMP := Color(1.0, 0.68, 0.25)
 const GLASS := Color(0.16, 0.22, 0.26)
+const GROUP := &"command_centers"
+## Poste de manœuvre : zone du plateau (x, z), libre dans les deux versions.
+const POST := Rect2(-11.6, 0.2, 4.4, 3.8)
+## Durée (s) du déploiement ou du repli, de la manœuvre des vérins.
+const TRANSFORM_TIME := 6.0
+const JACK_TIME := 3.0
+## Roulage : vitesse (m/s), accélération (m/s²), virage (rad/s), écart
+## entre les deux points du tracé qui portent le véhicule (m), bruit (m).
+const ROLL_SPEED := 3.5
+const ROLL_ACCEL := 0.7
+const ROLL_TURN := 0.35
+const WHEELBASE := 24.0
+const ROLL_NOISE := 45.0
+const NO_POST := "aucun opérateur au poste de manœuvre"
+enum Phase { IDLE, DEPLOYING, FOLDING, JACKS_UP, ROLLING }
 
 ## Pont déployé (vrai) ou module replié sur la remorque (faux).
 @export var deployed: bool = false:
@@ -66,8 +98,38 @@ const GLASS := Color(0.16, 0.22, 0.26)
 		hull_number = value
 		_queue_rebuild()
 
+## Lampes réelles (projecteurs, portes) ; sans elles, seuls les feux brillent.
+@export var lamps: bool = true:
+	set(value):
+		lamps = value
+		_queue_rebuild()
+## Tracé (`Path3D`) suivi en roulant, replié.
+@export var route: NodePath
+## Alerte générale : il se replie et part le long de `route`.
+@export var flee_on_alarm: bool = false
+## Objectif rempli quand il arrive au bout de `route` (vide : aucun).
+@export var arrival_objective: StringName = &""
+
 ## Salle des opérations (déployé seulement).
 var ops_room: Tower
+## Vérins relevés et escaliers du sol remontés (replié, prêt à rouler).
+var travel: bool = false
+var phase: Phase = Phase.IDLE
+var lights_on: bool = true
+var _phase_left: float = 0.0
+var _silent: bool = false
+var _lamps: Node3D
+var _headlights: Array[SpotLight3D] = []
+var _flanks: Node3D
+var _roll_after: bool = false
+var _flee_pending: bool = false
+var _flee_left: float = 0.0
+var _offset: float = 0.0
+var _speed: float = 0.0
+var _noise_left: float = 0.0
+## Unités à bord emportées en roulant : {node, offset}.
+var _riders: Array[Dictionary] = []
+var _engine: EngineSound
 
 var _rebuild_queued: bool = false
 var _materials: Dictionary = {}
@@ -75,6 +137,20 @@ var _materials: Dictionary = {}
 
 func _ready() -> void:
 	_build()
+	if Engine.is_editor_hint():
+		return
+	add_to_group(GROUP)
+	add_to_group(QuickSave.GROUP)
+	GameState.alert_level_changed.connect(_on_alert)
+
+
+## Centre de commandement dont le sol porte `point` (monde), ou null.
+static func at(tree: SceneTree, point: Vector3) -> CommandCenter:
+	for node in tree.get_nodes_in_group(GROUP):
+		var center := node as CommandCenter
+		if center and center.floor_at(point) != -INF and center.to_local(point).y > 1.5:
+			return center
+	return null
 
 
 ## Hauteur du sol praticable du véhicule sous (x, z) du monde (plateau, pont,
@@ -94,7 +170,7 @@ func floor_at(point: Vector3) -> float:
 
 ## Réglage changé dans l'éditeur : reconstruit.
 func _queue_rebuild() -> void:
-	if not is_node_ready() or _rebuild_queued:
+	if not is_node_ready() or _rebuild_queued or _silent:
 		return
 	_rebuild_queued = true
 	_rebuild.call_deferred()
@@ -102,12 +178,19 @@ func _queue_rebuild() -> void:
 
 func _rebuild() -> void:
 	_rebuild_queued = false
+	# Courant coupé par un groupe électrogène : il le reste.
+	var powered := _lamps == null or _lamps.visible
+	_lamps = null
+	_flanks = null
+	_headlights.clear()
 	for child in get_children():
 		if child.owner == null:
 			remove_child(child)
 			child.queue_free()
 	ops_room = null
 	_build()
+	if _lamps:
+		_lamps.visible = powered and lights_on
 
 
 func _build() -> void:
@@ -119,6 +202,480 @@ func _build() -> void:
 	else:
 		_build_bed()
 		_build_module()
+	_build_post()
+	_build_lamps()
+	_show_headlights()
+
+
+# --- Lumières et poste de manœuvre ----------------------------------------------
+
+## Pupitre du poste de manœuvre, à l'avant du plateau, et son cadre jaune.
+func _build_post() -> void:
+	var post := _body("Post", LAYER_OBSTACLE)
+	var center := POST.get_center()
+	_box(post, Vector3(0.4, 1.0, 0.7), Vector3(POST.position.x + 0.25, DECK_TOP + 0.5, center.y), _mat(OLIVE_DARK))
+	_mesh(post, Vector3(0.06, 0.3, 0.55), Vector3(POST.position.x + 0.47, DECK_TOP + 0.95, center.y), _glow(Color(0.35, 0.7, 1.0), 0.6))
+	var yellow := _mat(YELLOW)
+	for z: float in [POST.position.y, POST.end.y]:
+		_mesh(post, Vector3(POST.size.x, 0.025, 0.1), Vector3(center.x, DECK_TOP + 0.013, z), yellow)
+	_mesh(post, Vector3(0.1, 0.025, POST.size.y), Vector3(POST.end.x, DECK_TOP + 0.013, center.y), yellow)
+
+
+## Lampes réelles : projecteurs aux coins du pont et lampes des portes de
+## la salle (déployé), lampes des portes de la coursive et sous le caisson
+## arrière (replié) ; phares des porteurs (allumés en roulant, la nuit).
+func _build_lamps() -> void:
+	_lamps = Node3D.new()
+	_lamps.name = "Lamps"
+	add_child(_lamps)
+	if lamps:
+		if deployed:
+			for corner: Vector2 in [Vector2(-11.0, -9.3), Vector2(-11.0, 9.3), Vector2(21.0, -9.3), Vector2(21.0, 9.3)]:
+				var foot := Vector3(corner.x, DECK_TOP, corner.y)
+				_mesh(_lamps, Vector3(0.12, 3.6, 0.12), foot + Vector3.UP * 1.8, _mat(STEEL, 0.5))
+				var inward := Vector3(signf(5.0 - corner.x), 0.0, -signf(corner.y)).normalized()
+				_lamp(foot + Vector3.UP * 3.6 + inward * 0.2, 16.0, inward)
+			for x: float in [-2.0, 10.0]:
+				_lamp(Vector3(x, DECK_TOP + 2.7, 0.75), 7.0)
+		else:
+			for x: float in [-7.0, -2.5, 2.0]:
+				_lamp(Vector3(x, 7.3, 2.25), 6.0)
+			for side: float in [-1.0, 1.0]:
+				_lamp(Vector3(17.0, 4.3, side * 2.4), 8.0)
+	for z: float in [-2.0, 2.0]:
+		for side: float in [-0.95, 0.95]:
+			var beam := SpotLight3D.new()
+			beam.name = "Headlight"
+			beam.position = Vector3(-21.6, 1.25, z + side)
+			beam.rotation = Vector3(-0.1, PI * 0.5, 0.0)
+			beam.light_color = Color(0.8, 0.9, 1.0)
+			beam.light_energy = 4.0
+			beam.spot_range = 22.0
+			beam.spot_angle = 26.0
+			beam.visible = false
+			add_child(beam)
+			_headlights.append(beam)
+
+
+## Lampe : omnidirectionnelle, ou projecteur tourné vers `aim` (horizontal)
+## et vers le bas. En jeu, un `StreetLamp` la gère (nuit, balle, lumière vue).
+func _lamp(at: Vector3, reach: float, aim: Vector3 = Vector3.ZERO) -> void:
+	var holder := Node3D.new()
+	holder.name = "Lamp%d" % _lamps.get_child_count()
+	holder.position = at
+	_lamps.add_child(holder)
+	var light: Light3D
+	if aim == Vector3.ZERO:
+		var omni := OmniLight3D.new()
+		omni.omni_range = reach
+		light = omni
+	else:
+		var spot := SpotLight3D.new()
+		spot.spot_range = reach
+		spot.spot_angle = 55.0
+		spot.basis = Basis.looking_at((aim * 0.6 + Vector3.DOWN).normalized(), Vector3.UP if absf(aim.y) < 0.9 else Vector3.RIGHT)
+		light = spot
+	light.name = "Light"
+	light.light_color = Color(1.0, 0.9, 0.7)
+	light.light_energy = 2.2
+	holder.add_child(light)
+	var bulb := MeshInstance3D.new()
+	bulb.name = "Bulb"
+	var mesh := BoxMesh.new()
+	mesh.size = Vector3(0.3, 0.14, 0.3)
+	bulb.mesh = mesh
+	bulb.material_override = _glow(Color(1.0, 0.9, 0.7), 2.0)
+	holder.add_child(bulb)
+	if not Engine.is_editor_hint():
+		var controller := StreetLamp.new()
+		controller.name = "StreetLamp"
+		holder.add_child(controller)
+
+
+## Coupe ou rétablit les lampes (les phares ne dépendent que du roulage).
+func set_lights(on: bool) -> bool:
+	lights_on = on
+	if _lamps:
+		_lamps.visible = on
+		for node in _lamps.find_children("StreetLamp", "StreetLamp", true, false):
+			(node as StreetLamp)._show()
+	return true
+
+
+func _show_headlights() -> void:
+	var lit := (travel or phase == Phase.ROLLING) and not Engine.is_editor_hint() and LevelRoot.is_night(self)
+	for beam in _headlights:
+		beam.visible = lit
+
+
+# --- Déploiement et repli -------------------------------------------------------
+
+## Vrai pendant une manœuvre (flancs, vérins) ou en roulant.
+func is_busy() -> bool:
+	return phase != Phase.IDLE
+
+
+func is_rolling() -> bool:
+	return phase == Phase.ROLLING or phase == Phase.JACKS_UP
+
+
+## Opérateur vivant au poste de manœuvre, ou null.
+func operator_at_post() -> Commando:
+	for node in get_tree().get_nodes_in_group(&"commandos"):
+		var unit := node as Commando
+		if unit and not unit.is_dead and _in_post(unit.global_position):
+			return unit
+	return null
+
+
+func _in_post(point: Vector3) -> bool:
+	var local := to_local(point)
+	return local.y > 1.5 and local.y < DECK_TOP + 1.0 and POST.has_point(Vector2(local.x, local.z))
+
+
+## Vrai si un opérateur vivant est à bord.
+func crew_aboard() -> bool:
+	for node in get_tree().get_nodes_in_group(&"commandos"):
+		var unit := node as Commando
+		if unit and not unit.is_dead and is_aboard(unit.global_position):
+			return true
+	return false
+
+
+## Vrai si `point` (monde) est à bord : sur un sol du véhicule.
+func is_aboard(point: Vector3) -> bool:
+	return floor_at(point) != -INF and to_local(point).y > 1.5
+
+
+## Ce qui empêche de déployer ou de replier, ou "" : manœuvre en cours,
+## quelqu'un à bord ailleurs qu'au poste, quelqu'un sous les flancs.
+## `crewed` : il faut un opérateur au poste (ordre du joueur).
+func transform_problem(crewed: bool = true) -> String:
+	if phase != Phase.IDLE:
+		return "en route" if is_rolling() else "manœuvre en cours"
+	if travel:
+		return "vérins relevés"
+	if crewed and operator_at_post() == null:
+		return NO_POST
+	var reach := DECK.grow(1.0)
+	for unit in _units():
+		var local := to_local(unit.global_position)
+		if is_aboard(unit.global_position):
+			if not _in_post(unit.global_position):
+				return "pont occupé : tout le monde au poste de manœuvre"
+		elif local.y < DECK_TOP and reach.has_point(Vector2(local.x, local.z)):
+			return "quelqu'un sous les flancs"
+	return ""
+
+
+## Opérateurs et ennemis vivants.
+func _units() -> Array[Unit]:
+	var result: Array[Unit] = []
+	for group: StringName in [&"commandos", &"enemies"]:
+		for node in get_tree().get_nodes_in_group(group):
+			var unit := node as Unit
+			if unit and not unit.is_dead and not result.has(unit):
+				result.append(unit)
+	return result
+
+
+## Déploie (`value` vrai) ou replie en mission : les flancs et leurs vérins
+## manœuvrent pendant `TRANSFORM_TIME` s. Renvoie faux si c'est impossible.
+func set_deployed_live(value: bool, crewed: bool = true) -> bool:
+	if value == deployed or transform_problem(crewed) != "":
+		return false
+	EventBus.noise_emitted.emit(global_position, ROLL_NOISE * 0.6, &"engine")
+	Sfx.play_at(&"clink", global_position + Vector3.UP * 2.0, 2.0)
+	if value:
+		phase = Phase.DEPLOYING
+	else:
+		# Replié tout de suite ; les flancs remontent par-dessus.
+		phase = Phase.FOLDING
+		_apply_state(false, false)
+	_phase_left = TRANSFORM_TIME
+	_build_flanks()
+	_pose_flanks()
+	return true
+
+
+## Reconstruit dans l'état donné, recalcule navigation et lignes de vue,
+## range ce que la carte a posé là où il n'y a plus de sol.
+func _apply_state(now_deployed: bool, now_travel: bool) -> void:
+	_silent = true
+	deployed = now_deployed
+	_silent = false
+	travel = now_travel
+	_rebuild()
+	_stow_guests()
+	EventBus.navigation_obstacle_moved.emit()
+	EventBus.sight_blockers_changed.emit()
+
+
+## Objets posés par la carte sur le véhicule : cachés et sans collision là
+## où la version courante n'a pas de sol.
+func _stow_guests() -> void:
+	for child in get_children():
+		var guest := child as Node3D
+		if guest == null or guest.owner == null:
+			continue
+		var kept := floor_at(guest.global_position + Vector3.UP * 0.5) != -INF
+		guest.visible = kept
+		var body := guest as CollisionObject3D
+		if body:
+			if not body.has_meta(&"cc_layer"):
+				body.set_meta(&"cc_layer", body.collision_layer)
+			body.collision_layer = int(body.get_meta(&"cc_layer")) if kept else 0
+
+
+## Flancs en manœuvre : deux panneaux articulés au bord du plateau, leurs
+## vérins repliés contre eux.
+func _build_flanks() -> void:
+	_flanks = Node3D.new()
+	_flanks.name = "Flanks"
+	add_child(_flanks)
+	var reach := DECK.size.y * 0.5 - BED.size.y * 0.5
+	for side: float in [-1.0, 1.0]:
+		var hinge := Node3D.new()
+		hinge.name = "Hinge"
+		hinge.position = Vector3(DECK.get_center().x, DECK_TOP - DECK_THICKNESS * 0.5, side * BED.size.y * 0.5)
+		hinge.set_meta(&"side", side)
+		_flanks.add_child(hinge)
+		_mesh(hinge, Vector3(DECK.size.x, DECK_THICKNESS, reach), Vector3(0, 0, side * reach * 0.5), _mat(OLIVE_DARK))
+		_mesh(hinge, Vector3(DECK.size.x - 0.2, 0.02, reach - 0.2), Vector3(0, DECK_THICKNESS * 0.5 + 0.01, side * reach * 0.5), _mat(Color(0.5, 0.5, 0.48), 0.7))
+		var drop := DECK_TOP - DECK_THICKNESS
+		for x: float in [-10.5, -1.0, 8.5, 20.5]:
+			var at := Vector3(x - DECK.get_center().x, -DECK_THICKNESS * 0.5 - drop * 0.5, side * (reach - 0.7))
+			_cylinder(hinge, 0.3, drop * 0.55, at + Vector3.UP * drop * 0.225, _mat(OLIVE_DARK))
+			_cylinder(hinge, 0.17, drop, at, _mat(Color(0.7, 0.71, 0.72), 0.25))
+			_mesh(hinge, Vector3(1.1, 0.2, 1.1), at - Vector3.UP * (drop * 0.5 - 0.1), _mat(DARK))
+
+
+## Angle des flancs selon l'avancement : debout (repliés) ou à plat.
+func _pose_flanks() -> void:
+	if _flanks == null:
+		return
+	var done := 1.0 - clampf(_phase_left / TRANSFORM_TIME, 0.0, 1.0)
+	var eased := smoothstep(0.0, 1.0, done)
+	var raised := 1.0 - eased if phase == Phase.DEPLOYING else eased
+	for hinge: Node3D in _flanks.get_children():
+		hinge.rotation.x = -float(hinge.get_meta(&"side")) * raised * PI * 0.5
+
+
+func _finish_transform() -> void:
+	var was := phase
+	phase = Phase.IDLE
+	if was == Phase.DEPLOYING:
+		_apply_state(true, false)
+	elif _flanks:
+		_flanks.queue_free()
+		_flanks = null
+	Sfx.play_at(&"clink", global_position + Vector3.UP * 2.0, 2.0)
+	if _roll_after and was == Phase.FOLDING:
+		_roll_after = false
+		roll(false)
+
+
+# --- Roulage ---------------------------------------------------------------------
+
+func _route_path() -> Path3D:
+	var path := get_node_or_null(route) as Path3D if not route.is_empty() else null
+	return path if path and path.curve and path.curve.get_baked_length() > 1.0 else null
+
+
+## Ce qui empêche de partir, ou "".
+func roll_problem(crewed: bool = true) -> String:
+	if phase != Phase.IDLE:
+		return "déjà en route" if is_rolling() else "manœuvre en cours"
+	if deployed:
+		return "à replier d'abord"
+	if _route_path() == null:
+		return "pas d'itinéraire"
+	if crewed and operator_at_post() == null:
+		return NO_POST
+	return ""
+
+
+## Part le long de `route` : vérins relevés (`JACK_TIME` s), puis roulage
+## jusqu'au bout. Ceux qui sont à bord sont emportés.
+func roll(crewed: bool = true) -> bool:
+	if roll_problem(crewed) != "":
+		return false
+	var path := _route_path()
+	_offset = clampf(path.curve.get_closest_offset(path.to_local(global_position)), WHEELBASE * 0.5, path.curve.get_baked_length())
+	_speed = 0.0
+	_take_riders()
+	phase = Phase.JACKS_UP
+	_phase_left = JACK_TIME
+	_apply_state(false, true)
+	Sfx.play_at(&"clink", global_position + Vector3.UP * 2.0, 2.0)
+	return true
+
+
+## Arrêt : vérins reposés, navigation recalculée, passagers libérés.
+func halt() -> bool:
+	if not is_rolling():
+		return false
+	phase = Phase.IDLE
+	_speed = 0.0
+	_carry_riders()
+	_release_riders()
+	_apply_state(false, false)
+	if _engine:
+		_engine.stop()
+	return true
+
+
+func _take_riders() -> void:
+	_riders.clear()
+	for unit in _units():
+		if not is_aboard(unit.global_position):
+			continue
+		if unit.has_method(&"stop"):
+			unit.call(&"stop")
+		unit.process_mode = Node.PROCESS_MODE_DISABLED
+		_riders.append({"node": unit, "offset": global_transform.affine_inverse() * unit.global_transform})
+
+
+func _carry_riders() -> void:
+	for entry in _riders:
+		var unit := entry["node"] as Node3D
+		if is_instance_valid(unit):
+			unit.global_transform = global_transform * (entry["offset"] as Transform3D)
+
+
+func _release_riders() -> void:
+	for entry in _riders:
+		var unit := entry["node"] as Node3D
+		if is_instance_valid(unit):
+			unit.process_mode = Node.PROCESS_MODE_INHERIT
+	_riders.clear()
+
+
+## Vrai si quelqu'un ou un véhicule barre la route, juste devant les
+## porteurs.
+func _road_blocked() -> bool:
+	var ahead := Rect2(-29.0, -4.0, 7.0, 8.0)
+	for unit in _units():
+		var local := to_local(unit.global_position)
+		if local.y < 2.0 and ahead.has_point(Vector2(local.x, local.z)):
+			return true
+	for node in get_tree().get_nodes_in_group(Sabre.GROUP):
+		var local := to_local((node as Node3D).global_position)
+		if ahead.has_point(Vector2(local.x, local.z)):
+			return true
+	return false
+
+
+func _roll(delta: float) -> void:
+	var path := _route_path()
+	if path == null:
+		halt()
+		return
+	var curve := path.curve
+	var length := curve.get_baked_length()
+	var front := path.to_global(curve.sample_baked(minf(_offset + WHEELBASE * 0.5, length)))
+	var rear := path.to_global(curve.sample_baked(maxf(_offset - WHEELBASE * 0.5, 0.0)))
+	var goal := (front + rear) * 0.5
+	var along := front - rear
+	var wanted := _speed
+	wanted = move_toward(wanted, 0.0 if _road_blocked() else ROLL_SPEED, ROLL_ACCEL * delta)
+	_speed = wanted
+	var flat := Vector3(goal.x - global_position.x, 0.0, goal.z - global_position.z)
+	global_position += flat.limit_length(maxf(_speed, 0.5) * delta)
+	if Vector2(along.x, along.z).length() > 0.5:
+		rotation.y = rotate_toward(rotation.y, atan2(along.z, -along.x), ROLL_TURN * delta)
+	# Le point visé n'avance que si le véhicule le suit de près.
+	if flat.length() < 2.0:
+		_offset += _speed * delta
+	_carry_riders()
+	_noise_left -= delta
+	if _noise_left <= 0.0:
+		_noise_left = 1.0
+		EventBus.noise_emitted.emit(global_position, ROLL_NOISE, &"engine")
+	if _offset >= length - WHEELBASE * 0.5 and flat.length() < 1.0:
+		halt()
+		if arrival_objective != &"":
+			EventBus.objective_completed.emit(arrival_objective)
+
+
+func _physics_process(delta: float) -> void:
+	if Engine.is_editor_hint():
+		return
+	if _flee_pending and phase == Phase.IDLE:
+		_flee_left -= delta
+		if _flee_left <= 0.0:
+			_flee_left = 2.0
+			_try_flee()
+	match phase:
+		Phase.IDLE:
+			return
+		Phase.DEPLOYING, Phase.FOLDING:
+			_phase_left -= delta
+			_pose_flanks()
+			if _phase_left <= 0.0:
+				_finish_transform()
+		Phase.JACKS_UP:
+			_phase_left -= delta
+			_carry_riders()
+			if _phase_left <= 0.0:
+				phase = Phase.ROLLING
+				_show_headlights()
+		Phase.ROLLING:
+			_roll(delta)
+	if _engine == null and is_rolling():
+		_engine = EngineSound.new(self, &"car_engine", Vector3(-17.0, 1.5, 0.0), ROLL_SPEED, 90.0).tune(-6.0, 3.0, 0.5, 0.75)
+	if _engine:
+		_engine.update(delta, is_rolling())
+
+
+## Zone de déclenchement (`TriggerZone.event`) ou alerte : il se replie
+## s'il le faut, puis part le long de `route`.
+func trigger(_zone: Node = null) -> void:
+	_flee_pending = true
+	_flee_left = 0.0
+
+
+func _on_alert(level: GameState.AlertLevel) -> void:
+	if flee_on_alarm and level == GameState.AlertLevel.ALARM:
+		trigger()
+
+
+## Repli puis départ, dès que plus personne ne gêne.
+func _try_flee() -> void:
+	if deployed:
+		if set_deployed_live(false, false):
+			_roll_after = _route_path() != null
+			_flee_pending = false
+	elif roll(false) or _route_path() == null:
+		_flee_pending = false
+
+
+# --- Sauvegarde rapide ----------------------------------------------------------
+
+## Sauvegarde rapide (`QuickSave`) : une manœuvre en cours est tenue pour
+## finie, un roulage pour arrêté sur place.
+func save_state() -> Dictionary:
+	var settled := deployed or phase == Phase.DEPLOYING
+	return {"deployed": settled, "lights": lights_on, "offset": _offset,
+		"at": [global_position.x, global_position.y, global_position.z, rotation.y]}
+
+
+func load_state(data: Dictionary) -> void:
+	_release_riders()
+	phase = Phase.IDLE
+	_roll_after = false
+	_flee_pending = false
+	_speed = 0.0
+	var at: Array = data.get("at", [])
+	if at.size() == 4:
+		global_position = Vector3(at[0], at[1], at[2])
+		rotation.y = at[3]
+	_offset = data.get("offset", 0.0)
+	lights_on = data.get("lights", true)
+	var saved: bool = data.get("deployed", deployed)
+	if saved != deployed or travel or _flanks:
+		_apply_state(saved, false)
+	set_lights(lights_on)
 
 
 # --- Porteurs et remorque -------------------------------------------------------
@@ -178,18 +735,22 @@ func _build_bed() -> void:
 			_mesh(tile, Vector3(0.5, 0.08, 0.04), Vector3(x, DECK_TOP - 0.3, side * (BED.size.y * 0.5 + 0.01)), _glow(LAMP))
 	var near_z := BED.end.y
 	var far_z := BED.position.y
-	# Escaliers : flanc +Z à x = -6, flanc -Z à x = 16.
-	_stair(Vector3(-6.0, DECK_TOP, near_z), Vector3.BACK, DECK_TOP)
-	_stair(Vector3(16.0, DECK_TOP, far_z), Vector3.FORWARD, DECK_TOP)
-	var gap := STAIR_WIDTH + 0.2
+	# Escaliers : flanc +Z à x = -6, flanc -Z à x = 16 (remontés en route).
+	if not travel:
+		_stair(Vector3(-6.0, DECK_TOP, near_z), Vector3.BACK, DECK_TOP)
+		_stair(Vector3(16.0, DECK_TOP, far_z), Vector3.FORWARD, DECK_TOP)
+	var gap := 0.0 if travel else STAIR_WIDTH + 0.2
 	_rail_run("RailBedR", Vector3(BED.position.x, DECK_TOP, near_z - 0.06), Vector3(BED.end.x, DECK_TOP, near_z - 0.06), [Vector2(-6.0 - BED.position.x - gap * 0.5, -6.0 - BED.position.x + gap * 0.5)])
 	_rail_run("RailBedL", Vector3(BED.position.x, DECK_TOP, far_z + 0.06), Vector3(BED.end.x, DECK_TOP, far_z + 0.06), [Vector2(16.0 - BED.position.x - gap * 0.5, 16.0 - BED.position.x + gap * 0.5)])
 	_rail_run("RailBedBack", Vector3(BED.end.x - 0.06, DECK_TOP, far_z), Vector3(BED.end.x - 0.06, DECK_TOP, near_z), [])
-	# Vérins sous le plateau.
+	# Vérins sous le plateau (relevés en route : le fût seul).
 	var legs := _body("BedLegs", LAYER_OBSTACLE)
 	for x: float in [-10.5, 3.5, 19.5]:
 		for side: float in [-1.0, 1.0]:
-			_leg(legs, Vector3(x, 0, side * 3.9), DECK_TOP - DECK_THICKNESS)
+			if travel:
+				_cylinder(legs, 0.3, 0.9, Vector3(x, DECK_TOP - DECK_THICKNESS - 0.45, side * 3.9), _mat(OLIVE_DARK))
+			else:
+				_leg(legs, Vector3(x, 0, side * 3.9), DECK_TOP - DECK_THICKNESS)
 
 
 ## Module de commandement replié, au-dessus du plateau : corps central,

@@ -59,8 +59,11 @@ func _physics_process(delta: float) -> void:
 	if _check_left <= 0.0:
 		_check_left = CHECK_INTERVAL
 		_wanted = _find_occluders()
-	for body: Variant in _wanted:
-		if not _bodies.has(body):
+	for body: Variant in _wanted.keys():
+		# Décor détruit depuis le dernier relevé (véhicule reconstruit).
+		if not is_instance_valid(body):
+			_wanted.erase(body)
+		elif not _bodies.has(body):
 			_bodies[body] = {"meshes": _meshes_of(body as Node), "fade": 0.0}
 	var gone: Array = []
 	for body: Variant in _bodies:

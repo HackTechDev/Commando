@@ -124,6 +124,8 @@ var _menu_mantis: Mantis
 ## Prometheus dont le menu de bord est ouvert (`_menu_crew` : l'opérateur
 ## au pied de la rampe, ou null depuis la coque).
 var _menu_prometheus: Prometheus
+## Centre de commandement mobile dont le menu de manœuvre est ouvert.
+var _menu_center: CommandCenter
 ## Menu radio ouvert (sur un opérateur au sol).
 var _menu_radio: bool = false
 ## Sabre du menu du véhicule (ouvert depuis le sol) et opérateurs à pied
@@ -176,6 +178,7 @@ func _ready() -> void:
 		_menu_crew = null
 		_menu_mantis = null
 		_menu_prometheus = null
+		_menu_center = null
 		_menu_radio = false
 		_menu_sabre = null
 		_menu_rider = null
@@ -648,6 +651,7 @@ func _unhandled_input(event: InputEvent) -> void:
 						or open_car_menu(middle.position) \
 						or open_aircraft_menu(middle.position) or open_mantis_menu(middle.position) \
 						or open_prometheus_menu(middle.position) \
+						or open_command_center_menu(middle.position) \
 						or open_radio_menu(middle.position) or open_melee_menu(middle.position):
 					get_viewport().set_input_as_handled()
 			_middle_start = Vector2.INF
@@ -1028,6 +1032,49 @@ func open_prometheus_menu(screen_position: Vector2) -> bool:
 	_radial.open(screen_position, prometheus_options(ship), "Prometheus")
 	Sfx.play_ui(&"select")
 	return true
+
+
+## Ouvre le menu de manœuvre d'un centre de commandement mobile : sur un
+## opérateur à son bord, ou sur le véhicule quand un opérateur est à bord.
+## Renvoie faux sinon.
+func open_command_center_menu(screen_position: Vector2) -> bool:
+	var center: CommandCenter = null
+	var unit := _raycast(screen_position, MASK_COMMANDOS).get("collider") as Commando
+	if unit and not unit.is_dead:
+		center = CommandCenter.at(get_tree(), unit.global_position + Vector3.UP * 0.3)
+	if center == null:
+		var node := _raycast(screen_position, MASK_GROUND).get("collider") as Node
+		while node and not node is CommandCenter:
+			node = node.get_parent()
+		center = node as CommandCenter
+		if center and not center.crew_aboard():
+			center = null
+	if center == null:
+		return false
+	cancel_pending_action()
+	_menu_center = center
+	_radial.open(screen_position, command_center_options(center), "Centre mobile %s" % center.hull_number)
+	Sfx.play_ui(&"select")
+	return true
+
+
+## Options du menu de manœuvre du centre de commandement mobile.
+static func command_center_options(center: CommandCenter) -> Array[Dictionary]:
+	var options: Array[Dictionary] = []
+	if center.is_rolling():
+		options.append({"id": &"halt", "label": "Arrêter", "detail": "vérins reposés sur place", "enabled": true})
+	else:
+		var change := center.transform_problem()
+		if center.deployed:
+			options.append({"id": &"fold", "label": "Replier", "detail": "flancs relevés, module remonté" if change == "" else change, "enabled": change == ""})
+		else:
+			options.append({"id": &"deploy", "label": "Déployer", "detail": "flancs rabattus sur leurs vérins" if change == "" else change, "enabled": change == ""})
+			var roll := center.roll_problem()
+			options.append({"id": &"roll", "label": "Rouler", "detail": "le long de son itinéraire" if roll == "" else roll, "enabled": roll == ""})
+	var post := "" if center.operator_at_post() else CommandCenter.NO_POST
+	options.append({"id": &"lights", "label": "Éteindre les lumières" if center.lights_on else "Allumer les lumières",
+		"detail": "projecteurs et lampes des portes" if post == "" else post, "enabled": post == ""})
+	return options
 
 
 ## Options du menu de bord du Prometheus.
@@ -1589,6 +1636,24 @@ func _on_radial_chosen(id: StringName) -> void:
 		if aircraft:
 			done = aircraft.call_in() if id == &"extract" else aircraft.dismiss()
 		Sfx.play_ui(&"order" if done else &"denied")
+		return
+	if _menu_center:
+		var center := _menu_center
+		_menu_center = null
+		var ok := false
+		if is_instance_valid(center):
+			match id:
+				&"deploy":
+					ok = center.set_deployed_live(true)
+				&"fold":
+					ok = center.set_deployed_live(false)
+				&"roll":
+					ok = center.roll()
+				&"halt":
+					ok = center.halt()
+				&"lights":
+					ok = center.operator_at_post() != null and center.set_lights(not center.lights_on)
+		Sfx.play_ui(&"order" if ok else &"denied")
 		return
 	if _menu_prometheus:
 		var vessel := _menu_prometheus

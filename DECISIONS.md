@@ -598,3 +598,10 @@ Les piétons emportés restent désactivés (ni physique ni navigation : le navm
 ### Aéroglisseur : repartir par la mer
 
 La mission se gagne en reprenant le large, pas en touchant une zone : l'engin doit s'arrêter en mer à 60 m au moins du point où il se trouvait quand l'objectif principal a été rempli, avec tous les opérateurs vivants à bord (le MRAP peut rester à terre). La distance évite de gagner sans bouger quand l'engin, échoué l'avant sur le sable, a déjà son centre au-dessus de l'eau. Comme il est le seul moyen de repartir, sa mise hors d'usage (épave, deux hélices, jupe crevée à terre) fait échouer la mission.
+
+### Centre de commandement mobile en mission (2.16 h)
+
+- **Deux versions, une transition.** Les deux versions restent construites à part ; la manœuvre montre seulement les flancs et leurs vérins qui pivotent, puis reconstruit. Au déploiement, la version repliée reste en place pendant la manœuvre ; au repli, elle est reconstruite d'abord et les flancs remontent par-dessus. Pas de morphing du module en salle des opérations.
+- **Poste de manœuvre.** Une bande à l'avant du plateau, libre dans les deux versions, est le seul endroit où l'on peut se tenir pendant la manœuvre : c'est de là qu'on la commande. Quiconque est ailleurs à bord, ou au sol sous les flancs, la bloque (ennemis compris : il faut d'abord vider le pont).
+- **Roulage sur itinéraire.** Le convoi (44 m) ne se pilote pas au clic : il suit un tracé posé par la carte, porté par deux points du tracé distants de 24 m (il coupe peu les virages). Il ne recalcule la navigation qu'à l'arrêt, comme l'aéroglisseur, et emporte ses passagers figés.
+- **Lumières.** Plutôt qu'un système à part, chaque lampe est un support `Light` + `Bulb` que `StreetLamp` adopte : toutes les règles des lampadaires s'appliquent (nuit, balle, garde qui répare, vue comme de jour).
