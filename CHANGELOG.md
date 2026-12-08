@@ -2838,3 +2838,4 @@
 ## Aéroglisseur : suite (`IMPROVEMENTS.md` §12)
 
 - **Véhicules par la rampe (12.2)** : le MRAP descend la rampe et la remonte. Il se bloquait à mi-pente : son emprise, horizontale, butait sous la rampe contre le flanc de la jupe, qui s'arrête maintenant 3 m plus bas. L'aéroglisseur refuse de partir tant qu'un piéton ou un véhicule est sur la rampe.
+- **Hélicoptère sur l'hélipont (12.3)** : le DAP décolle de l'hélipont (stationnaire 10 m au-dessus), va se poser ailleurs et revient apponter. « Déplacer » sur l'hélipont centre l'appareil sur le point d'appontage au lieu d'y amener sa corde ; il ne se pose pas sur un aéroglisseur en marche.

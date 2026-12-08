@@ -942,6 +942,9 @@ func land_problem() -> String:
 		return "ne se pose pas"
 	if _someone_below():
 		return "quelqu'un sous l'appareil"
+	var pad := Hovercraft.with_pad_under(get_tree(), global_position)
+	if pad and pad.is_driving:
+		return "aéroglisseur en marche"
 	if not _flat_below():
 		return "terrain impropre"
 	return ""
@@ -1297,6 +1300,11 @@ func _highest_along(points: PackedVector3Array) -> float:
 ## rampe au-dessus du point, à `height` au-dessus du sol (ou du toit).
 func _hover_goal(point: Vector3, yaw: float, height: float) -> Vector3:
 	var tip := model.hover_reference() * frame_scale
+	# Hélipont d'un aéroglisseur : l'appareil se centre dessus pour apponter.
+	var pad := Hovercraft.with_pad_under(get_tree(), point)
+	if pad:
+		point = pad.pad_spot()
+		tip = Vector3.ZERO
 	var goal := point - Basis(Vector3.UP, yaw) * Vector3(tip.x, 0.0, tip.z)
 	var below := _surface_below(Vector3(goal.x, global_position.y, goal.z), Vector3(goal.x, ground_y, goal.z))
 	goal.y = maxf(point.y, below.y) + height

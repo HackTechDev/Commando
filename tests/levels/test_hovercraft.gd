@@ -141,3 +141,25 @@ func test_it_does_not_leave_with_someone_on_the_ramp() -> void:
 	await frames(5)
 	assert_true(craft.ramp_occupied())
 	assert_eq(craft.drive_problem(), "quelqu'un sur la rampe")
+
+
+func test_gunship_takes_off_from_the_pad_and_lands_back_on_it() -> void:
+	await load_level(MAP)
+	var craft := _craft()
+	var dap := node("NavigationRegion3D/Dap") as Tiltrotor
+	var team := get_tree().get_nodes_in_group(&"commandos")
+	for i in team.size():
+		(team[i] as Commando).global_position = dap.cabin_point(i)
+	await frames(30)
+	assert_true(dap.rise(), dap.rise_problem())
+	await frames_until(func() -> bool: return dap.is_airborne and not dap.is_moving, 2400)
+	assert_true(dap.fly_to(Vector3(30, 0, -70)))
+	await frames_until(func() -> bool: return not dap.is_moving, 2400)
+	assert_true(dap.fly_to(craft.to_global(Vector3(4, HovercraftModel.PAD, 6))))
+	await frames_until(func() -> bool: return not dap.is_moving, 2400)
+	var spot := craft.pad_spot()
+	assert_lt(Vector2(dap.global_position.x - spot.x, dap.global_position.z - spot.z).length(), 0.5, "centré sur l'hélipont")
+	assert_eq(dap.land_problem(), "")
+	assert_true(dap.land())
+	await frames_until(func() -> bool: return not dap.is_airborne and not dap.is_moving, 2400)
+	assert_almost_eq(dap.global_position.y, HovercraftModel.PAD, 0.1, "apponté")

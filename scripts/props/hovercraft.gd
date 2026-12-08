@@ -35,6 +35,8 @@ const RAMP_TIME := 2.5
 ## Sous la rampe, le flanc de la jupe s'arrête à cette distance (m) sous
 ## elle.
 const RAMP_WALL_DROP := 3.0
+## Point d'appontage, le long de l'engin (m vers l'avant).
+const PAD_SPOT := -8.9
 const LAYER_FLOOR := 0b01
 const HELM_SEAT := 0
 const HOVER_SEAT_ORDER: Array[int] = [0, 2, 5, 3, 4, 1]
@@ -440,6 +442,27 @@ func _move_ramp(angle: float) -> void:
 		_bow_tween.tween_callback(func() -> void:
 			_ramp_body.collision_layer = LAYER_FLOOR
 			EventBus.navigation_obstacle_moved.emit())
+
+
+## Point d'appontage (monde) : milieu de l'hélipont.
+func pad_spot() -> Vector3:
+	return to_global(HovercraftModel.at(PAD_SPOT, 0.0, HovercraftModel.PAD))
+
+
+## Vrai si `point` (monde) est sur l'hélipont ou au-dessus.
+func over_pad(point: Vector3) -> bool:
+	var local := to_local(point)
+	return local.y > HovercraftModel.PAD - 1.0 and -local.z < HovercraftModel.PAD_FRONT and -local.z > HovercraftModel.PAD_BACK \
+			and absf(local.x) < HovercraftModel.PAD_HALF
+
+
+## Aéroglisseur dont l'hélipont est sous `point` (monde), ou null.
+static func with_pad_under(tree: SceneTree, point: Vector3) -> Hovercraft:
+	for node in tree.get_nodes_in_group(Sabre.GROUP):
+		var craft := node as Hovercraft
+		if craft and not craft.is_wrecked and craft.over_pad(point):
+			return craft
+	return null
 
 
 ## Vrai si `point` (monde) est à bord : au-dessus du pont, dans le contour.
