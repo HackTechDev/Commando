@@ -65,7 +65,8 @@ Si le site web du jeu existe (`../Commando_website`, ou le dossier donné par
 `COMMANDO_WEBSITE`), chaque export d'un commit propre, hors débogage, fait
 aussi l'archive et met le site à jour (`update_website.sh`) : archive et
 empreinte dans `downloads/`, nom des fichiers, version, date et taille dans
-`index.html`. Un export avec des changements non commités n'y touche pas.
+`index.html`. Si le site est un dépôt git, ces deux fichiers y sont commités
+(rien n'est poussé). Un export avec des changements non commités n'y touche pas.
 
 Le script crée au besoin le lien `build/CommandoAsset` vers les ressources
 UFO:AI (voir plus bas).

@@ -2,7 +2,9 @@
 # Met à jour le site web du jeu avec une archive exportée : copie l'archive
 # dans downloads/ (l'ancienne est retirée), refait SHA256SUMS, et remplace
 # dans index.html le nom de l'archive, celui de l'exécutable, la version
-# (commit), la date et la taille.
+# (commit), la date et la taille. Si le site est un dépôt git, la page et
+# l'empreinte sont commitées (sans rien pousser) ; l'archive, elle, n'est pas
+# suivie.
 #
 # Usage :
 #   ./update_website.sh                    prend l'archive la plus récente de build/
@@ -19,7 +21,7 @@ SITE="${COMMANDO_WEBSITE:-$PROJECT_DIR/../Commando_website}"
 MONTHS=(janvier février mars avril mai juin juillet août septembre octobre novembre décembre)
 
 if [[ "${1:-}" == "-h" || "${1:-}" == "--help" ]]; then
-	sed -n '2,13p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'
+	sed -n '2,15p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'
 	exit 0
 fi
 
@@ -80,3 +82,17 @@ for expected in "downloads/$name" "$binary" "<code>$commit</code> du $day $month
 	fi
 done
 echo "Site mis à jour : $name ($size Mo), version $commit du $day $month $year."
+
+# --- Commit du site -------------------------------------------------------------
+# Seuls les deux fichiers que ce script modifie ; le reste du dossier de
+# travail du site n'est pas touché.
+if git -C "$SITE" rev-parse --is-inside-work-tree >/dev/null 2>&1; then
+	git -C "$SITE" add index.html
+	git -C "$SITE" add downloads/SHA256SUMS
+	if git -C "$SITE" diff --cached --quiet -- index.html downloads/SHA256SUMS; then
+		echo "Dépôt du site : rien à commiter."
+	else
+		git -C "$SITE" commit -q -m "Jeu : version $commit du $day $month $year" -- index.html downloads/SHA256SUMS
+		echo "Dépôt du site : commit $(git -C "$SITE" rev-parse --short HEAD) (non poussé)."
+	fi
+fi
