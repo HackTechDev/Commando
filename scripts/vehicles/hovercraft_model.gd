@@ -121,6 +121,14 @@ var lift: float = 0.0:
 			var stretch := (SKIRT_TOP + lift * lift_height) / SKIRT_TOP
 			_skirt.scale = Vector3(1.0 + lift * SKIRT_SWELL, stretch, 1.0 + lift * SKIRT_SWELL * 0.45)
 			_skirt.position.y = SKIRT_TOP * (1.0 - stretch)
+## Jupe crevée : affaissée, elle ne s'étire plus.
+var skirt_torn: bool = false:
+	set(value):
+		skirt_torn = value
+		if _skirt and _m_skirt:
+			_m_skirt.albedo_color = Color(0.12, 0.12, 0.12) if value else Color(0.23, 0.23, 0.24)
+## Hélices détruites (tribord, bâbord) : arrêtées, calcinées.
+var _dead_fans: Array[bool] = [false, false]
 ## Braquage des gouvernails (rad, positif : virage à gauche).
 var rudder: float = 0.0:
 	set(value):
@@ -223,7 +231,21 @@ func _process(delta: float) -> void:
 	fan_speed = move_toward(fan_speed, goal, delta * FAN_SPOOL)
 	if fan_speed > 0.0:
 		for index in _rotors.size():
-			_rotors[index].rotate_z(delta * FAN_RATE * fan_speed * (1.0 if index == 0 else -1.0))
+			if not _dead_fans[index]:
+				_rotors[index].rotate_z(delta * FAN_RATE * fan_speed * (1.0 if index == 0 else -1.0))
+
+
+## Hélice `index` (0 tribord, 1 bâbord) détruite : arrêtée, pales noircies
+## et faussées.
+func kill_fan(index: int) -> void:
+	_dead_fans[index] = true
+	var burnt := StandardMaterial3D.new()
+	burnt.albedo_color = Color(0.08, 0.08, 0.08)
+	burnt.roughness = 1.0
+	var rotor := _rotors[index]
+	rotor.rotation.x = 0.18
+	for mesh in rotor.find_children("*", "MeshInstance3D", true, false):
+		(mesh as MeshInstance3D).material_override = burnt
 
 
 ## Ni roues ni arceau.

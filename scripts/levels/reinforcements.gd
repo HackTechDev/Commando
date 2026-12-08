@@ -19,6 +19,12 @@ extends Node3D
 ## prévoir la place), ouvre sa rampe ou ses portes et ils en sortent un à
 ## un ; pas de pick-up.
 ##
+## `aircraft` Aéroglisseur : ils arrivent par la mer (`EnemyLandingCraft`) ;
+## il vient du large derrière le point du nœud (son -Z vers la plage),
+## s'échoue là, abaisse sa rampe et ils en descendent un à un, puis il
+## repart. Prévoir 170 m d'eau ou de plage libre derrière, et sa place
+## (74 × 33 m) ; pas de pick-up.
+##
 ## `aircraft` Mantis : un Mantis ennemi (`Mantis`, renforts `count`, cible
 ## `target`), créé en attente au lancement de la mission, arrive et se pose
 ## au point du nœud, nez vers son -Z ; ses soldats descendent par
@@ -33,6 +39,7 @@ const TRUCK_AHEAD := 6.0
 ## Écart entre deux soldats qui sortent d'un appareil (s).
 const DISEMBARK_STAGGER := 0.6
 const MANTIS := 3
+const HOVERCRAFT := 4
 
 @export var start_objective: StringName = &"depot"
 @export var objective_id: StringName = &"raid_in_time"
@@ -42,7 +49,7 @@ const MANTIS := 3
 ## Compte à rebours et arrivée affichés en haut de l'écran.
 @export var announce: bool = true
 ## Appareil qui amène les renforts : aucun (à pied, pick-up), Osprey, DAP.
-@export_enum("Aucun:0", "Osprey:1", "DAP:2", "Mantis:3") var aircraft: int = 0
+@export_enum("Aucun:0", "Osprey:1", "DAP:2", "Mantis:3", "Aéroglisseur:4") var aircraft: int = 0
 ## Point vers lequel les renforts foncent (le dépôt).
 @export var target: NodePath
 
@@ -55,7 +62,7 @@ var _over: bool = false
 var _goal := Vector3.INF
 var _spawned: Array[Node3D] = []
 ## Appareil en route (`aircraft`), et soldats déjà débarqués.
-var _transport: EnemyTransport
+var _transport: Node3D
 var _delivered: int = 0
 ## Mantis de renforts (`aircraft` Mantis), en attente jusqu'à l'arrivée.
 var _mantis: Mantis
@@ -192,12 +199,12 @@ func _goal_point() -> Vector3:
 ## un (ceux qui ne sont pas encore sortis). Abattu, il n'en débarque plus.
 ## `start_at` : vol repris d'une sauvegarde, avancé d'autant.
 func _fly_in(start_at: float = 0.0) -> void:
-	_transport = EnemyTransport.dispatch(get_parent(), global_transform, aircraft, func(exits: Array[Vector3]) -> void:
+	var landed := func(exits: Array[Vector3]) -> void:
 		var scene := load(ENEMY_SCENE) as PackedScene
 		var goal := _goal_point()
 		for i in range(_delivered, count):
 			get_tree().create_timer(DISEMBARK_STAGGER * (i - _delivered), false).timeout.connect(func() -> void:
-				if _over or (is_instance_valid(_transport) and _transport.destroyed):
+				if _over or (is_instance_valid(_transport) and _transport.get(&"destroyed")):
 					return
 				var enemy := scene.instantiate() as Enemy
 				get_parent().add_child(enemy)
@@ -206,7 +213,11 @@ func _fly_in(start_at: float = 0.0) -> void:
 				enemy.look_at(Vector3(goal.x, enemy.global_position.y, goal.z) + Vector3(0.001, 0, 0))
 				enemy.hear_alarm.call_deferred(goal)
 				_spawned.append(enemy)
-				_delivered += 1), start_at)
+				_delivered += 1)
+	if aircraft == HOVERCRAFT:
+		_transport = EnemyLandingCraft.dispatch(get_parent(), global_transform, landed, start_at)
+	else:
+		_transport = EnemyTransport.dispatch(get_parent(), global_transform, aircraft, landed, start_at)
 
 
 ## `immediate` : au chargement d'une sauvegarde, les renforts aéroportés
@@ -261,8 +272,8 @@ func save_state() -> Dictionary:
 		data["goal"] = [_goal.x, _goal.y, _goal.z]
 	if aircraft != 0 and aircraft != MANTIS and arrived:
 		data["delivered"] = _delivered
-		if is_instance_valid(_transport) and not _transport.destroyed:
-			data["flight"] = _transport.elapsed()
+		if is_instance_valid(_transport) and not _transport.get(&"destroyed"):
+			data["flight"] = _transport.call(&"elapsed")
 		elif is_instance_valid(_transport):
 			data["shot_down"] = true
 	return data

@@ -1286,7 +1286,7 @@ static func sabre_options(sabre: Sabre, rider: Commando) -> Array[Dictionary]:
 			"enabled": sabre.idling or idle == ""})
 	options.append({"id": &"assault", "label": "Rester à bord à l'arrivée" if sabre.dismount_on_arrival else "Débarquer à l'arrivée",
 		"detail": "les passagers restent assis" if sabre.dismount_on_arrival else "passagers à terre et à couvert dès l'arrêt (%d)" % sabre.assault_party().size()})
-	if index == Sabre.DRIVER_SEAT and not walker:
+	if index == Sabre.DRIVER_SEAT and not walker and not sabre is Hovercraft:
 		options.append({"id": &"coast", "label": "Relancer le moteur" if sabre.coasting else "Couper le moteur",
 			"detail": ("le moteur s'entend de nouveau" if sabre.coasting else "roue libre silencieuse, %d m/s, %d m" % [int(Sabre.COAST_SPEED), int(Sabre.COAST_RANGE)]) if moving == "" else moving,
 			"enabled": moving == "" and sabre.stowed_in == null})
@@ -1303,6 +1303,8 @@ static func sabre_options(sabre: Sabre, rider: Commando) -> Array[Dictionary]:
 	if sabre is Hovercraft:
 		var craft := sabre as Hovercraft
 		if index == Sabre.DRIVER_SEAT:
+			options.append({"id": &"slow", "label": "Plein régime" if craft.slow_mode else "Régime lent",
+				"detail": "%d m/s, entendu à %d m" % [int(Hovercraft.HOVER_SPEED), int(Hovercraft.LOUD_NOISE)] if craft.slow_mode else "%d m/s, entendu à %d m seulement" % [int(Hovercraft.SLOW_SPEED), int(Hovercraft.SLOW_NOISE)]})
 			var ramp := craft.ramp_problem()
 			options.append({"id": &"ramp", "label": "Relever la rampe" if craft.ramp_wanted_down else "Abaisser la rampe",
 				"detail": ("plus personne ne monte ni ne descend" if craft.ramp_wanted_down else "le pont rouvre sur la plage") if ramp == "" else ramp, "enabled": ramp == ""})
@@ -1564,6 +1566,8 @@ func _on_radial_chosen(id: StringName) -> void:
 				&"side_gun":
 					var side := sabre.side_gun_of(rider)
 					ok = side >= 0 and sabre.set_side_firing(rider, not sabre.side_firing[side])
+				&"slow":
+					ok = sabre is Hovercraft and (sabre as Hovercraft).set_slow(not (sabre as Hovercraft).slow_mode)
 				&"ramp":
 					ok = sabre is Hovercraft and (sabre as Hovercraft).set_ramp(not (sabre as Hovercraft).ramp_wanted_down)
 				_:

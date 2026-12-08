@@ -297,3 +297,68 @@ func test_ramp_is_raised_and_lowered_from_the_menu() -> void:
 	assert_true(craft.set_ramp(true))
 	await frames_until(func() -> bool: return craft.ramp_down(), 600)
 	assert_eq(craft._ramp_body.collision_layer, Hovercraft.LAYER_FLOOR)
+
+
+func test_a_charge_on_a_fan_destroys_it_and_the_craft_only_turns_one_way() -> void:
+	await load_level(MAP)
+	var craft := _craft()
+	assert_true(craft.seat(node("Units/Alpha") as Commando, Hovercraft.HELM_SEAT))
+	craft.blast(craft.to_global(HovercraftModel.at(HovercraftModel.FAN_AT, HovercraftModel.FAN_SIDE, HovercraftModel.FAN_HEIGHT)), 3.0)
+	assert_eq(craft.fans_out, [true, false] as Array[bool])
+	assert_almost_eq(craft._top_speed(), Hovercraft.HOVER_SPEED * Hovercraft.ONE_FAN_SPEED, 0.01)
+	# Point à gauche : il ne peut virer qu'à droite, vers l'hélice morte.
+	assert_eq(craft.drive_to(craft.to_global(Vector3(-80, 0, -20))), "")
+	await frames_until(func() -> bool: return absf(craft.global_rotation.y) > 0.3, 2400)
+	assert_lt(craft.global_rotation.y, 0.0, "il part à droite")
+	craft.blast(craft.to_global(HovercraftModel.at(HovercraftModel.FAN_AT, -HovercraftModel.FAN_SIDE, HovercraftModel.FAN_HEIGHT)), 3.0)
+	await frames_until(func() -> bool: return not craft.is_driving, 600)
+	assert_eq(craft.drive_problem(), "hélices détruites")
+	assert_true(craft.is_immobilized())
+
+
+func test_torn_skirt_strands_it_ashore_and_completes_the_sabotage() -> void:
+	await load_level(MAP)
+	var craft := _craft()
+	craft.objective_id = &"craft_sabotaged"
+	watch_signals(EventBus)
+	assert_true(craft.seat(node("Units/Alpha") as Commando, Hovercraft.HELM_SEAT))
+	craft.blast(craft.to_global(Vector3(HovercraftModel.HALF_BEAM + 0.5, 1.0, 0.0)), 3.0)
+	assert_true(craft.skirt_torn())
+	assert_eq(craft.drive_problem(), "jupe crevée : échoué")
+	assert_signal_emitted_with_parameters(EventBus, "objective_completed", [&"craft_sabotaged"])
+
+
+func test_bullets_wear_the_skirt_and_a_deck_blast_starts_a_fire() -> void:
+	await load_level(MAP)
+	var craft := _craft()
+	craft.take_shot(100.0, craft.to_global(Vector3(16.0, 2.0, 0.0)), Vector3.ZERO)
+	assert_almost_eq(craft.skirt_damage, 100.0 * Hovercraft.SKIRT_BULLET / Hovercraft.SKIRT_HEALTH, 0.001)
+	var before := craft.structure
+	craft.blast(craft.to_global(Vector3(0.0, HovercraftModel.DECK, -30.0)), 3.0)
+	assert_true(craft.on_fire())
+	var after := craft.structure
+	await frames(120)
+	assert_lt(craft.structure, after, "le feu ronge la structure")
+	assert_lt(after, before)
+
+
+func test_slow_mode_is_quieter() -> void:
+	await load_level(MAP)
+	var craft := _craft()
+	assert_almost_eq(craft.noise_radius(), Hovercraft.LOUD_NOISE, 0.01)
+	assert_true(craft.set_slow(true))
+	assert_almost_eq(craft.noise_radius(), Hovercraft.SLOW_NOISE, 0.01)
+	assert_almost_eq(craft._top_speed(), Hovercraft.SLOW_SPEED, 0.01)
+
+
+func test_enemy_landing_craft_beaches_unloads_and_leaves() -> void:
+	await load_level(MAP)
+	var exits: Array[Vector3] = []
+	var boat := EnemyLandingCraft.dispatch(node("NavigationRegion3D"), Transform3D(Basis.IDENTITY, Vector3(70, 0, -5)), func(points: Array[Vector3]) -> void: exits.append_array(points))
+	assert_gt(boat.global_position.z, 150.0, "il part du large")
+	boat._trip.custom_step(2.0 * EnemyLandingCraft.APPROACH_DISTANCE / EnemyLandingCraft.APPROACH_SPEED + EnemyLandingCraft.LIFT_TIME + EnemyLandingCraft.RAMP_TIME + 0.5)
+	assert_eq(exits.size(), 1, "rampe abaissée : les soldats sortent")
+	assert_almost_eq(boat.global_position.z, -5.0, 0.1)
+	assert_almost_eq(exits[0].z, -5.0 - HovercraftModel.RAMP_TIP - EnemyLandingCraft.EXIT_AHEAD, 0.1)
+	boat.blast(boat.global_position + Vector3(0, 3, 0), 3.0)
+	assert_true(boat.destroyed)

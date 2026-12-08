@@ -126,11 +126,6 @@ Tous les points prévus sont faits. Pistes restantes : gardes qui remarquent les
 Le grand aéroglisseur de débarquement (`Hovercraft`, `HovercraftModel`) est livré avec sa carte d'essai : on y monte par la rampe, on entre dans la passerelle, on le pilote sur terre et sur mer avec sa cargaison. Reste à lui donner un rôle, des sensations et des finitions.
 
 - **12.1 Mission de débarquement** : il n'a qu'une carte d'essai. Une mission où l'équipe part du large, choisit sa plage, débarque le MRAP et repart avant l'arrivée des renforts.
-- **12.7 Tactique** :
-  - **a)** version ennemie : un aéroglisseur qui arrive du large et débarque des renforts, comme le Mantis ;
-  - **b)** dégâts localisés : jupe crevée (il ralentit ou s'échoue), hélice détruite (il tourne en rond), incendie sur le pont ;
-  - **c)** cible de sabotage : charges sur les hélices ou la jupe pour l'immobiliser ;
-  - **d)** bruit et repérage : très bruyant en marche ; un régime lent plus discret.
 - **12.8 Finitions** :
   - **a)** livrée et marquages : numéro de coque, camouflage, feux de navigation, projecteurs, éclairage de l'hélipont la nuit ;
   - **b)** détails de la planche laissés de côté : canot pneumatique, filets de l'hélipont, matériel de la plage arrière ;

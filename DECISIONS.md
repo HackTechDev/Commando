@@ -587,3 +587,5 @@
 - Point d'arrivée serré contre un obstacle (pas de route à sa taille) : il y va droit et s'arrête devant, comme avant le contournement.
 - Intérieur praticable : seules les passerelles s'ouvrent (cloisons à porte au lieu d'une boîte pleine). Le clic droit sur l'engin garde l'embarquement aux places, nécessaire pour piloter et servir les armes ; entrer à pied sert à se mettre à l'abri ou à fouiller. La soute sous l'hélipont est le pont lui-même, déjà praticable ; les blocs médian et arrière restent pleins.
 - Les postes d'armes supplémentaires réutilisent les armes secondaires du `Sabre` (`_side_guns`, `_side_seats`) : même menu, même sauvegarde.
+- Aéroglisseur ennemi : un décor scripté (`EnemyLandingCraft`), pas un `Hovercraft` piloté par une IA, sur le modèle de l'`EnemyTransport`. Même contrat (`dispatch`, `on_landed`, `destroyed`, `elapsed`) pour que `Reinforcements` les traite de la même façon, sauvegarde comprise.
+- Hélice perdue : plutôt qu'un lacet permanent (ingouvernable), il ne peut plus virer que vers l'hélice morte. Il arrive encore quelque part, en faisant le tour.

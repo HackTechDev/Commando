@@ -27,8 +27,13 @@ extends Sabre
 ## - la cargaison : tout ce qui est à bord au départ (véhicules, aéronefs
 ##   posés, opérateurs et ennemis à pied sur le pont) voyage avec lui ; les
 ##   piétons ne bougent pas pendant le trajet ;
-## - les dégâts : ni pneus ni moteur à toucher, les balles ne l'entament
-##   presque pas.
+## - les dégâts : les balles n'entament presque pas la structure, mais
+##   elles usent la jupe (touchée en bas) et les hélices ; une charge crève
+##   la jupe (il se traîne en mer, s'échoue à terre), détruit une hélice (il
+##   tourne en rond ; les deux : plus de poussée) ou met le feu au pont.
+##   Immobilisé ou détruit, il remplit `objective_id` (cible de sabotage) ;
+## - le bruit : entendu à `LOUD_NOISE` m en marche, `SLOW_NOISE` au régime
+##   lent (`set_slow`).
 ## Ni plateau, ni transport aérien, ni VIP.
 ##
 ## Repère : l'avant vers -Z, l'origine au sol au milieu de l'engin.
@@ -84,6 +89,31 @@ const RAIL_RANGE := 45.0
 const RAIL_DAMAGE := 45.0
 ## Missiles des lance-missiles de toit.
 const HOVER_MISSILES := 6
+## Dégâts localisés : résistance de la jupe et d'une hélice ; part d'une
+## balle qui les entame ; vitesse restante jupe crevée, une hélice perdue.
+const SKIRT_HEALTH := 500.0
+const FAN_HEALTH := 350.0
+const SKIRT_BULLET := 0.25
+const FAN_BULLET := 0.5
+const TORN_SPEED := 0.35
+const ONE_FAN_SPEED := 0.55
+## Jupe crevée : elle ne se gonfle plus qu'à cette part.
+const TORN_LIFT := 0.4
+## Incendie sur le pont : durée (s), dégâts de structure par seconde, rayon
+## (m) et dégâts par seconde pour qui reste dedans, nombre au plus.
+const FIRE_TIME := 45.0
+const FIRE_DAMAGE := 12.0
+const FIRE_RADIUS := 3.5
+const FIRE_BURN := 8.0
+const MAX_FIRES := 3
+## Bruit en marche (m) : plein régime, régime lent ; vitesse du régime lent.
+const LOUD_NOISE := 90.0
+const SLOW_NOISE := 30.0
+const SLOW_SPEED := 2.5
+
+## Objectif rempli quand l'engin est immobilisé (jupe crevée, les deux
+## hélices détruites) ou détruit : cible de sabotage.
+@export var objective_id: StringName = &""
 ## Canon de la tourelle avant.
 const CANNON_RANGE := 70.0
 const CANNON_DAMAGE := 110.0
@@ -106,6 +136,14 @@ var _settling: bool = false
 var _backing: bool = false
 ## Rampe voulue à l'arrêt (menu de bord) : abaissée, ou gardée relevée.
 var ramp_wanted_down: bool = true
+## Jupe (0 intacte, 1 crevée), hélices détruites (tribord, bâbord), régime
+## lent (plus discret), incendies du pont : {node, left}.
+var skirt_damage: float = 0.0
+var fans_out: Array[bool] = [false, false]
+var slow_mode: bool = false
+var _fan_health: Array[float] = [FAN_HEALTH, FAN_HEALTH]
+var _fires: Array[Dictionary] = []
+var _immobilized_told: bool = false
 var _spray: CPUParticles3D
 var _wake: CPUParticles3D
 var _wash: Array[CPUParticles3D] = []
@@ -492,7 +530,7 @@ static func seat_side(index: int) -> float:
 
 func dismount(unit: Commando) -> bool:
 	var index := seat_of(unit)
-	if index < 0 or is_driving or _settling:
+	if index < 0 or is_driving or (_settling and not is_wrecked):
 		return false
 	seats[index] = null
 	if index == GUNNER_SEAT:
@@ -520,12 +558,18 @@ func _physics_process(delta: float) -> void:
 	_carry_crew()
 	_show_bridges()
 	_update_effects()
+	_update_fires(delta)
 
 
 # --- Marche ---------------------------------------------------------------------
 
 func _top_speed() -> float:
-	return HOVER_SPEED
+	var speed := SLOW_SPEED if slow_mode else HOVER_SPEED
+	if skirt_torn():
+		speed = minf(speed, HOVER_SPEED * TORN_SPEED)
+	if fans_out[0] or fans_out[1]:
+		speed = minf(speed, HOVER_SPEED * ONE_FAN_SPEED)
+	return speed
 
 
 func _turn_rate() -> float:
@@ -580,6 +624,10 @@ func ramp_occupied() -> bool:
 
 func drive_problem() -> String:
 	var problem := super()
+	if problem == "" and fans_out[0] and fans_out[1]:
+		return "hélices détruites"
+	if problem == "" and skirt_torn() and not on_water():
+		return "jupe crevée : échoué"
 	if problem == "" and not is_driving and not ramp_up() and ramp_occupied():
 		return "quelqu'un sur la rampe"
 	return problem
@@ -829,8 +877,13 @@ func _drive(delta: float) -> void:
 	if _path_index >= _path.size():
 		stop_driving()
 		return
-	_set_lift(_lift + delta / LIFT_TIME)
-	if _craft().ramp_angle < HovercraftModel.RAMP_UP - 0.02 or _lift < 1.0:
+	if (fans_out[0] and fans_out[1]) or (skirt_torn() and not on_water()):
+		_announce("Hélices détruites" if fans_out[0] and fans_out[1] else "Jupe crevée : échoué")
+		stop_driving()
+		return
+	var full := TORN_LIFT if skirt_torn() else 1.0
+	_set_lift(minf(_lift + delta / LIFT_TIME, full) if _lift <= full else _lift - delta / LIFT_TIME)
+	if _craft().ramp_angle < HovercraftModel.RAMP_UP - 0.02 or _lift < full:
 		_carry_cargo()
 		return
 	var to_next := _path[_path_index] - global_position
@@ -868,6 +921,14 @@ func _drive(delta: float) -> void:
 		goal = -goal
 	_speed = move_toward(_speed, goal, (HOVER_ACCEL if absf(goal) > absf(_speed) else HOVER_BRAKE) * delta)
 	var step := clampf(turn, -_turn_rate() * delta, _turn_rate() * delta)
+	# Une hélice perdue : la poussée de l'autre le fait tourner vers le côté
+	# mort ; il ne vire plus de l'autre bord et tourne en rond.
+	if fans_out[0] != fans_out[1]:
+		var dead := 1.0 if fans_out[0] else -1.0
+		if step * dead > 0.0:
+			step = 0.0
+		if absf(turn) > 0.05 and step == 0.0:
+			step = -dead * _turn_rate() * 0.5 * delta
 	_craft().throttle = clampf(maxf(absf(goal), absf(_speed)) / HOVER_SPEED, 0.0, 1.0) if absf(turn) <= PIVOT_ANGLE else 0.6
 	_craft().rudder = lerpf(_craft().rudder, clampf(turn * 1.5, -1.0, 1.0) * HovercraftModel.RUDDER_MAX * (-1.0 if _backing else 1.0), minf(1.0, delta * 3.0))
 	if not _slide(step, delta):
@@ -882,9 +943,18 @@ func _drive(delta: float) -> void:
 	_carry_cargo()
 
 
-## Rayon (m) du bruit en marche.
+## Rayon (m) du bruit en marche : très bruyant, moins au régime lent.
 func noise_radius() -> float:
-	return ENGINE_NOISE * 2.0
+	return SLOW_NOISE if slow_mode else LOUD_NOISE
+
+
+## Régime lent (`slow`) : il se traîne mais s'entend de bien moins loin.
+func set_slow(slow: bool) -> bool:
+	if is_wrecked:
+		return false
+	slow_mode = slow
+	_announce("Régime lent : %d m/s, entendu à %d m" % [int(SLOW_SPEED), int(SLOW_NOISE)] if slow else "Plein régime : entendu à %d m" % int(LOUD_NOISE))
+	return true
 
 
 # --- Embruns, sable, sillage ----------------------------------------------------
@@ -987,26 +1057,172 @@ func max_structure() -> float:
 	return HOVER_STRUCTURE
 
 
-func take_shot(damage: float, _at: Vector3, _from: Vector3) -> void:
+## Balle reçue : elle entame la jupe (touchée en bas) ou une hélice, et à
+## peine la structure.
+func take_shot(damage: float, at: Vector3, _from: Vector3) -> void:
 	if is_wrecked:
 		return
+	var local := to_local(at)
+	var fan := fan_at(local, 0.5)
+	if fan >= 0:
+		_hit_fan(fan, damage * FAN_BULLET)
+	elif local.y < HovercraftModel.SKIRT_TOP - 0.5:
+		_hit_skirt(damage * SKIRT_BULLET)
 	_damage(damage * BULLET_SHARE)
 
 
 func shields_rider(damage: float, from: Vector3) -> bool:
 	if is_wrecked or GameRng.of(self).randf() >= RIDER_COVER:
 		return false
-	take_shot(damage, global_position, from)
+	take_shot(damage, to_global(Vector3(0.0, HovercraftModel.DECK + 2.0, 0.0)), from)
 	return true
 
 
+## Explosion : contre une hélice elle la détruit, contre la jupe elle la
+## crève, sur le pont elle allume un incendie ; la structure encaisse.
 func blast(at: Vector3, radius: float) -> void:
 	if is_wrecked:
 		return
 	var local := to_local(at)
 	var distance := Vector2(maxf(absf(local.x) - HovercraftModel.HALF_BEAM, 0.0), maxf(absf(local.z) - HovercraftModel.HALF_LENGTH, 0.0)).length()
-	if distance < radius * 2.0:
-		_damage(600.0 * (1.0 - distance / (radius * 2.0)))
+	if distance >= radius * 2.0:
+		return
+	var fan := fan_at(local, radius)
+	if fan >= 0:
+		_hit_fan(fan, FAN_HEALTH)
+	if local.y < HovercraftModel.DECK - 0.5 and distance <= radius:
+		_hit_skirt(SKIRT_HEALTH)
+	elif fan < 0 and local.y >= HovercraftModel.DECK - 0.5 and HovercraftModel.inside(-local.z, local.x, 1.0):
+		start_fire(Vector3(local.x, HovercraftModel.DECK, local.z))
+	_damage(600.0 * (1.0 - distance / (radius * 2.0)))
+
+
+## Hélice (0 tribord, 1 bâbord) à moins de `reach` m de `local` (repère du
+## véhicule), ou -1.
+func fan_at(local: Vector3, reach: float) -> int:
+	for index in 2:
+		var hub := HovercraftModel.at(HovercraftModel.FAN_AT, HovercraftModel.FAN_SIDE * (1.0 if index == 0 else -1.0), HovercraftModel.FAN_HEIGHT)
+		var offset := local - hub
+		if absf(offset.z) <= 3.0 + reach and Vector2(offset.x, offset.y).length() <= HovercraftModel.FAN_RADIUS + reach:
+			return index
+	return -1
+
+
+## Vrai si la jupe est crevée.
+func skirt_torn() -> bool:
+	return skirt_damage >= 1.0
+
+
+func _hit_skirt(damage: float) -> void:
+	if skirt_torn():
+		return
+	skirt_damage = minf(skirt_damage + damage / SKIRT_HEALTH, 1.0)
+	if skirt_torn():
+		_craft().skirt_torn = true
+		_announce("Jupe crevée : " + ("il se traîne" if on_water() else "échoué"))
+		_check_immobilized()
+
+
+func _hit_fan(index: int, damage: float) -> void:
+	if fans_out[index]:
+		return
+	_fan_health[index] -= damage
+	if _fan_health[index] > 0.0:
+		return
+	fans_out[index] = true
+	_craft().kill_fan(index)
+	var smoke := Sabre.make_smoke()
+	smoke.name = "FanSmoke%d" % index
+	smoke.position = HovercraftModel.at(HovercraftModel.FAN_AT, HovercraftModel.FAN_SIDE * (1.0 if index == 0 else -1.0), HovercraftModel.FAN_HEIGHT)
+	smoke.amount = 40
+	smoke.scale_amount_max = 4.0
+	add_child(smoke)
+	_announce("Hélice %s détruite" % ("tribord" if index == 0 else "bâbord") + (" : plus de poussée" if fans_out[0] and fans_out[1] else " : il tourne en rond"))
+	_check_immobilized()
+
+
+## Vrai si l'engin ne peut plus avancer : détruit, sans hélice, ou jupe
+## crevée à terre.
+func is_immobilized() -> bool:
+	return is_wrecked or (fans_out[0] and fans_out[1]) or (skirt_torn() and not on_water())
+
+
+func _check_immobilized() -> void:
+	if _immobilized_told or not is_immobilized():
+		return
+	_immobilized_told = true
+	if objective_id != &"":
+		EventBus.objective_completed.emit(objective_id)
+
+
+## Incendie sur le pont en `local` (repère du véhicule) : il ronge la
+## structure et brûle qui reste dedans, puis s'éteint.
+func start_fire(local: Vector3) -> void:
+	if _fires.size() >= MAX_FIRES:
+		return
+	var fire := Node3D.new()
+	fire.name = "DeckFire"
+	fire.position = local
+	add_child(fire)
+	var flames := CPUParticles3D.new()
+	flames.amount = 40
+	flames.lifetime = 0.9
+	flames.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
+	flames.emission_sphere_radius = 1.2
+	flames.direction = Vector3.UP
+	flames.spread = 20.0
+	flames.gravity = Vector3(0, 3.0, 0)
+	flames.initial_velocity_min = 1.0
+	flames.initial_velocity_max = 2.5
+	flames.scale_amount_min = 0.6
+	flames.scale_amount_max = 1.6
+	var tongue := SphereMesh.new()
+	tongue.radius = 0.35
+	tongue.height = 0.9
+	tongue.radial_segments = 6
+	tongue.rings = 3
+	var glow := StandardMaterial3D.new()
+	glow.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	glow.albedo_color = Color(1.0, 0.55, 0.12, 0.85)
+	glow.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	tongue.material = glow
+	flames.mesh = tongue
+	fire.add_child(flames)
+	var smoke := Sabre.make_smoke()
+	smoke.position = Vector3(0, 1.0, 0)
+	smoke.amount = 40
+	smoke.scale_amount_max = 4.0
+	fire.add_child(smoke)
+	var light := OmniLight3D.new()
+	light.light_color = Color(1.0, 0.6, 0.25)
+	light.light_energy = 2.0
+	light.omni_range = 9.0
+	light.position = Vector3(0, 1.5, 0)
+	fire.add_child(light)
+	_fires.append({"node": fire, "left": FIRE_TIME})
+	_announce("Incendie sur le pont")
+
+
+## Vrai s'il y a le feu à bord.
+func on_fire() -> bool:
+	return not _fires.is_empty()
+
+
+func _update_fires(delta: float) -> void:
+	for index in range(_fires.size() - 1, -1, -1):
+		var entry := _fires[index]
+		var fire := entry["node"] as Node3D
+		entry["left"] = float(entry["left"]) - delta
+		if entry["left"] <= 0.0 or is_wrecked:
+			fire.queue_free()
+			_fires.remove_at(index)
+			continue
+		_damage(FIRE_DAMAGE * delta)
+		for group: StringName in [&"commandos", Enemy.ALL_GROUP]:
+			for node in get_tree().get_nodes_in_group(group):
+				var unit := node as Node3D
+				if unit and unit.global_position.distance_to(fire.global_position) <= FIRE_RADIUS and unit.get(&"health") is HealthComponent:
+					(unit.get(&"health") as HealthComponent).take_damage(FIRE_BURN * delta)
 
 
 func _wreck() -> void:
@@ -1016,6 +1232,7 @@ func _wreck() -> void:
 	_speed = 0.0
 	_velocity = Vector3.ZERO
 	_show_bridges()
+	_check_immobilized()
 
 
 func _set_wreck_look() -> void:
@@ -1082,6 +1299,9 @@ func _make_engine_sound() -> EngineSound:
 func save_state() -> Dictionary:
 	var data := super()
 	data["ramp_up"] = not ramp_wanted_down
+	data["skirt"] = skirt_damage
+	data["fans_out"] = fans_out.duplicate()
+	data["slow"] = slow_mode
 	return data
 
 
@@ -1097,6 +1317,18 @@ func load_state(data: Dictionary) -> void:
 	_craft().running = false
 	if _bow_tween:
 		_bow_tween.kill()
+	for entry in _fires:
+		(entry["node"] as Node3D).queue_free()
+	_fires.clear()
+	skirt_damage = data.get("skirt", 0.0)
+	_craft().skirt_torn = skirt_torn()
+	slow_mode = data.get("slow", false)
+	var lost: Array = data.get("fans_out", [false, false])
+	for index in 2:
+		if bool(lost[index]) and not fans_out[index]:
+			fans_out[index] = true
+			_craft().kill_fan(index)
+	_immobilized_told = is_immobilized()
 	ramp_wanted_down = not data.get("ramp_up", false)
 	_craft().ramp_angle = 0.0 if ramp_wanted_down else HovercraftModel.RAMP_UP
 	_ramp_body.collision_layer = LAYER_FLOOR if ramp_wanted_down else 0
