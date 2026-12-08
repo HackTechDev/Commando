@@ -589,3 +589,7 @@
 - Les postes d'armes supplémentaires réutilisent les armes secondaires du `Sabre` (`_side_guns`, `_side_seats`) : même menu, même sauvegarde.
 - Aéroglisseur ennemi : un décor scripté (`EnemyLandingCraft`), pas un `Hovercraft` piloté par une IA, sur le modèle de l'`EnemyTransport`. Même contrat (`dispatch`, `on_landed`, `destroyed`, `elapsed`) pour que `Reinforcements` les traite de la même façon, sauvegarde comprise.
 - Hélice perdue : plutôt qu'un lacet permanent (ingouvernable), il ne peut plus virer que vers l'hélice morte. Il arrive encore quelque part, en faisant le tour.
+
+### Aéroglisseur : marcher sur le pont en route
+
+Les piétons emportés restent désactivés (ni physique ni navigation : le navmesh du pont ne suit pas l'engin) ; seul leur décalage dans le repère du véhicule avance, sur une route `CraftRoute` calculée dans ce repère. Conséquences assumées : pas de changement de niveau en route, pas de tir ni d'action, les ennemis emportés restent figés.

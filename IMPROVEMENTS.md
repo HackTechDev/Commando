@@ -126,5 +126,3 @@ Tous les points prévus sont faits. Pistes restantes : gardes qui remarquent les
 Le grand aéroglisseur de débarquement (`Hovercraft`, `HovercraftModel`) est livré avec sa carte d'essai : on y monte par la rampe, on entre dans la passerelle, on le pilote sur terre et sur mer avec sa cargaison. Reste à lui donner un rôle, des sensations et des finitions.
 
 - **12.1 Mission de débarquement** : il n'a qu'une carte d'essai. Une mission où l'équipe part du large, choisit sa plage, débarque le MRAP et repart avant l'arrivée des renforts.
-- **12.8 Finitions** :
-  - **c)** piétons libres en route : ils sont figés pendant le trajet ; les laisser marcher sur le pont en mouvement (le plus lourd techniquement) ;

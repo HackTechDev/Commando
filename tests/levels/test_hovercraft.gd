@@ -392,3 +392,39 @@ func test_test_map_has_its_own_objectives() -> void:
 	await frames_until(func() -> bool: return not craft.is_driving and not craft.is_settling(), 8000)
 	assert_true(craft.on_water())
 	assert_signal_emitted_with_parameters(EventBus, "objective_completed", [&"hover_sail"])
+
+
+func test_operator_walks_the_deck_under_way() -> void:
+	await load_level(MAP)
+	var craft := _craft()
+	var bravo := node("Units/Bravo") as Commando
+	var deck := HovercraftModel.DECK
+	bravo.global_position = craft.to_global(Vector3(6, deck + 0.05, -8))
+	assert_true(craft.seat(node("Units/Alpha") as Commando, Hovercraft.HELM_SEAT))
+	await frames(30)
+	assert_eq(craft.drive_to(Vector3(30, 0, 140)), "")
+	await frames(120)
+	assert_eq(Hovercraft.carrying_walker(bravo), craft, "emporté à pied")
+	bravo.move_to(craft.to_global(Vector3(-6, deck, 14)), false)
+	assert_true(craft.is_walking_on_deck(bravo))
+	await frames_until(func() -> bool: return not craft.is_walking_on_deck(bravo), 1500)
+	assert_true(craft.is_driving, "arrivé avant la fin du trajet")
+	var local := craft.to_local(bravo.global_position)
+	assert_almost_eq(local.x, -6.0, 0.2)
+	assert_almost_eq(local.z, 14.0, 0.2)
+
+
+func test_deck_walk_stays_on_its_level_and_off_obstacles() -> void:
+	await load_level(MAP)
+	var craft := _craft()
+	var deck := HovercraftModel.DECK
+	assert_true(craft.deck_free(Vector3(-6, deck, 14), false))
+	assert_false(craft.deck_free(Vector3(0, deck, 80), false), "hors du contour")
+	assert_false(craft.deck_free(Vector3(HovercraftModel.PAD_HALF + 2.0, HovercraftModel.PAD, -HovercraftModel.PAD_CENTER), true), "hors de l'hélipont")
+	var bravo := node("Units/Bravo") as Commando
+	bravo.global_position = craft.to_global(Vector3(6, deck + 0.05, -8))
+	assert_true(craft.seat(node("Units/Alpha") as Commando, Hovercraft.HELM_SEAT))
+	await frames(30)
+	assert_eq(craft.drive_to(Vector3(30, 0, 140)), "")
+	await frames(60)
+	assert_false(craft.walk_on_deck(bravo, craft.to_global(Vector3(0, HovercraftModel.PAD, -HovercraftModel.PAD_CENTER)), false), "pas d'escalier en route")

@@ -852,6 +852,10 @@ var _guard_look: Dictionary = {}
 ## Déplacement mesuré dans le repère du modèle (x : vers la droite, y : vers
 ## l'avant), lissé : sert à marcher à reculons ou en pas chassés.
 var _motion := Vector2.ZERO
+## Repère dans lequel le déplacement est mesuré (null : le monde) : le pont
+## d'un engin en marche, pour que le soldat qui y marche n'ait pas l'allure
+## de l'engin.
+var motion_frame: Node3D
 var _last_position := Vector3.INF
 var _pickup_time: float = 10.0
 ## Travail des mains en cours (`HandWork`), sur soi-même (soins) ; part de
@@ -1981,12 +1985,15 @@ func _animate_alive(delta: float) -> void:
 func _measure_motion(delta: float) -> void:
 	if not is_inside_tree() or delta <= 0.0:
 		return
-	var position_now := global_position
+	var framed := is_instance_valid(motion_frame)
+	var position_now := motion_frame.to_local(global_position) if framed else global_position
 	var moved := Vector3.ZERO if _last_position == Vector3.INF else position_now - _last_position
 	_last_position = position_now
 	# Téléportation (placement, escalade scriptée) : on l'ignore.
 	if moved.length() > 0.5:
 		moved = Vector3.ZERO
+	if framed:
+		moved = motion_frame.global_basis.orthonormalized() * moved
 	var local := global_basis.inverse() * (moved / delta)
 	_motion = _motion.lerp(Vector2(local.x, -local.z), 1.0 - exp(-12.0 * delta))
 

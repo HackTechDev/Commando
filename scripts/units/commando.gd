@@ -839,6 +839,12 @@ func _record_wound(success: bool, _message: String) -> void:
 func move_to(target: Vector3, run: bool) -> void:
 	if is_dead or _hopping:
 		return
+	# Sur le pont d'un aéroglisseur en marche : c'est lui qui le fait
+	# marcher, dans son repère.
+	var deck := Hovercraft.carrying_walker(self)
+	if deck:
+		deck.walk_on_deck(self, target, run)
+		return
 	if is_handling_crate():
 		# Mains sur une caisse : l'ordre de déplacement la pousse ou la tire.
 		(_order as CrateHoldOrder).set_goal(target)
