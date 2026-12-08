@@ -53,6 +53,7 @@ script = ExtResource("intro")
 with_team = false
 aircraft_lights = true
 ending = 3
+gear_up_after = 13.6
 duration = 36.0
 fade_out = 34.8
 ramp_open = -4.0

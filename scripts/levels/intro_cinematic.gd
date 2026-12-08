@@ -82,6 +82,9 @@ static var enabled: bool = true
 	set(value):
 		gear_up = value
 		_rebuild_preview()
+## Instant (s) où le train rentre, après un décollage (fin `BOARDING`) ;
+## négatif : il suit seulement la vitesse, comme en jeu.
+@export var gear_up_after: float = -1.0
 
 @export_group("Déroulement")
 ## Faux : sans équipe (générique du jeu, `OpeningCredits`) ; l'option
@@ -753,6 +756,8 @@ func _fly_model(holder: Node3D, model: TiltrotorModel, keys: Array, t: float, de
 	var yaw_rate := angle_difference(before[1], after[1]) / (2.0 * PROBE)
 	var to_local := holder.global_basis.inverse()
 	var height: float = (here[0] as Vector3).y
+	if escort == null:
+		model.gear_locked_up = gear_up or (gear_up_after >= 0.0 and t >= gear_up_after)
 	if delta > 0.0:
 		model.update_flight(to_local * vel, (to_local * acc).limit_length(30.0), yaw_rate, height, delta)
 	else:

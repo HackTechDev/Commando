@@ -2887,3 +2887,7 @@
 - La musique remplace la nappe synthétique et le coup grave du titre (`CreditsSound.music`) ; la rumeur de la ville, les klaxons et la sirène restent. Le morceau (2 min 18 s) est calé sur l'image : on le prend assez loin pour que l'entrée de son final (`INTRO_MUSIC_HIT` 120,3 s, `OUTRO_MUSIC_HIT` 119,5 s), juste après une respiration de deux secondes, tombe sur l'apparition du titre « COMMANDO ». Volume à −4 dB, ouverture en 2 s, fondu sur les 3,5 dernières secondes.
 - Sans le fichier, la nappe synthétique joue comme avant.
 
+## Cinématique de sortie : le train rentre au décollage
+
+- L'Osprey gardait ses roues sorties jusqu'à dépasser 32 m/s, soit bien après avoir quitté le toit. `IntroCinematic.gear_up_after` (s) fixe l'instant où le train rentre ; la scène de sortie le règle à 13,6 s, juste après le décollage : il se replie pendant la montée et il est escamoté vers 19,5 s.
+
