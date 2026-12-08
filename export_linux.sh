@@ -1,5 +1,8 @@
 #!/usr/bin/env bash
-# Exporte le jeu en exécutable Linux x86_64 dans build/linux/Commando.x86_64.
+# Exporte le jeu en exécutable Linux x86_64 dans
+# build/linux/Commando-<commit>-<AAMMJJ>.x86_64 : identifiant court du commit
+# exporté (suivi de « -modif » si le dossier de travail a des changements non
+# commités) et date de l'export.
 #
 # Usage :
 #   ./export_linux.sh             exporte
@@ -17,7 +20,10 @@ DEFAULT_GODOT="$HOME/JEUX/GODOT/Godot_v4.7.2-stable_linux.x86_64"
 PRESET="Linux"
 PROJECT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 OUT_DIR="$PROJECT_DIR/build/linux"
-BINARY="$OUT_DIR/Commando.x86_64"
+# Version : identifiant court du commit ; date de l'export : AAMMJJ.
+commit="$(git -C "$PROJECT_DIR" describe --always --dirty=-modif 2>/dev/null || echo inconnu)"
+NAME="Commando-$commit-$(date +%y%m%d).x86_64"
+BINARY="$OUT_DIR/$NAME"
 # Textures et cartes UFO:AI : le jeu les cherche dans ../CommandoAsset à côté
 # de son dossier, donc build/CommandoAsset.
 ASSETS="$PROJECT_DIR/../CommandoAsset"
@@ -43,7 +49,7 @@ while [[ $# -gt 0 ]]; do
 			archive=true
 			;;
 		-h|--help)
-			sed -n '2,12p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'
+			sed -n '2,15p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'
 			exit 0
 			;;
 		*)
@@ -147,5 +153,5 @@ if $run; then
 	cd "$OUT_DIR"
 	exec "$BINARY"
 else
-	echo "Pour jouer : ./build/linux/Commando.x86_64   (ou : ./export_linux.sh --run)"
+	echo "Pour jouer : ./build/linux/$NAME   (ou : ./export_linux.sh --run)"
 fi
