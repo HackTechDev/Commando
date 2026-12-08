@@ -126,12 +126,6 @@ Tous les points prévus sont faits. Pistes restantes : gardes qui remarquent les
 Le grand aéroglisseur de débarquement (`Hovercraft`, `HovercraftModel`) est livré avec sa carte d'essai : on y monte par la rampe, on entre dans la passerelle, on le pilote sur terre et sur mer avec sa cargaison. Reste à lui donner un rôle, des sensations et des finitions.
 
 - **12.1 Mission de débarquement** : il n'a qu'une carte d'essai. Une mission où l'équipe part du large, choisit sa plage, débarque le MRAP et repart avant l'arrivée des renforts.
-- **12.5 Pilotage et sensations** :
-  - **a)** inertie et glisse : accélération lente, virages qui chassent, arrêt long ;
-  - **b)** jupe qui se gonfle : dégonflée à l'arrêt (l'engin s'affaisse un peu), elle se gonfle au départ ;
-  - **c)** embruns en mer, nuage de sable à terre, sillage, souffle des hélices ;
-  - **d)** gouvernails qui braquent dans les virages, hélices qui montent en régime ;
-  - **e)** marche arrière et pivot sur place, pour manœuvrer sur une plage étroite.
 - **12.6 Intérieur et équipage** :
   - **a)** porte propre à la passerelle bâbord (tout le monde entre aujourd'hui par tribord) ;
   - **b)** intérieur praticable : entrer à pied dans les roufs (coursives, poste de commandement, soute sous l'hélipont) au lieu d'être placé à un siège ;

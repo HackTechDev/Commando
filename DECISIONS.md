@@ -582,3 +582,6 @@
 
 - L'aéroglisseur et la vedette ne passent pas par le maillage de navigation : il est fait pour le sol, pas pour l'eau, et le régénérer au rayon d'un engin de 74 m coûterait cher. Une grille A* à la demande, autour du départ, suffit : l'engin n'est testé que comme un disque (rayon 19 m pour l'aéroglisseur), la vraie emprise orientée reste vérifiée à chaque pas par `VehicleClearance`.
 - La ligne droite est toujours essayée d'abord : les ordres simples gardent leur trajectoire d'avant.
+- Jupe gonflée : c'est l'engin entier qui monte de 60 cm en marche (corps, sols, équipage, cargaison), la jupe s'étirant jusqu'au sol. Au repos la géométrie est celle d'avant : rampe au sol, pont à sa hauteur, navigation inchangée. L'affaisser à l'arrêt aurait fait flotter les piétons au-dessus du pont.
+- Fin de course en deux temps (`is_settling`) : il glisse, se dégonfle, puis rabaisse la rampe ; la cargaison n'est rendue et la navigation refaite qu'à ce moment.
+- Point d'arrivée serré contre un obstacle (pas de route à sa taille) : il y va droit et s'arrête devant, comme avant le contournement.

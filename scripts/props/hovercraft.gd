@@ -14,9 +14,12 @@ extends Sabre
 ##   on y est) et à la tourelle avant ; on y entre par la porte de la
 ##   passerelle tribord, côté pont ;
 ## - la marche : sur terre comme sur l'eau, droit vers le point visé ou en
-##   contournant les obstacles (`CraftRoute`). Il relève
-##   d'abord sa rampe, puis vire lentement ; à l'arrêt il la rabaisse et la
-##   carte refait sa navigation ;
+##   contournant les obstacles (`CraftRoute`), avec de l'inertie : il
+##   accélère lentement, chasse en virage, freine de loin, pivote sur place
+##   et recule vers un point proche derrière lui. Il relève
+##   d'abord sa rampe et gonfle sa jupe (il se soulève) ; à l'arrêt il
+##   glisse sur son élan, se dégonfle, rabaisse sa rampe, et la carte
+##   refait sa navigation ;
 ## - la cargaison : tout ce qui est à bord au départ (véhicules, aéronefs
 ##   posés, opérateurs et ennemis à pied sur le pont) voyage avec lui ; les
 ##   piétons ne bougent pas pendant le trajet ;
@@ -28,6 +31,26 @@ extends Sabre
 
 const HOVER_SPEED := 6.0
 const HOVER_TURN := 0.35
+## Inertie : accélération et freinage (m/s²) ; adhérence (par s : part de
+## l'écart entre le cap et la route rattrapée, le reste chasse).
+const HOVER_ACCEL := 0.9
+const HOVER_BRAKE := 1.0
+const HOVER_GRIP := 0.8
+## Part du freinage sur laquelle il compte pour s'arrêter au point visé.
+const BRAKE_MARGIN := 0.55
+## Marche arrière : vitesse (m/s), point visé derrière (rad) et proche (m).
+const BACK_SPEED := 2.5
+const BACK_ANGLE := 2.2
+const BACK_RANGE := 70.0
+## Écart de cap (rad) au-delà duquel il pivote sur place avant d'avancer.
+const PIVOT_ANGLE := 0.8
+## Jupe : hauteur gagnée gonflée (m), durée du gonflage (s).
+const LIFT_HEIGHT := 0.6
+const LIFT_TIME := 2.5
+## Rayon (m) autour d'un point de passage intermédiaire.
+const BEND_REACH := 9.0
+const SPRAY_COLOR := Color(0.92, 0.95, 0.97, 0.8)
+const SAND_COLOR := Color(0.74, 0.66, 0.5, 0.7)
 const HOVER_STRUCTURE := 6000.0
 const BULLET_SHARE := 0.02
 ## Durée de la manœuvre de la rampe (s).
@@ -57,6 +80,18 @@ var _parts: Array[CollisionObject3D] = []
 var _floor: StaticBody3D
 var _ramp_body: StaticBody3D
 var _bow_tween: Tween
+## Vitesse le long du cap (m/s, négative en marche arrière), route réelle
+## (elle chasse), gonflage de la jupe (0 à 1), hauteur au repos, fin de
+## course en cours (il glisse, se dégonfle, puis rabaisse sa rampe).
+var _speed: float = 0.0
+var _velocity := Vector3.ZERO
+var _lift: float = 0.0
+var _rest_y: float = 0.0
+var _settling: bool = false
+var _backing: bool = false
+var _spray: CPUParticles3D
+var _wake: CPUParticles3D
+var _wash: Array[CPUParticles3D] = []
 
 
 func _ready() -> void:
@@ -85,6 +120,9 @@ func _ready() -> void:
 	_gun.covers = _cannon_covers
 	_watch_night()
 	_build_headlights()
+	_rest_y = global_position.y
+	_craft().lift_height = LIFT_HEIGHT
+	_build_effects()
 
 
 func _craft() -> HovercraftModel:
@@ -318,7 +356,7 @@ func request_board(unit: Commando, run: bool) -> bool:
 
 func dismount(unit: Commando) -> bool:
 	var index := seat_of(unit)
-	if index < 0 or is_driving:
+	if index < 0 or is_driving or _settling:
 		return false
 	seats[index] = null
 	if index == GUNNER_SEAT:
@@ -337,8 +375,11 @@ func _physics_process(delta: float) -> void:
 	super(delta)
 	if Engine.is_editor_hint():
 		return
+	if not is_driving and _settling:
+		_settle(delta)
 	_carry_crew()
 	_show_bridges()
+	_update_effects()
 
 
 # --- Marche ---------------------------------------------------------------------
@@ -409,8 +450,10 @@ func _set_path(target: Vector3) -> String:
 	var free := func(point: Vector3) -> bool:
 		return CraftRoute.disc_clear(self, point, ROUTE_RADIUS, 0.4, 12.0, exclude)
 	var route := CraftRoute.find(global_position, target, ROUTE_STEP, free)
+	# Pas de route à sa taille (point serré contre un obstacle) : droit
+	# dessus, il s'arrêtera devant.
 	if route.size() < 2:
-		return "pas de route"
+		route = PackedVector3Array([global_position, target])
 	_path = route
 	_path_index = 1
 	_blocked_left = BLOCK_GIVE_UP
@@ -436,24 +479,73 @@ func _route_exclusions() -> Array[RID]:
 	return rids
 
 
-## Au départ : rampe relevée, hélices lancées, cargaison prise en charge.
+## Au départ : rampe relevée, hélices lancées, jupe gonflée, cargaison
+## prise en charge.
 func _begin_driving() -> void:
 	if is_driving:
 		return
 	super()
+	if not _settling and _lift <= 0.0:
+		_rest_y = global_position.y
+	_settling = false
+	_backing = false
 	_take_cargo()
 	_craft().running = true
 	_move_ramp(HovercraftModel.RAMP_UP)
 
 
+## Fin de course : il glisse sur son élan, se dégonfle, puis rabaisse sa
+## rampe (`_settle`) ; la cargaison n'est rendue qu'une fois posé.
 func stop_driving() -> void:
 	if not is_driving:
 		return
 	super()
-	_craft().running = false
-	_release_cargo()
+	_settling = true
+	_craft().throttle = 0.0
+	_craft().rudder = 0.0
 	_show_bridges()
-	_move_ramp(0.0)
+
+
+## Vrai tant qu'il finit sa course (élan, dégonflage).
+func is_settling() -> bool:
+	return _settling
+
+
+func _settle(delta: float) -> void:
+	_speed = move_toward(_speed, 0.0, HOVER_BRAKE * 1.5 * delta)
+	if _velocity.length() > 0.05 or absf(_speed) > 0.05:
+		_slide(0.0, delta)
+	if absf(_speed) < 0.3:
+		_set_lift(_lift - delta / LIFT_TIME)
+	_carry_cargo()
+	if _lift <= 0.0 and absf(_speed) < 0.05:
+		_settling = false
+		_speed = 0.0
+		_velocity = Vector3.ZERO
+		_craft().running = false
+		_release_cargo()
+		_move_ramp(0.0)
+
+
+func _set_lift(value: float) -> void:
+	_lift = clampf(value, 0.0, 1.0)
+	_craft().lift = _lift
+	global_position.y = _rest_y + _lift * LIFT_HEIGHT
+
+
+## Un pas : virage de `step` rad, puis avance le long d'une route qui
+## rattrape le cap peu à peu (il chasse). Renvoie faux contre un obstacle.
+func _slide(step: float, delta: float) -> bool:
+	var frame := global_transform.rotated_local(Vector3.UP, step)
+	_velocity = _velocity.lerp(-frame.basis.z * _speed, 1.0 - exp(-HOVER_GRIP * delta))
+	_velocity.y = 0.0
+	frame.origin += _velocity * delta
+	if VehicleClearance.hits(self, frame, footprint(), _own_rids()):
+		_velocity = Vector3.ZERO
+		_speed = 0.0
+		return false
+	global_transform = frame
+	return true
 
 
 ## Manœuvre la rampe ; abaissée, elle redevient un sol et la carte refait sa
@@ -550,8 +642,10 @@ func _own_rids() -> Array[RID]:
 	return rids
 
 
-## Un pas : rampe d'abord relevée, puis il vire vers le point et avance ; il
-## ne passe pas à travers un obstacle.
+## Un pas : rampe relevée et jupe gonflée d'abord ; puis il vire vers le
+## point et prend de la vitesse lentement, pivote sur place si le point est
+## de côté, recule s'il est tout près derrière ; il freine de loin et ne
+## passe pas à travers un obstacle.
 func _drive(delta: float) -> void:
 	if driver() == null or driver().is_dead:
 		stop_driving()
@@ -559,39 +653,160 @@ func _drive(delta: float) -> void:
 	_noise_left -= delta
 	if _noise_left <= 0.0:
 		_noise_left = NOISE_INTERVAL
-		EventBus.noise_emitted.emit(global_position, ENGINE_NOISE * 2.0, &"distraction")
+		EventBus.noise_emitted.emit(global_position, noise_radius(), &"distraction")
 	if _path_index >= _path.size():
 		stop_driving()
 		return
-	if _craft().ramp_angle < HovercraftModel.RAMP_UP - 0.02:
+	_set_lift(_lift + delta / LIFT_TIME)
+	if _craft().ramp_angle < HovercraftModel.RAMP_UP - 0.02 or _lift < 1.0:
 		_carry_cargo()
 		return
 	var to_next := _path[_path_index] - global_position
 	to_next.y = 0.0
-	if to_next.length() <= WAYPOINT_REACH + 1.5:
+	var last := _path_index == _path.size() - 1
+	if to_next.length() <= (WAYPOINT_REACH + 1.5 if last else BEND_REACH):
 		_path_index += 1
+		_backing = false
 		if _path_index >= _path.size() and not _next_waypoint():
 			stop_driving()
+		_carry_cargo()
 		return
-	var turn := (-global_basis.z).signed_angle_to(to_next.normalized(), Vector3.UP)
-	var sharpness := clampf(absf(turn) / 1.0, 0.0, 1.0)
-	var speed := _top_speed() * lerpf(1.0, 0.25, sharpness)
+	var heading := to_next.normalized()
+	var turn := (-global_basis.z).signed_angle_to(heading, Vector3.UP)
+	var remaining := _remaining()
+	# Marche arrière : point tout proche derrière (tenue tant qu'il reste
+	# dans le dos).
+	if not _backing and absf(turn) > BACK_ANGLE and remaining <= BACK_RANGE:
+		_backing = true
+	elif _backing and absf(turn) < PI * 0.5:
+		_backing = false
+	if _backing:
+		turn = global_basis.z.signed_angle_to(heading, Vector3.UP)
+	var goal := 0.0
+	if absf(turn) <= PIVOT_ANGLE:
+		goal = _top_speed() * lerpf(1.0, 0.35, absf(turn) / PIVOT_ANGLE)
 	if _night and not headlights:
-		speed *= NIGHT_DARK_SHARE
-	if waypoints.is_empty() and _path_index == _path.size() - 1:
-		speed = minf(speed, maxf(to_next.length() * 0.6, 1.0))
-	var frame := global_transform.rotated_local(Vector3.UP, clampf(turn, -_turn_rate() * delta, _turn_rate() * delta))
-	frame.origin += -frame.basis.z * speed * delta
-	if VehicleClearance.hits(self, frame, footprint(), _own_rids()):
+		goal *= NIGHT_DARK_SHARE
+	if _backing:
+		goal = minf(goal, BACK_SPEED)
+	# Arrêt long : il freine de loin, sur la distance qu'il lui faut.
+	if last and waypoints.is_empty():
+		goal = minf(goal, sqrt(2.0 * HOVER_BRAKE * BRAKE_MARGIN * maxf(remaining - WAYPOINT_REACH - 1.5, 0.0)) + 0.3)
+	if _backing:
+		goal = -goal
+	_speed = move_toward(_speed, goal, (HOVER_ACCEL if absf(goal) > absf(_speed) else HOVER_BRAKE) * delta)
+	var step := clampf(turn, -_turn_rate() * delta, _turn_rate() * delta)
+	_craft().throttle = clampf(maxf(absf(goal), absf(_speed)) / HOVER_SPEED, 0.0, 1.0) if absf(turn) <= PIVOT_ANGLE else 0.6
+	_craft().rudder = lerpf(_craft().rudder, clampf(turn * 1.5, -1.0, 1.0) * HovercraftModel.RUDDER_MAX * (-1.0 if _backing else 1.0), minf(1.0, delta * 3.0))
+	if not _slide(step, delta):
 		_stuck_left -= delta
 		if _stuck_left <= 0.0:
 			driver().flash_message("Passage bloqué")
 			stop_driving()
+		_carry_cargo()
 		return
 	_stuck_left = STUCK_GIVE_UP
-	global_transform = frame
 	_carry_crew()
 	_carry_cargo()
+
+
+## Rayon (m) du bruit en marche.
+func noise_radius() -> float:
+	return ENGINE_NOISE * 2.0
+
+
+# --- Embruns, sable, sillage ----------------------------------------------------
+
+func _puffs(amount: int, life: float, size: float, color: Color) -> CPUParticles3D:
+	var puffs := CPUParticles3D.new()
+	puffs.amount = amount
+	puffs.lifetime = life
+	puffs.local_coords = false
+	puffs.emitting = false
+	puffs.scale_amount_min = 0.6
+	puffs.scale_amount_max = 1.6
+	var ball := SphereMesh.new()
+	ball.radius = size
+	ball.height = size * 2.0
+	ball.radial_segments = 6
+	ball.rings = 3
+	var material := StandardMaterial3D.new()
+	material.vertex_color_use_as_albedo = true
+	material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	material.roughness = 1.0
+	# Après la nappe d'eau, transparente elle aussi.
+	material.render_priority = 1
+	ball.material = material
+	puffs.mesh = ball
+	puffs.color = color
+	var fade := Gradient.new()
+	fade.set_color(0, Color(1, 1, 1, 0.75))
+	fade.set_color(1, Color(1, 1, 1, 0.0))
+	puffs.color_ramp = fade
+	add_child(puffs)
+	return puffs
+
+
+## Embruns ou sable chassés tout autour de la jupe, sillage derrière en mer,
+## souffle des hélices.
+func _build_effects() -> void:
+	_spray = _puffs(420, 1.3, 0.4, SPRAY_COLOR)
+	_spray.name = "Spray"
+	var rim := HovercraftModel.outline(-0.4, 96)
+	var out := HovercraftModel.normals(rim)
+	var points := PackedVector3Array()
+	var directions := PackedVector3Array()
+	for i in rim.size():
+		points.append(HovercraftModel.at(rim[i].x, rim[i].y, 0.5))
+		directions.append((HovercraftModel.at(out[i].x, out[i].y, 0.0) + Vector3.UP * 0.35).normalized())
+	_spray.emission_shape = CPUParticles3D.EMISSION_SHAPE_DIRECTED_POINTS
+	_spray.emission_points = points
+	_spray.emission_normals = directions
+	_spray.spread = 12.0
+	_spray.initial_velocity_min = 3.0
+	_spray.initial_velocity_max = 7.0
+	_spray.gravity = Vector3(0, -3.0, 0)
+	_wake = _puffs(120, 5.0, 0.9, SPRAY_COLOR)
+	_wake.name = "Wake"
+	_wake.position = HovercraftModel.at(-HovercraftModel.HALF_LENGTH, 0.0, 0.25)
+	_wake.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
+	_wake.emission_box_extents = Vector3(HovercraftModel.HALF_BEAM - 2.0, 0.05, 1.0)
+	_wake.gravity = Vector3.ZERO
+	_wake.initial_velocity_min = 0.0
+	_wake.initial_velocity_max = 0.4
+	_wake.scale_amount_min = 1.0
+	_wake.scale_amount_max = 2.6
+	for side: float in [1.0, -1.0]:
+		var wash := _puffs(50, 0.8, 0.45, Color(0.85, 0.87, 0.9, 0.22))
+		wash.name = "WashR" if side > 0.0 else "WashL"
+		wash.position = HovercraftModel.at(HovercraftModel.FAN_AT - 5.0, HovercraftModel.FAN_SIDE * side, HovercraftModel.FAN_HEIGHT)
+		wash.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
+		wash.emission_sphere_radius = 3.5
+		wash.direction = Vector3(0, -0.1, 1)
+		wash.spread = 14.0
+		wash.initial_velocity_min = 12.0
+		wash.initial_velocity_max = 20.0
+		wash.gravity = Vector3.ZERO
+		_wash.append(wash)
+
+
+## Vrai si l'engin est sur l'eau.
+func on_water() -> bool:
+	return Water.at(get_tree(), Vector3(global_position.x, _rest_y, global_position.z)) != null
+
+
+func _update_effects() -> void:
+	if _spray == null:
+		return
+	var wet := on_water()
+	_spray.emitting = _lift > 0.3 and not is_wrecked
+	_spray.color = SPRAY_COLOR if wet else SAND_COLOR
+	_wake.emitting = wet and _velocity.length() > 1.0
+	for index in _wash.size():
+		var wash := _wash[index]
+		wash.emitting = _craft().fan_speed > 0.45
+		# En marche arrière, les hélices soufflent vers l'avant.
+		wash.direction = Vector3(0, -0.1, -1.0 if _speed < -0.2 else 1.0)
 
 
 # --- Dégâts ---------------------------------------------------------------------
@@ -626,6 +841,8 @@ func _wreck() -> void:
 	if is_wrecked:
 		return
 	super()
+	_speed = 0.0
+	_velocity = Vector3.ZERO
 	_show_bridges()
 
 
@@ -696,6 +913,13 @@ func _make_engine_sound() -> EngineSound:
 func load_state(data: Dictionary) -> void:
 	super(data)
 	_release_cargo()
+	_settling = false
+	_speed = 0.0
+	_velocity = Vector3.ZERO
+	_rest_y = global_position.y
+	_lift = 0.0
+	_craft().lift = 0.0
+	_craft().running = false
 	if _bow_tween:
 		_bow_tween.kill()
 	_craft().ramp_angle = 0.0

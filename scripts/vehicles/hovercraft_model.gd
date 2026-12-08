@@ -92,10 +92,37 @@ const TURRET := Vector2(25.85, 8.75)
 const MUZZLE := Vector3(0.0, 0.25, -2.4)
 ## Tours par seconde des hélices en marche, du radar.
 const FAN_RATE := 14.0
+## Part du régime au ralenti, vitesse de changement de régime (par s).
+const FAN_IDLE := 0.3
+const FAN_SPOOL := 0.35
+const RUDDER_MAX := 0.5
+## Haut de la jupe, gonflement latéral (part de la largeur).
+const SKIRT_TOP := 6.5
+const SKIRT_SWELL := 0.012
 const RADAR_RATE := 1.6
 
 ## Hélices en marche.
 var running: bool = false
+## Régime demandé aux hélices en marche (0 ralenti, 1 plein régime) ; régime
+## atteint (elles montent et retombent lentement).
+var throttle: float = 0.0
+var fan_speed: float = 0.0
+## Jupe gonflée (0 à l'arrêt, 1 en marche) : `Hovercraft` soulève l'engin de
+## `lift_height`, la jupe s'étire d'autant pour rester au sol.
+var lift_height: float = 0.6
+var lift: float = 0.0:
+	set(value):
+		lift = clampf(value, 0.0, 1.0)
+		if _skirt:
+			var stretch := (SKIRT_TOP + lift * lift_height) / SKIRT_TOP
+			_skirt.scale = Vector3(1.0 + lift * SKIRT_SWELL, stretch, 1.0 + lift * SKIRT_SWELL * 0.45)
+			_skirt.position.y = SKIRT_TOP * (1.0 - stretch)
+## Braquage des gouvernails (rad, positif : virage à gauche).
+var rudder: float = 0.0:
+	set(value):
+		rudder = clampf(value, -RUDDER_MAX, RUDDER_MAX)
+		for vane in _rudders:
+			vane.rotation.y = rudder
 ## Groupes de pièces, par nom.
 var parts: Dictionary = {}
 ## Angle de la rampe (rad) : 0 abaissée, `RAMP_UP` relevée.
@@ -108,6 +135,8 @@ var ramp_angle: float = 0.0:
 
 var _ramp_rest: float = 0.0
 var _rotors: Array[Node3D] = []
+var _rudders: Array[Node3D] = []
+var _skirt: Node3D
 var _radar: Node3D
 var _into: Node3D
 var _surfs: Dictionary = {}
@@ -136,7 +165,13 @@ func _ready() -> void:
 	_m_lamp.emission = Color(1.0, 0.95, 0.8)
 	_m_lamp.emission_energy_multiplier = 1.5
 	_use(&"Hull")
+	# Jupe à part (sous la coque) : elle se gonfle.
+	_skirt = Node3D.new()
+	_skirt.name = "Skirt"
+	_into.add_child(_skirt)
+	_into = _skirt
 	_build_skirt()
+	_use(&"Hull")
 	_build_shell()
 	_build_bow()
 	_build_stairs()
@@ -161,14 +196,22 @@ func _ready() -> void:
 		(child as Node3D).position -= hinge
 	ramp.position = hinge
 	ramp_angle = ramp_angle
+	# Gouvernails : chacun sur son axe (bord d'attaque).
+	for vane in _rudders:
+		var axis: Vector3 = vane.get_meta(&"axis")
+		for child in vane.get_children():
+			(child as Node3D).position -= axis
+		vane.position = axis
 
 
 func _process(delta: float) -> void:
 	if _radar:
 		_radar.rotate_y(delta * RADAR_RATE)
-	if running:
+	var goal := lerpf(FAN_IDLE, 1.0, clampf(throttle, 0.0, 1.0)) if running else 0.0
+	fan_speed = move_toward(fan_speed, goal, delta * FAN_SPOOL)
+	if fan_speed > 0.0:
 		for index in _rotors.size():
-			_rotors[index].rotate_z(delta * FAN_RATE * (1.0 if index == 0 else -1.0))
+			_rotors[index].rotate_z(delta * FAN_RATE * fan_speed * (1.0 if index == 0 else -1.0))
 
 
 ## Ni roues ni arceau.
@@ -660,7 +703,14 @@ func _build_fans() -> void:
 		_beam(hub + Vector3(-4.8, 0, 0), hub + Vector3(4.8, 0, 0), 0.3, 0.5, _m_hull)
 		# Gouvernails.
 		for vane: float in [-3.2, 0.0, 3.2]:
+			var pivot := Node3D.new()
+			pivot.name = "Rudder"
+			pivot.set_meta(&"axis", at(FAN_AT - 1.9, FAN_SIDE * side + vane, FAN_HEIGHT))
+			fans.add_child(pivot)
+			_rudders.append(pivot)
+			_into = pivot
 			_block(FAN_AT - 4.4, FAN_AT - 1.9, FAN_SIDE * side + vane - 0.08, FAN_SIDE * side + vane + 0.08, FAN_HEIGHT - 4.9, FAN_HEIGHT + 4.9, _m_hull)
+			_into = fans
 		for y: float in [-4.95, 4.85]:
 			_block(FAN_AT - 4.3, FAN_AT - 1.6, FAN_SIDE * side - 3.4, FAN_SIDE * side + 3.4, FAN_HEIGHT + y, FAN_HEIGHT + y + 0.12, _m_steel)
 		# Pales, sur un nœud qui tourne.

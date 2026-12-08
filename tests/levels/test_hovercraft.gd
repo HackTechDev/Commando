@@ -183,3 +183,56 @@ func test_it_finds_its_way_round_an_obstacle() -> void:
 	assert_gt(craft._path.size(), 2, "route coudée autour du mur")
 	await frames_until(func() -> bool: return not craft.is_driving, 6000)
 	assert_lt(craft.global_position.distance_to(Vector3(0, 0, -135)), 6.0, "arrivé derrière le mur")
+
+
+func test_it_inflates_gathers_speed_slowly_and_settles_back() -> void:
+	await load_level(MAP)
+	var craft := _craft()
+	var mrap := node("NavigationRegion3D/Mrap") as Node3D
+	assert_true(craft.seat(node("Units/Alpha") as Commando))
+	assert_eq(craft.drive_to(Vector3(40, 0, 130)), "")
+	await frames_until(func() -> bool: return absf(craft._speed) > 0.2, 1200)
+	assert_almost_eq(craft.global_position.y, Hovercraft.LIFT_HEIGHT, 0.02, "jupe gonflée : il se soulève")
+	assert_almost_eq(mrap.global_position.y, HovercraftModel.DECK + Hovercraft.LIFT_HEIGHT, 0.05, "la cargaison monte avec lui")
+	assert_almost_eq(craft.model.lift, 1.0, 0.01)
+	await frames(60)
+	assert_lt(absf(craft._speed), Hovercraft.HOVER_SPEED * 0.6, "pas à pleine vitesse en une seconde")
+	await frames_until(func() -> bool: return not craft.is_driving, 6000)
+	assert_true(craft.is_settling(), "il finit sa course sur son élan")
+	assert_false(craft.dismount(node("Units/Alpha") as Commando), "on ne descend pas avant l'arrêt")
+	await frames_until(func() -> bool: return not craft.is_settling(), 1200)
+	assert_almost_eq(craft.global_position.y, 0.0, 0.01, "dégonflé : reposé")
+	assert_almost_eq(mrap.global_position.y, HovercraftModel.DECK, 0.05)
+	assert_lt(craft.global_position.distance_to(Vector3(40, 0, 130)), 5.0)
+
+
+func test_it_backs_up_to_a_near_point_behind_and_pivots_for_a_far_one() -> void:
+	await load_level(MAP)
+	var craft := _craft()
+	assert_true(craft.seat(node("Units/Alpha") as Commando))
+	assert_eq(craft.drive_to(Vector3(0, 0, 40)), "")
+	await frames_until(func() -> bool: return craft._speed < -0.5, 1200)
+	assert_lt(craft._speed, 0.0, "marche arrière")
+	assert_almost_eq(craft.global_rotation.y, 0.0, 0.05, "sans se retourner")
+	await frames_until(func() -> bool: return not craft.is_driving and not craft.is_settling(), 6000)
+	assert_lt(craft.global_position.distance_to(Vector3(0, 0, 40)), 5.0)
+	# Loin derrière : il pivote sur place avant d'avancer.
+	var before := craft.global_position
+	assert_eq(craft.drive_to(Vector3(0, 0, 150)), "")
+	await frames_until(func() -> bool: return absf(wrapf(craft.global_rotation.y, -PI, PI)) > 2.0, 3000)
+	assert_lt(craft.global_position.distance_to(before + Vector3.UP * Hovercraft.LIFT_HEIGHT), 3.0, "pivot sur place")
+
+
+func test_rudders_turn_and_fans_spool_up() -> void:
+	var model := HovercraftModel.new()
+	add_child_autofree(model)
+	assert_eq(model._rudders.size(), 6, "trois gouvernails par hélice")
+	model.rudder = 2.0
+	assert_almost_eq(model._rudders[0].rotation.y, HovercraftModel.RUDDER_MAX, 0.001, "braquage borné")
+	model.running = true
+	model.throttle = 1.0
+	model._process(0.5)
+	assert_gt(model.fan_speed, 0.0)
+	assert_lt(model.fan_speed, 0.5, "les hélices montent en régime peu à peu")
+	model.lift = 1.0
+	assert_gt(model._skirt.scale.y, 1.0, "jupe étirée jusqu'au sol")
