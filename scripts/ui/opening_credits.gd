@@ -930,6 +930,7 @@ func _build_buildings(random: RandomNumberGenerator) -> void:
 	tank.material = _material(Color(0.36, 0.27, 0.2), 0.9)
 	_instances("WaterTanks", tank, city.tanks)
 	_instances("TankLegs", _box(Color(0.2, 0.18, 0.16), 0.8), city.legs)
+	_build_roof_details()
 
 
 ## Hauteur du toit de l'immeuble du rappel, où se posent les opérateurs (m).
@@ -957,6 +958,155 @@ func _add_landmark(city: _City) -> void:
 	for k in 3:
 		var unit := Vector3(2.2, 1.3, 1.6)
 		city.units.append(Transform3D(Basis.from_scale(unit), roof + Vector3(ROOF_SIZE.x * 0.5 - 3.5, unit.y * 0.5, ROOF_SIZE.y * 0.5 - 4.0 - k * 3.0)))
+
+
+## Détails du toit du rappel, hors de la zone où l'équipe descend et court
+## (moitié ouest, au milieu) : joints et flaques de l'étanchéité, couvertine
+## de l'acrotère, chemin de dalles, lanterneaux éclairés, gaine de
+## ventilation, chapeaux d'aération, réservoir sur pieds, porte et lampe de
+## l'édicule, antenne et parabole, armoires électriques.
+func _build_roof_details() -> void:
+	var holder := Node3D.new()
+	holder.name = "RoofDetails"
+	holder.position = ROOF_CENTER + Vector3.UP * (roof_height() + 0.03)
+	_built.add_child(holder)
+	var half := ROOF_SIZE * 0.5
+	var random := RandomNumberGenerator.new()
+	random.seed = SEED + 7
+	# Étanchéité : lés de 3 m, joints un peu plus clairs, reprises.
+	var seam := _material(Color(0.24, 0.24, 0.25), 0.95)
+	var x := -half.x + 3.0
+	while x < half.x - 1.0:
+		_roof_box(holder, Vector3(0.07, 0.012, ROOF_SIZE.y - 1.2), Vector3(x, 0.0, 0.0), seam)
+		x += 3.0
+	var patch := _material(Color(0.12, 0.12, 0.13), 1.0)
+	for k in 9:
+		var size := Vector3(random.randf_range(1.2, 3.0), 0.01, random.randf_range(1.0, 2.4))
+		_roof_box(holder, size, Vector3(random.randf_range(-0.42, 0.42) * ROOF_SIZE.x, 0.0, random.randf_range(-0.42, 0.42) * ROOF_SIZE.y), patch)
+	# Flaques : le ciel du soir s'y reflète.
+	var water := _material(Color(0.07, 0.075, 0.09), 0.12)
+	water.metallic = 0.2
+	for spot: Vector3 in [Vector3(3.0, 1.5, 15.0), Vector3(15.5, 1.2, 3.0), Vector3(-6.0, 0.9, -19.0), Vector3(-11.0, 1.1, 17.0)]:
+		var puddle := MeshInstance3D.new()
+		var disc := CylinderMesh.new()
+		disc.top_radius = spot.y
+		disc.bottom_radius = spot.y
+		disc.height = 0.008
+		disc.radial_segments = 20
+		puddle.mesh = disc
+		puddle.material_override = water
+		puddle.position = Vector3(spot.x, 0.02, spot.z)
+		puddle.scale = Vector3(1.0, 1.0, random.randf_range(0.5, 0.8))
+		puddle.rotation.y = random.randf() * TAU
+		holder.add_child(puddle)
+	# Couvertine de pierre sur l'acrotère.
+	var coping := _material(Color(0.55, 0.52, 0.47), 0.85)
+	for side: float in [-1.0, 1.0]:
+		_roof_box(holder, Vector3(ROOF_SIZE.x + 0.1, 0.05, 0.5), Vector3(0, 0.87, side * (half.y - 0.17)), coping)
+		_roof_box(holder, Vector3(0.5, 0.05, ROOF_SIZE.y + 0.1), Vector3(side * (half.x - 0.17), 0.87, 0), coping)
+	# Chemin de dalles, de la porte de l'édicule aux climatiseurs.
+	var paver := _material(Color(0.47, 0.46, 0.44), 0.9)
+	var z := -half.y + 7.6
+	while z < half.y - 3.0:
+		_roof_box(holder, Vector3(0.62, 0.04, 0.62), Vector3(18.0 + random.randf_range(-0.03, 0.03), 0.0, z), paver).rotation.y = random.randf_range(-0.04, 0.04)
+		z += 0.72
+	for k in 5:
+		_roof_box(holder, Vector3(0.62, 0.04, 0.62), Vector3(18.0 + (k + 1) * 0.72, 0.0, half.y - 4.0), paver)
+	# Lanterneaux : costière, vitrage éclairé par les bureaux du dessous.
+	var curb := _material(Color(0.4, 0.4, 0.41), 0.7)
+	var glass := _material(Color(0.5, 0.45, 0.35), 0.2)
+	glass.emission_enabled = true
+	glass.emission = Color(1.0, 0.8, 0.5)
+	glass.emission_energy_multiplier = 0.7
+	for row: float in [-9.0, 0.0, 9.0]:
+		for column: float in [8.5, 12.5]:
+			_roof_box(holder, Vector3(2.6, 0.45, 4.6), Vector3(column, 0.0, row), curb)
+			_roof_box(holder, Vector3(2.3, 0.14, 4.3), Vector3(column, 0.45, row), glass)
+			_roof_box(holder, Vector3(0.08, 0.17, 4.5), Vector3(column, 0.45, row), curb)
+	# Gaine de ventilation le long de l'acrotère est, sur ses supports,
+	# qui plonge dans le toit ; piquages vers les climatiseurs.
+	var zinc := _material(Color(0.6, 0.62, 0.63), 0.45)
+	zinc.metallic = 0.5
+	var steel := _material(Color(0.22, 0.22, 0.24), 0.6)
+	_roof_box(holder, Vector3(0.9, 0.7, 26.0), Vector3(23.6, 0.5, -1.0), zinc)
+	_roof_box(holder, Vector3(0.9, 1.2, 0.9), Vector3(23.6, 0.0, -14.0), zinc)
+	z = -12.0
+	while z <= 12.0:
+		_roof_box(holder, Vector3(1.2, 0.5, 0.12), Vector3(23.6, 0.0, z), steel)
+		_roof_box(holder, Vector3(0.94, 0.74, 0.06), Vector3(23.6, 0.48, z + 1.5), steel)
+		z += 4.0
+	# Chapeaux d'aération et colonnes de chute.
+	for spot: Vector2 in [Vector2(13.0, -17.0), Vector2(15.0, 15.5), Vector2(-14.0, 21.0), Vector2(-6.0, 21.5), Vector2(4.0, 21.0), Vector2(21.0, 5.0)]:
+		_roof_tube(holder, 0.16, random.randf_range(0.7, 1.1), Vector3(spot.x, 0.0, spot.y), zinc)
+		var cap := _roof_tube(holder, 0.34, 0.12, Vector3(spot.x, 0.0, spot.y), zinc)
+		cap.position.y += random.randf_range(0.85, 1.2)
+	# Réservoir d'eau en bois sur pieds, dans un angle.
+	var wood := _material(Color(0.36, 0.27, 0.2), 0.9)
+	var tank_at := Vector3(-23.0, 0.0, 21.0)
+	for corner: Vector2 in [Vector2(-1, -1), Vector2(1, -1), Vector2(1, 1), Vector2(-1, 1)]:
+		_roof_box(holder, Vector3(0.22, 2.4, 0.22), tank_at + Vector3(corner.x * 1.2, 0.0, corner.y * 1.2), steel)
+	_roof_box(holder, Vector3(3.2, 0.18, 3.2), tank_at + Vector3.UP * 2.4, steel)
+	_roof_tube(holder, 1.9, 3.2, tank_at + Vector3.UP * 2.58, wood)
+	for hoop: float in [0.5, 1.6, 2.7]:
+		_roof_tube(holder, 1.94, 0.08, tank_at + Vector3.UP * (2.58 + hoop), steel)
+	var cone := _roof_tube(holder, 2.1, 0.9, tank_at + Vector3.UP * 5.78, steel)
+	(cone.mesh as CylinderMesh).top_radius = 0.1
+	_roof_box(holder, Vector3(0.06, 2.6, 0.5), tank_at + Vector3(1.95, 0.0, 0.0), steel)
+	# Édicule : porte, lampe au-dessus, antenne et parabole, armoires.
+	var stairs := Vector3(half.x - 5.0, 0.0, -half.y + 4.5)
+	var door := _material(Color(0.2, 0.26, 0.24), 0.6)
+	_roof_box(holder, Vector3(0.08, 2.1, 1.0), stairs + Vector3(-3.03, 0.0, 0.6), door)
+	_roof_box(holder, Vector3(0.5, 0.06, 1.5), stairs + Vector3(-3.2, 2.25, 0.6), steel)
+	var bulb := _material(Color(1.0, 0.9, 0.7), 0.3)
+	bulb.emission_enabled = true
+	bulb.emission = Color(1.0, 0.82, 0.55)
+	bulb.emission_energy_multiplier = 6.0
+	_roof_box(holder, Vector3(0.14, 0.12, 0.3), stairs + Vector3(-3.1, 2.1, 0.6), bulb)
+	var lamp := OmniLight3D.new()
+	lamp.light_color = Color(1.0, 0.8, 0.55)
+	lamp.light_energy = 2.5
+	lamp.omni_range = 9.0
+	lamp.position = stairs + Vector3(-3.6, 2.0, 0.6)
+	holder.add_child(lamp)
+	_roof_box(holder, Vector3(6.3, 0.12, 5.3), stairs + Vector3.UP * 3.37, coping)
+	_roof_tube(holder, 0.05, 5.5, stairs + Vector3(1.8, 3.4, -1.4), steel)
+	for bar: float in [3.6, 4.4, 5.1]:
+		_roof_box(holder, Vector3(1.3 - bar * 0.12, 0.04, 0.04), stairs + Vector3(1.8, 3.4 + bar, -1.4), steel)
+	var dish := _roof_tube(holder, 0.6, 0.1, stairs + Vector3(-1.6, 4.2, 1.5), _material(Color(0.8, 0.8, 0.78), 0.5))
+	dish.rotation = Vector3(1.1, 0.0, 0.5)
+	_roof_tube(holder, 0.04, 0.9, stairs + Vector3(-1.6, 3.4, 1.5), steel)
+	for k in 3:
+		_roof_box(holder, Vector3(0.9, 1.5, 0.45), stairs + Vector3(-1.9 + k * 1.0, 0.0, 2.8), _material(Color(0.42, 0.45, 0.44), 0.6))
+	# Conduits le long de l'acrotère nord, palettes oubliées.
+	_roof_box(holder, Vector3(ROOF_SIZE.x - 6.0, 0.08, 0.08), Vector3(0.0, 0.3, half.y - 0.5), zinc)
+	_roof_box(holder, Vector3(ROOF_SIZE.x - 6.0, 0.06, 0.06), Vector3(0.0, 0.45, half.y - 0.48), steel)
+	for k in 3:
+		_roof_box(holder, Vector3(1.2, 0.14, 1.0), Vector3(9.0, k * 0.14, 20.0), wood).rotation.y = k * 0.12
+
+
+func _roof_box(parent: Node3D, size: Vector3, foot: Vector3, material: Material) -> MeshInstance3D:
+	var instance := MeshInstance3D.new()
+	var box := BoxMesh.new()
+	box.size = size
+	instance.mesh = box
+	instance.material_override = material
+	instance.position = foot + Vector3.UP * size.y * 0.5
+	parent.add_child(instance)
+	return instance
+
+
+func _roof_tube(parent: Node3D, radius: float, height: float, foot: Vector3, material: Material) -> MeshInstance3D:
+	var instance := MeshInstance3D.new()
+	var tube := CylinderMesh.new()
+	tube.top_radius = radius
+	tube.bottom_radius = radius
+	tube.height = height
+	tube.radial_segments = 16
+	instance.mesh = tube
+	instance.material_override = material
+	instance.position = foot + Vector3.UP * height * 0.5
+	parent.add_child(instance)
+	return instance
 
 
 ## Hauteur de `floors` étages au-dessus du rez-de-chaussée (m).

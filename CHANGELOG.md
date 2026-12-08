@@ -2876,3 +2876,8 @@
   - d) obstacles de plage : `BeachObstacle`, rangée de hérissons qui ferme une plage à l'engin ; une explosion à leur contact ouvre une brèche de 52 m (objectif `objective_id`) ; mines derrière la plage de l'est ;
   - e) « Tête de pont » refaite : grande plage de l'ouest derrière sa dune (loin, peu gardée), crique centrale entre deux falaises derrière un haut-fond (courte, tireur de roquettes sur le replat), plage de l'est (proche, hérissons et mines) ; objectif bonus `beach_open`.
 
+## Générique : toit du rappel détaillé
+
+- Le toit où l'équipe descend à la corde n'était qu'une dalle sombre entre quatre murets. `OpeningCredits._build_roof_details` y ajoute : lés d'étanchéité à joints visibles, reprises et flaques, couvertine de pierre sur l'acrotère, chemin de dalles de l'édicule aux climatiseurs, six lanterneaux éclairés par les étages, gaine de ventilation sur supports le long d'un acrotère, chapeaux d'aération, réservoir d'eau en bois sur pieds dans un angle, porte, auvent et lampe de l'édicule, antenne, parabole, armoires électriques, conduits et palettes.
+- Tout est placé hors de la zone de descente et de course de l'équipe, et hors du titre dans le plan final.
+
