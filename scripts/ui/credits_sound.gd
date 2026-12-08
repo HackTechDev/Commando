@@ -28,12 +28,13 @@ const SILENT_DB := -60.0
 @export var end: float = 32.0
 
 ## Musique enregistrée : elle remplace la nappe et le coup du titre. Jouée
-## à partir de `music_from` s (silence de tête sauté), à `music_db`, fondue
-## sur les `music_fade` dernières secondes.
+## à partir de `music_from` s du morceau, à `music_db`, ouverte en
+## `music_fade_in` s et fondue sur les `music_fade` dernières secondes.
 @export var music: AudioStream
 @export var music_from: float = 0.0
 @export var music_db: float = -4.0
-@export var music_fade: float = 4.0
+@export var music_fade_in: float = 2.0
+@export var music_fade: float = 3.5
 
 var _music: AudioStreamPlayer
 var _city: AudioStreamPlayer
@@ -65,7 +66,7 @@ func update(t: float) -> void:
 	var outro := 1.0 - smoothstep(fade_out, end, t)
 	_level(_city, city_db, (1.0 - smoothstep(city_fade.x, city_fade.y, t)) * outro)
 	if _music:
-		var level := 1.0 - smoothstep(end - music_fade, end, t)
+		var level := smoothstep(0.0, music_fade_in, t + 0.05) * (1.0 - smoothstep(end - music_fade, end, t))
 		_music.volume_db = music_db + linear_to_db(maxf(level, 0.001))
 		if not _music.playing and level > 0.001:
 			_music.play(music_from + maxf(t, 0.0))

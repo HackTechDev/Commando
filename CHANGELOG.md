@@ -2884,6 +2884,6 @@
 ## Générique et cinématique de sortie : musiques enregistrées
 
 - `assets/musics/intro.wav` accompagne le générique du lancement, `assets/musics/outro.wav` la cinématique de sortie (`OpeningCredits.INTRO_MUSIC`, `OUTRO_MUSIC`), sur le bus « Musique » (réglage du volume des options).
-- La musique remplace la nappe synthétique et le coup grave du titre (`CreditsSound.music`) ; la rumeur de la ville, les klaxons et la sirène restent. Le silence de tête du fichier est sauté (2 s et 1 s), le volume est à −4 dB, fondu sur les 4 dernières secondes.
+- La musique remplace la nappe synthétique et le coup grave du titre (`CreditsSound.music`) ; la rumeur de la ville, les klaxons et la sirène restent. Le morceau (2 min 18 s) est calé sur l'image : on le prend assez loin pour que l'entrée de son final (`INTRO_MUSIC_HIT` 120,3 s, `OUTRO_MUSIC_HIT` 119,5 s), juste après une respiration de deux secondes, tombe sur l'apparition du titre « COMMANDO ». Volume à −4 dB, ouverture en 2 s, fondu sur les 3,5 dernières secondes.
 - Sans le fichier, la nappe synthétique joue comme avant.
 
