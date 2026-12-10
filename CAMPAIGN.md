@@ -10,6 +10,7 @@ Chaque point a un numéro (section.point, puis une lettre pour les sous-points) 
 - **Mort définitive** : un opérateur tué est perdu pour toute la campagne.
 - **L'échec ouvre une autre branche** : une mission ratée n'est pas rejouée, elle mène à une autre mission.
 - **Plusieurs emplacements de sauvegarde**, chacun avec sa campagne et son effectif.
+- **Onglet « Campagnes »** dans le choix de carte, à côté de « Mission » et « Test » : il peut accueillir plusieurs campagnes.
 
 ## 1. Conception
 
@@ -64,7 +65,9 @@ Exemples avec les cartes existantes :
 
 ### Les écrans
 
-- **Onglet « Campagne »** du choix de carte, à côté de « Mission » et « Test » : les emplacements, avec pour chacun le chapitre en cours, les opérateurs vivants et la date ; « Continuer », « Nouvelle campagne » (confirmation si l'emplacement est occupé), « Effacer ».
+- **Onglet « Campagnes »** du choix de carte, à côté de « Mission » et « Test » :
+  - **les campagnes disponibles**, une carte par campagne comme pour les missions (titre, résumé, nombre de missions) ; chaque campagne est une ressource `CampaignInfo`, rangée comme les cartes et listée automatiquement ;
+  - **les emplacements**, avec pour chacun la campagne, le chapitre en cours, les opérateurs vivants et la date ; « Continuer », « Nouvelle campagne » (choix de la campagne, confirmation si l'emplacement est occupé), « Effacer ». Un emplacement n'est pas lié à une campagne : il accueille celle qu'on y démarre.
 - **Carte d'opérations** : les missions en points reliés par des lignes ; disponibles en surbrillance, réussies cochées, fermées par un choix barrées, verrouillées en grisé avec leur condition (« Réussir La Tour »). Un clic ouvre le briefing.
 - **Briefing** : description, choix des remplaçants si besoin, confirmation d'un choix exclusif.
 - **Après la mission** : l'écran de fin actuel, puis le retour à la carte d'opérations avec le résultat, les pertes et ce qui est débloqué. `scripts/ui/end_screen.gd` et `scripts/levels/mission_report.gd` restent tels quels : la campagne se branche après eux.
@@ -83,7 +86,7 @@ Un commit par point, tests GUT écrits pour chacun. Les points 2.1 à 2.3 ne tou
 - **2.1 Modèle** : `CampaignInfo` (nœuds, sorties réussite et échec, conditions, choix exclusifs, effets) et le calcul des missions disponibles ; tests des cas de branches (exclusion, « X ou Y », objectif bonus, sortie d'échec).
 - **2.2 Emplacements** : `CampaignSave` (lecture, écriture sûre, effacement, mission lancée comptée comme échec tant qu'elle n'est pas terminée) ; tests.
 - **2.3 Effectif de campagne** : copie de l'équipe du joueur, recrues générées, mort définitive, remplacement, réserve épuisée ; tests.
-- **2.4 Menu** : onglet « Campagne » et écran des emplacements.
+- **2.4 Menu** : onglet « Campagnes » (liste des campagnes disponibles) et écran des emplacements.
 - **2.5 Carte d'opérations** : le graphe affiché, le briefing, la confirmation des choix exclusifs, le choix des remplaçants.
 - **2.6 Enchaînement** : lancer une mission depuis la campagne, récupérer son résultat après l'écran de fin, revenir à la carte d'opérations ; mémorial.
 - **2.7 Conséquences sur les cartes** : réglages lus au chargement (niveau d'alerte, défenses réduites, matériel en plus ou en moins).
