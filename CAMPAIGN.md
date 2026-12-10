@@ -11,6 +11,7 @@ Chaque point a un numéro (section.point, puis une lettre pour les sous-points) 
 - **L'échec ouvre une autre branche** : une mission ratée n'est pas rejouée, elle mène à une autre mission.
 - **Plusieurs emplacements de sauvegarde**, chacun avec sa campagne et son effectif.
 - **Onglet « Campagnes »** dans le choix de carte, à côté de « Mission » et « Test » : il peut accueillir plusieurs campagnes.
+- **Tous les véhicules** : la première campagne fait utiliser chaque véhicule du jeu au moins une fois (voir « Les véhicules »).
 
 ## 1. Conception
 
@@ -72,12 +73,35 @@ Exemples avec les cartes existantes :
 - **Briefing** : description, choix des remplaçants si besoin, confirmation d'un choix exclusif.
 - **Après la mission** : l'écran de fin actuel, puis le retour à la carte d'opérations avec le résultat, les pertes et ce qui est débloqué. `scripts/ui/end_screen.gd` et `scripts/levels/mission_report.gd` restent tels quels : la campagne se branche après eux.
 
+### Les véhicules
+
+Véhicules que l'équipe peut prendre, et cartes de l'onglet « Mission » où ils sont déjà :
+
+| Véhicule | Cartes |
+| --- | --- |
+| Convertible (quadrirotor) : insertion, extraction, élingage, treuil, ravitaillement, évacuation | presque toutes |
+| Sabre | « Pont aérien », « Col silencieux », « Embuscade », « Enlèvement », « Le Mantis », « Pont du Prometheus »… |
+| MRAP | « Tête de pont », « Passage en force » |
+| Aéroglisseur | « Tête de pont » |
+| Viper | « Rouleau compresseur » |
+| Vedette de patrouille | « Eaux noires » |
+| Hexapode | « Le Mantis », « Vallée des marcheurs » |
+| Mantis (volé) | « Le Mantis » |
+| Prometheus | « Pont du Prometheus » |
+| CV-22B Osprey | aucune (seulement la carte d'essai) |
+| MH-60L DAP | aucune (cartes d'essai, hélipont de l'aéroglisseur) |
+
+Le pick-up armé reste un véhicule ennemi, les voitures civiles du décor.
+
+Règle : **sur le chemin des réussites, chaque véhicule sert au moins une fois**. Les véhicules rares (vedette, aéroglisseur, Viper, hexapode, Mantis, Prometheus, Osprey, DAP) sont sur des missions que tous les chemins traversent ; les choix exclusifs ne départagent que des missions à Sabre ou à convertible, véhicules présents partout. Une branche d'échec peut remplacer une mission par une autre ; elle emploie un véhicule aussi souvent que possible (le MRAP de « Passage en force », le Sabre d'« Embuscade »).
+
 ### Exemple de première campagne
 
-- **Chapitre 1 – Infiltration** : « La Tour » et « Quartier sous la pluie » dans l'ordre voulu (les documents récupérés révèlent la suite) ; « Station polaire » facultative, débloquée par un objectif bonus.
-- **Chapitre 2 – Le choix de la route** : « Col silencieux » (discrétion) ou « Ligne de front » (assaut), exclusif ; la discrétion laisse l'ennemi moins alerté au chapitre 3, l'assaut détruit une partie de ses défenses.
-- **Chapitre 3 – Neutraliser les défenses** : « Feux éteints » et « Nid de frelons » dans l'ordre voulu.
-- **Pivot final** : « Le Mantis », puis « Pont du Prometheus » en épilogue.
+- **Chapitre 1 – Renseignement** (en ville) : « La Tour » et « Quartier sous la pluie » dans l'ordre voulu, extraction par le convertible au treuil ; les documents révèlent la suite. Échec de « La Tour » → « Enlèvement » (Sabre) : intercepter l'officier pendant son transfert.
+- **Chapitre 2 – La côte** : « Eaux noires » (voler la vedette), puis « Tête de pont » (aéroglisseur, MRAP sur le pont, DAP en appui depuis l'hélipont, à ajouter). Échec d'« Eaux noires » → « Tête de pont » avec un ennemi alerté.
+- **Chapitre 3 – L'intérieur** : « Pont aérien » (élinguer le Sabre au convertible), puis choix exclusif : « Col silencieux » (Sabre, discrétion) ou « Ligne de front » (convertible : ravitaillement, évacuation d'un blessé ; assaut). La discrétion laisse l'ennemi moins alerté au chapitre 4, l'assaut détruit une partie de ses défenses. Échec du col → « Embuscade » (Sabre) ; échec de la ligne de front → « Passage en force » (MRAP).
+- **Chapitre 4 – La vallée** : « Rouleau compresseur » (Viper) et « Vallée des marcheurs » (hexapode) dans l'ordre voulu ; « Feux éteints » et « Nid de frelons » facultatives, débloquées par des objectifs bonus.
+- **Chapitre 5 – Final** : « Le Mantis » (insertion en Osprey, à ajouter ; hexapode, Sabre, puis voler le Mantis), puis « Pont du Prometheus » (le vaisseau). Mantis volé : le final part avec un avantage ; échec : le Prometheus est alerté.
 
 ## 2. Réalisation
 
@@ -91,7 +115,9 @@ Un commit par point, tests GUT écrits pour chacun. Les points 2.1 à 2.3 ne tou
 - **2.6 Enchaînement** : lancer une mission depuis la campagne, récupérer son résultat après l'écran de fin, revenir à la carte d'opérations ; mémorial.
 - **2.7 Conséquences sur les cartes** : réglages lus au chargement (niveau d'alerte, défenses réduites, matériel en plus ou en moins).
 - **2.8 Contenu** : le graphe de la première campagne et ses textes de liaison (réussite et échec). D'abord une campagne courte de cinq ou six missions avec au moins une branche d'échec, jouable de bout en bout, puis la campagne complète.
-- **2.9 Fin de campagne** : victoire (cinématique de conclusion, générique) et défaite (réserve épuisée) ; documentation (README, CHANGELOG, DECISIONS).
+- **2.9 Osprey et DAP en mission** : réglage de campagne (ou variante de carte) qui fait de l'Osprey l'appareil d'insertion du « Mantis », et un DAP d'appui sur l'hélipont de l'aéroglisseur dans « Tête de pont » ; vérifiés par rendu.
+- **2.10 Contrôle des véhicules** : test qui parcourt le chemin des réussites de la campagne et vérifie que chaque véhicule y figure (classes présentes dans les scènes, cellule de l'appareil d'insertion).
+- **2.11 Fin de campagne** : victoire (cinématique de conclusion, générique) et défaite (réserve épuisée) ; documentation (README, CHANGELOG, DECISIONS).
 
 ## 3. Pistes pour une seconde version
 
