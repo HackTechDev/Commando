@@ -2923,3 +2923,10 @@
 - État de chaque mission calculé à partir des faits de la progression ; missions jouables, campagne gagnée ou bloquée ; contrôle du graphe (`problems`).
 - Tests : `tests/unit/test_campaign_info.gd`.
 
+## Campagne : emplacements de sauvegarde
+
+- `CampaignSave` : trois emplacements, un fichier JSON chacun dans `user://campaign/` (campagne jouée, faits de la progression, effectif, dates, temps de jeu) ; dossier redirigeable pour les tests.
+- Écriture dans un fichier temporaire puis renommage : jamais d'emplacement à moitié écrit ; fichier illisible lu comme un emplacement vide.
+- Mission enregistrée dès son lancement (`launch`), ratée tant qu'elle n'est pas terminée ; `finish` ajoute le résultat et ses effets ; chapitre en cours pour la liste des emplacements.
+- Tests : `tests/unit/test_campaign_save.gd`.
+
