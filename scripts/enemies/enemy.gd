@@ -249,6 +249,11 @@ var _gravity: float = ProjectSettings.get_setting("physics/3d/default_gravity")
 var _walker := PathWalker.new()
 ## Franchissement d'échelle ou de muret en cours.
 var _traversal: LinkTraversal
+## Vigilance de tous les ennemis de la mission (1 : normale) : multiplie la
+## portée lointaine de la vue et la vitesse de détection. Réglée par la
+## campagne (`CampaignInfo.vigilance_for`), remise à 1 hors campagne.
+static var vigilance: float = 1.0
+
 ## Vue de jour (réglages d'origine) ; `_vision.config` est réduite la nuit
 ## et par mauvais temps (`_refresh_sight`).
 var _day_vision: VisionConfig
@@ -324,11 +329,11 @@ func _ready() -> void:
 func _refresh_sight() -> void:
 	if _day_vision == null:
 		return
-	var factor := lerpf(1.0, LevelRoot.NIGHT_SIGHT, LevelRoot.darkness_of(self)) * WeatherParticles.sight_factor_of(get_tree())
+	var factor := lerpf(1.0, LevelRoot.NIGHT_SIGHT, LevelRoot.darkness_of(self)) * WeatherParticles.sight_factor_of(get_tree()) * vigilance
 	if absf(factor - _sight_factor) < 0.01 and _vision.config != null:
 		return
 	_sight_factor = factor
-	if factor >= 0.999:
+	if absf(factor - 1.0) < 0.001:
 		_vision.config = _day_vision
 	else:
 		var dark := _day_vision.duplicate() as VisionConfig
@@ -713,7 +718,7 @@ func _update_detection(delta: float) -> void:
 			var config := _vision.config
 			# Au-delà de la portée (phares d'un véhicule, la nuit) : au plus lent.
 			var closeness := 1.0 if best_zone == VisionComponent.Zone.NEAR else clampf(1.0 - inverse_lerp(config.near_range, config.far_range, best_distance), 0.0, 1.0)
-			var gain := delta / stats.detection_time * lerpf(0.6, 1.6, closeness) * blend
+			var gain := delta / stats.detection_time * lerpf(0.6, 1.6, closeness) * blend * vigilance
 			if wary_left > 0.0:
 				gain *= WARY_GAIN
 			if kind != Kind.OFFICER and _officer_near():

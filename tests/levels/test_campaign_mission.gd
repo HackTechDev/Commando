@@ -83,3 +83,16 @@ func test_abandon_counts_as_failure() -> void:
 	var back := CampaignSave.read(1)
 	assert_true(back.facts.has(&"rainy:failure"))
 	assert_true(back.facts.has(&"alert:city"), "effets de l'échec")
+
+
+func test_vigilance_lengthens_the_enemy_sight() -> void:
+	await load_level(SANDBOX)
+	var enemy := level.get_tree().get_first_node_in_group(&"enemies") as Enemy
+	var normal := enemy._vision.config.far_range
+	Enemy.vigilance = 1.25
+	enemy._refresh_sight()
+	assert_almost_eq(enemy._vision.config.far_range, normal * 1.25, 0.01, "vue plus longue")
+	Enemy.vigilance = 1.0
+	enemy._refresh_sight()
+	assert_almost_eq(enemy._vision.config.far_range, normal, 0.01)
+

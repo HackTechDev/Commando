@@ -18,6 +18,8 @@ func before_each() -> void:
 	seed(1234)
 	GameRng.forced_seed = 1234
 	GameState.alert_level = GameState.AlertLevel.CALM
+	# Vigilance normale (une mission de campagne la change).
+	Enemy.vigilance = 1.0
 	Roof.view_level = -1
 	Roof.hovered = null
 	# Pas d'écran de fin : les tests continuent après une mort.

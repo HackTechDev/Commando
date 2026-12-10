@@ -319,6 +319,10 @@ func select(entry: CampaignMission) -> void:
 				text = entry.failure_text + "\n\n" + text
 		CampaignInfo.Status.LOCKED:
 			text = condition_text(entry) + "\n\n" + text
+	if status == CampaignInfo.Status.AVAILABLE or status == CampaignInfo.Status.LOCKED:
+		var watch := CampaignInfo.vigilance_for(entry, save.facts)
+		if absf(watch - 1.0) > 0.001:
+			text = "%s (vigilance des sentinelles : %d %%).\n\n%s" % ["Ennemi sur ses gardes" if watch > 1.0 else "Ennemi désorganisé", roundi(watch * 100.0), text]
 	var closing := closed_by(entry)
 	if status == CampaignInfo.Status.AVAILABLE and not closing.is_empty():
 		var names: Array[String] = []

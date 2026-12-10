@@ -105,3 +105,16 @@ func test_problems_spot_unknown_facts_and_missing_final() -> void:
 
 func test_title_comes_from_the_catalogue() -> void:
 	assert_eq(_mission(&"tower").title(), "La Tour")
+
+
+func test_vigilance_follows_hardening_and_easing_facts() -> void:
+	var entry := _mission(&"x")
+	entry.hardened_by = [&"alert:a", &"alert:b"]
+	entry.eased_by = [&"bonus:c"]
+	assert_eq(CampaignInfo.vigilance_for(entry, []), 1.0)
+	assert_almost_eq(CampaignInfo.vigilance_for(entry, [&"alert:a"]), 1.25, 0.001)
+	assert_almost_eq(CampaignInfo.vigilance_for(entry, [&"alert:a", &"alert:b", &"bonus:c"]), 1.3, 0.001)
+	assert_almost_eq(CampaignInfo.vigilance_for(entry, [&"bonus:c"]), 0.8, 0.001)
+	assert_true(CampaignInfo.vigilance_note(1.25).contains("gardes"))
+	assert_eq(CampaignInfo.vigilance_note(1.0), "")
+

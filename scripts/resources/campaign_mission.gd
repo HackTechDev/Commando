@@ -27,6 +27,11 @@ extends Resource
 @export var optional: bool = false
 ## Mission finale : sa réussite gagne la campagne.
 @export var final: bool = false
+## Faits qui durcissent la mission (ennemi alerté par un échec passé) ou
+## la facilitent (avantage gagné ailleurs) : vigilance des sentinelles
+## (`CampaignInfo.vigilance_for`).
+@export var hardened_by: Array[StringName] = []
+@export var eased_by: Array[StringName] = []
 ## Faits ajoutés à la réussite, à l'échec.
 @export var on_success: Array[StringName] = []
 @export var on_failure: Array[StringName] = []

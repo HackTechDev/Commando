@@ -2959,3 +2959,9 @@
 - Équipe de campagne jamais enregistrée dans le fichier des opérateurs du joueur (`OperatorRoster.persistent`).
 - Tests : `tests/levels/test_campaign_mission.gd`.
 
+## Campagne : conséquences sur les cartes
+
+- Vigilance des sentinelles (`Enemy.vigilance`) : portée de la vue et vitesse de détection, plus fortes après un échec passé (« alert:… »), plus faibles grâce à un avantage (« route:assault », « mantis:stolen », missions facultatives réussies) ; listes `hardened_by` et `eased_by` des missions de campagne, `CampaignInfo.vigilance_for`.
+- « Opération Sirocco » : le port après une alerte en ville, la côte et l'intérieur après un échec au chapitre précédent, la vallée selon la voie choisie au col ou à la ligne de front, le Mantis facilité par les missions facultatives, le Prometheus par le Mantis volé.
+- Annonce dans le briefing de la carte d'opérations (« Ennemi sur ses gardes (vigilance : 125 %) ») et message radio au début de la mission.
+

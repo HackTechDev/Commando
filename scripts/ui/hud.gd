@@ -209,6 +209,8 @@ func _process(_delta: float) -> void:
 ## Quitter avant la fin compte comme un échec.
 func _setup_campaign_mission() -> void:
 	var tree := get_tree()
+	if not CampaignSession.note.is_empty():
+		EventBus.radio_message.emit.call_deferred(CampaignSession.note)
 	EventBus.mission_ended.connect(func(success: bool, _message: String) -> void:
 		(func() -> void: CampaignSession.end_mission(tree, success)).call_deferred())
 	for button_name: String in ["Restart"]:

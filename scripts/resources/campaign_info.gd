@@ -111,6 +111,34 @@ static func result_facts(entry: CampaignMission, success: bool) -> Array[StringN
 	return result
 
 
+## Vigilance par fait qui durcit, qui facilite une mission.
+const HARDENED_STEP := 0.25
+const EASED_STEP := 0.2
+
+
+## Vigilance des sentinelles de `entry` (`Enemy.vigilance`) d'après les
+## faits acquis : 1 de base, plus pour chaque fait qui la durcit, moins pour
+## chaque fait qui la facilite.
+static func vigilance_for(entry: CampaignMission, facts: Array[StringName]) -> float:
+	var value := 1.0
+	for fact in entry.hardened_by:
+		if facts.has(fact):
+			value += HARDENED_STEP
+	for fact in entry.eased_by:
+		if facts.has(fact):
+			value -= EASED_STEP
+	return clampf(value, 0.5, 1.75)
+
+
+## Message radio du début de mission selon la vigilance, ou vide.
+static func vigilance_note(value: float) -> String:
+	if value > 1.001:
+		return "(état-major) L'ennemi est sur ses gardes depuis notre dernier échec : sentinelles plus vigilantes."
+	if value < 0.999:
+		return "(état-major) Nos opérations précédentes ont désorganisé l'ennemi : sentinelles moins vigilantes."
+	return ""
+
+
 ## Problèmes du graphe (identifiants vides ou en double, scène introuvable,
 ## fait inconnu dans une condition, aucune mission finale) ; vide si tout va.
 func problems() -> Array[String]:
@@ -134,7 +162,7 @@ func problems() -> Array[String]:
 	for entry in missions:
 		if entry == null:
 			continue
-		for needed in entry.requires_all + entry.requires_any + entry.excludes:
+		for needed in entry.requires_all + entry.requires_any + entry.excludes + entry.hardened_by + entry.eased_by:
 			if not known.has(needed):
 				result.append("%s : fait inconnu « %s »" % [entry.id, needed])
 	if not has_final:

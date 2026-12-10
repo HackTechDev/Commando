@@ -18,6 +18,8 @@ static var active: CampaignSave
 ## Mission en cours, et l'effectif dont les profils sont en jeu.
 static var mission: CampaignMission
 static var _team: CampaignRoster
+## Message radio du début de la mission en cours (vigilance), ou vide.
+static var note: String = ""
 
 
 ## Vrai si une campagne est en cours.
@@ -34,6 +36,8 @@ static func close() -> void:
 	active = null
 	mission = null
 	_team = null
+	note = ""
+	Enemy.vigilance = 1.0
 	OperatorRoster._current = null
 
 
@@ -54,6 +58,8 @@ static func start_mission(tree: SceneTree, entry: CampaignMission) -> Error:
 				profile.set_camo(StringName(info.camo))
 	OperatorRoster.use(roster)
 	mission = entry
+	Enemy.vigilance = CampaignInfo.vigilance_for(entry, active.facts)
+	note = CampaignInfo.vigilance_note(Enemy.vigilance)
 	active.roster = _team.to_dict()
 	var error := active.launch(entry.id)
 	if error != OK:
@@ -78,6 +84,8 @@ static func end_mission(tree: SceneTree, success: bool) -> void:
 	active.roster = _team.to_dict()
 	active.finish(success, report.elapsed() if report else 0.0)
 	mission = null
+	note = ""
+	Enemy.vigilance = 1.0
 
 
 ## Retour à la carte d'opérations ; une mission pas terminée compte comme
