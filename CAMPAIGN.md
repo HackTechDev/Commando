@@ -105,9 +105,8 @@ Règle : **sur le chemin des réussites, chaque véhicule sert au moins une fois
 
 ## 2. Réalisation
 
-Un commit par point, tests GUT écrits pour chacun. Faits : le modèle (`CampaignInfo`, `CampaignMission`, ancien point 2.1) les emplacements (`CampaignSave`, ancien point 2.2) l'effectif (`CampaignRoster`, ancien point 2.3) l'onglet « Campagnes » (`CampaignPanel`, ancien point 2.4) la carte d'opérations (`OperationsMap`, ancien point 2.5) l'enchaînement des missions (`CampaignSession`, ancien point 2.6) et les conséquences sur les cartes (vigilance des sentinelles, ancien point 2.7). La première campagne est écrite (`campaigns/sirocco.tres`) : graphe, vigilance et textes (ancien point 2.8) ; l'Osprey et le DAP sont dans ses missions (ancien point 2.9), et un test vérifie que chaque véhicule sert sur chaque voie des réussites (ancien point 2.10). Le point 2.3 ne touche pas à l'interface et se testent entièrement.
+Tous les points de réalisation (2.1 à 2.11) sont faits ; voir `CHANGELOG.md`. Un commit par point, tests GUT écrits pour chacun. Faits : le modèle (`CampaignInfo`, `CampaignMission`, ancien point 2.1) les emplacements (`CampaignSave`, ancien point 2.2) l'effectif (`CampaignRoster`, ancien point 2.3) l'onglet « Campagnes » (`CampaignPanel`, ancien point 2.4) la carte d'opérations (`OperationsMap`, ancien point 2.5) l'enchaînement des missions (`CampaignSession`, ancien point 2.6) et les conséquences sur les cartes (vigilance des sentinelles, ancien point 2.7). La première campagne est écrite (`campaigns/sirocco.tres`) : graphe, vigilance et textes (ancien point 2.8) ; l'Osprey et le DAP sont dans ses missions (ancien point 2.9), et un test vérifie que chaque véhicule sert sur chaque voie des réussites (ancien point 2.10). Le point 2.3 ne touche pas à l'interface et se testent entièrement.
 
-- **2.11 Fin de campagne** : victoire (cinématique de conclusion, générique) et défaite (réserve épuisée) ; documentation (README, CHANGELOG, DECISIONS).
 
 ## 3. Pistes pour une seconde version
 

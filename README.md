@@ -234,6 +234,10 @@ Les touches sont définies par position physique dans l'InputMap : sur un clavie
 
 ## Éditeur de mission
 
+## Campagne
+
+Onglet « Campagnes » du choix de carte : « Nouvelle campagne » dans un des trois emplacements de sauvegarde, puis la carte d'opérations. Les missions s'y débloquent en branches (choix exclusifs, branches d'échec, missions facultatives) ; un opérateur tué l'est pour toute la campagne et une recrue de la réserve prend sa place. Pas de « Recommencer » : un échec ouvre une autre mission, et abandonner (menu de pause) compte comme un échec. Plan et règles : `CAMPAIGN.md` ; campagnes dans `campaigns/` (`CampaignInfo`).
+
 Un greffon de l'éditeur Godot (`addons/mission_editor`, activé dans le projet) sert à modifier les missions (voir `MISSION_EDITOR.md`). Ouvrez la scène d'une mission (`scenes/levels/<dossier>/<dossier>.tscn`) : décors, unités et textures s'affichent dans la vue 3D, et l'onglet « Mission » apparaît dans le panneau de droite.
 
 - **Carte** : nuit ou jour (avec l'éclairage), tenue de rigueur ; heure qui avance (`time_flow` dans l'inspecteur de la racine : minutes de mission par seconde ; l'aube, à 05:00, rend aux gardes leur vue de jour ; objectif bonus « repartir avant l'aube ») ; limites de la caméra (cadre bleu clair au sol, poignées au milieu des bords quand `CameraRig` est sélectionné, bouton pour les caler sur le terrain) ; « Vue du jeu » : fenêtre qui montre la carte sous l'angle et le zoom de la caméra du jeu (glisser, molette, rotation de 45°, retour au départ) ; couverture des gardes (case à cocher) : le sol se colore selon ce que voient les gardes, en rouge la zone proche (vu accroupi), en jaune la zone lointaine (vu debout), recalculée à chaque changement ; météo (case à cocher) : la neige et la pluie de la carte tombent aussi dans la vue 3D (sans le bruit).

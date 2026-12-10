@@ -2979,3 +2979,9 @@
 
 - `tests/unit/test_campaign_vehicles.gd` : parcourt les chemins des réussites de l'« Opération Sirocco » (une branche par voie d'un choix exclusif, missions facultatives exclues), lit les scènes comme du texte et vérifie que chaque voie mène à la mission finale et utilise les onze véhicules (convertible, Osprey, DAP, Sabre, MRAP, aéroglisseur, Viper, vedette, hexapode, Mantis, Prometheus).
 
+## Campagne : fin de campagne
+
+- Conclusion sur la carte d'opérations : « CAMPAGNE GAGNÉE » (texte de la mission finale) ou « CAMPAGNE PERDUE » (réserve épuisée, plus aucune mission possible, ou mission finale ratée), bilan (missions jouées et réussies, opérateurs tombés, temps en mission) et mémorial ; « Revoir la carte » ou « Retour au menu » ; plus de lancement possible.
+- README : section « Campagne ».
+- Tests : `tests/ui/test_operations_map.gd`.
+

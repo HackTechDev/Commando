@@ -61,6 +61,8 @@ func _ready() -> void:
 	refresh()
 	var open := campaign.available(save.facts)
 	select(open[0] if not open.is_empty() else campaign.missions[0])
+	if not outcome().is_empty():
+		show_ending()
 
 
 # --- Construction ---------------------------------------------------------------
@@ -334,7 +336,7 @@ func select(entry: CampaignMission) -> void:
 
 
 func _refresh_launch() -> void:
-	var playable := selected != null and campaign.status_of(selected, save.facts) == CampaignInfo.Status.AVAILABLE
+	var playable := selected != null and campaign.status_of(selected, save.facts) == CampaignInfo.Status.AVAILABLE and outcome().is_empty()
 	_launch.disabled = not playable or not team.can_deploy()
 	_launch.tooltip_text = "" if team.can_deploy() else "Choisissez un remplaçant pour chaque place vide."
 
@@ -386,6 +388,122 @@ func replace(place: int, member: int) -> void:
 	save.roster = team.to_dict()
 	save.save()
 	_refresh_team()
+
+
+# --- Fin de campagne ------------------------------------------------------------
+
+## Panneau de conclusion, ou null.
+var ending: Control
+
+
+## « won », « lost », ou vide tant que la campagne continue.
+func outcome() -> String:
+	if campaign == null:
+		return ""
+	if campaign.is_won(save.facts):
+		return "won"
+	if team.is_exhausted() or campaign.is_stuck(save.facts):
+		return "lost"
+	return ""
+
+
+## Bilan : [missions jouées, réussies, morts, temps de jeu « H:MM:SS »].
+func tally() -> Array:
+	var played := 0
+	var won := 0
+	for entry in campaign.missions:
+		if entry and save.facts.has(entry.played_fact()):
+			played += 1
+			won += 1 if save.facts.has(entry.success_fact()) else 0
+	var seconds := int(save.play_time)
+	return [played, won, team.dead().size(), "%d:%02d:%02d" % [seconds / 3600, seconds / 60 % 60, seconds % 60]]
+
+
+## Conclusion de la campagne : victoire ou défaite, dernier texte de
+## liaison, bilan et mémorial ; on peut encore revoir la carte.
+func show_ending() -> void:
+	if ending:
+		ending.visible = true
+		return
+	var won := outcome() == "won"
+	ending = Control.new()
+	ending.name = "Ending"
+	ending.set_anchors_preset(Control.PRESET_FULL_RECT)
+	add_child(ending)
+	var shade := ColorRect.new()
+	shade.color = Color(0, 0, 0, 0.8)
+	shade.set_anchors_preset(Control.PRESET_FULL_RECT)
+	ending.add_child(shade)
+	var center := CenterContainer.new()
+	center.set_anchors_preset(Control.PRESET_FULL_RECT)
+	ending.add_child(center)
+	var column := VBoxContainer.new()
+	column.custom_minimum_size = Vector2(640, 0)
+	column.add_theme_constant_override(&"separation", 12)
+	center.add_child(column)
+	var title := Label.new()
+	title.name = "EndingTitle"
+	title.text = ("CAMPAGNE GAGNÉE" if won else "CAMPAGNE PERDUE")
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	title.add_theme_font_size_override(&"font_size", 40)
+	title.add_theme_color_override(&"font_color", Color(0.45, 0.85, 0.45) if won else Color(0.9, 0.4, 0.35))
+	column.add_child(title)
+	var subtitle := Label.new()
+	subtitle.text = campaign.title
+	subtitle.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	subtitle.add_theme_font_size_override(&"font_size", 22)
+	column.add_child(subtitle)
+	var text := Label.new()
+	text.name = "EndingText"
+	text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	text.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	text.text = _ending_text(won)
+	column.add_child(text)
+	var numbers := tally()
+	var summary := Label.new()
+	summary.name = "Tally"
+	summary.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	summary.modulate = Color(1, 1, 1, 0.85)
+	summary.text = "%d missions jouées, %d réussies — %d opérateur%s tombé%s — %s en mission" % [numbers[0], numbers[1], numbers[2], "s" if numbers[2] > 1 else "", "s" if numbers[2] > 1 else "", numbers[3]]
+	column.add_child(summary)
+	var fallen: Array[String] = []
+	for member in team.dead():
+		fallen.append("✝ %s (%s) — « %s »" % [team.profile(member).callsign, team.profile(member).name, team.members[member]["died_in"]])
+	if not fallen.is_empty():
+		var memorial := Label.new()
+		memorial.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		memorial.modulate = Color(1, 1, 1, 0.7)
+		memorial.text = "En mémoire de :\n" + "\n".join(fallen)
+		column.add_child(memorial)
+	var buttons := HBoxContainer.new()
+	buttons.alignment = BoxContainer.ALIGNMENT_CENTER
+	buttons.add_theme_constant_override(&"separation", 12)
+	column.add_child(buttons)
+	var review := Button.new()
+	review.name = "Review"
+	review.text = "Revoir la carte"
+	review.pressed.connect(func() -> void: ending.visible = false)
+	buttons.add_child(review)
+	var menu := Button.new()
+	menu.name = "EndingMenu"
+	menu.text = "Retour au menu"
+	menu.pressed.connect(back_to_menu)
+	buttons.add_child(menu)
+	menu.grab_focus()
+
+
+func _ending_text(won: bool) -> String:
+	if won:
+		for entry in campaign.missions:
+			if entry and entry.final and save.facts.has(entry.success_fact()) and not entry.success_text.is_empty():
+				return entry.success_text
+		return "Tous les objectifs de la campagne sont atteints."
+	for entry in campaign.missions:
+		if entry and entry.final and save.facts.has(entry.played_fact()) and not save.facts.has(entry.success_fact()) and not entry.failure_text.is_empty():
+			return entry.failure_text
+	if team.is_exhausted():
+		return "Il ne reste plus assez d'opérateurs pour partir en mission. L'unité est dissoute."
+	return "Plus aucune mission n'est possible : l'ennemi a pris l'avantage."
 
 
 # --- Actions --------------------------------------------------------------------
