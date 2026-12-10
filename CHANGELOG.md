@@ -2985,3 +2985,10 @@
 - README : section « Campagne ».
 - Tests : `tests/ui/test_operations_map.gd`.
 
+## Cartes refaites : « La Tour »
+
+- Le quartier autour de l'immeuble : quatre rues (chaussée, ligne médiane, trottoirs, bordures, passages piétons) avec voitures en circulation et passants, lampadaires, boutiques et café où l'on entre (auvents, enseignes, bancs, jardinières), deux immeubles à étages de chaque côté, des bureaux au nord, un parking et des voitures garées autour de l'enceinte, des bennes, un kiosque, un abribus, une station-service, un parc arboré au sud (où se pose l'appareil) et une ligne d'immeubles hauts en toile de fond. Sol en béton texturé, cour pavée.
+- La carte passe de 90 à 170 m de côté ; la caméra va jusqu'aux avenues. Objectifs, gardes, cinématique et extraction inchangés ; caméras de la cinématique dégagées.
+- `tools/decor_kit.py` (plan de chaque carte dans `tools/decor/`) : décor de ville ajouté à une carte existante (relançable, tout sous `City`, `NavigationRegion3D/City` et `CityLamps`). Le décor sans collision est regroupé en `MultiMesh` (un par maillage) : quelques dizaines d'appels de dessin au lieu de plusieurs centaines.
+- `TextureLibrary` texture aussi les maillages des `MultiMeshInstance3D`.
+

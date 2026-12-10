@@ -71,6 +71,23 @@ func test_apply_to_tree_fills_materials_from_metadata() -> void:
 	assert_null(material.normal_texture, "texture absente : emplacement vide")
 
 
+func test_apply_to_tree_fills_batched_decor() -> void:
+	var material := StandardMaterial3D.new()
+	material.set_meta(&"albedo_source", "tex_test/red")
+	var mesh := BoxMesh.new()
+	mesh.material = material
+	var multimesh := MultiMesh.new()
+	multimesh.transform_format = MultiMesh.TRANSFORM_3D
+	multimesh.mesh = mesh
+	multimesh.instance_count = 2
+	var root: Node3D = autofree(Node3D.new())
+	var instance := MultiMeshInstance3D.new()
+	instance.multimesh = multimesh
+	root.add_child(instance)
+	TextureLibrary.apply_to_tree(root)
+	assert_not_null(material.albedo_texture, "décor regroupé (MultiMesh) texturé aussi")
+
+
 func test_level_needing_a_missing_map_is_unavailable() -> void:
 	OS.set_environment("COMMANDO_MAPS", "/nulle/part")
 	for level in LevelCatalog.levels():

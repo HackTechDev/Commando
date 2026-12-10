@@ -139,4 +139,12 @@ static func _materials_of(geometry: GeometryInstance3D) -> Array[Material]:
 			var material := mesh_instance.get_active_material(i)
 			if material and not found.has(material):
 				found.append(material)
+	# Décor regroupé (`tools/decor_kit.py`) : matériaux du maillage instancié.
+	var multi := geometry as MultiMeshInstance3D
+	if multi and multi.multimesh and multi.multimesh.mesh:
+		var mesh := multi.multimesh.mesh
+		for i in mesh.get_surface_count():
+			var material := mesh.surface_get_material(i)
+			if material and not found.has(material):
+				found.append(material)
 	return found
