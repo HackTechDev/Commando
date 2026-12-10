@@ -2975,3 +2975,7 @@
 - « Le Mantis » : l'équipe commence à bord d'un CV-22B Osprey en vol stationnaire au sud-ouest du plateau (appareil d'insertion : déplacement, rappel, renvoi). Sa cinématique d'ouverture passe en arrivée en vol stationnaire, avec le plan de soute de l'Osprey et de nouvelles répliques.
 - Tableau des véhicules de `CAMPAIGN.md` à jour : chaque véhicule a maintenant une mission.
 
+## Campagne : contrôle des véhicules
+
+- `tests/unit/test_campaign_vehicles.gd` : parcourt les chemins des réussites de l'« Opération Sirocco » (une branche par voie d'un choix exclusif, missions facultatives exclues), lit les scènes comme du texte et vérifie que chaque voie mène à la mission finale et utilise les onze véhicules (convertible, Osprey, DAP, Sabre, MRAP, aéroglisseur, Viper, vedette, hexapode, Mantis, Prometheus).
+
