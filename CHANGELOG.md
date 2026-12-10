@@ -2969,3 +2969,9 @@
 
 - Briefing, texte après réussite et texte après échec pour les seize missions : de l'officier de la tour au Prometheus, en passant par le port, la côte, le ravin, le choix du col ou de la ligne de front et la vallée ; chaque échec annonce la branche qu'il ouvre.
 
+## Campagne : l'Osprey et le DAP en mission
+
+- « Tête de pont » : un MH-60L DAP posé sur l'hélipont de l'aéroglisseur, à côté du MRAP ; l'équipe peut y monter et le faire voler.
+- « Le Mantis » : l'équipe commence à bord d'un CV-22B Osprey en vol stationnaire au sud-ouest du plateau (appareil d'insertion : déplacement, rappel, renvoi). Sa cinématique d'ouverture passe en arrivée en vol stationnaire, avec le plan de soute de l'Osprey et de nouvelles répliques.
+- Tableau des véhicules de `CAMPAIGN.md` à jour : chaque véhicule a maintenant une mission.
+

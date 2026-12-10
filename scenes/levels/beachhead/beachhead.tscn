@@ -17,6 +17,7 @@
 [ext_resource type="Script" path="res://scripts/props/reef.gd" id="reef"]
 [ext_resource type="Script" path="res://scripts/props/beach_obstacle.gd" id="hedgehogs"]
 [ext_resource type="Script" path="res://scripts/props/landmine.gd" id="mine"]
+[ext_resource type="Script" uid="uid://dyi0ba6q4tuwy" path="res://scripts/props/tiltrotor.gd" id="tiltrotor"]
 
 [sub_resource type="Environment" id="env"]
 background_mode = 1
@@ -95,6 +96,14 @@ ends_mission = true
 [node name="Mrap" type="StaticBody3D" parent="NavigationRegion3D"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 7.6, 127)
 script = ExtResource("mrap")
+
+[node name="Dap" type="StaticBody3D" parent="NavigationRegion3D"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 14.6, 158.9)
+script = ExtResource("tiltrotor")
+airframe = 2
+livery = 1
+tail_number = "42"
+ends_mission = false
 
 [node name="FuelDepot" type="StaticBody3D" parent="NavigationRegion3D"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 40, 0, -110)

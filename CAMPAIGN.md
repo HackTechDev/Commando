@@ -88,8 +88,8 @@ Véhicules que l'équipe peut prendre, et cartes de l'onglet « Mission » où i
 | Hexapode | « Le Mantis », « Vallée des marcheurs » |
 | Mantis (volé) | « Le Mantis » |
 | Prometheus | « Pont du Prometheus » |
-| CV-22B Osprey | aucune (seulement la carte d'essai) |
-| MH-60L DAP | aucune (cartes d'essai, hélipont de l'aéroglisseur) |
+| CV-22B Osprey | « Le Mantis » (insertion) |
+| MH-60L DAP | « Tête de pont » (hélipont de l'aéroglisseur) |
 
 Le pick-up armé reste un véhicule ennemi, les voitures civiles du décor.
 
@@ -105,9 +105,8 @@ Règle : **sur le chemin des réussites, chaque véhicule sert au moins une fois
 
 ## 2. Réalisation
 
-Un commit par point, tests GUT écrits pour chacun. Faits : le modèle (`CampaignInfo`, `CampaignMission`, ancien point 2.1) les emplacements (`CampaignSave`, ancien point 2.2) l'effectif (`CampaignRoster`, ancien point 2.3) l'onglet « Campagnes » (`CampaignPanel`, ancien point 2.4) la carte d'opérations (`OperationsMap`, ancien point 2.5) l'enchaînement des missions (`CampaignSession`, ancien point 2.6) et les conséquences sur les cartes (vigilance des sentinelles, ancien point 2.7). La première campagne est écrite (`campaigns/sirocco.tres`) : graphe, vigilance et textes (ancien point 2.8). Le point 2.3 ne touche pas à l'interface et se testent entièrement.
+Un commit par point, tests GUT écrits pour chacun. Faits : le modèle (`CampaignInfo`, `CampaignMission`, ancien point 2.1) les emplacements (`CampaignSave`, ancien point 2.2) l'effectif (`CampaignRoster`, ancien point 2.3) l'onglet « Campagnes » (`CampaignPanel`, ancien point 2.4) la carte d'opérations (`OperationsMap`, ancien point 2.5) l'enchaînement des missions (`CampaignSession`, ancien point 2.6) et les conséquences sur les cartes (vigilance des sentinelles, ancien point 2.7). La première campagne est écrite (`campaigns/sirocco.tres`) : graphe, vigilance et textes (ancien point 2.8) ; l'Osprey et le DAP sont dans ses missions (ancien point 2.9). Le point 2.3 ne touche pas à l'interface et se testent entièrement.
 
-- **2.9 Osprey et DAP en mission** : réglage de campagne (ou variante de carte) qui fait de l'Osprey l'appareil d'insertion du « Mantis », et un DAP d'appui sur l'hélipont de l'aéroglisseur dans « Tête de pont » ; vérifiés par rendu.
 - **2.10 Contrôle des véhicules** : test qui parcourt le chemin des réussites de la campagne et vérifie que chaque véhicule y figure (classes présentes dans les scènes, cellule de l'appareil d'insertion).
 - **2.11 Fin de campagne** : victoire (cinématique de conclusion, générique) et défaite (réserve épuisée) ; documentation (README, CHANGELOG, DECISIONS).
 
