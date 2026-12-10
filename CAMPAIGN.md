@@ -105,9 +105,8 @@ Règle : **sur le chemin des réussites, chaque véhicule sert au moins une fois
 
 ## 2. Réalisation
 
-Un commit par point, tests GUT écrits pour chacun. Faits : le modèle (`CampaignInfo`, `CampaignMission`, ancien point 2.1) les emplacements (`CampaignSave`, ancien point 2.2) l'effectif (`CampaignRoster`, ancien point 2.3) l'onglet « Campagnes » (`CampaignPanel`, ancien point 2.4) et la carte d'opérations (`OperationsMap`, ancien point 2.5). Le graphe de la première campagne est écrit (`campaigns/sirocco.tres`) ; restent ses textes (point 2.8). Le point 2.3 ne touche pas à l'interface et se testent entièrement.
+Un commit par point, tests GUT écrits pour chacun. Faits : le modèle (`CampaignInfo`, `CampaignMission`, ancien point 2.1) les emplacements (`CampaignSave`, ancien point 2.2) l'effectif (`CampaignRoster`, ancien point 2.3) l'onglet « Campagnes » (`CampaignPanel`, ancien point 2.4) la carte d'opérations (`OperationsMap`, ancien point 2.5) et l'enchaînement des missions (`CampaignSession`, ancien point 2.6). Le graphe de la première campagne est écrit (`campaigns/sirocco.tres`) ; restent ses textes (point 2.8). Le point 2.3 ne touche pas à l'interface et se testent entièrement.
 
-- **2.6 Enchaînement** : lancer une mission depuis la campagne, récupérer son résultat après l'écran de fin, revenir à la carte d'opérations ; mémorial.
 - **2.7 Conséquences sur les cartes** : réglages lus au chargement (niveau d'alerte, défenses réduites, matériel en plus ou en moins).
 - **2.8 Contenu** : le graphe de la première campagne et ses textes de liaison (réussite et échec). D'abord une campagne courte de cinq ou six missions avec au moins une branche d'échec, jouable de bout en bout, puis la campagne complète.
 - **2.9 Osprey et DAP en mission** : réglage de campagne (ou variante de carte) qui fait de l'Osprey l'appareil d'insertion du « Mantis », et un DAP d'appui sur l'hélipont de l'aéroglisseur dans « Tête de pont » ; vérifiés par rendu.

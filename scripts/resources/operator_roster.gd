@@ -14,6 +14,10 @@ static var save_path: String = DEFAULT_PATH
 static var _current: OperatorRoster
 
 var operators: Array[OperatorProfile] = []
+## Faux pour une équipe qui ne s'enregistre pas dans le fichier des
+## opérateurs (équipe de campagne, `CampaignRoster.mission_roster`) :
+## `save` n'écrit rien.
+var persistent: bool = true
 
 
 func _init() -> void:
@@ -66,6 +70,8 @@ static func load_file(path: String) -> OperatorRoster:
 
 
 func save(path: String = save_path) -> Error:
+	if not persistent:
+		return OK
 	var file := FileAccess.open(path, FileAccess.WRITE)
 	if file == null:
 		return FileAccess.get_open_error()

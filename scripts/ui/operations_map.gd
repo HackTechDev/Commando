@@ -52,6 +52,7 @@ func _ready() -> void:
 	team = CampaignRoster.from_dict(save.roster) if save else CampaignRoster.new()
 	confirm = ConfirmDialog.new("Campagne", "", "OK")
 	add_child(confirm)
+	launch_requested.connect(_start_mission)
 	_build()
 	if campaign == null:
 		_status.text = "Aucune campagne en cours."
@@ -400,6 +401,16 @@ func ask_launch() -> void:
 	confirm.ok_button_text = "Lancer"
 	confirm.action = func() -> void: launch_requested.emit(selected)
 	confirm.ask()
+
+
+## Lance la mission avec l'équipe de campagne (`CampaignSession`).
+func _start_mission(entry: CampaignMission) -> void:
+	_status.text = "Chargement de « %s »…" % entry.title()
+	_launch.disabled = true
+	var error := CampaignSession.start_mission(get_tree(), entry)
+	if error != OK:
+		_status.text = "Lancement impossible (%s)." % error_string(error)
+		_refresh_launch()
 
 
 func back_to_menu() -> void:

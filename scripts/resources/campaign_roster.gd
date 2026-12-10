@@ -151,6 +151,7 @@ func mission_roster() -> OperatorRoster:
 	if not can_deploy():
 		return null
 	var roster := OperatorRoster.new()
+	roster.persistent = false
 	for place in TEAM_SIZE:
 		roster.operators[place] = profile(team[place])
 	return roster

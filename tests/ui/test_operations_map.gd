@@ -55,6 +55,8 @@ func test_exclusive_choice_asks_before_launching() -> void:
 	var col := _campaign.mission(&"silentpass")
 	assert_eq(map.closed_by(col), [_campaign.mission(&"frontline")] as Array[CampaignMission])
 	map.select(col)
+	# Pas de vrai lancement dans ce test.
+	map.launch_requested.disconnect(map._start_mission)
 	watch_signals(map)
 	map.ask_launch()
 	assert_signal_not_emitted(map, "launch_requested", "confirmation d'abord")

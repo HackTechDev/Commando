@@ -121,7 +121,12 @@ func _ready() -> void:
 	add_child(end_screen)
 	end_screen.restart_requested.connect(restart_mission)
 	end_screen.menu_requested.connect(func() -> void:
-		get_tree().change_scene_to_file(LevelCatalog.MENU_SCENE))
+		if CampaignSession.is_active():
+			CampaignSession.return_to_map(get_tree())
+		else:
+			get_tree().change_scene_to_file(LevelCatalog.MENU_SCENE))
+	if CampaignSession.in_mission():
+		_setup_campaign_mission()
 	# Ajoutée après le menu : elle reçoit Échap la première.
 	help = HelpOverlay.new()
 	add_child(help)
@@ -198,7 +203,40 @@ func _process(_delta: float) -> void:
 
 
 ## Recommence la mission : la scène du niveau est rechargée.
+## Mission de campagne : ni « Recommencer » (la mort est définitive), ni
+## menu principal ; on revient à la carte d'opérations. Le résultat est
+## enregistré à la fin de la mission, après les opérateurs (blessures).
+## Quitter avant la fin compte comme un échec.
+func _setup_campaign_mission() -> void:
+	var tree := get_tree()
+	EventBus.mission_ended.connect(func(success: bool, _message: String) -> void:
+		(func() -> void: CampaignSession.end_mission(tree, success)).call_deferred())
+	for button_name: String in ["Restart"]:
+		var restart := end_screen.find_child(button_name, true, false) as Control
+		if restart:
+			restart.visible = false
+		restart = pause_menu.find_child(button_name, true, false) as Control
+		if restart:
+			restart.visible = false
+	var end_menu := end_screen.find_child("Menu", true, false) as Button
+	if end_menu:
+		end_menu.text = "Carte d'opérations"
+	var pause_back := pause_menu.find_child("Menu", true, false) as Button
+	if pause_back:
+		pause_back.text = "Abandonner la mission"
+	menu_dialog.title = "Abandonner"
+	menu_dialog.dialog_text = "Abandonner la mission ?\nElle comptera comme ratée, et les morts restent morts."
+	menu_dialog.ok_button_text = "Abandonner"
+	menu_dialog.action = func() -> void: CampaignSession.return_to_map(tree)
+	var quit_action := quit_dialog.action
+	quit_dialog.action = func() -> void:
+		CampaignSession.end_mission(tree, false)
+		quit_action.call()
+
+
 func restart_mission() -> void:
+	if CampaignSession.in_mission():
+		return
 	pause_menu.abandon()
 	get_tree().paused = false
 	get_tree().reload_current_scene()

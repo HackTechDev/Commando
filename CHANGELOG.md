@@ -2951,3 +2951,11 @@
 - Équipe : les trois places, blessés signalés, choix d'un remplaçant dans la réserve pour une place vide (enregistré aussitôt), lancement impossible tant qu'une place est vide ; réserve et mémorial des morts.
 - Tests : `tests/ui/test_operations_map.gd`.
 
+## Campagne : enchaînement des missions
+
+- « Lancer la mission » charge la carte avec l'équipe de campagne (camouflage conseillé), la mission étant notée jouée dès le lancement (`CampaignSession.start_mission`).
+- Fin de mission : morts rayés de l'effectif (mémorial), blessures et bilan des opérateurs gardés, résultat et effets enregistrés dans l'emplacement ; « Carte d'opérations » remplace « Menu principal » sur l'écran de fin, « Recommencer » disparaît.
+- En mission, « Abandonner la mission » (menu de pause) ramène à la carte d'opérations et compte comme un échec ; quitter le jeu aussi.
+- Équipe de campagne jamais enregistrée dans le fichier des opérateurs du joueur (`OperatorRoster.persistent`).
+- Tests : `tests/levels/test_campaign_mission.gd`.
+
