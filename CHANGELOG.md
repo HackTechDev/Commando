@@ -2897,3 +2897,8 @@
 - `MissionInfo.test` marque une carte d'essai (case de l'inspecteur dans l'éditeur de mission), `LevelCatalog.is_test` la reconnaît. Marquées : terrain d'essai, terrain d'essai gardé, essais du DAP, de l'aéroglisseur, du Mantis, du MRAP, de l'Osprey, du Prometheus, du Viper et de l'eau, Escorte, Héliportage, Entraînement A et B, Gare du désert.
 - Le menu s'ouvre sur l'onglet de la dernière carte jouée, celle-ci en tête.
 
+## « Base aérienne » : cinématique d'ouverture
+
+- L'Osprey de l'équipe arrive de l'est au ras du désert, survole les abords de la base (le convertible ennemi sur sa plateforme, derrière la clôture), se pose au sud, rampe tournée vers la base ; l'équipe dévale la rampe et court à ses places de départ, l'appareil repart vers l'ouest. Même découpage que « Convoi de nuit » (survol, soute, pose, rampe, décollage, grue), sous-titres propres à la mission.
+- Pour les plans au ras du sol : un sol de désert (décor, hors navigation) prolonge la base de 70 m sur un carré de 700 m, et un ciel procédural remplace le fond uni (lumière ambiante inchangée, reflets du fond coupés).
+

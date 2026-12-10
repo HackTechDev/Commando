@@ -93,3 +93,22 @@ func test_hover_insertion_ends_aboard_the_real_aircraft() -> void:
 	for name: String in seats:
 		assert_almost_eq((node("Units/" + name) as Node3D).global_position, seats[name] as Vector3, Vector3.ONE * 0.05, "%s à sa place à bord" % name)
 	assert_false(level.get_tree().paused)
+
+
+# --- « Base aérienne » ------------------------------------------------------------
+
+func test_airbase_lands_south_and_hands_over() -> void:
+	IntroCinematic.enabled = true
+	await load_level("res://scenes/levels/airbase/airbase.tscn")
+	var cine := level.get_node_or_null(^"IntroCinematic") as IntroCinematic
+	assert_not_null(cine)
+	assert_true(cine.is_running())
+	assert_eq(cine.ending, IntroCinematic.Ending.LANDING)
+	# Posé au sud de la clôture, la rampe (+Z) tournée vers l'équipe, au nord.
+	assert_gt(cine.global_position.z, 40.0)
+	assert_lt(cine.to_global(Vector3(0, 0, 8)).z, cine.global_position.z)
+	assert_eq(cine.subtitles.size(), 4)
+	await wait_seconds(cine.duration + 0.5)
+	assert_false(is_instance_valid(cine), "terminée")
+	assert_false(level.get_tree().paused)
+	assert_eq((node("Units/Alpha") as Node3D).global_position, Vector3(0, 0, 29), "à sa place de départ")
