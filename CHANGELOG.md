@@ -2992,3 +2992,10 @@
 - `tools/decor_kit.py` (plan de chaque carte dans `tools/decor/`) : décor de ville ajouté à une carte existante (relançable, tout sous `City`, `NavigationRegion3D/City` et `CityLamps`). Le décor sans collision est regroupé en `MultiMesh` (un par maillage) : quelques dizaines d'appels de dessin au lieu de plusieurs centaines.
 - `TextureLibrary` texture aussi les maillages des `MultiMeshInstance3D`.
 
+## Cartes refaites : « Quartier sous la pluie »
+
+- Rues refaites (asphalte, ligne médiane, bordures, trottoirs pavés, passages piétons) et prolongées au-delà du quartier, une rue de plus au sud-ouest avec sa circulation, passants dans les rues voisines.
+- Place pavée au départ de l'équipe (jardinières, bancs, arbres, une statue sur son socle qui sert d'abri), placette entre la résidence et les bureaux, arbres d'alignement, abribus, poubelles, bouches d'incendie, bennes et caisses dans les ruelles, auvents et enseignes lumineuses.
+- Parking derrière le mur au sud-ouest, deux commerces et un kiosque au sud-est, un atelier au nord, quatre immeubles à étages et trois bâtiments dans les quartiers voisins, immeubles hauts dans le brouillard en toile de fond. Sol d'asphalte mouillé.
+- La carte passe de 120 × 124 à 190 × 200 m. Couloir d'approche, aire de pose, extraction et caméras de la cinématique laissés libres. Plan : `tools/decor/rainy_district.py`.
+
