@@ -619,3 +619,7 @@ Les hérissons sont reliés entre eux : une seule charge à leur contact couche 
 
 Une carte va dans l'onglet « Mission » si elle raconte une opération : un contexte, des objectifs propres, une raison d'être là. Elle va dans « Test » si elle sert à essayer quelque chose : un véhicule sans ennemis, un type de garde, une mécanique (Escorte et Héliportage, présentées comme des cartes d'exercice), ou une carte UFO:AI gardée par des sentinelles sans scénario. Le didacticiel reste dans « Mission » : c'est le premier pas du joueur, pas un banc d'essai. Le choix est porté par la fiche de mission (`test`), pas déduit du nom du dossier.
 
+## Campagne
+
+- **Une progression faite de faits.** La progression d'une campagne n'est qu'une liste de faits (`StringName`) : « <id>:played » au lancement d'une mission, « <id>:success » ou « <id>:failure » à sa fin, plus ceux de ses effets (« bonus:… »). L'état de chaque mission (verrouillée, jouable, fermée, réussie, ratée) se recalcule à partir d'eux (`CampaignInfo.status_of`) : rien de dérivé n'est sauvegardé, aucune incohérence à réparer, et changer le graphe d'une campagne ne casse pas les sauvegardes. Un choix exclusif s'écrit avec « excludes » sur le fait de lancement de l'autre voie : il est fermé dès qu'on part, pas seulement après la mission. Une mission lancée sans résultat compte comme ratée (abandon, fermeture brutale), ce qui protège la mort définitive. La campagne est bloquée (perdue) quand elle n'est pas gagnée et qu'aucune mission n'est jouable.
+

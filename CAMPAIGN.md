@@ -105,9 +105,8 @@ Règle : **sur le chemin des réussites, chaque véhicule sert au moins une fois
 
 ## 2. Réalisation
 
-Un commit par point, tests GUT écrits pour chacun. Les points 2.1 à 2.3 ne touchent pas à l'interface et se testent entièrement.
+Un commit par point, tests GUT écrits pour chacun. Le modèle (`CampaignInfo`, `CampaignMission`, ancien point 2.1) est fait. Les points 2.2 et 2.3 ne touchent pas à l'interface et se testent entièrement.
 
-- **2.1 Modèle** : `CampaignInfo` (nœuds, sorties réussite et échec, conditions, choix exclusifs, effets) et le calcul des missions disponibles ; tests des cas de branches (exclusion, « X ou Y », objectif bonus, sortie d'échec).
 - **2.2 Emplacements** : `CampaignSave` (lecture, écriture sûre, effacement, mission lancée comptée comme échec tant qu'elle n'est pas terminée) ; tests.
 - **2.3 Effectif de campagne** : copie de l'équipe du joueur, recrues générées, mort définitive, remplacement, réserve épuisée ; tests.
 - **2.4 Menu** : onglet « Campagnes » (liste des campagnes disponibles) et écran des emplacements.

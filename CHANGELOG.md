@@ -2916,3 +2916,10 @@
 - « Col silencieux » (de nuit, aux jumelles), « Le Mantis » (au crépuscule, ciel orangé) et « La Tour » (en ville, de jour) : pose de l'Osprey au sud de l'équipe, course jusqu'aux places de départ, décollage. Au « Col silencieux », les plans au ras du sol passent de l'autre côté de la rampe, à l'écart du Sabre garé près de l'équipe.
 - Sol de décor de 4 km, ciel procédural pour les cartes de jour et de crépuscule, répliques propres à chaque mission.
 - Tests : les cinq cartes ajoutées à `test_hover_maps_end_aboard_their_insertion_aircraft` et `test_landing_maps_set_down_south_of_the_team`.
+
+## Campagne : modèle du graphe de missions
+
+- `CampaignInfo` (ressource rangée dans `campaigns/`, listée par `CampaignInfo.all`) et `CampaignMission` (carte, chapitre, conditions « toutes » et « au moins une », exclusions, mission facultative ou finale, effets de la réussite et de l'échec, textes).
+- État de chaque mission calculé à partir des faits de la progression ; missions jouables, campagne gagnée ou bloquée ; contrôle du graphe (`problems`).
+- Tests : `tests/unit/test_campaign_info.gd`.
+
