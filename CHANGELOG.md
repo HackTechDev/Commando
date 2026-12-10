@@ -2930,3 +2930,10 @@
 - Mission enregistrée dès son lancement (`launch`), ratée tant qu'elle n'est pas terminée ; `finish` ajoute le résultat et ses effets ; chapitre en cours pour la liste des emplacements.
 - Tests : `tests/unit/test_campaign_save.gd`.
 
+## Campagne : effectif
+
+- `CampaignRoster` : copie des trois opérateurs du joueur et réserve de recrues générées (indicatif, nom, visage), trois places en mission.
+- Mort définitive (mission et date gardées pour le mémorial), place libérée, remplacement par un vivant de la réserve, remplissage automatique ; campagne perdue sous trois vivants.
+- Équipe de mission pour `OperatorRoster.use` ; enregistrement dans l'emplacement (blessures comprises).
+- Tests : `tests/unit/test_campaign_roster.gd`.
+
