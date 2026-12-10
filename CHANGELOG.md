@@ -2944,3 +2944,10 @@
 - Première campagne, « Opération Sirocco » (`campaigns/sirocco.tres`) : seize missions en cinq chapitres, choix exclusif col / ligne de front, branches d'échec (« Enlèvement », « Embuscade », « Passage en force »), deux missions facultatives ; textes à venir.
 - Tests : `tests/ui/test_campaign_tab.gd`.
 
+## Campagne : carte d'opérations
+
+- `OperationsMap` (`scenes/ui/operations_map.tscn`), ouverte par « Continuer » ou « Nouvelle campagne » : une colonne par chapitre, chaque mission colorée selon son état (verrouillée, jouable, fermée, réussie, ratée ; facultatives marquées), liens vers les missions qui la débloquent (rouges pour une branche d'échec, masqués pour une voie fermée).
+- Briefing de la mission choisie : condition de déblocage en clair (« réussir « La Tour » ou terminer « Enlèvement » »), description de la carte, texte après réussite ou échec ; avertissement et confirmation d'un choix exclusif au lancement.
+- Équipe : les trois places, blessés signalés, choix d'un remplaçant dans la réserve pour une place vide (enregistré aussitôt), lancement impossible tant qu'une place est vide ; réserve et mémorial des morts.
+- Tests : `tests/ui/test_operations_map.gd`.
+
