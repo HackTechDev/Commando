@@ -2965,3 +2965,7 @@
 - « Opération Sirocco » : le port après une alerte en ville, la côte et l'intérieur après un échec au chapitre précédent, la vallée selon la voie choisie au col ou à la ligne de front, le Mantis facilité par les missions facultatives, le Prometheus par le Mantis volé.
 - Annonce dans le briefing de la carte d'opérations (« Ennemi sur ses gardes (vigilance : 125 %) ») et message radio au début de la mission.
 
+## Campagne : textes de l'« Opération Sirocco »
+
+- Briefing, texte après réussite et texte après échec pour les seize missions : de l'officier de la tour au Prometheus, en passant par le port, la côte, le ravin, le choix du col ou de la ligne de front et la vallée ; chaque échec annonce la branche qu'il ouvre.
+

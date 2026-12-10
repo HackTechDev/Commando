@@ -9,6 +9,9 @@ id = &"tower"
 scene = "res://scenes/levels/tower/tower.tscn"
 chapter = 1
 on_success = Array[StringName]([&"ch1:tower"])
+briefing = "Un officier ennemi de passage en ville loge au quatrième étage d'un immeuble de bureaux. Sa sacoche contiendrait l'itinéraire d'un convoi d'armes lourdes. Récupérez-la avant qu'il ne reparte."
+success_text = "La sacoche est à bord. L'itinéraire mène vers la côte : un port de guerre et une vedette qui fait la navette."
+failure_text = "L'officier a quitté l'immeuble avant qu'on l'atteigne. Il sera transféré en voiture dans la journée : dernière chance de l'intercepter."
 
 [sub_resource type="Resource" id="rainy"]
 script = ExtResource("mission")
@@ -17,6 +20,9 @@ scene = "res://scenes/levels/rainy_district/rainy_district.tscn"
 chapter = 1
 on_success = Array[StringName]([&"ch1:district"])
 on_failure = Array[StringName]([&"ch1:district", &"alert:city"])
+briefing = "Sous la pluie, un second officier travaille au siège du quartier. Ses documents complètent l'itinéraire du convoi. Les rues sont pleines : la pluie couvre vos pas, pas vos erreurs."
+success_text = "Les documents confirment : le convoi embarque au port, puis remonte vers l'intérieur par la vallée."
+failure_text = "Les documents sont perdus et la ville est en alerte. Le port, lui, sera sur ses gardes."
 
 [sub_resource type="Resource" id="snatch"]
 script = ExtResource("mission")
@@ -26,6 +32,9 @@ chapter = 1
 requires_all = Array[StringName]([&"tower:failure"])
 on_success = Array[StringName]([&"ch1:tower"])
 on_failure = Array[StringName]([&"ch1:tower", &"alert:city"])
+briefing = "L'officier de la tour se terre dans une villa fortifiée en attendant son transfert. Enlevez-le vivant : ce qu'il sait vaut mieux que sa sacoche."
+success_text = "L'officier parle. Le convoi passe par le port, et il cite un nom : le Prometheus."
+failure_text = "L'officier nous a échappé pour de bon. Nous avancerons avec ce que le quartier nous a donné."
 
 [sub_resource type="Resource" id="harbor"]
 script = ExtResource("mission")
@@ -36,6 +45,9 @@ requires_all = Array[StringName]([&"ch1:tower", &"ch1:district"])
 on_success = Array[StringName]([&"ch2:boat"])
 on_failure = Array[StringName]([&"ch2:boat", &"alert:coast"])
 hardened_by = Array[StringName]([&"alert:city"])
+briefing = "Le port de guerre, de nuit. La vedette de patrouille amarrée au quai est notre billet pour la côte : volez-la ou coulez-la, mais ne laissez pas l'ennemi s'en servir."
+success_text = "La vedette est à nous. L'aéroglisseur pourra débarquer sur la côte sans être pris à revers."
+failure_text = "La vedette nous a échappé, et le port a donné l'alerte. Le débarquement se fera face à une côte prévenue."
 
 [sub_resource type="Resource" id="beachhead"]
 script = ExtResource("mission")
@@ -46,6 +58,9 @@ requires_all = Array[StringName]([&"ch2:boat"])
 on_success = Array[StringName]([&"ch2:coast"])
 on_failure = Array[StringName]([&"ch2:coast", &"alert:inland"])
 hardened_by = Array[StringName]([&"alert:coast"])
+briefing = "L'équipe débarque en aéroglisseur, un MRAP sur le pont et un hélicoptère d'appui à l'hélipont. Trois plages, une crique, des obstacles : choisissez votre point d'entrée et faites sauter le dépôt."
+success_text = "La tête de pont tient. Le convoi a déjà quitté la côte : il remonte vers l'intérieur, au-delà d'un ravin."
+failure_text = "Le débarquement a mal tourné, mais le convoi s'éloigne. Il faut le suivre à l'intérieur des terres, où l'ennemi nous attend désormais."
 
 [sub_resource type="Resource" id="airlift"]
 script = ExtResource("mission")
@@ -56,6 +71,9 @@ requires_all = Array[StringName]([&"ch2:coast"])
 on_success = Array[StringName]([&"ch3:airlift"])
 on_failure = Array[StringName]([&"ch3:airlift"])
 hardened_by = Array[StringName]([&"alert:inland"])
+briefing = "Un ravin coupe la route du convoi. Le convertible élinguera le Sabre de l'autre côté : récupérez-le rive sud, ramenez-le au nord, puis rejoignez le poste d'observation."
+success_text = "Le Sabre est en position. Deux routes s'ouvrent : le col, de nuit, sans bruit, ou la ligne de front, en force. On ne pourra prendre que l'une."
+failure_text = "Le passage du ravin a coûté cher. Il reste deux routes : le col ou la ligne de front, une seule."
 
 [sub_resource type="Resource" id="silentpass"]
 script = ExtResource("mission")
@@ -65,6 +83,9 @@ chapter = 3
 requires_all = Array[StringName]([&"ch3:airlift"])
 excludes = Array[StringName]([&"frontline:played"])
 on_success = Array[StringName]([&"ch3:route", &"route:stealth"])
+briefing = "Le seul passage discret : un défilé entre deux falaises, gardé à sa sortie. Phares éteints, moteur au ralenti. Si personne ne nous voit, l'ennemi croira la vallée tranquille."
+success_text = "Le col est franchi sans alerte. Dans la vallée, l'ennemi ne sait pas qu'on est là."
+failure_text = "On a été repérés dans le défilé. Une colonne ennemie monte à notre rencontre : il faut s'en sortir."
 
 [sub_resource type="Resource" id="frontline"]
 script = ExtResource("mission")
@@ -74,6 +95,9 @@ chapter = 3
 requires_all = Array[StringName]([&"ch3:airlift"])
 excludes = Array[StringName]([&"silentpass:played"])
 on_success = Array[StringName]([&"ch3:route", &"route:assault"])
+briefing = "La route directe traverse une zone tenue : tranchées, bunker, dépôt de munitions. Le dépôt saute, et vous avez quatre-vingt-dix secondes avant leurs renforts."
+success_text = "Le dépôt a sauté : l'ennemi a perdu une bonne part de ses défenses dans la vallée."
+failure_text = "La percée a échoué. Il faut forcer un autre passage, plus loin sur la ligne."
 
 [sub_resource type="Resource" id="ambush"]
 script = ExtResource("mission")
@@ -83,6 +107,9 @@ chapter = 3
 requires_all = Array[StringName]([&"silentpass:failure"])
 on_success = Array[StringName]([&"ch3:route"])
 on_failure = Array[StringName]([&"ch3:route", &"alert:valley"])
+briefing = "Repérés au col, nous voilà pris en embuscade sur la piste. Tireurs derrière les murets, pick-ups armés : tenez, puis dégagez la route."
+success_text = "L'embuscade est brisée. La route de la vallée est ouverte, mais l'ennemi sait qu'on arrive."
+failure_text = "On s'en est tirés de justesse. La vallée nous attend, en alerte."
 
 [sub_resource type="Resource" id="breakthrough"]
 script = ExtResource("mission")
@@ -92,6 +119,9 @@ chapter = 3
 requires_all = Array[StringName]([&"frontline:failure"])
 on_success = Array[StringName]([&"ch3:route"])
 on_failure = Array[StringName]([&"ch3:route", &"alert:valley"])
+briefing = "La ligne de front a tenu. Un second passage, plus à l'est, est barré par des chicanes et des blindés légers. Le MRAP ouvrira la voie."
+success_text = "Le passage est forcé. La vallée est devant nous, et l'ennemi a vu passer le MRAP."
+failure_text = "La percée est coûteuse, mais la route est ouverte. L'ennemi dans la vallée est prévenu."
 
 [sub_resource type="Resource" id="steamroller"]
 script = ExtResource("mission")
@@ -103,6 +133,9 @@ on_success = Array[StringName]([&"ch4:viper"])
 on_failure = Array[StringName]([&"ch4:viper"])
 hardened_by = Array[StringName]([&"alert:valley"])
 eased_by = Array[StringName]([&"route:assault"])
+briefing = "La piste de la vallée passe encore par la zone d'embuscade : dix tireurs, des mines, des pick-ups armés. Cette fois, l'équipe a le Viper."
+success_text = "La piste est nettoyée. Le convoi ne pourra plus compter sur ses tireurs."
+failure_text = "Le Viper a dû se replier, mais la piste est passée. On continue."
 
 [sub_resource type="Resource" id="walker_valley"]
 script = ExtResource("mission")
@@ -114,6 +147,9 @@ on_success = Array[StringName]([&"ch4:walker"])
 on_failure = Array[StringName]([&"ch4:walker"])
 hardened_by = Array[StringName]([&"alert:valley"])
 eased_by = Array[StringName]([&"route:stealth"])
+briefing = "Au fond de la vallée, un hexapode blindé garde le dépôt du convoi. Prenez-le : ses pattes passent là où aucune roue ne passe."
+success_text = "L'hexapode est à nous, et le dépôt avec. Reste l'appareil qui doit emporter le butin : le Mantis."
+failure_text = "L'hexapode nous a échappé, mais le dépôt est neutralisé. Reste le Mantis."
 
 [sub_resource type="Resource" id="blackout"]
 script = ExtResource("mission")
@@ -123,6 +159,9 @@ chapter = 4
 requires_all = Array[StringName]([&"ch3:route", &"route:stealth"])
 optional = true
 on_success = Array[StringName]([&"bonus:blackout"])
+briefing = "Facultative. Une station radar éclaire la vallée de nuit. Coupez le courant et faites-la sauter : sans elle, le campement du Mantis sera aveugle."
+success_text = "La station est éteinte : le campement du Mantis ne verra rien venir."
+failure_text = "La station tient toujours. Le Mantis se défendra avec tous ses yeux."
 
 [sub_resource type="Resource" id="hornets"]
 script = ExtResource("mission")
@@ -132,6 +171,9 @@ chapter = 4
 requires_all = Array[StringName]([&"ch3:route", &"route:assault"])
 optional = true
 on_success = Array[StringName]([&"bonus:hornets"])
+briefing = "Facultative. Un camp de lance-roquettes protège le ciel de la vallée. Neutralisez les tireurs : nos appareils passeront sans risque."
+success_text = "Le ciel est dégagé : nos appareils approcheront le Mantis sans risque."
+failure_text = "Les lance-roquettes tirent toujours. Nos appareils resteront à distance."
 
 [sub_resource type="Resource" id="mantis_lz"]
 script = ExtResource("mission")
@@ -142,6 +184,9 @@ requires_all = Array[StringName]([&"ch4:viper", &"ch4:walker"])
 on_success = Array[StringName]([&"ch5:mantis", &"mantis:stolen"])
 on_failure = Array[StringName]([&"ch5:mantis", &"alert:prometheus"])
 eased_by = Array[StringName]([&"bonus:blackout", &"bonus:hornets"])
+briefing = "Le Mantis s'est posé sur un plateau pour embarquer un Sabre et un hexapode pris à nos troupes. Conduisez-les dans sa soute, détruisez la citerne et volez l'appareil. Insertion en Osprey."
+success_text = "Le Mantis est à nous. Il nous emmènera jusqu'au Prometheus, le vaisseau qui dirige le convoi."
+failure_text = "Le Mantis a décollé sans nous. Le Prometheus est prévenu : il faudra l'aborder de force."
 
 [sub_resource type="Resource" id="prometheus_raid"]
 script = ExtResource("mission")
@@ -152,6 +197,9 @@ requires_all = Array[StringName]([&"ch5:mantis"])
 final = true
 hardened_by = Array[StringName]([&"alert:prometheus"])
 eased_by = Array[StringName]([&"mantis:stolen"])
+briefing = "Dernière étape : le Prometheus, vaisseau de commandement de l'ennemi. Abordez-le, faites sauter ses deux objectifs et repartez. Tout ce que nous avons appris mène ici."
+success_text = "Le Prometheus est hors de combat. Le convoi est décapité : l'opération Sirocco est un succès."
+failure_text = "Le Prometheus s'est échappé. L'ennemi garde son vaisseau, mais l'opération lui a coûté cher."
 
 [resource]
 script = ExtResource("info")
