@@ -10,3 +10,4 @@ description = "Carte UFO:AI de 56 × 58 m : hameau en ruine, voie ferrée et wag
 camo = "desert"
 map = "fighter_crash.map"
 order = 230
+test = true

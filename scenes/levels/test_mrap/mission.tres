@@ -15,4 +15,5 @@ description = "Carte d'essai du MRAP (Cougar 6×6), sans ennemis : un quartier d
 camo = "desert"
 time = "10:00"
 order = 29
+test = true
 objectives = Array[ExtResource("1_obj")]([SubResource("mrap_arrive")])

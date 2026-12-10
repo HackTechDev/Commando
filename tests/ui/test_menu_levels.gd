@@ -63,3 +63,47 @@ func test_generic_level_builds_the_requested_map() -> void:
 func test_preview_file_is_named_after_the_level() -> void:
 	assert_eq(LevelPreview.file_for("res://scenes/levels/escort/escort.tscn"), "user://previews/escort.png")
 	assert_eq(LevelPreview.file_for("dam.map"), "user://previews/dam.png")
+
+
+# --- Onglets « Mission » et « Test » ---------------------------------------------
+
+func _visible_keys(menu: MainMenu) -> Array[String]:
+	var keys: Array[String] = []
+	for card in menu._levels.get_children():
+		if card is PanelContainer and (card as Control).visible:
+			keys.append(card.get_meta(&"key"))
+	return keys
+
+
+func test_tabs_split_missions_and_test_maps() -> void:
+	var menu := _open_menu()
+	assert_eq(menu.tab, MainMenu.Tab.MISSION, "onglet Mission par défaut")
+	var missions := _visible_keys(menu)
+	assert_true(missions.has("res://scenes/levels/convoy/convoy.tscn"))
+	assert_true(missions.has("res://scenes/levels/tutorial/tutorial.tscn"))
+	assert_false(missions.has("res://scenes/levels/sandbox/sandbox.tscn"))
+	assert_false(missions.has("res://scenes/levels/test_osprey/test_osprey.tscn"))
+	menu.show_tab(MainMenu.Tab.TEST)
+	var tests := _visible_keys(menu)
+	assert_true(tests.has("res://scenes/levels/sandbox/sandbox.tscn"))
+	assert_true(tests.has("res://scenes/levels/test_osprey/test_osprey.tscn"))
+	assert_false(tests.has("res://scenes/levels/convoy/convoy.tscn"))
+	for level in LevelCatalog.extra_levels():
+		assert_true(tests.has(LevelCatalog.key_of(level)), "carte UFO:AI du dossier en Test")
+	assert_eq(missions.size() + tests.size(), LevelCatalog.all_levels().size(), "chaque carte dans un onglet")
+
+
+func test_test_maps_are_flagged() -> void:
+	for level in LevelCatalog.levels():
+		var scene: String = level["scene"]
+		var name := scene.get_file().get_basename()
+		if name.begins_with("test_") or name in ["sandbox", "guard_yard"]:
+			assert_true(LevelCatalog.is_test(level), "%s : carte d'essai" % name)
+
+
+func test_menu_opens_on_the_tab_of_the_last_map() -> void:
+	Settings.set_last_level("res://scenes/levels/test_mrap/test_mrap.tscn")
+	var menu := _open_menu()
+	assert_eq(menu.tab, MainMenu.Tab.TEST)
+	assert_eq(_visible_keys(menu)[0], "res://scenes/levels/test_mrap/test_mrap.tscn", "en tête de son onglet")
+

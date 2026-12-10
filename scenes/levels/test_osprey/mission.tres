@@ -25,4 +25,5 @@ description = "Carte d'essai du Bell-Boeing CV-22B Osprey des forces spéciales,
 camo = "desert"
 time = "10:00"
 order = 26
+test = true
 objectives = Array[ExtResource("1_obj")]([SubResource("osprey_hover"), SubResource("osprey_rappel"), SubResource("osprey_away")])

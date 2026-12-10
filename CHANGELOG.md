@@ -2891,3 +2891,9 @@
 
 - L'Osprey gardait ses roues sorties jusqu'à dépasser 32 m/s, soit bien après avoir quitté le toit. `IntroCinematic.gear_up_after` (s) fixe l'instant où le train rentre ; la scène de sortie le règle à 13,6 s, juste après le décollage : il se replie pendant la montée et il est escamoté vers 19,5 s.
 
+## Choix de la carte : onglets « Mission » et « Test »
+
+- Au-dessus de la liste des cartes, deux onglets avec leur nombre de cartes : « Mission » (les cartes à scénario, didacticiel compris) et « Test » (terrains d'essai, essais de véhicules, cartes UFO:AI sans scénario, et les autres cartes UFO:AI du dossier).
+- `MissionInfo.test` marque une carte d'essai (case de l'inspecteur dans l'éditeur de mission), `LevelCatalog.is_test` la reconnaît. Marquées : terrain d'essai, terrain d'essai gardé, essais du DAP, de l'aéroglisseur, du Mantis, du MRAP, de l'Osprey, du Prometheus, du Viper et de l'eau, Escorte, Héliportage, Entraînement A et B, Gare du désert.
+- Le menu s'ouvre sur l'onglet de la dernière carte jouée, celle-ci en tête.
+

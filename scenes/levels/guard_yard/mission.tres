@@ -18,4 +18,5 @@ script = ExtResource("2_sqmms")
 title = "Terrain d'essai : gardes"
 description = "Le terrain d'essai, gardé par plusieurs types d'ennemis : deux soldats qui se voient l'un l'autre, une sentinelle qui balaie du regard, un officier qui rallie ses hommes, un chien qui flaire et aboie."
 order = 25
+test = true
 objectives = Array[ExtResource("1_pqgol")]([SubResource("Resource_vc642"), SubResource("Resource_wbhhw")])

@@ -15,4 +15,5 @@ description = "Carte d'essai du Mantis, sans ennemis : le transporteur posé, as
 camo = "desert"
 time = "14:00"
 order = 25
+test = true
 objectives = Array[ExtResource("1_obj")]([SubResource("mantis_stolen")])

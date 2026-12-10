@@ -23,6 +23,10 @@ const FILE_NAME := "mission.tres"
 @export var map: String = ""
 ## Place dans le menu (croissant).
 @export var order: int = 0
+## Carte d'essai (terrain d'essai, essai d'un véhicule, carte UFO:AI sans
+## scénario) : rangée dans l'onglet « Test » du choix de carte, les autres
+## dans l'onglet « Mission ».
+@export var test: bool = false
 ## Objectifs (vides : `LevelCatalog.DEFAULT_OBJECTIVES`).
 @export var objectives: Array[MissionObjective] = []
 
@@ -53,6 +57,8 @@ func to_entry() -> Dictionary:
 		entry["time"] = time
 	if not map.is_empty():
 		entry["map"] = map
+	if test:
+		entry["test"] = true
 	if not objectives.is_empty():
 		var list: Array[Dictionary] = []
 		for objective in objectives:

@@ -614,3 +614,7 @@ L'engin reste d'aplomb : il ne penche pas, il monte et descend. Sa hauteur est c
 
 Les hérissons sont reliés entre eux : une seule charge à leur contact couche la rangée sur 26 m de part et d'autre, de quoi passer avec un engin de 38 m d'encombrement. Sans cela il faudrait une demi-douzaine de charges, et l'équipe n'en a qu'une par opérateur. Un haut-fond n'a pas de collision : c'est une règle de tirant d'eau, que seule la vedette applique.
 
+### Choix de la carte : mission ou test
+
+Une carte va dans l'onglet « Mission » si elle raconte une opération : un contexte, des objectifs propres, une raison d'être là. Elle va dans « Test » si elle sert à essayer quelque chose : un véhicule sans ennemis, un type de garde, une mécanique (Escorte et Héliportage, présentées comme des cartes d'exercice), ou une carte UFO:AI gardée par des sentinelles sans scénario. Le didacticiel reste dans « Mission » : c'est le premier pas du joueur, pas un banc d'essai. Le choix est porté par la fiche de mission (`test`), pas déduit du nom du dossier.
+

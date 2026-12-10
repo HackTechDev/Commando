@@ -15,4 +15,5 @@ description = "Carte d'essai de l'eau, sans ennemis. Une rivière profonde coupe
 camo = "woodland"
 time = "10:00"
 order = 231
+test = true
 objectives = Array[ExtResource("1_obj")]([SubResource("sabre_arrive")])

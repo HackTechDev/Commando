@@ -60,10 +60,10 @@ func _ready() -> void:
 	configuration.closed.connect(_configuration_button.grab_focus)
 	_configuration_button.pressed.connect(configuration.open)
 	_add_version()
-	var first: Button = null
 	var last: Button = null
 	var last_key := Settings.last_level()
 	var extras_shown := false
+	var start_tab := Tab.MISSION
 	for level in LevelCatalog.all_levels():
 		if level.get("extra", false) and not extras_shown:
 			extras_shown = true
@@ -71,18 +71,89 @@ func _ready() -> void:
 			heading.name = "ExtraHeading"
 			heading.text = "AUTRES CARTES UFO:AI DU DOSSIER (non adaptées)"
 			heading.add_theme_font_size_override(&"font_size", 16)
+			heading.set_meta(&"tab", Tab.TEST)
 			_levels.add_child(heading)
 		var button := _add_level(level, LevelCatalog.key_of(level) == last_key)
-		if first == null and not button.disabled:
-			first = button
-		if LevelCatalog.key_of(level) == last_key and not button.disabled:
-			last = button
-	# La dernière carte jouée passe en tête de liste, sélectionnée.
+		if LevelCatalog.key_of(level) == last_key:
+			start_tab = Tab.TEST if LevelCatalog.is_test(level) else Tab.MISSION
+			if not button.disabled:
+				last = button
+	# La dernière carte jouée passe en tête de liste, sélectionnée, dans son
+	# onglet.
 	if last:
 		_levels.move_child(last.get_parent().get_parent(), 0)
-		first = last
+	_add_tabs()
+	show_tab(start_tab)
+	var focus := last if last else _first_play_button()
+	if focus:
+		focus.grab_focus()
+
+
+# --- Onglets « Mission » et « Test » -------------------------------------------
+
+enum Tab {MISSION, TEST}
+const TAB_NAMES: Array[String] = ["Mission", "Test"]
+
+## Onglet affiché.
+var tab: Tab = Tab.MISSION
+var _tab_buttons: Array[Button] = []
+
+
+## Barre d'onglets au-dessus de la liste : les cartes à scénario, les cartes
+## d'essai (`LevelCatalog.is_test`), avec leur nombre.
+func _add_tabs() -> void:
+	var scroll := _levels.get_parent() as ScrollContainer
+	var column := scroll.get_parent() as VBoxContainer
+	var bar := HBoxContainer.new()
+	bar.name = "Tabs"
+	bar.add_theme_constant_override(&"separation", 6)
+	column.add_child(bar)
+	column.move_child(bar, scroll.get_index())
+	var group := ButtonGroup.new()
+	for index in TAB_NAMES.size():
+		var count := 0
+		for card in _levels.get_children():
+			if card is PanelContainer and card.get_meta(&"tab", Tab.MISSION) == index:
+				count += 1
+		var button := Button.new()
+		button.name = TAB_NAMES[index] + "Tab"
+		button.text = "%s (%d)" % [TAB_NAMES[index], count]
+		button.toggle_mode = true
+		button.button_group = group
+		button.custom_minimum_size = Vector2(150, 34)
+		button.add_theme_font_size_override(&"font_size", 17)
+		button.pressed.connect(_on_tab_pressed.bind(index))
+		bar.add_child(button)
+		_tab_buttons.append(button)
+	_fit_list()
+
+
+func _on_tab_pressed(index: int) -> void:
+	show_tab(index as Tab)
+	var first := _first_play_button()
 	if first:
 		first.grab_focus()
+
+
+## N'affiche que les cartes de l'onglet `which`.
+func show_tab(which: Tab) -> void:
+	tab = which
+	for index in _tab_buttons.size():
+		_tab_buttons[index].set_pressed_no_signal(index == which)
+	for child in _levels.get_children():
+		(child as Control).visible = child.get_meta(&"tab", Tab.MISSION) == which
+	(_levels.get_parent() as ScrollContainer).scroll_vertical = 0
+
+
+## Premier bouton « Jouer » actif de l'onglet affiché, ou null.
+func _first_play_button() -> Button:
+	for card in _levels.get_children():
+		if not (card as Control).visible:
+			continue
+		var play := card.find_child("Play", true, false) as Button
+		if play and not play.disabled:
+			return play
+	return null
 
 
 ## Scène du hangar derrière le menu (`MenuHangar`).
@@ -186,6 +257,7 @@ func play_button(key: String) -> Button:
 func _add_level(level: Dictionary, is_last: bool = false) -> Button:
 	var card := PanelContainer.new()
 	card.set_meta(&"key", LevelCatalog.key_of(level))
+	card.set_meta(&"tab", Tab.TEST if LevelCatalog.is_test(level) else Tab.MISSION)
 	# Mission survolée : sa carte au tableau du hangar, l'équipe lève la tête.
 	card.mouse_entered.connect(_on_mission_hovered.bind(true, level))
 	card.mouse_exited.connect(_on_mission_hovered.bind(false, level))

@@ -10,3 +10,4 @@ description = "Carte UFO:AI de 38 × 38 m : dédale de murs à escalader, de cai
 camo = "urban"
 map = "training_a.map"
 order = 210
+test = true

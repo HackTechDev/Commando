@@ -30,4 +30,5 @@ description = "Carte d'essai de l'aéroglisseur de débarquement, sans ennemis :
 camo = "desert"
 time = "10:00"
 order = 30
+test = true
 objectives = Array[ExtResource("1_obj")]([SubResource("hover_helm"), SubResource("hover_unload"), SubResource("hover_sail"), SubResource("hover_pad")])

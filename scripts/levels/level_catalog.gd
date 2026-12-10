@@ -104,6 +104,12 @@ static func all_levels() -> Array[Dictionary]:
 	return result
 
 
+## Vrai pour une carte d'essai (onglet « Test » du choix de carte) : celles
+## marquées `test` et les cartes UFO:AI du dossier, sans scénario.
+static func is_test(level: Dictionary) -> bool:
+	return level.get("test", false) or level.get("extra", false)
+
+
 ## Clé d'un niveau (dernière carte jouée, aperçus) : la carte pour le niveau
 ## générique, la scène sinon.
 static func key_of(level: Dictionary) -> String:

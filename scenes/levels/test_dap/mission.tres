@@ -25,4 +25,5 @@ description = "Carte d'essai du MH-60L DAP (« Direct Action Penetrator »), Bla
 camo = "desert"
 time = "10:00"
 order = 27
+test = true
 objectives = Array[ExtResource("1_obj")]([SubResource("dap_hover"), SubResource("dap_rappel"), SubResource("dap_away")])

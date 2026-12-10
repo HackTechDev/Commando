@@ -28,4 +28,5 @@ script = ExtResource("2_3cnsq")
 title = "Héliportage"
 description = "Un convertible seul sur sa plateforme, pour s'exercer à l'héliportage. Montez dans la soute par la rampe arrière (clic droit sur l'appareil), puis clic milieu sur un opérateur à bord : « Monter » (vol stationnaire à 10 m), « Ouverture » / « Fermeture » de la porte, « Descendre en rappel » (porte ouverte), « Atterrir ». Porte ouverte en vol, les opérateurs à bord tirent sur les trois cibles d'entraînement."
 order = 50
+test = true
 objectives = Array[ExtResource("1_raten")]([SubResource("Resource_cdmm2"), SubResource("Resource_7mv6f"), SubResource("Resource_nu4wh"), SubResource("Resource_1v34o")])

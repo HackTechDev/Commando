@@ -9,3 +9,4 @@ title = "Entraînement B"
 description = "Grande carte UFO:AI de 100 × 62 m : bunkers, tranchées et murets, douze sentinelles réparties sur tout le terrain."
 map = "training_b.map"
 order = 220
+test = true

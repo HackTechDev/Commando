@@ -30,4 +30,5 @@ description = "Carte d'essai du vaisseau Prometheus, sans ennemis. Le vaisseau e
 camo = "desert"
 time = "10:00"
 order = 28
+test = true
 objectives = Array[ExtResource("1_obj")]([SubResource("prometheus_up"), SubResource("prometheus_down"), SubResource("prometheus_away"), SubResource("prometheus_back")])

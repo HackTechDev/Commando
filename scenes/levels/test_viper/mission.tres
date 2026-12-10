@@ -9,3 +9,4 @@ description = "Carte d'essai du Viper, sans ennemis : le blindé lourd à coupol
 camo = "desert"
 time = "10:00"
 order = 29
+test = true

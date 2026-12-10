@@ -23,4 +23,5 @@ script = ExtResource("2_pmob3")
 title = "Escorte"
 description = "Carte d'essai : un VIP à ramener jusqu'à la zone d'extraction, au nord-est, à travers deux lignes de murs gardées par deux patrouilles et une sentinelle. Clic du milieu sur lui : « Suivre l'opérateur » sélectionné (il imite alors sa posture) ou « Attendre ici ». S'il meurt, la mission échoue."
 order = 30
+test = true
 objectives = Array[ExtResource("1_dywl3")]([SubResource("Resource_72q33"), SubResource("Resource_4q07d"), SubResource("Resource_1cb2u")])

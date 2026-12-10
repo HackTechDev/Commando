@@ -18,4 +18,5 @@ script = ExtResource("2_sqmms")
 title = "Terrain d'essai"
 description = "Petite carte d'exemple : une sentinelle en patrouille, une cible d'entraînement, des caisses à escalader et à déplacer."
 order = 20
+test = true
 objectives = Array[ExtResource("1_pqgol")]([SubResource("Resource_vc642"), SubResource("Resource_wbhhw")])
