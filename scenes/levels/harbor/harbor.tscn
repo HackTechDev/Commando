@@ -14,6 +14,9 @@
 [ext_resource type="Script" path="res://scripts/levels/swim_exit.gd" id="swim_exit"]
 [ext_resource type="Script" path="res://scripts/props/searchlight.gd" id="searchlight"]
 [ext_resource type="Script" path="res://scripts/enemies/boat_patrol.gd" id="boat_patrol"]
+[ext_resource type="PackedScene" path="res://scenes/props/crate.tscn" id="dk_crate"]
+[ext_resource type="Script" path="res://scripts/props/traffic_car.gd" id="dk_traffic_car"]
+[ext_resource type="Script" path="res://scripts/props/building.gd" id="dk_building"]
 
 [sub_resource type="Environment" id="env"]
 background_mode = 1
@@ -35,7 +38,12 @@ agent_radius = 0.5
 size = Vector3(160, 1, 160)
 
 [sub_resource type="StandardMaterial3D" id="ground_mat"]
-albedo_color = Color(0.27, 0.28, 0.27, 1)
+albedo_color = Color(0.5, 0.5, 0.49, 1)
+uv1_scale = Vector3(0.12, 0.12, 0.12)
+uv1_triplanar = true
+uv1_world_triplanar = true
+texture_filter = 5
+metadata/albedo_source = "tex_ctp1/concrete_g_1.jpg"
 roughness = 1.0
 
 [sub_resource type="BoxMesh" id="ground_mesh"]
@@ -85,6 +93,550 @@ _data = {
 "tilts": PackedFloat32Array(0, 0, 0, 0, 0)
 }
 point_count = 5
+
+[sub_resource type="StandardMaterial3D" id="dk_mat_crane"]
+albedo_color = Color(0.75, 0.55, 0.12, 1)
+roughness = 0.9
+metallic = 0.4
+
+[sub_resource type="StandardMaterial3D" id="dk_mat_iron"]
+albedo_color = Color(0.18, 0.18, 0.19, 1)
+roughness = 0.9
+metallic = 0.5
+
+[sub_resource type="StandardMaterial3D" id="dk_mat_far_sea"]
+albedo_color = Color(0.03, 0.06, 0.08, 1)
+roughness = 0.2
+
+[sub_resource type="BoxMesh" id="dk_box_mat_far_sea"]
+material = SubResource("dk_mat_far_sea")
+
+[sub_resource type="StandardMaterial3D" id="dk_tex_tex_ctp1_concrete_g_1_jpg_12_444"]
+albedo_color = Color(0.5, 0.5, 0.49, 1)
+roughness = 0.95
+uv1_scale = Vector3(0.12, 0.12, 0.12)
+uv1_triplanar = true
+uv1_world_triplanar = true
+texture_filter = 5
+metadata/albedo_source = "tex_ctp1/concrete_g_1.jpg"
+
+[sub_resource type="BoxMesh" id="dk_box_tex_tex_ctp1_concrete_g_1_jpg_12_444"]
+material = SubResource("dk_tex_tex_ctp1_concrete_g_1_jpg_12_444")
+
+[sub_resource type="StandardMaterial3D" id="dk_mat_quay_edge"]
+albedo_color = Color(0.75, 0.62, 0.15, 1)
+roughness = 0.9
+
+[sub_resource type="BoxMesh" id="dk_box_mat_quay_edge"]
+material = SubResource("dk_mat_quay_edge")
+
+[sub_resource type="BoxMesh" id="dk_box_mat_iron"]
+material = SubResource("dk_mat_iron")
+
+[sub_resource type="StandardMaterial3D" id="dk_mat_fender"]
+albedo_color = Color(0.08, 0.08, 0.08, 1)
+roughness = 0.9
+
+[sub_resource type="BoxMesh" id="dk_box_mat_fender"]
+material = SubResource("dk_mat_fender")
+
+[sub_resource type="StandardMaterial3D" id="dk_mat_rail"]
+albedo_color = Color(0.35, 0.33, 0.3, 1)
+roughness = 0.9
+metallic = 0.6
+
+[sub_resource type="BoxMesh" id="dk_box_mat_rail"]
+material = SubResource("dk_mat_rail")
+
+[sub_resource type="StandardMaterial3D" id="dk_mat_sleeper"]
+albedo_color = Color(0.28, 0.22, 0.17, 1)
+roughness = 0.9
+
+[sub_resource type="BoxMesh" id="dk_box_mat_sleeper"]
+material = SubResource("dk_mat_sleeper")
+
+[sub_resource type="StandardMaterial3D" id="dk_mat_yard_paint"]
+albedo_color = Color(0.8, 0.68, 0.15, 1)
+roughness = 0.9
+
+[sub_resource type="BoxMesh" id="dk_box_mat_yard_paint"]
+material = SubResource("dk_mat_yard_paint")
+
+[sub_resource type="BoxShape3D" id="dk_shape_12_1_1_2_6"]
+size = Vector3(12, 1.1, 2.6)
+
+[sub_resource type="StandardMaterial3D" id="dk_mat_container_124"]
+albedo_color = Color(0.15, 0.28, 0.5, 1)
+roughness = 0.8
+metallic = 0.3
+uv1_scale = Vector3(0.5, 0.5, 0.5)
+uv1_triplanar = true
+uv1_world_triplanar = true
+texture_filter = 5
+metadata/albedo_source = "tex_ctp1/metal_g_3.jpg"
+
+[sub_resource type="BoxShape3D" id="dk_shape_6_2_6_2_44"]
+size = Vector3(6, 2.6, 2.44)
+
+[sub_resource type="BoxMesh" id="dk_box_mat_container_124"]
+material = SubResource("dk_mat_container_124")
+
+[sub_resource type="StandardMaterial3D" id="dk_mat_container_444"]
+albedo_color = Color(0.45, 0.45, 0.47, 1)
+roughness = 0.8
+metallic = 0.3
+uv1_scale = Vector3(0.5, 0.5, 0.5)
+uv1_triplanar = true
+uv1_world_triplanar = true
+texture_filter = 5
+metadata/albedo_source = "tex_ctp1/metal_g_3.jpg"
+
+[sub_resource type="BoxMesh" id="dk_box_mat_container_444"]
+material = SubResource("dk_mat_container_444")
+
+[sub_resource type="StandardMaterial3D" id="dk_mat_container_132"]
+albedo_color = Color(0.2, 0.42, 0.25, 1)
+roughness = 0.8
+metallic = 0.3
+uv1_scale = Vector3(0.5, 0.5, 0.5)
+uv1_triplanar = true
+uv1_world_triplanar = true
+texture_filter = 5
+metadata/albedo_source = "tex_ctp1/metal_g_3.jpg"
+
+[sub_resource type="BoxMesh" id="dk_box_mat_container_132"]
+material = SubResource("dk_mat_container_132")
+
+[sub_resource type="StandardMaterial3D" id="dk_mat_container_541"]
+albedo_color = Color(0.6, 0.45, 0.12, 1)
+roughness = 0.8
+metallic = 0.3
+uv1_scale = Vector3(0.5, 0.5, 0.5)
+uv1_triplanar = true
+uv1_world_triplanar = true
+texture_filter = 5
+metadata/albedo_source = "tex_ctp1/metal_g_3.jpg"
+
+[sub_resource type="BoxMesh" id="dk_box_mat_container_541"]
+material = SubResource("dk_mat_container_541")
+
+[sub_resource type="StandardMaterial3D" id="dk_mat_container_420"]
+albedo_color = Color(0.5, 0.25, 0.1, 1)
+roughness = 0.8
+metallic = 0.3
+uv1_scale = Vector3(0.5, 0.5, 0.5)
+uv1_triplanar = true
+uv1_world_triplanar = true
+texture_filter = 5
+metadata/albedo_source = "tex_ctp1/metal_g_3.jpg"
+
+[sub_resource type="BoxMesh" id="dk_box_mat_container_420"]
+material = SubResource("dk_mat_container_420")
+
+[sub_resource type="StandardMaterial3D" id="dk_mat_container_411"]
+albedo_color = Color(0.55, 0.16, 0.12, 1)
+roughness = 0.8
+metallic = 0.3
+uv1_scale = Vector3(0.5, 0.5, 0.5)
+uv1_triplanar = true
+uv1_world_triplanar = true
+texture_filter = 5
+metadata/albedo_source = "tex_ctp1/metal_g_3.jpg"
+
+[sub_resource type="BoxMesh" id="dk_box_mat_container_411"]
+material = SubResource("dk_mat_container_411")
+
+[sub_resource type="StandardMaterial3D" id="dk_mat_forklift"]
+albedo_color = Color(0.8, 0.6, 0.1, 1)
+roughness = 0.9
+metallic = 0.2
+
+[sub_resource type="BoxShape3D" id="dk_shape_2_4_1_9_1_3"]
+size = Vector3(2.4, 1.9, 1.3)
+
+[sub_resource type="BoxMesh" id="dk_box_mat_forklift"]
+material = SubResource("dk_mat_forklift")
+
+[sub_resource type="BoxMesh" id="dk_box_mat_crane"]
+material = SubResource("dk_mat_crane")
+
+[sub_resource type="StandardMaterial3D" id="dk_mat_cab"]
+albedo_color = Color(0.65, 0.65, 0.62, 1)
+roughness = 0.9
+
+[sub_resource type="BoxMesh" id="dk_box_mat_cab"]
+material = SubResource("dk_mat_cab")
+
+[sub_resource type="StandardMaterial3D" id="dk_mat_hull"]
+albedo_color = Color(0.2, 0.22, 0.25, 1)
+roughness = 0.9
+metallic = 0.3
+
+[sub_resource type="BoxMesh" id="dk_box_mat_hull"]
+material = SubResource("dk_mat_hull")
+
+[sub_resource type="StandardMaterial3D" id="dk_mat_deck"]
+albedo_color = Color(0.45, 0.2, 0.15, 1)
+roughness = 0.9
+
+[sub_resource type="BoxMesh" id="dk_box_mat_deck"]
+material = SubResource("dk_mat_deck")
+
+[sub_resource type="StandardMaterial3D" id="dk_mat_bridge"]
+albedo_color = Color(0.85, 0.85, 0.82, 1)
+roughness = 0.9
+
+[sub_resource type="BoxMesh" id="dk_box_mat_bridge"]
+material = SubResource("dk_mat_bridge")
+
+[sub_resource type="StandardMaterial3D" id="dk_mat_funnel"]
+albedo_color = Color(0.6, 0.15, 0.12, 1)
+roughness = 0.9
+
+[sub_resource type="BoxMesh" id="dk_box_mat_funnel"]
+material = SubResource("dk_mat_funnel")
+
+[sub_resource type="StandardMaterial3D" id="dk_mat_cargo_3"]
+albedo_color = Color(0.5, 0.25, 0.1, 1)
+roughness = 0.9
+
+[sub_resource type="BoxMesh" id="dk_box_mat_cargo_3"]
+material = SubResource("dk_mat_cargo_3")
+
+[sub_resource type="StandardMaterial3D" id="dk_tex_tex_ctp1_asphalt_b_1_jpg_20_555"]
+albedo_color = Color(0.62, 0.62, 0.64, 1)
+roughness = 0.95
+uv1_scale = Vector3(0.2, 0.2, 0.2)
+uv1_triplanar = true
+uv1_world_triplanar = true
+texture_filter = 5
+metadata/albedo_source = "tex_ctp1/asphalt_b_1.jpg"
+
+[sub_resource type="StandardMaterial3D" id="dk_tex_tex_ctp1_tiles_g_1_jpg_40_777"]
+albedo_color = Color(0.85, 0.85, 0.82, 1)
+roughness = 0.95
+uv1_scale = Vector3(0.4, 0.4, 0.4)
+uv1_triplanar = true
+uv1_world_triplanar = true
+texture_filter = 5
+metadata/albedo_source = "tex_ctp1/tiles_g_1.jpg"
+
+[sub_resource type="BoxMesh" id="dk_box_tex_tex_ctp1_asphalt_b_1_jpg_20_555"]
+material = SubResource("dk_tex_tex_ctp1_asphalt_b_1_jpg_20_555")
+
+[sub_resource type="BoxMesh" id="dk_box_tex_tex_ctp1_tiles_g_1_jpg_40_777"]
+material = SubResource("dk_tex_tex_ctp1_tiles_g_1_jpg_40_777")
+
+[sub_resource type="StandardMaterial3D" id="dk_mat_kerb"]
+albedo_color = Color(0.62, 0.61, 0.58, 1)
+roughness = 0.9
+
+[sub_resource type="BoxMesh" id="dk_box_mat_kerb"]
+material = SubResource("dk_mat_kerb")
+
+[sub_resource type="StandardMaterial3D" id="dk_mat_paint"]
+albedo_color = Color(0.88, 0.86, 0.78, 1)
+roughness = 0.9
+
+[sub_resource type="BoxMesh" id="dk_box_mat_paint"]
+material = SubResource("dk_mat_paint")
+
+[sub_resource type="StandardMaterial3D" id="dk_mat_tank_666"]
+albedo_color = Color(0.72, 0.72, 0.7, 1)
+roughness = 0.5
+metallic = 0.5
+
+[sub_resource type="CylinderMesh" id="dk_tank_mesh_42"]
+material = SubResource("dk_mat_tank_666")
+top_radius = 4.2
+bottom_radius = 4.2
+height = 1.0
+radial_segments = 24
+
+[sub_resource type="StandardMaterial3D" id="dk_mat_tank_core"]
+albedo_color = Color(0.72, 0.72, 0.7, 1)
+roughness = 0.9
+
+[sub_resource type="BoxShape3D" id="dk_shape_5_88_9_5_88"]
+size = Vector3(5.88, 9, 5.88)
+
+[sub_resource type="BoxMesh" id="dk_box_mat_tank_core"]
+material = SubResource("dk_mat_tank_core")
+
+[sub_resource type="StandardMaterial3D" id="dk_mat_tank_555"]
+albedo_color = Color(0.6, 0.62, 0.6, 1)
+roughness = 0.5
+metallic = 0.5
+
+[sub_resource type="CylinderMesh" id="dk_tank_mesh_30"]
+material = SubResource("dk_mat_tank_555")
+top_radius = 3
+bottom_radius = 3
+height = 1.0
+radial_segments = 24
+
+[sub_resource type="BoxShape3D" id="dk_shape_4_2_7_4_2"]
+size = Vector3(4.2, 7, 4.2)
+
+[sub_resource type="StandardMaterial3D" id="dk_mat_lamp_metal"]
+albedo_color = Color(0.22, 0.23, 0.24, 1)
+roughness = 0.5
+metallic = 0.6
+
+[sub_resource type="CylinderMesh" id="dk_lamp_post"]
+material = SubResource("dk_mat_lamp_metal")
+top_radius = 0.06
+bottom_radius = 0.1
+height = 4.6
+radial_segments = 8
+
+[sub_resource type="StandardMaterial3D" id="dk_bulb_mat"]
+albedo_color = Color(1, 0.85, 0.55, 1)
+emission_enabled = true
+emission = Color(1, 0.8, 0.5, 1)
+emission_energy_multiplier = 3.0
+
+[sub_resource type="SphereMesh" id="dk_bulb"]
+material = SubResource("dk_bulb_mat")
+radius = 0.2
+height = 0.3
+
+[sub_resource type="StandardMaterial3D" id="dk_tex_tex_ctp1_concrete_g_8_jpg_30"]
+albedo_color = Color(1, 1, 1, 1)
+roughness = 0.95
+uv1_scale = Vector3(0.3, 0.3, 0.3)
+uv1_triplanar = true
+uv1_world_triplanar = true
+texture_filter = 5
+metadata/albedo_source = "tex_ctp1/concrete_g_8.jpg"
+
+[sub_resource type="BoxMesh" id="dk_box_tex_tex_ctp1_concrete_g_8_jpg_30"]
+material = SubResource("dk_tex_tex_ctp1_concrete_g_8_jpg_30")
+
+[sub_resource type="StandardMaterial3D" id="dk_mat_fishing_15"]
+albedo_color = Color(0.7, 0.68, 0.6, 1)
+roughness = 0.9
+
+[sub_resource type="BoxMesh" id="dk_box_mat_fishing_15"]
+material = SubResource("dk_mat_fishing_15")
+
+[sub_resource type="StandardMaterial3D" id="dk_mat_cabin"]
+albedo_color = Color(0.85, 0.85, 0.82, 1)
+roughness = 0.9
+
+[sub_resource type="BoxMesh" id="dk_box_mat_cabin"]
+material = SubResource("dk_mat_cabin")
+
+[sub_resource type="StandardMaterial3D" id="dk_mat_fishing_21"]
+albedo_color = Color(0.25, 0.4, 0.55, 1)
+roughness = 0.9
+
+[sub_resource type="BoxMesh" id="dk_box_mat_fishing_21"]
+material = SubResource("dk_mat_fishing_21")
+
+[sub_resource type="StandardMaterial3D" id="dk_mat_nets"]
+albedo_color = Color(0.25, 0.3, 0.28, 1)
+roughness = 0.9
+
+[sub_resource type="BoxShape3D" id="dk_shape_1_6_0_8_1_2"]
+size = Vector3(1.6, 0.8, 1.2)
+
+[sub_resource type="BoxMesh" id="dk_box_mat_nets"]
+material = SubResource("dk_mat_nets")
+
+[sub_resource type="StandardMaterial3D" id="dk_tex_tex_ctp1_bark_b_1_jpg_60"]
+albedo_color = Color(1, 1, 1, 1)
+roughness = 0.95
+uv1_scale = Vector3(0.6, 0.6, 0.6)
+uv1_triplanar = true
+uv1_world_triplanar = true
+texture_filter = 5
+metadata/albedo_source = "tex_ctp1/bark_b_1.jpg"
+
+[sub_resource type="CylinderMesh" id="dk_trunk"]
+material = SubResource("dk_tex_tex_ctp1_bark_b_1_jpg_60")
+top_radius = 0.14
+bottom_radius = 0.22
+height = 1.0
+radial_segments = 8
+
+[sub_resource type="StandardMaterial3D" id="dk_tex_tex_nature_hedge001_jpg_50_241"]
+albedo_color = Color(0.3, 0.46, 0.22, 1)
+roughness = 0.95
+uv1_scale = Vector3(0.5, 0.5, 0.5)
+uv1_triplanar = true
+uv1_world_triplanar = true
+texture_filter = 5
+metadata/albedo_source = "tex_nature/hedge001.jpg"
+
+[sub_resource type="SphereMesh" id="dk_crown_1"]
+material = SubResource("dk_tex_tex_nature_hedge001_jpg_50_241")
+radius = 1.0
+height = 1.7
+radial_segments = 10
+rings = 6
+
+[sub_resource type="MultiMesh" id="dk_multimesh_0"]
+transform_format = 1
+instance_count = 1
+mesh = SubResource("dk_box_mat_far_sea")
+buffer = PackedFloat32Array(3000, 0, -0, 0, 0, 0.1, 0, -0.35, 0, 0, 780, 400)
+
+[sub_resource type="MultiMesh" id="dk_multimesh_1"]
+transform_format = 1
+instance_count = 1
+mesh = SubResource("dk_box_tex_tex_ctp1_concrete_g_1_jpg_12_444")
+buffer = PackedFloat32Array(3000, 0, -0, 0, 0, 0.1, 0, -0.1, 0, 0, 1640, -900)
+
+[sub_resource type="MultiMesh" id="dk_multimesh_2"]
+transform_format = 1
+instance_count = 1
+mesh = SubResource("dk_box_mat_quay_edge")
+buffer = PackedFloat32Array(160, 0, -0, 0, 0, 0.06, 0, 0.04, 0, 0, 0.8, 9.6)
+
+[sub_resource type="MultiMesh" id="dk_multimesh_3"]
+transform_format = 1
+instance_count = 23
+mesh = SubResource("dk_box_mat_iron")
+buffer = PackedFloat32Array(0.45, 0, -0, -76, 0, 0.6, 0, 0.3, 0, 0, 0.45, 9.1, 0.45, 0, -0, -67, 0, 0.6, 0, 0.3, 0, 0, 0.45, 9.1, 0.45, 0, -0, -58, 0, 0.6, 0, 0.3, 0, 0, 0.45, 9.1, 0.45, 0, -0, -49, 0, 0.6, 0, 0.3, 0, 0, 0.45, 9.1, 0.45, 0, -0, -40, 0, 0.6, 0, 0.3, 0, 0, 0.45, 9.1, 0.45, 0, -0, -31, 0, 0.6, 0, 0.3, 0, 0, 0.45, 9.1, 0.45, 0, -0, -22, 0, 0.6, 0, 0.3, 0, 0, 0.45, 9.1, 0.45, 0, -0, -13, 0, 0.6, 0, 0.3, 0, 0, 0.45, 9.1, 0.45, 0, -0, -4, 0, 0.6, 0, 0.3, 0, 0, 0.45, 9.1, 0.45, 0, -0, 5, 0, 0.6, 0, 0.3, 0, 0, 0.45, 9.1, 0.45, 0, -0, 14, 0, 0.6, 0, 0.3, 0, 0, 0.45, 9.1, 0.45, 0, -0, 23, 0, 0.6, 0, 0.3, 0, 0, 0.45, 9.1, 0.45, 0, -0, 32, 0, 0.6, 0, 0.3, 0, 0, 0.45, 9.1, 0.45, 0, -0, 41, 0, 0.6, 0, 0.3, 0, 0, 0.45, 9.1, 0.45, 0, -0, 50, 0, 0.6, 0, 0.3, 0, 0, 0.45, 9.1, 0.45, 0, -0, 59, 0, 0.6, 0, 0.3, 0, 0, 0.45, 9.1, 0.45, 0, -0, 68, 0, 0.6, 0, 0.3, 0, 0, 0.45, 9.1, 0.45, 0, -0, 77, 0, 0.6, 0, 0.3, 0, 0, 0.45, 9.1, 0.1, 0, -0, 16.6, 0, 3.2, 0, 1.7, 0, 0, 1.2, -36, 0.08, 0, -0, -8, 0, 12, 0, 12, 0, 0, 0.08, 28, 2.6, 0, -0, -8, 0, 0.5, 0, 5.75, 0, 0, 6.2, 28, 0.08, 0, -0, 48, 0, 12, 0, 12, 0, 0, 0.08, 28, 2.6, 0, -0, 48, 0, 0.5, 0, 5.75, 0, 0, 6.2, 28)
+
+[sub_resource type="MultiMesh" id="dk_multimesh_4"]
+transform_format = 1
+instance_count = 18
+mesh = SubResource("dk_box_mat_fender")
+buffer = PackedFloat32Array(1.2, 0, -0, -71.5, 0, 0.9, 0, -0.05, 0, 0, 0.35, 10.05, 1.2, 0, -0, -62.5, 0, 0.9, 0, -0.05, 0, 0, 0.35, 10.05, 1.2, 0, -0, -53.5, 0, 0.9, 0, -0.05, 0, 0, 0.35, 10.05, 1.2, 0, -0, -44.5, 0, 0.9, 0, -0.05, 0, 0, 0.35, 10.05, 1.2, 0, -0, -35.5, 0, 0.9, 0, -0.05, 0, 0, 0.35, 10.05, 1.2, 0, -0, -26.5, 0, 0.9, 0, -0.05, 0, 0, 0.35, 10.05, 1.2, 0, -0, -17.5, 0, 0.9, 0, -0.05, 0, 0, 0.35, 10.05, 1.2, 0, -0, -8.5, 0, 0.9, 0, -0.05, 0, 0, 0.35, 10.05, 1.2, 0, -0, 0.5, 0, 0.9, 0, -0.05, 0, 0, 0.35, 10.05, 1.2, 0, -0, 9.5, 0, 0.9, 0, -0.05, 0, 0, 0.35, 10.05, 1.2, 0, -0, 18.5, 0, 0.9, 0, -0.05, 0, 0, 0.35, 10.05, 1.2, 0, -0, 27.5, 0, 0.9, 0, -0.05, 0, 0, 0.35, 10.05, 1.2, 0, -0, 36.5, 0, 0.9, 0, -0.05, 0, 0, 0.35, 10.05, 1.2, 0, -0, 45.5, 0, 0.9, 0, -0.05, 0, 0, 0.35, 10.05, 1.2, 0, -0, 54.5, 0, 0.9, 0, -0.05, 0, 0, 0.35, 10.05, 1.2, 0, -0, 63.5, 0, 0.9, 0, -0.05, 0, 0, 0.35, 10.05, 1.2, 0, -0, 72.5, 0, 0.9, 0, -0.05, 0, 0, 0.35, 10.05, 1.2, 0, -0, 81.5, 0, 0.9, 0, -0.05, 0, 0, 0.35, 10.05)
+
+[sub_resource type="MultiMesh" id="dk_multimesh_5"]
+transform_format = 1
+instance_count = 2
+mesh = SubResource("dk_box_mat_rail")
+buffer = PackedFloat32Array(0, 0, -107.12, 25.5, 0, 0.02, 0, 0.03, 0.12, 0, 0, -44.7, 0, 0, -107.12, 25.5, 0, 0.02, 0, 0.03, 0.12, 0, 0, -43.3)
+
+[sub_resource type="MultiMesh" id="dk_multimesh_6"]
+transform_format = 1
+instance_count = 54
+mesh = SubResource("dk_box_mat_sleeper")
+buffer = PackedFloat32Array(0.25, 0, -0, -28, 0, 0.05, 0, 0.03, 0, 0, 2.4, -44, 0.25, 0, -0, -26, 0, 0.05, 0, 0.03, 0, 0, 2.4, -44, 0.25, 0, -0, -24, 0, 0.05, 0, 0.03, 0, 0, 2.4, -44, 0.25, 0, -0, -22, 0, 0.05, 0, 0.03, 0, 0, 2.4, -44, 0.25, 0, -0, -20, 0, 0.05, 0, 0.03, 0, 0, 2.4, -44, 0.25, 0, -0, -18, 0, 0.05, 0, 0.03, 0, 0, 2.4, -44, 0.25, 0, -0, -16, 0, 0.05, 0, 0.03, 0, 0, 2.4, -44, 0.25, 0, -0, -14, 0, 0.05, 0, 0.03, 0, 0, 2.4, -44, 0.25, 0, -0, -12, 0, 0.05, 0, 0.03, 0, 0, 2.4, -44, 0.25, 0, -0, -10, 0, 0.05, 0, 0.03, 0, 0, 2.4, -44, 0.25, 0, -0, -8, 0, 0.05, 0, 0.03, 0, 0, 2.4, -44, 0.25, 0, -0, -6, 0, 0.05, 0, 0.03, 0, 0, 2.4, -44, 0.25, 0, -0, -4, 0, 0.05, 0, 0.03, 0, 0, 2.4, -44, 0.25, 0, -0, -2, 0, 0.05, 0, 0.03, 0, 0, 2.4, -44, 0.25, 0, -0, 0, 0, 0.05, 0, 0.03, 0, 0, 2.4, -44, 0.25, 0, -0, 2, 0, 0.05, 0, 0.03, 0, 0, 2.4, -44, 0.25, 0, -0, 4, 0, 0.05, 0, 0.03, 0, 0, 2.4, -44, 0.25, 0, -0, 6, 0, 0.05, 0, 0.03, 0, 0, 2.4, -44, 0.25, 0, -0, 8, 0, 0.05, 0, 0.03, 0, 0, 2.4, -44, 0.25, 0, -0, 10, 0, 0.05, 0, 0.03, 0, 0, 2.4, -44, 0.25, 0, -0, 12, 0, 0.05, 0, 0.03, 0, 0, 2.4, -44, 0.25, 0, -0, 14, 0, 0.05, 0, 0.03, 0, 0, 2.4, -44, 0.25, 0, -0, 16, 0, 0.05, 0, 0.03, 0, 0, 2.4, -44, 0.25, 0, -0, 18, 0, 0.05, 0, 0.03, 0, 0, 2.4, -44, 0.25, 0, -0, 20, 0, 0.05, 0, 0.03, 0, 0, 2.4, -44, 0.25, 0, -0, 22, 0, 0.05, 0, 0.03, 0, 0, 2.4, -44, 0.25, 0, -0, 24, 0, 0.05, 0, 0.03, 0, 0, 2.4, -44, 0.25, 0, -0, 26, 0, 0.05, 0, 0.03, 0, 0, 2.4, -44, 0.25, 0, -0, 28, 0, 0.05, 0, 0.03, 0, 0, 2.4, -44, 0.25, 0, -0, 30, 0, 0.05, 0, 0.03, 0, 0, 2.4, -44, 0.25, 0, -0, 32, 0, 0.05, 0, 0.03, 0, 0, 2.4, -44, 0.25, 0, -0, 34, 0, 0.05, 0, 0.03, 0, 0, 2.4, -44, 0.25, 0, -0, 36, 0, 0.05, 0, 0.03, 0, 0, 2.4, -44, 0.25, 0, -0, 38, 0, 0.05, 0, 0.03, 0, 0, 2.4, -44, 0.25, 0, -0, 40, 0, 0.05, 0, 0.03, 0, 0, 2.4, -44, 0.25, 0, -0, 42, 0, 0.05, 0, 0.03, 0, 0, 2.4, -44, 0.25, 0, -0, 44, 0, 0.05, 0, 0.03, 0, 0, 2.4, -44, 0.25, 0, -0, 46, 0, 0.05, 0, 0.03, 0, 0, 2.4, -44, 0.25, 0, -0, 48, 0, 0.05, 0, 0.03, 0, 0, 2.4, -44, 0.25, 0, -0, 50, 0, 0.05, 0, 0.03, 0, 0, 2.4, -44, 0.25, 0, -0, 52, 0, 0.05, 0, 0.03, 0, 0, 2.4, -44, 0.25, 0, -0, 54, 0, 0.05, 0, 0.03, 0, 0, 2.4, -44, 0.25, 0, -0, 56, 0, 0.05, 0, 0.03, 0, 0, 2.4, -44, 0.25, 0, -0, 58, 0, 0.05, 0, 0.03, 0, 0, 2.4, -44, 0.25, 0, -0, 60, 0, 0.05, 0, 0.03, 0, 0, 2.4, -44, 0.25, 0, -0, 62, 0, 0.05, 0, 0.03, 0, 0, 2.4, -44, 0.25, 0, -0, 64, 0, 0.05, 0, 0.03, 0, 0, 2.4, -44, 0.25, 0, -0, 66, 0, 0.05, 0, 0.03, 0, 0, 2.4, -44, 0.25, 0, -0, 68, 0, 0.05, 0, 0.03, 0, 0, 2.4, -44, 0.25, 0, -0, 70, 0, 0.05, 0, 0.03, 0, 0, 2.4, -44, 0.25, 0, -0, 72, 0, 0.05, 0, 0.03, 0, 0, 2.4, -44, 0.25, 0, -0, 74, 0, 0.05, 0, 0.03, 0, 0, 2.4, -44, 0.25, 0, -0, 76, 0, 0.05, 0, 0.03, 0, 0, 2.4, -44, 0.25, 0, -0, 78, 0, 0.05, 0, 0.03, 0, 0, 2.4, -44)
+
+[sub_resource type="MultiMesh" id="dk_multimesh_7"]
+transform_format = 1
+instance_count = 3
+mesh = SubResource("dk_box_mat_yard_paint")
+buffer = PackedFloat32Array(-0.18, 0, -0, -2, 0, 0.02, 0, 0.025, 0, 0, -36.18, -30, -0.18, 0, -0, 60, 0, 0.02, 0, 0.025, 0, 0, -36.18, -30, 0, 0, -62.18, 29, 0, 0.02, 0, 0.025, 0.18, 0, 0, -12)
+
+[sub_resource type="MultiMesh" id="dk_multimesh_8"]
+transform_format = 1
+instance_count = 16
+mesh = SubResource("dk_box_mat_crane")
+buffer = PackedFloat32Array(0.8, 0, -0, -12, 0, 16, 0, 8, 0, 0, 0.8, -1.5, 0.8, 0, -0, -12, 0, 16, 0, 8, 0, 0, 0.8, 8.5, 0.6, 0, -0, -12, 0, 0.8, 0, 6.4, 0, 0, 10.8, 3.5, 0.8, 0, -0, -4, 0, 16, 0, 8, 0, 0, 0.8, -1.5, 0.8, 0, -0, -4, 0, 16, 0, 8, 0, 0, 0.8, 8.5, 0.6, 0, -0, -4, 0, 0.8, 0, 6.4, 0, 0, 10.8, 3.5, 9.6, 0, -0, -8, 0, 2.2, 0, 17.1, 0, 0, 11.5, 3.5, 2.2, 0, -0, -8, 0, 1.6, 0, 17.8, 0, 0, 34, 18, 0.8, 0, -0, 44, 0, 16, 0, 8, 0, 0, 0.8, -1.5, 0.8, 0, -0, 44, 0, 16, 0, 8, 0, 0, 0.8, 8.5, 0.6, 0, -0, 44, 0, 0.8, 0, 6.4, 0, 0, 10.8, 3.5, 0.8, 0, -0, 52, 0, 16, 0, 8, 0, 0, 0.8, -1.5, 0.8, 0, -0, 52, 0, 16, 0, 8, 0, 0, 0.8, 8.5, 0.6, 0, -0, 52, 0, 0.8, 0, 6.4, 0, 0, 10.8, 3.5, 9.6, 0, -0, 48, 0, 2.2, 0, 17.1, 0, 0, 11.5, 3.5, 2.2, 0, -0, 48, 0, 1.6, 0, 17.8, 0, 0, 34, 18)
+
+[sub_resource type="MultiMesh" id="dk_multimesh_9"]
+transform_format = 1
+instance_count = 2
+mesh = SubResource("dk_box_mat_cab")
+buffer = PackedFloat32Array(3.6, 0, -0, -8, 0, 2.6, 0, 19.5, 0, 0, 4.2, -2, 3.6, 0, -0, 48, 0, 2.6, 0, 19.5, 0, 0, 4.2, -2)
+
+[sub_resource type="MultiMesh" id="dk_multimesh_10"]
+transform_format = 1
+instance_count = 2
+mesh = SubResource("dk_box_mat_hull")
+buffer = PackedFloat32Array(0, 0, -13, 72, 0, 6.5, 0, -0.25, 16, 0, 0, 17.5, 0, 0, -2, 72, 0, 6.5, 0, -0.25, 16, 0, 0, 25)
+
+[sub_resource type="MultiMesh" id="dk_multimesh_11"]
+transform_format = 1
+instance_count = 1
+mesh = SubResource("dk_box_mat_deck")
+buffer = PackedFloat32Array(0, 0, -12.2, 72, 0, 0.3, 0, 3.15, 14.6, 0, 0, 17)
+
+[sub_resource type="MultiMesh" id="dk_multimesh_12"]
+transform_format = 1
+instance_count = 1
+mesh = SubResource("dk_box_mat_bridge")
+buffer = PackedFloat32Array(0, 0, -6, 72, 0, 7, 0, 6.8, 10, 0, 0, 27)
+
+[sub_resource type="MultiMesh" id="dk_multimesh_13"]
+transform_format = 1
+instance_count = 1
+mesh = SubResource("dk_box_mat_funnel")
+buffer = PackedFloat32Array(1.6, 0, -0, 72, 0, 4, 0, 12.3, 0, 0, 1.6, 26.5)
+
+[sub_resource type="MultiMesh" id="dk_multimesh_14"]
+transform_format = 1
+instance_count = 6
+mesh = SubResource("dk_box_mat_cargo_3")
+buffer = PackedFloat32Array(2.4, 0, -0, 69, 0, 2.6, 0, 4.6, 0, 0, 4.6, 11, 2.4, 0, -0, 75, 0, 2.6, 0, 4.6, 0, 0, 4.6, 11, 2.4, 0, -0, 69, 0, 2.6, 0, 4.6, 0, 0, 4.6, 16, 2.4, 0, -0, 75, 0, 2.6, 0, 4.6, 0, 0, 4.6, 16, 2.4, 0, -0, 69, 0, 2.6, 0, 4.6, 0, 0, 4.6, 21, 2.4, 0, -0, 75, 0, 2.6, 0, 4.6, 0, 0, 4.6, 21)
+
+[sub_resource type="MultiMesh" id="dk_multimesh_15"]
+transform_format = 1
+instance_count = 1
+mesh = SubResource("dk_box_tex_tex_ctp1_asphalt_b_1_jpg_20_555")
+buffer = PackedFloat32Array(0, 0, -268, 0, 0, 0.02, 0, 0.024, 8, 0, 0, -62)
+
+[sub_resource type="MultiMesh" id="dk_multimesh_16"]
+transform_format = 1
+instance_count = 2
+mesh = SubResource("dk_box_tex_tex_ctp1_tiles_g_1_jpg_40_777")
+buffer = PackedFloat32Array(0, 0, -262, 0, 0, 0.02, 0, 0.02, 2, 0, 0, -67, 0, 0, -262, 0, 0, 0.02, 0, 0.02, 2, 0, 0, -57)
+
+[sub_resource type="MultiMesh" id="dk_multimesh_17"]
+transform_format = 1
+instance_count = 2
+mesh = SubResource("dk_box_mat_kerb")
+buffer = PackedFloat32Array(0, 0, -260.22, 0, 0, 0.02, 0, 0.03, 0.22, 0, 0, -66.1, 0, 0, -260.22, 0, 0, 0.02, 0, 0.03, 0.22, 0, 0, -57.9)
+
+[sub_resource type="MultiMesh" id="dk_multimesh_18"]
+transform_format = 1
+instance_count = 43
+mesh = SubResource("dk_box_mat_paint")
+buffer = PackedFloat32Array(0, 0, -2.4, -127, 0, 0.02, 0, 0.03, 0.18, 0, 0, -62, 0, 0, -2.4, -121, 0, 0.02, 0, 0.03, 0.18, 0, 0, -62, 0, 0, -2.4, -115, 0, 0.02, 0, 0.03, 0.18, 0, 0, -62, 0, 0, -2.4, -109, 0, 0.02, 0, 0.03, 0.18, 0, 0, -62, 0, 0, -2.4, -103, 0, 0.02, 0, 0.03, 0.18, 0, 0, -62, 0, 0, -2.4, -97, 0, 0.02, 0, 0.03, 0.18, 0, 0, -62, 0, 0, -2.4, -91, 0, 0.02, 0, 0.03, 0.18, 0, 0, -62, 0, 0, -2.4, -85, 0, 0.02, 0, 0.03, 0.18, 0, 0, -62, 0, 0, -2.4, -79, 0, 0.02, 0, 0.03, 0.18, 0, 0, -62, 0, 0, -2.4, -73, 0, 0.02, 0, 0.03, 0.18, 0, 0, -62, 0, 0, -2.4, -67, 0, 0.02, 0, 0.03, 0.18, 0, 0, -62, 0, 0, -2.4, -61, 0, 0.02, 0, 0.03, 0.18, 0, 0, -62, 0, 0, -2.4, -55, 0, 0.02, 0, 0.03, 0.18, 0, 0, -62, 0, 0, -2.4, -49, 0, 0.02, 0, 0.03, 0.18, 0, 0, -62, 0, 0, -2.4, -43, 0, 0.02, 0, 0.03, 0.18, 0, 0, -62, 0, 0, -2.4, -37, 0, 0.02, 0, 0.03, 0.18, 0, 0, -62, 0, 0, -2.4, -31, 0, 0.02, 0, 0.03, 0.18, 0, 0, -62, 0, 0, -2.4, -25, 0, 0.02, 0, 0.03, 0.18, 0, 0, -62, 0, 0, -2.4, -19, 0, 0.02, 0, 0.03, 0.18, 0, 0, -62, 0, 0, -2.4, -13, 0, 0.02, 0, 0.03, 0.18, 0, 0, -62, 0, 0, -2.4, -7, 0, 0.02, 0, 0.03, 0.18, 0, 0, -62, 0, 0, -2.4, -1, 0, 0.02, 0, 0.03, 0.18, 0, 0, -62, 0, 0, -2.4, 5, 0, 0.02, 0, 0.03, 0.18, 0, 0, -62, 0, 0, -2.4, 11, 0, 0.02, 0, 0.03, 0.18, 0, 0, -62, 0, 0, -2.4, 17, 0, 0.02, 0, 0.03, 0.18, 0, 0, -62, 0, 0, -2.4, 23, 0, 0.02, 0, 0.03, 0.18, 0, 0, -62, 0, 0, -2.4, 29, 0, 0.02, 0, 0.03, 0.18, 0, 0, -62, 0, 0, -2.4, 35, 0, 0.02, 0, 0.03, 0.18, 0, 0, -62, 0, 0, -2.4, 41, 0, 0.02, 0, 0.03, 0.18, 0, 0, -62, 0, 0, -2.4, 47, 0, 0.02, 0, 0.03, 0.18, 0, 0, -62, 0, 0, -2.4, 53, 0, 0.02, 0, 0.03, 0.18, 0, 0, -62, 0, 0, -2.4, 59, 0, 0.02, 0, 0.03, 0.18, 0, 0, -62, 0, 0, -2.4, 65, 0, 0.02, 0, 0.03, 0.18, 0, 0, -62, 0, 0, -2.4, 71, 0, 0.02, 0, 0.03, 0.18, 0, 0, -62, 0, 0, -2.4, 77, 0, 0.02, 0, 0.03, 0.18, 0, 0, -62, 0, 0, -2.4, 83, 0, 0.02, 0, 0.03, 0.18, 0, 0, -62, 0, 0, -2.4, 89, 0, 0.02, 0, 0.03, 0.18, 0, 0, -62, 0, 0, -2.4, 95, 0, 0.02, 0, 0.03, 0.18, 0, 0, -62, 0, 0, -2.4, 101, 0, 0.02, 0, 0.03, 0.18, 0, 0, -62, 0, 0, -2.4, 107, 0, 0.02, 0, 0.03, 0.18, 0, 0, -62, 0, 0, -2.4, 113, 0, 0.02, 0, 0.03, 0.18, 0, 0, -62, 0, 0, -2.4, 119, 0, 0.02, 0, 0.03, 0.18, 0, 0, -62, 0, 0, -2.4, 125, 0, 0.02, 0, 0.03, 0.18, 0, 0, -62)
+
+[sub_resource type="MultiMesh" id="dk_multimesh_19"]
+transform_format = 1
+instance_count = 3
+mesh = SubResource("dk_tank_mesh_42")
+buffer = PackedFloat32Array(1, 0, 0, 48, 0, 9, 0, 4.5, 0, 0, 1, -76, 1, 0, 0, 58, 0, 9, 0, 4.5, 0, 0, 1, -76, 1, 0, 0, 68, 0, 9, 0, 4.5, 0, 0, 1, -76)
+
+[sub_resource type="MultiMesh" id="dk_multimesh_20"]
+transform_format = 1
+instance_count = 1
+mesh = SubResource("dk_tank_mesh_30")
+buffer = PackedFloat32Array(1, 0, 0, 78, 0, 7, 0, 3.5, 0, 0, 1, -72)
+
+[sub_resource type="MultiMesh" id="dk_multimesh_21"]
+transform_format = 1
+instance_count = 1
+mesh = SubResource("dk_box_tex_tex_ctp1_concrete_g_8_jpg_30")
+buffer = PackedFloat32Array(4, 0, -0, -62, 0, 0.02, 0, 0.018, 0, 0, 12, 14)
+
+[sub_resource type="MultiMesh" id="dk_multimesh_22"]
+transform_format = 1
+instance_count = 1
+mesh = SubResource("dk_box_mat_fishing_15")
+buffer = PackedFloat32Array(0, 0, -2.4, -56.5, 0, 1.4, 0, 0.1, 7, 0, 0, 15)
+
+[sub_resource type="MultiMesh" id="dk_multimesh_23"]
+transform_format = 1
+instance_count = 2
+mesh = SubResource("dk_box_mat_cabin")
+buffer = PackedFloat32Array(2, 0, -0, -56.5, 0, 1.6, 0, 1.6, 0, 0, 1.6, 16, 2, 0, -0, -56.5, 0, 1.6, 0, 1.6, 0, 0, 1.6, 22)
+
+[sub_resource type="MultiMesh" id="dk_multimesh_24"]
+transform_format = 1
+instance_count = 1
+mesh = SubResource("dk_box_mat_fishing_21")
+buffer = PackedFloat32Array(0, 0, -2.4, -56.5, 0, 1.4, 0, 0.1, 7, 0, 0, 21)
+
+[sub_resource type="MultiMesh" id="dk_multimesh_25"]
+transform_format = 1
+instance_count = 3
+mesh = SubResource("dk_trunk")
+buffer = PackedFloat32Array(1, 0, 0, -74, 0, 2.7, 0, 1.35, 0, 0, 1, -48, 1, 0, 0, -40, 0, 2.7, 0, 1.35, 0, 0, 1, -55, 1, 0, 0, -72, 0, 2.7, 0, 1.35, 0, 0, 1, 4)
+
+[sub_resource type="MultiMesh" id="dk_multimesh_26"]
+transform_format = 1
+instance_count = 9
+mesh = SubResource("dk_crown_1")
+buffer = PackedFloat32Array(1.44, 0, 0, -74, 0, 1.44, 0, 3.6, 0, 0, 1.44, -48, 0.99, 0, 0, -73.2759, 0, 0.99, 0, 3.24, 0, 0, 0.99, -47.9526, 1.08, 0, 0, -74.6432, 0, 1.08, 0, 3.33, 0, 0, 1.08, -48.0868, 1.44, 0, 0, -40, 0, 1.44, 0, 3.6, 0, 0, 1.44, -55, 0.99, 0, 0, -40.1847, 0, 0.99, 0, 3.24, 0, 0, 0.99, -54.2983, 1.08, 0, 0, -39.792, 0, 1.08, 0, 3.33, 0, 0, 1.08, -55.6148, 1.44, 0, 0, -72, 0, 1.44, 0, 3.6, 0, 0, 1.44, 4, 0.99, 0, 0, -71.7549, 0, 0.99, 0, 3.24, 0, 0, 0.99, 3.3171, 1.08, 0, 0, -72.2608, 0, 1.08, 0, 3.33, 0, 0, 1.08, 4.5943)
 
 [node name="Harbor" type="Node3D"]
 script = ExtResource("root")
@@ -379,6 +931,954 @@ reach = 19.0
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -62, 0, 44)
 script = ExtResource("swim_exit")
 size = Vector2(10, 10)
+
+[node name="City" type="Node3D" parent="NavigationRegion3D"]
+
+[node name="Wagon1" type="StaticBody3D" parent="NavigationRegion3D/City"]
+transform = Transform3D(1, 0, -0, 0, 1, 0, 0, 0, 1, 36, 0.55, -44)
+collision_layer = 2
+collision_mask = 0
+
+[node name="Shape" type="CollisionShape3D" parent="NavigationRegion3D/City/Wagon1"]
+shape = SubResource("dk_shape_12_1_1_2_6")
+
+[node name="Mesh" type="MeshInstance3D" parent="NavigationRegion3D/City/Wagon1"]
+transform = Transform3D(12, 0, 0, 0, 1.1, 0, 0, 0, 2.6, 0, 0, 0)
+mesh = SubResource("dk_box_mat_iron")
+
+[node name="Container1" type="StaticBody3D" parent="NavigationRegion3D/City"]
+transform = Transform3D(1, 0, -0, 0, 1, 0, 0, 0, 1, 33, 1.3, -44)
+collision_layer = 2
+collision_mask = 0
+
+[node name="Shape" type="CollisionShape3D" parent="NavigationRegion3D/City/Container1"]
+shape = SubResource("dk_shape_6_2_6_2_44")
+
+[node name="Mesh" type="MeshInstance3D" parent="NavigationRegion3D/City/Container1"]
+transform = Transform3D(6, 0, 0, 0, 2.6, 0, 0, 0, 2.44, 0, 0, 0)
+mesh = SubResource("dk_box_mat_container_124")
+
+[node name="Container2" type="StaticBody3D" parent="NavigationRegion3D/City"]
+transform = Transform3D(1, 0, -0, 0, 1, 0, 0, 0, 1, 39, 1.3, -44)
+collision_layer = 2
+collision_mask = 0
+
+[node name="Shape" type="CollisionShape3D" parent="NavigationRegion3D/City/Container2"]
+shape = SubResource("dk_shape_6_2_6_2_44")
+
+[node name="Mesh" type="MeshInstance3D" parent="NavigationRegion3D/City/Container2"]
+transform = Transform3D(6, 0, 0, 0, 2.6, 0, 0, 0, 2.44, 0, 0, 0)
+mesh = SubResource("dk_box_mat_container_444")
+
+[node name="Wagon2" type="StaticBody3D" parent="NavigationRegion3D/City"]
+transform = Transform3D(1, 0, -0, 0, 1, 0, 0, 0, 1, 52, 0.55, -44)
+collision_layer = 2
+collision_mask = 0
+
+[node name="Shape" type="CollisionShape3D" parent="NavigationRegion3D/City/Wagon2"]
+shape = SubResource("dk_shape_12_1_1_2_6")
+
+[node name="Mesh" type="MeshInstance3D" parent="NavigationRegion3D/City/Wagon2"]
+transform = Transform3D(12, 0, 0, 0, 1.1, 0, 0, 0, 2.6, 0, 0, 0)
+mesh = SubResource("dk_box_mat_iron")
+
+[node name="Container3" type="StaticBody3D" parent="NavigationRegion3D/City"]
+transform = Transform3D(1, 0, -0, 0, 1, 0, 0, 0, 1, 49, 1.3, -44)
+collision_layer = 2
+collision_mask = 0
+
+[node name="Shape" type="CollisionShape3D" parent="NavigationRegion3D/City/Container3"]
+shape = SubResource("dk_shape_6_2_6_2_44")
+
+[node name="Mesh" type="MeshInstance3D" parent="NavigationRegion3D/City/Container3"]
+transform = Transform3D(6, 0, 0, 0, 2.6, 0, 0, 0, 2.44, 0, 0, 0)
+mesh = SubResource("dk_box_mat_container_444")
+
+[node name="Container4" type="StaticBody3D" parent="NavigationRegion3D/City"]
+transform = Transform3D(1, 0, -0, 0, 1, 0, 0, 0, 1, 55, 1.3, -44)
+collision_layer = 2
+collision_mask = 0
+
+[node name="Shape" type="CollisionShape3D" parent="NavigationRegion3D/City/Container4"]
+shape = SubResource("dk_shape_6_2_6_2_44")
+
+[node name="Mesh" type="MeshInstance3D" parent="NavigationRegion3D/City/Container4"]
+transform = Transform3D(6, 0, 0, 0, 2.6, 0, 0, 0, 2.44, 0, 0, 0)
+mesh = SubResource("dk_box_mat_container_124")
+
+[node name="Container5" type="StaticBody3D" parent="NavigationRegion3D/City"]
+transform = Transform3D(1, 0, -0, 0, 1, 0, 0, 0, 1, 28, 1.3, -33)
+collision_layer = 2
+collision_mask = 0
+
+[node name="Shape" type="CollisionShape3D" parent="NavigationRegion3D/City/Container5"]
+shape = SubResource("dk_shape_6_2_6_2_44")
+
+[node name="Mesh" type="MeshInstance3D" parent="NavigationRegion3D/City/Container5"]
+transform = Transform3D(6, 0, 0, 0, 2.6, 0, 0, 0, 2.44, 0, 0, 0)
+mesh = SubResource("dk_box_mat_container_132")
+
+[node name="Container6" type="StaticBody3D" parent="NavigationRegion3D/City"]
+transform = Transform3D(1, 0, -0, 0, 1, 0, 0, 0, 1, 28, 3.9, -33)
+collision_layer = 2
+collision_mask = 0
+
+[node name="Shape" type="CollisionShape3D" parent="NavigationRegion3D/City/Container6"]
+shape = SubResource("dk_shape_6_2_6_2_44")
+
+[node name="Mesh" type="MeshInstance3D" parent="NavigationRegion3D/City/Container6"]
+transform = Transform3D(6, 0, 0, 0, 2.6, 0, 0, 0, 2.44, 0, 0, 0)
+mesh = SubResource("dk_box_mat_container_444")
+
+[node name="Container7" type="StaticBody3D" parent="NavigationRegion3D/City"]
+transform = Transform3D(1, 0, -0, 0, 1, 0, 0, 0, 1, 28, 1.3, -30.4)
+collision_layer = 2
+collision_mask = 0
+
+[node name="Shape" type="CollisionShape3D" parent="NavigationRegion3D/City/Container7"]
+shape = SubResource("dk_shape_6_2_6_2_44")
+
+[node name="Mesh" type="MeshInstance3D" parent="NavigationRegion3D/City/Container7"]
+transform = Transform3D(6, 0, 0, 0, 2.6, 0, 0, 0, 2.44, 0, 0, 0)
+mesh = SubResource("dk_box_mat_container_541")
+
+[node name="Container8" type="StaticBody3D" parent="NavigationRegion3D/City"]
+transform = Transform3D(1, 0, -0, 0, 1, 0, 0, 0, 1, 28, 1.3, -27.8)
+collision_layer = 2
+collision_mask = 0
+
+[node name="Shape" type="CollisionShape3D" parent="NavigationRegion3D/City/Container8"]
+shape = SubResource("dk_shape_6_2_6_2_44")
+
+[node name="Mesh" type="MeshInstance3D" parent="NavigationRegion3D/City/Container8"]
+transform = Transform3D(6, 0, 0, 0, 2.6, 0, 0, 0, 2.44, 0, 0, 0)
+mesh = SubResource("dk_box_mat_container_420")
+
+[node name="Container9" type="StaticBody3D" parent="NavigationRegion3D/City"]
+transform = Transform3D(1, 0, -0, 0, 1, 0, 0, 0, 1, 28, 3.9, -27.8)
+collision_layer = 2
+collision_mask = 0
+
+[node name="Shape" type="CollisionShape3D" parent="NavigationRegion3D/City/Container9"]
+shape = SubResource("dk_shape_6_2_6_2_44")
+
+[node name="Mesh" type="MeshInstance3D" parent="NavigationRegion3D/City/Container9"]
+transform = Transform3D(6, 0, 0, 0, 2.6, 0, 0, 0, 2.44, 0, 0, 0)
+mesh = SubResource("dk_box_mat_container_444")
+
+[node name="Container10" type="StaticBody3D" parent="NavigationRegion3D/City"]
+transform = Transform3D(1, 0, -0, 0, 1, 0, 0, 0, 1, 28, 1.3, -25.2)
+collision_layer = 2
+collision_mask = 0
+
+[node name="Shape" type="CollisionShape3D" parent="NavigationRegion3D/City/Container10"]
+shape = SubResource("dk_shape_6_2_6_2_44")
+
+[node name="Mesh" type="MeshInstance3D" parent="NavigationRegion3D/City/Container10"]
+transform = Transform3D(6, 0, 0, 0, 2.6, 0, 0, 0, 2.44, 0, 0, 0)
+mesh = SubResource("dk_box_mat_container_411")
+
+[node name="Container11" type="StaticBody3D" parent="NavigationRegion3D/City"]
+transform = Transform3D(1, 0, -0, 0, 1, 0, 0, 0, 1, 28, 3.9, -25.2)
+collision_layer = 2
+collision_mask = 0
+
+[node name="Shape" type="CollisionShape3D" parent="NavigationRegion3D/City/Container11"]
+shape = SubResource("dk_shape_6_2_6_2_44")
+
+[node name="Mesh" type="MeshInstance3D" parent="NavigationRegion3D/City/Container11"]
+transform = Transform3D(6, 0, 0, 0, 2.6, 0, 0, 0, 2.44, 0, 0, 0)
+mesh = SubResource("dk_box_mat_container_444")
+
+[node name="Container12" type="StaticBody3D" parent="NavigationRegion3D/City"]
+transform = Transform3D(1, 0, -0, 0, 1, 0, 0, 0, 1, 28, 1.3, -22.6)
+collision_layer = 2
+collision_mask = 0
+
+[node name="Shape" type="CollisionShape3D" parent="NavigationRegion3D/City/Container12"]
+shape = SubResource("dk_shape_6_2_6_2_44")
+
+[node name="Mesh" type="MeshInstance3D" parent="NavigationRegion3D/City/Container12"]
+transform = Transform3D(6, 0, 0, 0, 2.6, 0, 0, 0, 2.44, 0, 0, 0)
+mesh = SubResource("dk_box_mat_container_411")
+
+[node name="Container13" type="StaticBody3D" parent="NavigationRegion3D/City"]
+transform = Transform3D(1, 0, -0, 0, 1, 0, 0, 0, 1, 28, 1.3, -20)
+collision_layer = 2
+collision_mask = 0
+
+[node name="Shape" type="CollisionShape3D" parent="NavigationRegion3D/City/Container13"]
+shape = SubResource("dk_shape_6_2_6_2_44")
+
+[node name="Mesh" type="MeshInstance3D" parent="NavigationRegion3D/City/Container13"]
+transform = Transform3D(6, 0, 0, 0, 2.6, 0, 0, 0, 2.44, 0, 0, 0)
+mesh = SubResource("dk_box_mat_container_541")
+
+[node name="Container14" type="StaticBody3D" parent="NavigationRegion3D/City"]
+transform = Transform3D(1, 0, -0, 0, 1, 0, 0, 0, 1, 28, 1.3, -17.4)
+collision_layer = 2
+collision_mask = 0
+
+[node name="Shape" type="CollisionShape3D" parent="NavigationRegion3D/City/Container14"]
+shape = SubResource("dk_shape_6_2_6_2_44")
+
+[node name="Mesh" type="MeshInstance3D" parent="NavigationRegion3D/City/Container14"]
+transform = Transform3D(6, 0, 0, 0, 2.6, 0, 0, 0, 2.44, 0, 0, 0)
+mesh = SubResource("dk_box_mat_container_132")
+
+[node name="Container15" type="StaticBody3D" parent="NavigationRegion3D/City"]
+transform = Transform3D(1, 0, -0, 0, 1, 0, 0, 0, 1, 28, 3.9, -17.4)
+collision_layer = 2
+collision_mask = 0
+
+[node name="Shape" type="CollisionShape3D" parent="NavigationRegion3D/City/Container15"]
+shape = SubResource("dk_shape_6_2_6_2_44")
+
+[node name="Mesh" type="MeshInstance3D" parent="NavigationRegion3D/City/Container15"]
+transform = Transform3D(6, 0, 0, 0, 2.6, 0, 0, 0, 2.44, 0, 0, 0)
+mesh = SubResource("dk_box_mat_container_444")
+
+[node name="Container16" type="StaticBody3D" parent="NavigationRegion3D/City"]
+transform = Transform3D(1, 0, -0, 0, 1, 0, 0, 0, 1, 67, 1.3, -46)
+collision_layer = 2
+collision_mask = 0
+
+[node name="Shape" type="CollisionShape3D" parent="NavigationRegion3D/City/Container16"]
+shape = SubResource("dk_shape_6_2_6_2_44")
+
+[node name="Mesh" type="MeshInstance3D" parent="NavigationRegion3D/City/Container16"]
+transform = Transform3D(6, 0, 0, 0, 2.6, 0, 0, 0, 2.44, 0, 0, 0)
+mesh = SubResource("dk_box_mat_container_124")
+
+[node name="Container17" type="StaticBody3D" parent="NavigationRegion3D/City"]
+transform = Transform3D(1, 0, -0, 0, 1, 0, 0, 0, 1, 67, 3.9, -46)
+collision_layer = 2
+collision_mask = 0
+
+[node name="Shape" type="CollisionShape3D" parent="NavigationRegion3D/City/Container17"]
+shape = SubResource("dk_shape_6_2_6_2_44")
+
+[node name="Mesh" type="MeshInstance3D" parent="NavigationRegion3D/City/Container17"]
+transform = Transform3D(6, 0, 0, 0, 2.6, 0, 0, 0, 2.44, 0, 0, 0)
+mesh = SubResource("dk_box_mat_container_124")
+
+[node name="Container18" type="StaticBody3D" parent="NavigationRegion3D/City"]
+transform = Transform3D(1, 0, -0, 0, 1, 0, 0, 0, 1, 67, 1.3, -43.4)
+collision_layer = 2
+collision_mask = 0
+
+[node name="Shape" type="CollisionShape3D" parent="NavigationRegion3D/City/Container18"]
+shape = SubResource("dk_shape_6_2_6_2_44")
+
+[node name="Mesh" type="MeshInstance3D" parent="NavigationRegion3D/City/Container18"]
+transform = Transform3D(6, 0, 0, 0, 2.6, 0, 0, 0, 2.44, 0, 0, 0)
+mesh = SubResource("dk_box_mat_container_420")
+
+[node name="Container19" type="StaticBody3D" parent="NavigationRegion3D/City"]
+transform = Transform3D(1, 0, -0, 0, 1, 0, 0, 0, 1, 67, 3.9, -43.4)
+collision_layer = 2
+collision_mask = 0
+
+[node name="Shape" type="CollisionShape3D" parent="NavigationRegion3D/City/Container19"]
+shape = SubResource("dk_shape_6_2_6_2_44")
+
+[node name="Mesh" type="MeshInstance3D" parent="NavigationRegion3D/City/Container19"]
+transform = Transform3D(6, 0, 0, 0, 2.6, 0, 0, 0, 2.44, 0, 0, 0)
+mesh = SubResource("dk_box_mat_container_541")
+
+[node name="Container20" type="StaticBody3D" parent="NavigationRegion3D/City"]
+transform = Transform3D(1, 0, -0, 0, 1, 0, 0, 0, 1, 67, 6.5, -43.4)
+collision_layer = 2
+collision_mask = 0
+
+[node name="Shape" type="CollisionShape3D" parent="NavigationRegion3D/City/Container20"]
+shape = SubResource("dk_shape_6_2_6_2_44")
+
+[node name="Mesh" type="MeshInstance3D" parent="NavigationRegion3D/City/Container20"]
+transform = Transform3D(6, 0, 0, 0, 2.6, 0, 0, 0, 2.44, 0, 0, 0)
+mesh = SubResource("dk_box_mat_container_444")
+
+[node name="Container21" type="StaticBody3D" parent="NavigationRegion3D/City"]
+transform = Transform3D(1, 0, -0, 0, 1, 0, 0, 0, 1, 67, 1.3, -40.8)
+collision_layer = 2
+collision_mask = 0
+
+[node name="Shape" type="CollisionShape3D" parent="NavigationRegion3D/City/Container21"]
+shape = SubResource("dk_shape_6_2_6_2_44")
+
+[node name="Mesh" type="MeshInstance3D" parent="NavigationRegion3D/City/Container21"]
+transform = Transform3D(6, 0, 0, 0, 2.6, 0, 0, 0, 2.44, 0, 0, 0)
+mesh = SubResource("dk_box_mat_container_444")
+
+[node name="Container22" type="StaticBody3D" parent="NavigationRegion3D/City"]
+transform = Transform3D(1, 0, -0, 0, 1, 0, 0, 0, 1, 67, 3.9, -40.8)
+collision_layer = 2
+collision_mask = 0
+
+[node name="Shape" type="CollisionShape3D" parent="NavigationRegion3D/City/Container22"]
+shape = SubResource("dk_shape_6_2_6_2_44")
+
+[node name="Mesh" type="MeshInstance3D" parent="NavigationRegion3D/City/Container22"]
+transform = Transform3D(6, 0, 0, 0, 2.6, 0, 0, 0, 2.44, 0, 0, 0)
+mesh = SubResource("dk_box_mat_container_541")
+
+[node name="Container23" type="StaticBody3D" parent="NavigationRegion3D/City"]
+transform = Transform3D(1, 0, -0, 0, 1, 0, 0, 0, 1, 67, 1.3, -38.2)
+collision_layer = 2
+collision_mask = 0
+
+[node name="Shape" type="CollisionShape3D" parent="NavigationRegion3D/City/Container23"]
+shape = SubResource("dk_shape_6_2_6_2_44")
+
+[node name="Mesh" type="MeshInstance3D" parent="NavigationRegion3D/City/Container23"]
+transform = Transform3D(6, 0, 0, 0, 2.6, 0, 0, 0, 2.44, 0, 0, 0)
+mesh = SubResource("dk_box_mat_container_541")
+
+[node name="Container24" type="StaticBody3D" parent="NavigationRegion3D/City"]
+transform = Transform3D(1, 0, -0, 0, 1, 0, 0, 0, 1, 67, 1.3, -30)
+collision_layer = 2
+collision_mask = 0
+
+[node name="Shape" type="CollisionShape3D" parent="NavigationRegion3D/City/Container24"]
+shape = SubResource("dk_shape_6_2_6_2_44")
+
+[node name="Mesh" type="MeshInstance3D" parent="NavigationRegion3D/City/Container24"]
+transform = Transform3D(6, 0, 0, 0, 2.6, 0, 0, 0, 2.44, 0, 0, 0)
+mesh = SubResource("dk_box_mat_container_420")
+
+[node name="Container25" type="StaticBody3D" parent="NavigationRegion3D/City"]
+transform = Transform3D(1, 0, -0, 0, 1, 0, 0, 0, 1, 67, 1.3, -27.4)
+collision_layer = 2
+collision_mask = 0
+
+[node name="Shape" type="CollisionShape3D" parent="NavigationRegion3D/City/Container25"]
+shape = SubResource("dk_shape_6_2_6_2_44")
+
+[node name="Mesh" type="MeshInstance3D" parent="NavigationRegion3D/City/Container25"]
+transform = Transform3D(6, 0, 0, 0, 2.6, 0, 0, 0, 2.44, 0, 0, 0)
+mesh = SubResource("dk_box_mat_container_124")
+
+[node name="Container26" type="StaticBody3D" parent="NavigationRegion3D/City"]
+transform = Transform3D(1, 0, -0, 0, 1, 0, 0, 0, 1, 67, 3.9, -27.4)
+collision_layer = 2
+collision_mask = 0
+
+[node name="Shape" type="CollisionShape3D" parent="NavigationRegion3D/City/Container26"]
+shape = SubResource("dk_shape_6_2_6_2_44")
+
+[node name="Mesh" type="MeshInstance3D" parent="NavigationRegion3D/City/Container26"]
+transform = Transform3D(6, 0, 0, 0, 2.6, 0, 0, 0, 2.44, 0, 0, 0)
+mesh = SubResource("dk_box_mat_container_124")
+
+[node name="Container27" type="StaticBody3D" parent="NavigationRegion3D/City"]
+transform = Transform3D(1, 0, -0, 0, 1, 0, 0, 0, 1, 67, 1.3, -24.8)
+collision_layer = 2
+collision_mask = 0
+
+[node name="Shape" type="CollisionShape3D" parent="NavigationRegion3D/City/Container27"]
+shape = SubResource("dk_shape_6_2_6_2_44")
+
+[node name="Mesh" type="MeshInstance3D" parent="NavigationRegion3D/City/Container27"]
+transform = Transform3D(6, 0, 0, 0, 2.6, 0, 0, 0, 2.44, 0, 0, 0)
+mesh = SubResource("dk_box_mat_container_420")
+
+[node name="Container28" type="StaticBody3D" parent="NavigationRegion3D/City"]
+transform = Transform3D(1, 0, -0, 0, 1, 0, 0, 0, 1, 67, 3.9, -24.8)
+collision_layer = 2
+collision_mask = 0
+
+[node name="Shape" type="CollisionShape3D" parent="NavigationRegion3D/City/Container28"]
+shape = SubResource("dk_shape_6_2_6_2_44")
+
+[node name="Mesh" type="MeshInstance3D" parent="NavigationRegion3D/City/Container28"]
+transform = Transform3D(6, 0, 0, 0, 2.6, 0, 0, 0, 2.44, 0, 0, 0)
+mesh = SubResource("dk_box_mat_container_124")
+
+[node name="Container29" type="StaticBody3D" parent="NavigationRegion3D/City"]
+transform = Transform3D(1, 0, -0, 0, 1, 0, 0, 0, 1, 74, 1.3, -46)
+collision_layer = 2
+collision_mask = 0
+
+[node name="Shape" type="CollisionShape3D" parent="NavigationRegion3D/City/Container29"]
+shape = SubResource("dk_shape_6_2_6_2_44")
+
+[node name="Mesh" type="MeshInstance3D" parent="NavigationRegion3D/City/Container29"]
+transform = Transform3D(6, 0, 0, 0, 2.6, 0, 0, 0, 2.44, 0, 0, 0)
+mesh = SubResource("dk_box_mat_container_444")
+
+[node name="Container30" type="StaticBody3D" parent="NavigationRegion3D/City"]
+transform = Transform3D(1, 0, -0, 0, 1, 0, 0, 0, 1, 74, 3.9, -46)
+collision_layer = 2
+collision_mask = 0
+
+[node name="Shape" type="CollisionShape3D" parent="NavigationRegion3D/City/Container30"]
+shape = SubResource("dk_shape_6_2_6_2_44")
+
+[node name="Mesh" type="MeshInstance3D" parent="NavigationRegion3D/City/Container30"]
+transform = Transform3D(6, 0, 0, 0, 2.6, 0, 0, 0, 2.44, 0, 0, 0)
+mesh = SubResource("dk_box_mat_container_541")
+
+[node name="Container31" type="StaticBody3D" parent="NavigationRegion3D/City"]
+transform = Transform3D(1, 0, -0, 0, 1, 0, 0, 0, 1, 74, 6.5, -46)
+collision_layer = 2
+collision_mask = 0
+
+[node name="Shape" type="CollisionShape3D" parent="NavigationRegion3D/City/Container31"]
+shape = SubResource("dk_shape_6_2_6_2_44")
+
+[node name="Mesh" type="MeshInstance3D" parent="NavigationRegion3D/City/Container31"]
+transform = Transform3D(6, 0, 0, 0, 2.6, 0, 0, 0, 2.44, 0, 0, 0)
+mesh = SubResource("dk_box_mat_container_420")
+
+[node name="Container32" type="StaticBody3D" parent="NavigationRegion3D/City"]
+transform = Transform3D(1, 0, -0, 0, 1, 0, 0, 0, 1, 74, 1.3, -43.4)
+collision_layer = 2
+collision_mask = 0
+
+[node name="Shape" type="CollisionShape3D" parent="NavigationRegion3D/City/Container32"]
+shape = SubResource("dk_shape_6_2_6_2_44")
+
+[node name="Mesh" type="MeshInstance3D" parent="NavigationRegion3D/City/Container32"]
+transform = Transform3D(6, 0, 0, 0, 2.6, 0, 0, 0, 2.44, 0, 0, 0)
+mesh = SubResource("dk_box_mat_container_411")
+
+[node name="Container33" type="StaticBody3D" parent="NavigationRegion3D/City"]
+transform = Transform3D(1, 0, -0, 0, 1, 0, 0, 0, 1, 74, 3.9, -43.4)
+collision_layer = 2
+collision_mask = 0
+
+[node name="Shape" type="CollisionShape3D" parent="NavigationRegion3D/City/Container33"]
+shape = SubResource("dk_shape_6_2_6_2_44")
+
+[node name="Mesh" type="MeshInstance3D" parent="NavigationRegion3D/City/Container33"]
+transform = Transform3D(6, 0, 0, 0, 2.6, 0, 0, 0, 2.44, 0, 0, 0)
+mesh = SubResource("dk_box_mat_container_420")
+
+[node name="Container34" type="StaticBody3D" parent="NavigationRegion3D/City"]
+transform = Transform3D(1, 0, -0, 0, 1, 0, 0, 0, 1, 74, 1.3, -40.8)
+collision_layer = 2
+collision_mask = 0
+
+[node name="Shape" type="CollisionShape3D" parent="NavigationRegion3D/City/Container34"]
+shape = SubResource("dk_shape_6_2_6_2_44")
+
+[node name="Mesh" type="MeshInstance3D" parent="NavigationRegion3D/City/Container34"]
+transform = Transform3D(6, 0, 0, 0, 2.6, 0, 0, 0, 2.44, 0, 0, 0)
+mesh = SubResource("dk_box_mat_container_411")
+
+[node name="Container35" type="StaticBody3D" parent="NavigationRegion3D/City"]
+transform = Transform3D(1, 0, -0, 0, 1, 0, 0, 0, 1, 74, 3.9, -40.8)
+collision_layer = 2
+collision_mask = 0
+
+[node name="Shape" type="CollisionShape3D" parent="NavigationRegion3D/City/Container35"]
+shape = SubResource("dk_shape_6_2_6_2_44")
+
+[node name="Mesh" type="MeshInstance3D" parent="NavigationRegion3D/City/Container35"]
+transform = Transform3D(6, 0, 0, 0, 2.6, 0, 0, 0, 2.44, 0, 0, 0)
+mesh = SubResource("dk_box_mat_container_124")
+
+[node name="Container36" type="StaticBody3D" parent="NavigationRegion3D/City"]
+transform = Transform3D(1, 0, -0, 0, 1, 0, 0, 0, 1, 74, 6.5, -40.8)
+collision_layer = 2
+collision_mask = 0
+
+[node name="Shape" type="CollisionShape3D" parent="NavigationRegion3D/City/Container36"]
+shape = SubResource("dk_shape_6_2_6_2_44")
+
+[node name="Mesh" type="MeshInstance3D" parent="NavigationRegion3D/City/Container36"]
+transform = Transform3D(6, 0, 0, 0, 2.6, 0, 0, 0, 2.44, 0, 0, 0)
+mesh = SubResource("dk_box_mat_container_444")
+
+[node name="Container37" type="StaticBody3D" parent="NavigationRegion3D/City"]
+transform = Transform3D(1, 0, -0, 0, 1, 0, 0, 0, 1, 74, 1.3, -38.2)
+collision_layer = 2
+collision_mask = 0
+
+[node name="Shape" type="CollisionShape3D" parent="NavigationRegion3D/City/Container37"]
+shape = SubResource("dk_shape_6_2_6_2_44")
+
+[node name="Mesh" type="MeshInstance3D" parent="NavigationRegion3D/City/Container37"]
+transform = Transform3D(6, 0, 0, 0, 2.6, 0, 0, 0, 2.44, 0, 0, 0)
+mesh = SubResource("dk_box_mat_container_411")
+
+[node name="Container38" type="StaticBody3D" parent="NavigationRegion3D/City"]
+transform = Transform3D(1, 0, -0, 0, 1, 0, 0, 0, 1, 74, 3.9, -38.2)
+collision_layer = 2
+collision_mask = 0
+
+[node name="Shape" type="CollisionShape3D" parent="NavigationRegion3D/City/Container38"]
+shape = SubResource("dk_shape_6_2_6_2_44")
+
+[node name="Mesh" type="MeshInstance3D" parent="NavigationRegion3D/City/Container38"]
+transform = Transform3D(6, 0, 0, 0, 2.6, 0, 0, 0, 2.44, 0, 0, 0)
+mesh = SubResource("dk_box_mat_container_132")
+
+[node name="Container39" type="StaticBody3D" parent="NavigationRegion3D/City"]
+transform = Transform3D(1, 0, -0, 0, 1, 0, 0, 0, 1, 74, 1.3, -30)
+collision_layer = 2
+collision_mask = 0
+
+[node name="Shape" type="CollisionShape3D" parent="NavigationRegion3D/City/Container39"]
+shape = SubResource("dk_shape_6_2_6_2_44")
+
+[node name="Mesh" type="MeshInstance3D" parent="NavigationRegion3D/City/Container39"]
+transform = Transform3D(6, 0, 0, 0, 2.6, 0, 0, 0, 2.44, 0, 0, 0)
+mesh = SubResource("dk_box_mat_container_411")
+
+[node name="Container40" type="StaticBody3D" parent="NavigationRegion3D/City"]
+transform = Transform3D(1, 0, -0, 0, 1, 0, 0, 0, 1, 74, 3.9, -30)
+collision_layer = 2
+collision_mask = 0
+
+[node name="Shape" type="CollisionShape3D" parent="NavigationRegion3D/City/Container40"]
+shape = SubResource("dk_shape_6_2_6_2_44")
+
+[node name="Mesh" type="MeshInstance3D" parent="NavigationRegion3D/City/Container40"]
+transform = Transform3D(6, 0, 0, 0, 2.6, 0, 0, 0, 2.44, 0, 0, 0)
+mesh = SubResource("dk_box_mat_container_132")
+
+[node name="Container41" type="StaticBody3D" parent="NavigationRegion3D/City"]
+transform = Transform3D(1, 0, -0, 0, 1, 0, 0, 0, 1, 74, 1.3, -27.4)
+collision_layer = 2
+collision_mask = 0
+
+[node name="Shape" type="CollisionShape3D" parent="NavigationRegion3D/City/Container41"]
+shape = SubResource("dk_shape_6_2_6_2_44")
+
+[node name="Mesh" type="MeshInstance3D" parent="NavigationRegion3D/City/Container41"]
+transform = Transform3D(6, 0, 0, 0, 2.6, 0, 0, 0, 2.44, 0, 0, 0)
+mesh = SubResource("dk_box_mat_container_541")
+
+[node name="Container42" type="StaticBody3D" parent="NavigationRegion3D/City"]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, -10, 1.3, -46.5)
+collision_layer = 2
+collision_mask = 0
+
+[node name="Shape" type="CollisionShape3D" parent="NavigationRegion3D/City/Container42"]
+shape = SubResource("dk_shape_6_2_6_2_44")
+
+[node name="Mesh" type="MeshInstance3D" parent="NavigationRegion3D/City/Container42"]
+transform = Transform3D(6, 0, 0, 0, 2.6, 0, 0, 0, 2.44, 0, 0, 0)
+mesh = SubResource("dk_box_mat_container_444")
+
+[node name="Container43" type="StaticBody3D" parent="NavigationRegion3D/City"]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, -16.2, 1.3, -46.5)
+collision_layer = 2
+collision_mask = 0
+
+[node name="Shape" type="CollisionShape3D" parent="NavigationRegion3D/City/Container43"]
+shape = SubResource("dk_shape_6_2_6_2_44")
+
+[node name="Mesh" type="MeshInstance3D" parent="NavigationRegion3D/City/Container43"]
+transform = Transform3D(6, 0, 0, 0, 2.6, 0, 0, 0, 2.44, 0, 0, 0)
+mesh = SubResource("dk_box_mat_container_420")
+
+[node name="Container44" type="StaticBody3D" parent="NavigationRegion3D/City"]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, -16.2, 3.9, -46.5)
+collision_layer = 2
+collision_mask = 0
+
+[node name="Shape" type="CollisionShape3D" parent="NavigationRegion3D/City/Container44"]
+shape = SubResource("dk_shape_6_2_6_2_44")
+
+[node name="Mesh" type="MeshInstance3D" parent="NavigationRegion3D/City/Container44"]
+transform = Transform3D(6, 0, 0, 0, 2.6, 0, 0, 0, 2.44, 0, 0, 0)
+mesh = SubResource("dk_box_mat_container_541")
+
+[node name="Crate1" parent="NavigationRegion3D/City" instance=ExtResource("dk_crate")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -6, 0, -40)
+
+[node name="Crate2" parent="NavigationRegion3D/City" instance=ExtResource("dk_crate")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4.8, 0, -40)
+skin = "tex_base/ecrate_drty-fmtl3.jpg"
+
+[node name="Crate3" parent="NavigationRegion3D/City" instance=ExtResource("dk_crate")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -5.4, 1.2, -40)
+
+[node name="Forklift1" type="StaticBody3D" parent="NavigationRegion3D/City"]
+transform = Transform3D(1, 0, -0, 0, 1, 0, 0, 0, 1, 15, 0.95, -36)
+collision_layer = 2
+collision_mask = 0
+
+[node name="Shape" type="CollisionShape3D" parent="NavigationRegion3D/City/Forklift1"]
+shape = SubResource("dk_shape_2_4_1_9_1_3")
+
+[node name="Mesh" type="MeshInstance3D" parent="NavigationRegion3D/City/Forklift1"]
+transform = Transform3D(2.4, 0, 0, 0, 1.9, 0, 0, 0, 1.3, 0, 0, 0)
+mesh = SubResource("dk_box_mat_forklift")
+
+[node name="Parked1" type="AnimatableBody3D" parent="NavigationRegion3D/City"]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 64, 0, -16)
+script = ExtResource("dk_traffic_car")
+look_seed = 3101
+
+[node name="Parked2" type="AnimatableBody3D" parent="NavigationRegion3D/City"]
+transform = Transform3D(1, 0, -0, 0, 1, 0, 0, 0, 1, -24, 0, -44)
+script = ExtResource("dk_traffic_car")
+look_seed = 3117
+
+[node name="Shop1" type="Node3D" parent="NavigationRegion3D/City"]
+transform = Transform3D(1, 0, -0, 0, 1, 0, 0, 0, 1, -6, 0, -76)
+script = ExtResource("dk_building")
+size = Vector2(22, 12)
+wall_height = 6
+doors = Array[Vector3]([Vector3(0, -6, 0), Vector3(0, 6, 0)])
+windows = Array[Vector2]([Vector2(0, 0)])
+wall_color = Color(0.6, 0.62, 0.64, 1)
+wall_texture = "tex_ctp1/metal_g_2.jpg"
+roof_color = Color(0.35, 0.36, 0.38, 1)
+
+[node name="Shop2" type="Node3D" parent="NavigationRegion3D/City"]
+transform = Transform3D(1, 0, -0, 0, 1, 0, 0, 0, 1, 24, 0, -76)
+script = ExtResource("dk_building")
+size = Vector2(18, 12)
+wall_height = 5
+doors = Array[Vector3]([Vector3(0, 0, 0)])
+windows = Array[Vector2]([Vector2(0, -5), Vector2(0, 5)])
+wall_color = Color(0.55, 0.45, 0.4, 1)
+wall_texture = "tex_ctp1/metal_r_2.jpg"
+roof_color = Color(0.35, 0.3, 0.28, 1)
+
+[node name="TankCore1" type="StaticBody3D" parent="NavigationRegion3D/City"]
+transform = Transform3D(1, 0, -0, 0, 1, 0, 0, 0, 1, 48, 4.5, -76)
+collision_layer = 2
+collision_mask = 0
+
+[node name="Shape" type="CollisionShape3D" parent="NavigationRegion3D/City/TankCore1"]
+shape = SubResource("dk_shape_5_88_9_5_88")
+
+[node name="Mesh" type="MeshInstance3D" parent="NavigationRegion3D/City/TankCore1"]
+transform = Transform3D(5.88, 0, 0, 0, 9, 0, 0, 0, 5.88, 0, 0, 0)
+mesh = SubResource("dk_box_mat_tank_core")
+
+[node name="TankCore2" type="StaticBody3D" parent="NavigationRegion3D/City"]
+transform = Transform3D(1, 0, -0, 0, 1, 0, 0, 0, 1, 58, 4.5, -76)
+collision_layer = 2
+collision_mask = 0
+
+[node name="Shape" type="CollisionShape3D" parent="NavigationRegion3D/City/TankCore2"]
+shape = SubResource("dk_shape_5_88_9_5_88")
+
+[node name="Mesh" type="MeshInstance3D" parent="NavigationRegion3D/City/TankCore2"]
+transform = Transform3D(5.88, 0, 0, 0, 9, 0, 0, 0, 5.88, 0, 0, 0)
+mesh = SubResource("dk_box_mat_tank_core")
+
+[node name="TankCore3" type="StaticBody3D" parent="NavigationRegion3D/City"]
+transform = Transform3D(1, 0, -0, 0, 1, 0, 0, 0, 1, 68, 4.5, -76)
+collision_layer = 2
+collision_mask = 0
+
+[node name="Shape" type="CollisionShape3D" parent="NavigationRegion3D/City/TankCore3"]
+shape = SubResource("dk_shape_5_88_9_5_88")
+
+[node name="Mesh" type="MeshInstance3D" parent="NavigationRegion3D/City/TankCore3"]
+transform = Transform3D(5.88, 0, 0, 0, 9, 0, 0, 0, 5.88, 0, 0, 0)
+mesh = SubResource("dk_box_mat_tank_core")
+
+[node name="TankCore4" type="StaticBody3D" parent="NavigationRegion3D/City"]
+transform = Transform3D(1, 0, -0, 0, 1, 0, 0, 0, 1, 78, 3.5, -72)
+collision_layer = 2
+collision_mask = 0
+
+[node name="Shape" type="CollisionShape3D" parent="NavigationRegion3D/City/TankCore4"]
+shape = SubResource("dk_shape_4_2_7_4_2")
+
+[node name="Mesh" type="MeshInstance3D" parent="NavigationRegion3D/City/TankCore4"]
+transform = Transform3D(4.2, 0, 0, 0, 7, 0, 0, 0, 4.2, 0, 0, 0)
+mesh = SubResource("dk_box_mat_tank_core")
+
+[node name="Shop3" type="Node3D" parent="NavigationRegion3D/City"]
+transform = Transform3D(1, 0, -0, 0, 1, 0, 0, 0, 1, -66, 0, -26)
+script = ExtResource("dk_building")
+size = Vector2(9, 7)
+wall_height = 3
+doors = Array[Vector3]([Vector3(1, 0, 0)])
+windows = Array[Vector2]([Vector2(0, 0), Vector2(2, 2)])
+wall_color = Color(0.75, 0.78, 0.8, 1)
+wall_texture = "tex_ctp1/bricks_w_1.jpg"
+roof_color = Color(0.3, 0.35, 0.42, 1)
+
+[node name="Shop4" type="Node3D" parent="NavigationRegion3D/City"]
+transform = Transform3D(1, 0, -0, 0, 1, 0, 0, 0, 1, -52, 0, -42)
+script = ExtResource("dk_building")
+size = Vector2(8, 6)
+wall_height = 2.8
+doors = Array[Vector3]([Vector3(0, 0, 0)])
+windows = Array[Vector2]([Vector2(1, 0)])
+wall_color = Color(0.72, 0.66, 0.6, 1)
+wall_texture = "tex_ctp1/concrete_g_6.jpg"
+roof_color = Color(0.4, 0.25, 0.2, 1)
+
+[node name="Nets1" type="StaticBody3D" parent="NavigationRegion3D/City"]
+transform = Transform3D(1, 0, -0, 0, 1, 0, 0, 0, 1, -70, 0.4, -10)
+collision_layer = 2
+collision_mask = 0
+
+[node name="Shape" type="CollisionShape3D" parent="NavigationRegion3D/City/Nets1"]
+shape = SubResource("dk_shape_1_6_0_8_1_2")
+
+[node name="Mesh" type="MeshInstance3D" parent="NavigationRegion3D/City/Nets1"]
+transform = Transform3D(1.6, 0, 0, 0, 0.8, 0, 0, 0, 1.2, 0, 0, 0)
+mesh = SubResource("dk_box_mat_nets")
+
+[node name="Nets2" type="StaticBody3D" parent="NavigationRegion3D/City"]
+transform = Transform3D(1, 0, -0, 0, 1, 0, 0, 0, 1, -64, 0.4, -12)
+collision_layer = 2
+collision_mask = 0
+
+[node name="Shape" type="CollisionShape3D" parent="NavigationRegion3D/City/Nets2"]
+shape = SubResource("dk_shape_1_6_0_8_1_2")
+
+[node name="Mesh" type="MeshInstance3D" parent="NavigationRegion3D/City/Nets2"]
+transform = Transform3D(1.6, 0, 0, 0, 0.8, 0, 0, 0, 1.2, 0, 0, 0)
+mesh = SubResource("dk_box_mat_nets")
+
+[node name="Nets3" type="StaticBody3D" parent="NavigationRegion3D/City"]
+transform = Transform3D(1, 0, -0, 0, 1, 0, 0, 0, 1, -75, 0.4, -2)
+collision_layer = 2
+collision_mask = 0
+
+[node name="Shape" type="CollisionShape3D" parent="NavigationRegion3D/City/Nets3"]
+shape = SubResource("dk_shape_1_6_0_8_1_2")
+
+[node name="Mesh" type="MeshInstance3D" parent="NavigationRegion3D/City/Nets3"]
+transform = Transform3D(1.6, 0, 0, 0, 0.8, 0, 0, 0, 1.2, 0, 0, 0)
+mesh = SubResource("dk_box_mat_nets")
+
+[node name="Parked3" type="AnimatableBody3D" parent="NavigationRegion3D/City"]
+transform = Transform3D(1, 0, -0, 0, 1, 0, 0, 0, 1, -68, 0, -38)
+script = ExtResource("dk_traffic_car")
+look_seed = 3203
+
+[node name="City" type="Node3D" parent="."]
+
+[node name="Meshes0" type="MultiMeshInstance3D" parent="City"]
+multimesh = SubResource("dk_multimesh_0")
+
+[node name="Meshes1" type="MultiMeshInstance3D" parent="City"]
+multimesh = SubResource("dk_multimesh_1")
+
+[node name="Meshes2" type="MultiMeshInstance3D" parent="City"]
+multimesh = SubResource("dk_multimesh_2")
+
+[node name="Meshes3" type="MultiMeshInstance3D" parent="City"]
+multimesh = SubResource("dk_multimesh_3")
+
+[node name="Meshes4" type="MultiMeshInstance3D" parent="City"]
+multimesh = SubResource("dk_multimesh_4")
+
+[node name="Meshes5" type="MultiMeshInstance3D" parent="City"]
+multimesh = SubResource("dk_multimesh_5")
+
+[node name="Meshes6" type="MultiMeshInstance3D" parent="City"]
+multimesh = SubResource("dk_multimesh_6")
+
+[node name="Meshes7" type="MultiMeshInstance3D" parent="City"]
+multimesh = SubResource("dk_multimesh_7")
+
+[node name="Meshes8" type="MultiMeshInstance3D" parent="City"]
+multimesh = SubResource("dk_multimesh_8")
+
+[node name="Meshes9" type="MultiMeshInstance3D" parent="City"]
+multimesh = SubResource("dk_multimesh_9")
+
+[node name="Meshes10" type="MultiMeshInstance3D" parent="City"]
+multimesh = SubResource("dk_multimesh_10")
+
+[node name="Meshes11" type="MultiMeshInstance3D" parent="City"]
+multimesh = SubResource("dk_multimesh_11")
+
+[node name="Meshes12" type="MultiMeshInstance3D" parent="City"]
+multimesh = SubResource("dk_multimesh_12")
+
+[node name="Meshes13" type="MultiMeshInstance3D" parent="City"]
+multimesh = SubResource("dk_multimesh_13")
+
+[node name="Meshes14" type="MultiMeshInstance3D" parent="City"]
+multimesh = SubResource("dk_multimesh_14")
+
+[node name="Meshes15" type="MultiMeshInstance3D" parent="City"]
+multimesh = SubResource("dk_multimesh_15")
+
+[node name="Meshes16" type="MultiMeshInstance3D" parent="City"]
+multimesh = SubResource("dk_multimesh_16")
+
+[node name="Meshes17" type="MultiMeshInstance3D" parent="City"]
+multimesh = SubResource("dk_multimesh_17")
+
+[node name="Meshes18" type="MultiMeshInstance3D" parent="City"]
+multimesh = SubResource("dk_multimesh_18")
+
+[node name="Meshes19" type="MultiMeshInstance3D" parent="City"]
+multimesh = SubResource("dk_multimesh_19")
+
+[node name="Meshes20" type="MultiMeshInstance3D" parent="City"]
+multimesh = SubResource("dk_multimesh_20")
+
+[node name="Meshes21" type="MultiMeshInstance3D" parent="City"]
+multimesh = SubResource("dk_multimesh_21")
+
+[node name="Meshes22" type="MultiMeshInstance3D" parent="City"]
+multimesh = SubResource("dk_multimesh_22")
+
+[node name="Meshes23" type="MultiMeshInstance3D" parent="City"]
+multimesh = SubResource("dk_multimesh_23")
+
+[node name="Meshes24" type="MultiMeshInstance3D" parent="City"]
+multimesh = SubResource("dk_multimesh_24")
+
+[node name="Meshes25" type="MultiMeshInstance3D" parent="City"]
+multimesh = SubResource("dk_multimesh_25")
+
+[node name="Meshes26" type="MultiMeshInstance3D" parent="City"]
+multimesh = SubResource("dk_multimesh_26")
+
+[node name="CityLamps" type="Node3D" parent="."]
+
+[node name="Lamp1" type="Node3D" parent="CityLamps"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -70, 0, -67)
+
+[node name="Post" type="MeshInstance3D" parent="CityLamps/Lamp1"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.3, 0)
+mesh = SubResource("dk_lamp_post")
+
+[node name="Bulb" type="MeshInstance3D" parent="CityLamps/Lamp1"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 4.55, 0)
+mesh = SubResource("dk_bulb")
+
+[node name="Light" type="OmniLight3D" parent="CityLamps/Lamp1"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 4.4, 0)
+light_color = Color(1, 0.8, 0.52, 1)
+light_energy = 2.2
+omni_range = 10.0
+omni_attenuation = 1.4
+
+[node name="Lamp2" type="Node3D" parent="CityLamps"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -50, 0, -67)
+
+[node name="Post" type="MeshInstance3D" parent="CityLamps/Lamp2"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.3, 0)
+mesh = SubResource("dk_lamp_post")
+
+[node name="Bulb" type="MeshInstance3D" parent="CityLamps/Lamp2"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 4.55, 0)
+mesh = SubResource("dk_bulb")
+
+[node name="Light" type="OmniLight3D" parent="CityLamps/Lamp2"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 4.4, 0)
+light_color = Color(1, 0.8, 0.52, 1)
+light_energy = 2.2
+omni_range = 10.0
+omni_attenuation = 1.4
+
+[node name="Lamp3" type="Node3D" parent="CityLamps"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -30, 0, -67)
+
+[node name="Post" type="MeshInstance3D" parent="CityLamps/Lamp3"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.3, 0)
+mesh = SubResource("dk_lamp_post")
+
+[node name="Bulb" type="MeshInstance3D" parent="CityLamps/Lamp3"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 4.55, 0)
+mesh = SubResource("dk_bulb")
+
+[node name="Light" type="OmniLight3D" parent="CityLamps/Lamp3"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 4.4, 0)
+light_color = Color(1, 0.8, 0.52, 1)
+light_energy = 2.2
+omni_range = 10.0
+omni_attenuation = 1.4
+
+[node name="Lamp4" type="Node3D" parent="CityLamps"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -10, 0, -67)
+
+[node name="Post" type="MeshInstance3D" parent="CityLamps/Lamp4"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.3, 0)
+mesh = SubResource("dk_lamp_post")
+
+[node name="Bulb" type="MeshInstance3D" parent="CityLamps/Lamp4"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 4.55, 0)
+mesh = SubResource("dk_bulb")
+
+[node name="Light" type="OmniLight3D" parent="CityLamps/Lamp4"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 4.4, 0)
+light_color = Color(1, 0.8, 0.52, 1)
+light_energy = 2.2
+omni_range = 10.0
+omni_attenuation = 1.4
+
+[node name="Lamp5" type="Node3D" parent="CityLamps"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 10, 0, -67)
+
+[node name="Post" type="MeshInstance3D" parent="CityLamps/Lamp5"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.3, 0)
+mesh = SubResource("dk_lamp_post")
+
+[node name="Bulb" type="MeshInstance3D" parent="CityLamps/Lamp5"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 4.55, 0)
+mesh = SubResource("dk_bulb")
+
+[node name="Light" type="OmniLight3D" parent="CityLamps/Lamp5"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 4.4, 0)
+light_color = Color(1, 0.8, 0.52, 1)
+light_energy = 2.2
+omni_range = 10.0
+omni_attenuation = 1.4
+
+[node name="Lamp6" type="Node3D" parent="CityLamps"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 30, 0, -67)
+
+[node name="Post" type="MeshInstance3D" parent="CityLamps/Lamp6"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.3, 0)
+mesh = SubResource("dk_lamp_post")
+
+[node name="Bulb" type="MeshInstance3D" parent="CityLamps/Lamp6"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 4.55, 0)
+mesh = SubResource("dk_bulb")
+
+[node name="Light" type="OmniLight3D" parent="CityLamps/Lamp6"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 4.4, 0)
+light_color = Color(1, 0.8, 0.52, 1)
+light_energy = 2.2
+omni_range = 10.0
+omni_attenuation = 1.4
+
+[node name="Lamp7" type="Node3D" parent="CityLamps"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 50, 0, -67)
+
+[node name="Post" type="MeshInstance3D" parent="CityLamps/Lamp7"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.3, 0)
+mesh = SubResource("dk_lamp_post")
+
+[node name="Bulb" type="MeshInstance3D" parent="CityLamps/Lamp7"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 4.55, 0)
+mesh = SubResource("dk_bulb")
+
+[node name="Light" type="OmniLight3D" parent="CityLamps/Lamp7"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 4.4, 0)
+light_color = Color(1, 0.8, 0.52, 1)
+light_energy = 2.2
+omni_range = 10.0
+omni_attenuation = 1.4
+
+[node name="Lamp8" type="Node3D" parent="CityLamps"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 70, 0, -67)
+
+[node name="Post" type="MeshInstance3D" parent="CityLamps/Lamp8"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.3, 0)
+mesh = SubResource("dk_lamp_post")
+
+[node name="Bulb" type="MeshInstance3D" parent="CityLamps/Lamp8"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 4.55, 0)
+mesh = SubResource("dk_bulb")
+
+[node name="Light" type="OmniLight3D" parent="CityLamps/Lamp8"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 4.4, 0)
+light_color = Color(1, 0.8, 0.52, 1)
+light_energy = 2.2
+omni_range = 10.0
+omni_attenuation = 1.4
 
 [node name="Units" type="Node3D" parent="."]
 

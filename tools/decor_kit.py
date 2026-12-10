@@ -272,6 +272,21 @@ class DecorKit:
         self.box(x, z, 0.25, 8.0, 0.25, wood, base="Pole")
         self.box(x, z, 2.4, 0.18, 0.18, wood, y=7.3, facing=facing, base="Pole")
 
+    def container(self, x, z, facing=0.0, level=0, color=(0.6, 0.2, 0.15), length=6.0):
+        """Conteneur maritime (solide), posé au niveau `level` d'une pile."""
+        name = "container_%d%d%d" % tuple(int(c * 9) for c in color)
+        mat = self.sub("mat_" + name, f'[sub_resource type="StandardMaterial3D" id="@"]\nalbedo_color = Color({color[0]}, {color[1]}, {color[2]}, 1)\nroughness = 0.8\nmetallic = 0.3\n'
+                       'uv1_scale = Vector3(0.5, 0.5, 0.5)\nuv1_triplanar = true\nuv1_world_triplanar = true\ntexture_filter = 5\nmetadata/albedo_source = "tex_ctp1/metal_g_3.jpg"\n')
+        self.solid(x, z, length, 2.6, 2.44, mat, y=level * 2.6, facing=facing, base="Container")
+
+    def tank(self, x, z, radius, height, color=(0.72, 0.72, 0.7)):
+        """Cuve cylindrique (solide : bloc carré inscrit pour la collision)."""
+        mat = self.color_mat("tank_%d%d%d" % tuple(int(c * 9) for c in color), color, metallic=0.5, rough=0.5)
+        mesh = self.sub("tank_mesh_%d" % int(radius * 10), f'[sub_resource type="CylinderMesh" id="@"]\nmaterial = {mat}\ntop_radius = {radius}\nbottom_radius = {radius}\nheight = 1.0\nradial_segments = 24\n')
+        self.instance(mesh, (1, 0, 0, 0, height, 0, 0, 0, 1), (x, height / 2, z))
+        hidden = self.color_mat("tank_core", color)
+        self.solid(x, z, radius * 1.4, height, radius * 1.4, hidden, base="TankCore")
+
     def bench(self, x, z, facing=0):
         wood = self.color_mat("wood", (0.45, 0.3, 0.18))
         iron = self.color_mat("iron", (0.18, 0.18, 0.19), metallic=0.5)

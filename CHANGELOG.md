@@ -3006,3 +3006,10 @@
 - La carte passe de 100 à 150 m de côté. Chemin de ronde, route de patrouille, boucle du pick-up armé et aire d'extraction laissés libres. Plan : `tools/decor/snatch.py`.
 - `tools/decor_kit.py` : cyprès, palmiers, murs de pierre, collines de fond, poteaux électriques.
 
+## Cartes refaites : « Eaux noires »
+
+- Le port de guerre : piles de conteneurs (entre les entrepôts, à l'est, au nord-ouest), deux grues portiques sur le quai, voie ferrée et wagons plats chargés, chariot élévateur, caisses, marquages au sol, bittes d'amarrage, défenses et liseré jaune le long du quai, un cargo à quai à l'est.
+- Au nord, au-delà de la clôture : une route éclairée, deux hangars, des cuves. À l'ouest, au départ : un petit port de pêche (cabanes, bateaux, filets, voiture). Mer et terre jusqu'à l'horizon, sol en béton texturé.
+- Pas de lumière ajoutée dans la zone de jeu (mission de nuit) ; tracés des patrouilles, vedette, projecteur et sortie à la nage inchangés. Plan : `tools/decor/harbor.py`.
+- `tools/decor_kit.py` : conteneurs maritimes empilables, cuves cylindriques.
+
