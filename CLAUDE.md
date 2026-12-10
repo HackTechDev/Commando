@@ -7,6 +7,7 @@ Jeu d'infiltration tactique en temps réel, vue 3D isométrique, Godot 4.7.2, GD
 - `CAHIER_DES_CHARGES.md` : vision, architecture, couches de collision, jalons, consignes (§11).
 - `IMPROVEMENTS.md` : liste numérotée des améliorations (« fais le point 4.1 »). Un point fait est retiré de la liste (le `CHANGELOG.md` en garde la trace) ; les autres gardent leur numéro.
 - `CINEMATIC.md` : améliorations numérotées du générique (même usage que `IMPROVEMENTS.md`).
+- `CAMPAIGN.md` : plan numéroté de la campagne en branches (même usage que `IMPROVEMENTS.md`).
 - `DECISIONS.md` : choix de conception, à compléter à chaque règle tranchée.
 - `CHANGELOG.md` : une section par fonctionnalité livrée.
 - `README.md` : lancement, contrôles (à tenir à jour avec l'InputMap), tests.
