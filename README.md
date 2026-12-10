@@ -15,7 +15,7 @@ Voir `CAHIER_DES_CHARGES.md` pour la vision, l'architecture et les jalons.
 ## Lancement
 
 ```sh
-godot --path .            # générique (l'Osprey à l'aube), puis le menu de démarrage devant le hangar de l'équipe : choix de la carte (onglet « Mission » : les cartes à scénario ; onglet « Test » : terrains et essais de véhicules, cartes UFO:AI sans scénario) ; « Configuration » (son activé ou coupé, dézoom maximal de la carte)
+godot --path .            # générique (l'Osprey à l'aube), puis le menu de démarrage devant le hangar de l'équipe : choix de la carte (onglet « Mission » : les cartes à scénario ; onglet « Test » : terrains et essais de véhicules, cartes UFO:AI sans scénario ; onglet « Campagnes » : campagnes en branches, trois emplacements de sauvegarde) ; « Configuration » (son activé ou coupé, dézoom maximal de la carte)
 godot --path . scenes/ui/main_menu.tscn   # le menu directement, sans générique
 godot --path . scenes/levels/tutorial/tutorial.tscn        # lance directement le didacticiel
 godot --path . scenes/levels/sandbox/sandbox.tscn          # lance directement le terrain d'essai

@@ -1,0 +1,152 @@
+[gd_resource type="Resource" script_class="CampaignInfo" load_steps=19 format=3]
+
+[ext_resource type="Script" uid="uid://bft327had3waq" path="res://scripts/resources/campaign_info.gd" id="info"]
+[ext_resource type="Script" uid="uid://bkjka65h8xo15" path="res://scripts/resources/campaign_mission.gd" id="mission"]
+
+[sub_resource type="Resource" id="tower"]
+script = ExtResource("mission")
+id = &"tower"
+scene = "res://scenes/levels/tower/tower.tscn"
+chapter = 1
+on_success = Array[StringName]([&"ch1:tower"])
+
+[sub_resource type="Resource" id="rainy"]
+script = ExtResource("mission")
+id = &"rainy"
+scene = "res://scenes/levels/rainy_district/rainy_district.tscn"
+chapter = 1
+on_success = Array[StringName]([&"ch1:district"])
+on_failure = Array[StringName]([&"ch1:district", &"alert:city"])
+
+[sub_resource type="Resource" id="snatch"]
+script = ExtResource("mission")
+id = &"snatch"
+scene = "res://scenes/levels/snatch/snatch.tscn"
+chapter = 1
+requires_all = Array[StringName]([&"tower:failure"])
+on_success = Array[StringName]([&"ch1:tower"])
+on_failure = Array[StringName]([&"ch1:tower", &"alert:city"])
+
+[sub_resource type="Resource" id="harbor"]
+script = ExtResource("mission")
+id = &"harbor"
+scene = "res://scenes/levels/harbor/harbor.tscn"
+chapter = 2
+requires_all = Array[StringName]([&"ch1:tower", &"ch1:district"])
+on_success = Array[StringName]([&"ch2:boat"])
+on_failure = Array[StringName]([&"ch2:boat", &"alert:coast"])
+
+[sub_resource type="Resource" id="beachhead"]
+script = ExtResource("mission")
+id = &"beachhead"
+scene = "res://scenes/levels/beachhead/beachhead.tscn"
+chapter = 2
+requires_all = Array[StringName]([&"ch2:boat"])
+on_success = Array[StringName]([&"ch2:coast"])
+on_failure = Array[StringName]([&"ch2:coast", &"alert:inland"])
+
+[sub_resource type="Resource" id="airlift"]
+script = ExtResource("mission")
+id = &"airlift"
+scene = "res://scenes/levels/airlift/airlift.tscn"
+chapter = 3
+requires_all = Array[StringName]([&"ch2:coast"])
+on_success = Array[StringName]([&"ch3:airlift"])
+on_failure = Array[StringName]([&"ch3:airlift"])
+
+[sub_resource type="Resource" id="silentpass"]
+script = ExtResource("mission")
+id = &"silentpass"
+scene = "res://scenes/levels/silentpass/silentpass.tscn"
+chapter = 3
+requires_all = Array[StringName]([&"ch3:airlift"])
+excludes = Array[StringName]([&"frontline:played"])
+on_success = Array[StringName]([&"ch3:route", &"route:stealth"])
+
+[sub_resource type="Resource" id="frontline"]
+script = ExtResource("mission")
+id = &"frontline"
+scene = "res://scenes/levels/frontline/frontline.tscn"
+chapter = 3
+requires_all = Array[StringName]([&"ch3:airlift"])
+excludes = Array[StringName]([&"silentpass:played"])
+on_success = Array[StringName]([&"ch3:route", &"route:assault"])
+
+[sub_resource type="Resource" id="ambush"]
+script = ExtResource("mission")
+id = &"ambush"
+scene = "res://scenes/levels/ambush/ambush.tscn"
+chapter = 3
+requires_all = Array[StringName]([&"silentpass:failure"])
+on_success = Array[StringName]([&"ch3:route"])
+on_failure = Array[StringName]([&"ch3:route", &"alert:valley"])
+
+[sub_resource type="Resource" id="breakthrough"]
+script = ExtResource("mission")
+id = &"breakthrough"
+scene = "res://scenes/levels/breakthrough/breakthrough.tscn"
+chapter = 3
+requires_all = Array[StringName]([&"frontline:failure"])
+on_success = Array[StringName]([&"ch3:route"])
+on_failure = Array[StringName]([&"ch3:route", &"alert:valley"])
+
+[sub_resource type="Resource" id="steamroller"]
+script = ExtResource("mission")
+id = &"steamroller"
+scene = "res://scenes/levels/steamroller/steamroller.tscn"
+chapter = 4
+requires_all = Array[StringName]([&"ch3:route"])
+on_success = Array[StringName]([&"ch4:viper"])
+on_failure = Array[StringName]([&"ch4:viper"])
+
+[sub_resource type="Resource" id="walker_valley"]
+script = ExtResource("mission")
+id = &"walker_valley"
+scene = "res://scenes/levels/walker_valley/walker_valley.tscn"
+chapter = 4
+requires_all = Array[StringName]([&"ch3:route"])
+on_success = Array[StringName]([&"ch4:walker"])
+on_failure = Array[StringName]([&"ch4:walker"])
+
+[sub_resource type="Resource" id="blackout"]
+script = ExtResource("mission")
+id = &"blackout"
+scene = "res://scenes/levels/blackout/blackout.tscn"
+chapter = 4
+requires_all = Array[StringName]([&"ch3:route", &"route:stealth"])
+optional = true
+on_success = Array[StringName]([&"bonus:blackout"])
+
+[sub_resource type="Resource" id="hornets"]
+script = ExtResource("mission")
+id = &"hornets"
+scene = "res://scenes/levels/hornets/hornets.tscn"
+chapter = 4
+requires_all = Array[StringName]([&"ch3:route", &"route:assault"])
+optional = true
+on_success = Array[StringName]([&"bonus:hornets"])
+
+[sub_resource type="Resource" id="mantis_lz"]
+script = ExtResource("mission")
+id = &"mantis_lz"
+scene = "res://scenes/levels/mantis_lz/mantis_lz.tscn"
+chapter = 5
+requires_all = Array[StringName]([&"ch4:viper", &"ch4:walker"])
+on_success = Array[StringName]([&"ch5:mantis", &"mantis:stolen"])
+on_failure = Array[StringName]([&"ch5:mantis", &"alert:prometheus"])
+
+[sub_resource type="Resource" id="prometheus_raid"]
+script = ExtResource("mission")
+id = &"prometheus_raid"
+scene = "res://scenes/levels/prometheus_raid/prometheus_raid.tscn"
+chapter = 5
+requires_all = Array[StringName]([&"ch5:mantis"])
+final = true
+
+[resource]
+script = ExtResource("info")
+title = "Opération Sirocco"
+description = "Des documents volés en ville révèlent un convoi d'armes lourdes ennemi. Remontez la piste de la côte jusqu'à la vallée, à bord de tous les véhicules de l'unité, puis volez le Mantis et frappez le Prometheus. Missions en branches, pertes définitives."
+order = 1
+recruits = 3
+missions = Array[ExtResource("mission")]([SubResource("tower"), SubResource("rainy"), SubResource("snatch"), SubResource("harbor"), SubResource("beachhead"), SubResource("airlift"), SubResource("silentpass"), SubResource("frontline"), SubResource("ambush"), SubResource("breakthrough"), SubResource("steamroller"), SubResource("walker_valley"), SubResource("blackout"), SubResource("hornets"), SubResource("mantis_lz"), SubResource("prometheus_raid")])

@@ -2937,3 +2937,10 @@
 - Équipe de mission pour `OperatorRoster.use` ; enregistrement dans l'emplacement (blessures comprises).
 - Tests : `tests/unit/test_campaign_roster.gd`.
 
+## Campagne : onglet « Campagnes »
+
+- Troisième onglet du choix de carte (`CampaignPanel`) : les campagnes disponibles (titre, résumé, nombre de missions et de chapitres, campagne choisie), puis les trois emplacements de sauvegarde (campagne, chapitre en cours ou campagne gagnée/perdue, opérateurs en vie et morts, date) avec « Continuer », « Nouvelle campagne » et « Effacer » (confirmation avant d'écraser ou d'effacer).
+- Nouvelle campagne : effectif de départ copié des opérateurs du joueur, plus les recrues ; la campagne ouverte est gardée par `CampaignSession` (la carte d'opérations suit au point 2.5).
+- Première campagne, « Opération Sirocco » (`campaigns/sirocco.tres`) : seize missions en cinq chapitres, choix exclusif col / ligne de front, branches d'échec (« Enlèvement », « Embuscade », « Passage en force »), deux missions facultatives ; textes à venir.
+- Tests : `tests/ui/test_campaign_tab.gd`.
+

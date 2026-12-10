@@ -82,6 +82,11 @@ func _ready() -> void:
 	# onglet.
 	if last:
 		_levels.move_child(last.get_parent().get_parent(), 0)
+	campaign_panel = CampaignPanel.new()
+	campaign_panel.name = "CampaignPanel"
+	campaign_panel.set_meta(&"tab", Tab.CAMPAIGNS)
+	campaign_panel.campaign_opened.connect(open_campaign)
+	_levels.add_child(campaign_panel)
 	_add_tabs()
 	show_tab(start_tab)
 	var focus := last if last else _first_play_button()
@@ -89,10 +94,13 @@ func _ready() -> void:
 		focus.grab_focus()
 
 
-# --- Onglets « Mission » et « Test » -------------------------------------------
+# --- Onglets « Mission », « Test » et « Campagnes » ----------------------------
 
-enum Tab {MISSION, TEST}
-const TAB_NAMES: Array[String] = ["Mission", "Test"]
+enum Tab {MISSION, TEST, CAMPAIGNS}
+const TAB_NAMES: Array[String] = ["Mission", "Test", "Campagnes"]
+
+## Contenu de l'onglet « Campagnes ».
+var campaign_panel: CampaignPanel
 
 ## Onglet affiché.
 var tab: Tab = Tab.MISSION
@@ -115,6 +123,8 @@ func _add_tabs() -> void:
 		for card in _levels.get_children():
 			if card is PanelContainer and card.get_meta(&"tab", Tab.MISSION) == index:
 				count += 1
+		if index == Tab.CAMPAIGNS:
+			count = campaign_panel.campaigns.size() if campaign_panel else 0
 		var button := Button.new()
 		button.name = TAB_NAMES[index] + "Tab"
 		button.text = "%s (%d)" % [TAB_NAMES[index], count]
@@ -357,6 +367,17 @@ static func preview_of(level: Dictionary, size: Vector2) -> Control:
 	hint.modulate = Color(1, 1, 1, 0.5)
 	frame.add_child(hint)
 	return frame
+
+
+## Ouvre la campagne de l'emplacement `save` : sa carte d'opérations.
+func open_campaign(save: CampaignSave) -> void:
+	if not _loading.is_empty() or save == null:
+		return
+	CampaignSession.active = save
+	if ResourceLoader.exists(CampaignSession.OPERATIONS_SCENE):
+		get_tree().change_scene_to_file(CampaignSession.OPERATIONS_SCENE)
+	else:
+		_status.text = "Campagne « %s » ouverte (carte d'opérations à venir)." % save.campaign().title
 
 
 ## Ouvre l'écran de personnalisation des opérateurs.

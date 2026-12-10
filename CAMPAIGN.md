@@ -105,9 +105,8 @@ Règle : **sur le chemin des réussites, chaque véhicule sert au moins une fois
 
 ## 2. Réalisation
 
-Un commit par point, tests GUT écrits pour chacun. Faits : le modèle (`CampaignInfo`, `CampaignMission`, ancien point 2.1) les emplacements (`CampaignSave`, ancien point 2.2) et l'effectif (`CampaignRoster`, ancien point 2.3). Le point 2.3 ne touche pas à l'interface et se testent entièrement.
+Un commit par point, tests GUT écrits pour chacun. Faits : le modèle (`CampaignInfo`, `CampaignMission`, ancien point 2.1) les emplacements (`CampaignSave`, ancien point 2.2) l'effectif (`CampaignRoster`, ancien point 2.3) et l'onglet « Campagnes » (`CampaignPanel`, ancien point 2.4). Le graphe de la première campagne est écrit (`campaigns/sirocco.tres`) ; restent ses textes (point 2.8). Le point 2.3 ne touche pas à l'interface et se testent entièrement.
 
-- **2.4 Menu** : onglet « Campagnes » (liste des campagnes disponibles) et écran des emplacements.
 - **2.5 Carte d'opérations** : le graphe affiché, le briefing, la confirmation des choix exclusifs, le choix des remplaçants.
 - **2.6 Enchaînement** : lancer une mission depuis la campagne, récupérer son résultat après l'écran de fin, revenir à la carte d'opérations ; mémorial.
 - **2.7 Conséquences sur les cartes** : réglages lus au chargement (niveau d'alerte, défenses réduites, matériel en plus ou en moins).
