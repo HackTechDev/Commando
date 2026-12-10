@@ -2902,3 +2902,10 @@
 - L'Osprey de l'équipe arrive de l'est au ras du désert, survole les abords de la base (le convertible ennemi sur sa plateforme, derrière la clôture), se pose au sud, rampe tournée vers la base ; l'équipe dévale la rampe et court à ses places de départ, l'appareil repart vers l'ouest. Même découpage que « Convoi de nuit » (survol, soute, pose, rampe, décollage, grue), sous-titres propres à la mission.
 - Pour les plans au ras du sol : un sol de désert (décor, hors navigation) prolonge la base de 70 m sur un carré de 700 m, et un ciel procédural remplace le fond uni (lumière ambiante inchangée, reflets du fond coupés).
 
+## Cinématiques d'ouverture de cinq cartes de l'onglet « Mission »
+
+- « Centre de commandement », « Feux éteints » (de nuit, aux jumelles) et « Nid de frelons » : arrivée en vol stationnaire, à la place du vrai appareil d'insertion, l'équipe debout dans l'allée à la fin ; répliques propres à chaque mission (survol du quartier, vol tous feux éteints, lance-roquettes du camp).
+- « Station polaire » et « Quartier sous la pluie » : pose de l'Osprey au sud, derrière l'équipe, course jusqu'aux places de départ, décollage ; neige et rafales de pluie visibles dans la scène.
+- Grand sol de décor (4 km) autour de ces cartes et de « Base aérienne », ciel procédural de jour pour les cartes urbaines et désertiques, portée de caméra des cinématiques portée à 4 km.
+- Titre : le sous-titre suit l'heure de la mission (« insertion de nuit », « à l'aube », « de jour », « au crépuscule ») au lieu de toujours annoncer une insertion de nuit.
+- Tests : `test_hover_maps_end_aboard_their_insertion_aircraft`, `test_landing_maps_set_down_south_of_the_team`, `test_title_wording_follows_the_hour`.

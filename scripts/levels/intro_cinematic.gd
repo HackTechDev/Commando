@@ -641,8 +641,20 @@ func _title_text() -> String:
 		return ""
 	var heading := info.title.to_upper()
 	if not info.time.is_empty():
-		heading += "\n%s — insertion de nuit" % info.time
+		heading += "\n%s — %s" % [info.time, insertion_label(info.time)]
 	return heading
+
+
+## Libellé du sous-titre selon l'heure « HH:MM » de la mission.
+static func insertion_label(time: String) -> String:
+	var hour := time.get_slice(":", 0).to_int()
+	if hour >= 21 or hour < 6:
+		return "insertion de nuit"
+	if hour >= 17:
+		return "insertion au crépuscule"
+	if hour < 9:
+		return "insertion à l'aube"
+	return "insertion de jour"
 
 
 func _mission_info() -> MissionInfo:

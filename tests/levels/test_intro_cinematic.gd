@@ -112,3 +112,50 @@ func test_airbase_lands_south_and_hands_over() -> void:
 	assert_false(is_instance_valid(cine), "terminée")
 	assert_false(level.get_tree().paused)
 	assert_eq((node("Units/Alpha") as Node3D).global_position, Vector3(0, 0, 29), "à sa place de départ")
+
+
+# --- Cinématiques des cartes de l'onglet « Mission » ------------------------------
+
+func test_hover_maps_end_aboard_their_insertion_aircraft() -> void:
+	IntroCinematic.enabled = true
+	for path: String in ["res://scenes/levels/command_center/command_center.tscn", "res://scenes/levels/blackout/blackout.tscn", "res://scenes/levels/hornets/hornets.tscn"]:
+		await load_level(path)
+		var cine := level.get_node_or_null(^"IntroCinematic") as IntroCinematic
+		assert_not_null(cine, path)
+		assert_true(cine.is_running(), path)
+		assert_eq(cine.ending, IntroCinematic.Ending.HOVER, path)
+		assert_eq(cine.subtitles.size(), 4, path)
+		var seats := _homes()
+		cine.skip()
+		await wait_physics_frames(3)
+		assert_false(level.get_tree().paused, path)
+		for name: String in seats:
+			assert_almost_eq((node("Units/" + name) as Node3D).global_position, seats[name] as Vector3, Vector3.ONE * 0.05, "%s à bord (%s)" % [name, path])
+
+
+func test_landing_maps_set_down_south_of_the_team() -> void:
+	IntroCinematic.enabled = true
+	var starts := {
+		"res://scenes/levels/polar_station/polar_station.tscn": Vector3(-2.5, 0, 41),
+		"res://scenes/levels/rainy_district/rainy_district.tscn": Vector3(-2.5, 0, 55),
+	}
+	for path: String in starts:
+		await load_level(path)
+		var cine := level.get_node_or_null(^"IntroCinematic") as IntroCinematic
+		assert_not_null(cine, path)
+		assert_eq(cine.ending, IntroCinematic.Ending.LANDING, path)
+		# Posé derrière l'équipe, la rampe (+Z) tournée vers elle, au nord.
+		var alpha_start := starts[path] as Vector3
+		assert_gt(cine.global_position.z, alpha_start.z, path)
+		assert_lt(cine.to_global(Vector3(0, 0, 8)).z, cine.global_position.z, path)
+		cine.skip()
+		await wait_physics_frames(3)
+		assert_eq((node("Units/Alpha") as Node3D).global_position, alpha_start, path)
+
+
+func test_title_wording_follows_the_hour() -> void:
+	assert_eq(IntroCinematic.insertion_label("02:30"), "insertion de nuit")
+	assert_eq(IntroCinematic.insertion_label("22:30"), "insertion de nuit")
+	assert_eq(IntroCinematic.insertion_label("18:20"), "insertion au crépuscule")
+	assert_eq(IntroCinematic.insertion_label("07:10"), "insertion à l'aube")
+	assert_eq(IntroCinematic.insertion_label("13:40"), "insertion de jour")

@@ -134,7 +134,7 @@ metadata/albedo_source = "tex_nature/dirt002.png"
 
 [sub_resource type="PlaneMesh" id="outer_mesh"]
 material = SubResource("outer_mat")
-size = Vector2(700, 700)
+size = Vector2(4000, 4000)
 
 [node name="Airbase" type="Node3D" unique_id=657506427]
 script = ExtResource("1")
@@ -379,7 +379,7 @@ subtitles = Array[ExtResource("cine_line")]([SubResource("cine_line_1"), SubReso
 [node name="Camera" type="Camera3D" parent="IntroCinematic"]
 top_level = true
 near = 0.05
-far = 600.0
+far = 4000.0
 
 [node name="Approach" type="Node3D" parent="IntroCinematic"]
 
