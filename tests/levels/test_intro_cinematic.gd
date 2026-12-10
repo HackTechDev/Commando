@@ -118,7 +118,7 @@ func test_airbase_lands_south_and_hands_over() -> void:
 
 func test_hover_maps_end_aboard_their_insertion_aircraft() -> void:
 	IntroCinematic.enabled = true
-	for path: String in ["res://scenes/levels/command_center/command_center.tscn", "res://scenes/levels/blackout/blackout.tscn", "res://scenes/levels/hornets/hornets.tscn"]:
+	for path: String in ["res://scenes/levels/command_center/command_center.tscn", "res://scenes/levels/blackout/blackout.tscn", "res://scenes/levels/hornets/hornets.tscn", "res://scenes/levels/airlift/airlift.tscn", "res://scenes/levels/frontline/frontline.tscn"]:
 		await load_level(path)
 		var cine := level.get_node_or_null(^"IntroCinematic") as IntroCinematic
 		assert_not_null(cine, path)
@@ -138,6 +138,9 @@ func test_landing_maps_set_down_south_of_the_team() -> void:
 	var starts := {
 		"res://scenes/levels/polar_station/polar_station.tscn": Vector3(-2.5, 0, 41),
 		"res://scenes/levels/rainy_district/rainy_district.tscn": Vector3(-2.5, 0, 55),
+		"res://scenes/levels/silentpass/silentpass.tscn": Vector3(-32.5, 0, 40),
+		"res://scenes/levels/mantis_lz/mantis_lz.tscn": Vector3(-60, 0, 58),
+		"res://scenes/levels/tower/tower.tscn": Vector3(-4, 0, 38),
 	}
 	for path: String in starts:
 		await load_level(path)

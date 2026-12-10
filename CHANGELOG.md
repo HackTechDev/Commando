@@ -2909,3 +2909,10 @@
 - Grand sol de décor (4 km) autour de ces cartes et de « Base aérienne », ciel procédural de jour pour les cartes urbaines et désertiques, portée de caméra des cinématiques portée à 4 km.
 - Titre : le sous-titre suit l'heure de la mission (« insertion de nuit », « à l'aube », « de jour », « au crépuscule ») au lieu de toujours annoncer une insertion de nuit.
 - Tests : `test_hover_maps_end_aboard_their_insertion_aircraft`, `test_landing_maps_set_down_south_of_the_team`, `test_title_wording_follows_the_hour`.
+
+## Cinématiques d'ouverture de cinq autres cartes de l'onglet « Mission »
+
+- « Pont aérien » et « Ligne de front » : arrivée en vol stationnaire à la place du vrai appareil d'insertion (le ravin et le Sabre à élinguer ; le dépôt et le compte à rebours des renforts).
+- « Col silencieux » (de nuit, aux jumelles), « Le Mantis » (au crépuscule, ciel orangé) et « La Tour » (en ville, de jour) : pose de l'Osprey au sud de l'équipe, course jusqu'aux places de départ, décollage. Au « Col silencieux », les plans au ras du sol passent de l'autre côté de la rampe, à l'écart du Sabre garé près de l'équipe.
+- Sol de décor de 4 km, ciel procédural pour les cartes de jour et de crépuscule, répliques propres à chaque mission.
+- Tests : les cinq cartes ajoutées à `test_hover_maps_end_aboard_their_insertion_aircraft` et `test_landing_maps_set_down_south_of_the_team`.

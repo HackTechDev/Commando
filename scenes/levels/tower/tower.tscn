@@ -12,8 +12,24 @@
 [ext_resource type="Script" uid="uid://dyi0ba6q4tuwy" path="res://scripts/props/tiltrotor.gd" id="tiltrotor"]
 [ext_resource type="Script" uid="uid://5ame2evvqhf4" path="res://scripts/props/tower.gd" id="tower"]
 
+[ext_resource type="Script" uid="uid://cwpk5krc148xu" path="res://scripts/levels/intro_cinematic.gd" id="intro"]
+[ext_resource type="Script" uid="uid://cvu7fo8fb1xm7" path="res://scripts/levels/cinematic_key.gd" id="cine_key"]
+[ext_resource type="Script" uid="uid://wcnlywq8etfk" path="res://scripts/levels/cinematic_shot.gd" id="cine_shot"]
+[ext_resource type="Script" uid="uid://eqt0rxtv3jur" path="res://scripts/resources/cinematic_line.gd" id="cine_line"]
+
+[sub_resource type="ProceduralSkyMaterial" id="sky_mat"]
+sky_top_color = Color(0.38, 0.55, 0.78, 1)
+sky_horizon_color = Color(0.8, 0.8, 0.78, 1)
+ground_bottom_color = Color(0.45, 0.43, 0.4, 1)
+ground_horizon_color = Color(0.8, 0.8, 0.78, 1)
+
+[sub_resource type="Sky" id="sky"]
+sky_material = SubResource("sky_mat")
+
 [sub_resource type="Environment" id="env"]
-background_mode = 1
+background_mode = 2
+sky = SubResource("sky")
+reflected_light_source = 1
 background_color = Color(0.55, 0.62, 0.7, 1)
 ambient_light_source = 2
 ambient_light_color = Color(0.66, 0.66, 0.64, 1)
@@ -64,6 +80,34 @@ _data = {
 "tilts": PackedFloat32Array(0, 0, 0, 0)
 }
 point_count = 4
+
+[sub_resource type="Resource" id="cine_line_1"]
+script = ExtResource("cine_line")
+start = 4.6
+end = 6.6
+text = "Pilote : « L'immeuble est à trois rues. Cinq étages, gardés à chaque niveau. »"
+
+[sub_resource type="Resource" id="cine_line_2"]
+script = ExtResource("cine_line")
+start = 7.0
+end = 9.6
+text = "Pilote : « Je vous pose sur le terrain au sud. Rampe ouverte. »"
+
+[sub_resource type="Resource" id="cine_line_3"]
+script = ExtResource("cine_line")
+start = 11.9
+end = 14.2
+text = "Alpha : « Go, go, go ! »"
+
+[sub_resource type="Resource" id="cine_line_4"]
+script = ExtResource("cine_line")
+start = 19.6
+end = 23.2
+text = "Alpha : « Porte principale au sud, service à l'est. L'officier est au quatrième. »"
+
+[sub_resource type="PlaneMesh" id="outer_mesh"]
+material = SubResource("ground_mat")
+size = Vector2(4000, 4000)
 
 [node name="Tower" type="Node3D" unique_id=1234725952]
 script = ExtResource("1")
@@ -234,6 +278,10 @@ pickup_window = 90.0
 
 [node name="Decor" type="Node3D" parent="." unique_id=1679679332]
 
+[node name="OuterGround" type="MeshInstance3D" parent="Decor"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.03, 0)
+mesh = SubResource("outer_mesh")
+
 [node name="Lane1" type="MeshInstance3D" parent="Decor" unique_id=1802513820]
 transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, -40, 0.01, 30)
 mesh = SubResource("lane_mesh")
@@ -379,5 +427,148 @@ documents = true
 [node name="RoofLookout" parent="Enemies" unique_id=1245658867 instance=ExtResource("7")]
 transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 5, 16, -2)
 stationary = true
+
+[node name="IntroCinematic" type="Node3D" parent="."]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, -4, 0, 55)
+script = ExtResource("intro")
+subtitles = Array[ExtResource("cine_line")]([SubResource("cine_line_1"), SubResource("cine_line_2"), SubResource("cine_line_3"), SubResource("cine_line_4")])
+
+[node name="Camera" type="Camera3D" parent="IntroCinematic"]
+top_level = true
+near = 0.05
+far = 4000.0
+
+[node name="Approach" type="Node3D" parent="IntroCinematic"]
+
+[node name="Key1" type="Marker3D" parent="IntroCinematic/Approach"]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, -125, 20, -6)
+script = ExtResource("cine_key")
+time = 0
+
+[node name="Key2" type="Marker3D" parent="IntroCinematic/Approach"]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, -48, 12, -4)
+script = ExtResource("cine_key")
+time = 3
+
+[node name="Key3" type="Marker3D" parent="IntroCinematic/Approach"]
+transform = Transform3D(0.2419, 0, -0.9703, 0, 1, 0, 0.9703, 0, 0.2419, -13, 7, -1)
+script = ExtResource("cine_key")
+time = 6
+
+[node name="Key4" type="Marker3D" parent="IntroCinematic/Approach"]
+transform = Transform3D(0.9135, 0, -0.4067, 0, 1, 0, 0.4067, 0, 0.9135, -1.5, 3.4, 0)
+script = ExtResource("cine_key")
+time = 8.6
+
+[node name="Key5" type="Marker3D" parent="IntroCinematic/Approach"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.8, 0)
+script = ExtResource("cine_key")
+time = 10.6
+
+[node name="Key6" type="Marker3D" parent="IntroCinematic/Approach"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+script = ExtResource("cine_key")
+time = 11.8
+
+[node name="Departure" type="Node3D" parent="IntroCinematic"]
+
+[node name="Key1" type="Marker3D" parent="IntroCinematic/Departure"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+script = ExtResource("cine_key")
+time = 19.2
+
+[node name="Key2" type="Marker3D" parent="IntroCinematic/Departure"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 4, 0)
+script = ExtResource("cine_key")
+time = 21
+
+[node name="Key3" type="Marker3D" parent="IntroCinematic/Departure"]
+transform = Transform3D(0.866, 0, -0.5, 0, 1, 0, 0.5, 0, 0.866, 3, 9, -12)
+script = ExtResource("cine_key")
+time = 23.2
+
+[node name="Key4" type="Marker3D" parent="IntroCinematic/Departure"]
+transform = Transform3D(0.1736, 0, -0.9848, 0, 1, 0, 0.9848, 0, 0.1736, 40, 18, -26)
+script = ExtResource("cine_key")
+time = 26.2
+
+[node name="Key5" type="Marker3D" parent="IntroCinematic/Departure"]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 115, 24, -22)
+script = ExtResource("cine_key")
+time = 29.5
+
+[node name="Shots" type="Node3D" parent="IntroCinematic"]
+
+[node name="Survol" type="Camera3D" parent="IntroCinematic/Shots"]
+transform = Transform3D(-0.3162, 0.3011, 0.8996, 0, 0.9483, -0.3174, -0.9487, -0.1004, -0.2999, -24, 1.3, -16)
+fov = 42
+script = ExtResource("cine_shot")
+start = 0
+aim = 1
+aim_offset = Vector3(0, 1.5, 0)
+end_fov = 60
+smooth_move = false
+cut_to_black = false
+
+[node name="End" type="Marker3D" parent="IntroCinematic/Shots/Survol"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.8348, 0.7949, 2.375)
+
+[node name="Soute" type="Camera3D" parent="IntroCinematic/Shots"]
+transform = Transform3D(0.9984, -0.0056, 0.0568, 0, 0.9952, 0.0974, -0.0571, -0.0973, 0.9936, 0.25, 2.45, 2.95)
+fov = 68
+script = ExtResource("cine_shot")
+start = 4.4
+frame = 1
+shake = 0.012
+
+[node name="Poser" type="Camera3D" parent="IntroCinematic/Shots"]
+transform = Transform3D(-0.5369, -0.0613, -0.8414, 0, 0.9974, -0.0727, 0.8437, -0.039, -0.5355, -22, 1.1, -14)
+fov = 46
+script = ExtResource("cine_shot")
+start = 8.6
+aim = 1
+aim_offset = Vector3(0, 2, 0)
+
+[node name="End" type="Marker3D" parent="IntroCinematic/Shots/Poser"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.2271, -0.0475, -7.5327)
+
+[node name="Rampe" type="Camera3D" parent="IntroCinematic/Shots"]
+transform = Transform3D(0.9191, 0.0207, 0.3934, 0, 0.9986, -0.0525, -0.3939, 0.0482, 0.9179, 4.5, 0.7, 13.5)
+fov = 55
+script = ExtResource("cine_shot")
+start = 12.4
+aim = 3
+aim_offset = Vector3(0, 1.3, 3)
+aim_end = 2
+aim_end_offset = Vector3(0, 0.9, 0)
+aim_blend = Vector2(0.154, 0.788)
+
+[node name="End" type="Marker3D" parent="IntroCinematic/Shots/Rampe"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.4596, 0.489, 3.5902)
+
+[node name="Decollage" type="Camera3D" parent="IntroCinematic/Shots"]
+transform = Transform3D(0.9597, 0.0092, 0.2807, 0, 0.9995, -0.0328, -0.2809, 0.0314, 0.9592, 6, 1.3, 20.5)
+fov = 50
+script = ExtResource("cine_shot")
+start = 17.6
+aim = 1
+aim_offset = Vector3(0, 2, 0)
+aim_end = 2
+aim_end_offset = Vector3(0, 0.6, -6)
+aim_blend = Vector2(0.6875, 1)
+
+[node name="Grue" type="Camera3D" parent="IntroCinematic/Shots"]
+transform = Transform3D(0.7761, -0.0427, 0.6291, 0, 0.9977, 0.0678, -0.6306, -0.0526, 0.7743, 6, 1.3, 20.5)
+fov = 50
+script = ExtResource("cine_shot")
+start = 24
+aim = 2
+aim_offset = Vector3(0, 0.6, -6)
+aim_end = 2
+aim_end_offset = Vector3(0, 0, -2)
+cut_to_black = false
+
+[node name="End" type="Marker3D" parent="IntroCinematic/Shots/Grue"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.0074, 14.3261, 6.0049)
 
 [node name="HUD" parent="." unique_id=1341938860 instance=ExtResource("6")]
