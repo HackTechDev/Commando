@@ -234,6 +234,44 @@ class DecorKit:
             ox, oz = (dx * c - dz * sn) * scale, (dx * sn + dz * c) * scale
             self.instance(crown, (s, 0, 0, 0, s, 0, 0, 0, s), (x + ox, h + dy * scale, z + oz))
 
+    def cypress(self, x, z, scale=1.0):
+        """Cyprès (décor) : tronc court, houppier en fuseau."""
+        bark = self.tex_mat("tex_ctp1/bark_b_1.jpg", 0.6)
+        trunk = self.sub("trunk", f'[sub_resource type="CylinderMesh" id="@"]\nmaterial = {bark}\ntop_radius = 0.14\nbottom_radius = 0.22\nheight = 1.0\nradial_segments = 8\n')
+        leaves = self.tex_mat("tex_nature/hedge001.jpg", 0.5, (0.2, 0.3, 0.18))
+        crown = self.sub("crown_cypress", f'[sub_resource type="SphereMesh" id="@"]\nmaterial = {leaves}\nradius = 1.0\nheight = 2.0\nradial_segments = 10\nrings = 8\n')
+        self.instance(trunk, (1, 0, 0, 0, 1.2 * scale, 0, 0, 0, 1), (x, 0.6 * scale, z))
+        self.instance(crown, (0.9 * scale, 0, 0, 0, 3.6 * scale, 0, 0, 0, 0.9 * scale), (x, 4.6 * scale, z))
+
+    def palm(self, x, z, scale=1.0):
+        """Palmier (décor) : stipe haut, palmes en disque."""
+        bark = self.tex_mat("tex_ctp1/bark_b_1.jpg", 0.6, (0.8, 0.7, 0.55))
+        trunk = self.sub("trunk", f'[sub_resource type="CylinderMesh" id="@"]\nmaterial = {bark}\ntop_radius = 0.14\nbottom_radius = 0.22\nheight = 1.0\nradial_segments = 8\n')
+        leaves = self.tex_mat("tex_nature/hedge001.jpg", 0.5, (0.35, 0.5, 0.22))
+        crown = self.sub("crown_palm", f'[sub_resource type="SphereMesh" id="@"]\nmaterial = {leaves}\nradius = 1.0\nheight = 2.0\nradial_segments = 12\nrings = 6\n')
+        h = 5.5 * scale
+        self.instance(trunk, (0.8, 0, 0, 0, h, 0, 0, 0, 0.8), (x, h / 2, z))
+        self.instance(crown, (2.1 * scale, 0, 0, 0, 0.9 * scale, 0, 0, 0, 2.1 * scale), (x, h, z))
+
+    def stone_wall(self, a, b, height=1.3, thickness=0.5):
+        """Mur de pierre bas (abri, arrête la marche) de `a` à `b`."""
+        (x1, z1), (x2, z2) = a, b
+        length = math.hypot(x2 - x1, z2 - z1)
+        facing = math.degrees(math.atan2(z2 - z1, x2 - x1))
+        self.solid((x1 + x2) / 2, (z1 + z2) / 2, length, height, thickness, self.tex_mat("tex_ctp1/rocks_w_1.jpg", 0.5, (0.85, 0.8, 0.7)), facing=facing, base="StoneWall")
+
+    def hill(self, x, z, radius, height, plateau=6.0, texture="tex_nature/dirt002.png", color=(0.58, 0.55, 0.44)):
+        """Colline de toile de fond (`Hill`), hors de la navigation."""
+        script = self.script("res://scripts/props/hill.gd")
+        self.decor.append(f'[node name="{self.name("Hill")}" type="Node3D" parent="City"]\ntransform = {tf(x, z)}\nscript = {script}\n'
+                          f'radius = {radius:g}\nplateau = {plateau:g}\nheight = {height:g}\ncolor = Color({color[0]}, {color[1]}, {color[2]}, 1)\ntexture = "{texture}"')
+
+    def pole(self, x, z, facing=0.0):
+        """Poteau électrique en bois et sa traverse."""
+        wood = self.color_mat("pole", (0.35, 0.27, 0.2))
+        self.box(x, z, 0.25, 8.0, 0.25, wood, base="Pole")
+        self.box(x, z, 2.4, 0.18, 0.18, wood, y=7.3, facing=facing, base="Pole")
+
     def bench(self, x, z, facing=0):
         wood = self.color_mat("wood", (0.45, 0.3, 0.18))
         iron = self.color_mat("iron", (0.18, 0.18, 0.19), metallic=0.5)

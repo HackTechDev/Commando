@@ -2999,3 +2999,10 @@
 - Parking derrière le mur au sud-ouest, deux commerces et un kiosque au sud-est, un atelier au nord, quatre immeubles à étages et trois bâtiments dans les quartiers voisins, immeubles hauts dans le brouillard en toile de fond. Sol d'asphalte mouillé.
 - La carte passe de 120 × 124 à 190 × 200 m. Couloir d'approche, aire de pose, extraction et caméras de la cinématique laissés libres. Plan : `tools/decor/rainy_district.py`.
 
+## Cartes refaites : « Enlèvement »
+
+- Un faubourg de villas autour de la villa fortifiée : villa voisine avec jardin, piscine et murs de pierre, hameau au départ (deux maisons, puits, potager, voiture), oliveraie close de murs, ferme (hangar, citerne, foin, caisses), château d'eau, champs secs, cyprès et palmiers, buissons.
+- Cour pavée et palmiers dans l'enceinte de la villa ; route goudronnée à l'ouest avec ses poteaux électriques et ses voitures garées ; collines et villas lointaines en toile de fond, sol de sable jusqu'à l'horizon (la carte flottait dans le ciel).
+- La carte passe de 100 à 150 m de côté. Chemin de ronde, route de patrouille, boucle du pick-up armé et aire d'extraction laissés libres. Plan : `tools/decor/snatch.py`.
+- `tools/decor_kit.py` : cyprès, palmiers, murs de pierre, collines de fond, poteaux électriques.
+
