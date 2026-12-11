@@ -13,12 +13,15 @@ const THUMB_SIZE := Vector2(150, 96)
 @onready var _status: Label = %Status
 @onready var _quit: Button = %Quit
 @onready var _operators: Button = %Operators
+@onready var _short_film_button: Button = %ShortFilm
 @onready var _configuration_button: Button = %Configuration
 
 ## Scène en cours de chargement, ou vide.
 var _loading: String = ""
 ## Confirmation avant de quitter.
 var quit_dialog: ConfirmDialog
+## Lecteur du court-métrage (trailer), ouvert par « Court-métrage ».
+var short_film: ShortFilm
 ## Préparation de la mission, ouverte par « Jouer ».
 var briefing: Control
 var _briefing_level: Dictionary = {}
@@ -55,6 +58,13 @@ func _ready() -> void:
 	add_child(quit_dialog)
 	_quit.pressed.connect(quit_dialog.ask)
 	_operators.pressed.connect(open_operators)
+	short_film = ShortFilm.new()
+	add_child(short_film)
+	short_film.closed.connect(_short_film_button.grab_focus)
+	_short_film_button.pressed.connect(short_film.open)
+	_short_film_button.disabled = not ShortFilm.available()
+	_short_film_button.tooltip_text = "Le trailer du jeu." if ShortFilm.available() else \
+			"Vidéo absente : %s" % ShortFilm.video_path()
 	configuration = ConfigurationScreen.new()
 	add_child(configuration)
 	configuration.closed.connect(_configuration_button.grab_focus)

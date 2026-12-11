@@ -1,6 +1,6 @@
 class_name AssetPaths
 extends RefCounted
-## Dossiers des ressources externes (textures, cartes), rangés hors du
+## Dossiers des ressources externes (textures, cartes, vidéos), rangés hors du
 ## projet et lus à la volée.
 ##
 ## Chaque dossier vient d'une variable d'environnement, sinon d'un réglage de
@@ -43,3 +43,8 @@ static func textures_dir() -> String:
 
 static func maps_dir() -> String:
 	return with_pack(resolve("COMMANDO_MAPS", "commando/assets/map_dir", "../CommandoAsset/maps"), "maps")
+
+
+## Vidéos (court-métrage du menu).
+static func videos_dir() -> String:
+	return with_pack(resolve("COMMANDO_VIDEOS", "commando/assets/video_dir", "../CommandoAsset/videos"), "videos")

@@ -7,6 +7,10 @@ dossier externe, par défaut `../CommandoAsset/textures` (réglage de projet
 `COMMANDO_TEXTURES`). Un chemin relatif part du dossier du projet quand le jeu
 tourne depuis l'éditeur, et du dossier de l'exécutable dans un jeu exporté.
 
+La vidéo du court-métrage (trailer, `trailer.ogv`) est rangée de la même
+façon dans `../CommandoAsset/videos` (réglage `commando/assets/video_dir`, ou
+variable `COMMANDO_VIDEOS`) ; voir `tools/trailer/README.md`.
+
 Un matériau demande une texture par une métadonnée donnant son chemin relatif
 à ce dossier : `albedo_source`, `normal_source` ou `roughness_source`. Une
 caisse choisit sa variante avec sa propriété `skin`. Une texture manquante

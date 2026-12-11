@@ -3057,3 +3057,10 @@
 - `Prometheus.land_now()` : arrivée achevée d'un coup (cinématique passée) ; posé, l'équipe reprend vie et la plateforme descend comme après un atterrissage.
 - Plan : `tools/intro/prometheus_raid.py`. Tests : `tests/levels/test_ship_cinematic.gd`.
 
+## Trailer : séquence 1 et « Court-métrage » au menu
+
+- Menu principal : bouton « Court-métrage », à gauche d'« Opérateurs », qui lit le trailer en plein écran (`ShortFilm`, vidéo Ogg Theora externe `../CommandoAsset/videos/trailer.ogv`, `AssetPaths.videos_dir`) ; Échap, Entrée ou un clic l'arrêtent ; grisé sans la vidéo.
+- Fabrication du trailer (`tools/trailer/`, `TrailerSequence`) : une scène par séquence, rendue par le mode Movie Maker de Godot (1080p, 30 i/s), puis assemblée avec la musique (`intro.ogg` puis `outro.ogg`).
+- Séquence 1, l'ouverture (27 s) : insertion de nuit en Osprey sur le port d'« Eaux noires », en vision nocturne, jusqu'au titre « COMMANDO » écrit lettre à lettre.
+- Cinématiques : `skip_hint` masque l'indication « Échap : passer » (trailer).
+

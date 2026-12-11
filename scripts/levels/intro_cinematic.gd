@@ -134,6 +134,8 @@ static var enabled: bool = true
 ## puis balayé par un reflet lumineux.
 @export_range(0.0, 5.0, 0.05, "suffix:s") var title_reveal: float = 0.0
 @export var subtitles: Array[CinematicLine] = []
+## Indication « Échap : passer » en haut à droite (faux : trailer).
+@export var skip_hint: bool = true
 
 @export_group("Aperçu dans l'éditeur")
 ## Instant montré dans l'éditeur : appareil, rampe, silhouettes, caméra.
@@ -1223,7 +1225,7 @@ func _dress(t: float) -> void:
 		var sweep := clampf((t - title_time.x - title_reveal) / 1.1, 0.0, 1.0)
 		(_title.material as ShaderMaterial).set_shader_parameter(&"sweep", lerpf(-0.3, 1.3, sweep))
 	_title.modulate.a = smoothstep(title_time.x, title_time.x + appear, t) * (1.0 - smoothstep(title_time.y - 0.7, title_time.y, t))
-	_hint.modulate.a = 0.8 * (1.0 - smoothstep(5.0, 6.0, t))
+	_hint.modulate.a = 0.8 * (1.0 - smoothstep(5.0, 6.0, t)) if skip_hint else 0.0
 	var line := ""
 	var radio: CinematicLine = null
 	for entry in subtitles:

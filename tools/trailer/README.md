@@ -1,0 +1,18 @@
+# Trailer (« Court-métrage » du menu)
+
+Le trailer est une suite de séquences, chacune une scène
+`scenes/trailer/seq_NN_nom.tscn` (`TrailerSequence` : une carte, des réglages
+de ses nœuds, sa cinématique jouée pendant `duration` s).
+
+- `tools/trailer/render.sh NN_nom` : rend une séquence avec le mode Movie
+  Maker de Godot (1920×1080, 30 i/s, images régulières même si le jeu rame),
+  coupe le chargement, et écrit `build/trailer/seq_NN_nom.mp4` (son du jeu).
+- `tools/trailer/assemble.sh` : enchaîne les séquences, pose la musique
+  (`assets/musics/intro.ogg` puis `outro.ogg`) par-dessus le son du jeu, et
+  écrit `build/trailer/trailer.mp4`, puis la version lue par le jeu,
+  `trailer.ogv` (Ogg Theora, 1280×720), dans le dossier des vidéos
+  (`../CommandoAsset/videos` par défaut, réglage `commando/assets/video_dir`
+  ou variable `COMMANDO_VIDEOS`).
+
+La vidéo n'est pas dans le dépôt (trop lourde) ; sans elle, le bouton
+« Court-métrage » du menu est grisé.

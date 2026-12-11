@@ -27,6 +27,8 @@ signal finished
 @export_multiline var title_text: String = ""
 @export var title_time := Vector2(1.0, 5.5)
 @export var subtitles: Array[CinematicLine] = []
+## Indication « Échap : passer » en haut à droite (faux : trailer).
+@export var skip_hint: bool = true
 
 var _time: float = 0.0
 var _running: bool = false
@@ -302,7 +304,7 @@ func _dress(t: float) -> void:
 			fade = maxf(fade, 1.0 - clampf(absf(t - shot.start) / 0.12, 0.0, 1.0))
 	_fade.color.a = fade
 	_title.modulate.a = smoothstep(title_time.x, title_time.x + 0.8, t) * (1.0 - smoothstep(title_time.y - 0.7, title_time.y, t))
-	_hint.modulate.a = 0.8 * (1.0 - smoothstep(5.0, 6.0, t))
+	_hint.modulate.a = 0.8 * (1.0 - smoothstep(5.0, 6.0, t)) if skip_hint else 0.0
 	var line := ""
 	var radio: CinematicLine = null
 	for entry in subtitles:
