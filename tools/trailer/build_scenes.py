@@ -142,3 +142,20 @@ sequence("03b_tactical", "res://scenes/levels/snatch/snatch.tscn", 14.0, remove=
 # du stationnaire jusqu'au dernier opérateur à sa place.
 sequence("03c_rope", "res://scenes/levels/beachhead/beachhead.tscn", 12.0, start_at=9.2,
          settings={"IntroCinematic": {"skip_hint": False, "title_time": "Vector2(-2, -1)"}})
+
+
+# --- Séquence 4 : le Prometheus --------------------------------------------------------
+
+# Sa vraie arrivée (« Pont du Prometheus », de nuit, en vision nocturne),
+# filmée par des plans propres au trailer : il grossit à l'horizon pendant
+# que la caméra resserre, puis, au temps fort du premier morceau (120,3 s,
+# à 14,3 s de la séquence), passe au-dessus de la caméra ; il pivote en
+# stationnaire jusqu'à la fin du morceau.
+sequence("04_prometheus", "res://scenes/levels/prometheus_raid/prometheus_raid.tscn", 32.2,
+         remove=["ShipCinematic"], cinematic="ShipCinematic",
+         film=((-120, 0, 120), "../NavigationRegion3D/Prometheus", [
+             ("Horizon", look(-60, 2, 40, -280, 60, 0), 0, {"end": (5, 0.3, -2), "fov": 40, "aim": 1, "end_fov": 22, "smooth_move": False, "cut_to_black": False}),
+             ("Survol", look(-12, 1.5, -12, -30, 30, 0), 14.3, {"end": (2, 0, 2), "fov": 64, "aim": 1, "cut_to_black": False}),
+             ("Ventre", look(32, 1.4, 36, 0, 20, 0), 21.5, {"end": (-6, 0.2, 2), "fov": 58, "aim": 1, "aim_offset": "Vector3(0, -4, 0)"}),
+             ("Pivot", look(95, 4, -70, 0, 20, 0), 27.0, {"end": (-8, 2, 6), "fov": 40, "aim": 1}),
+         ]))

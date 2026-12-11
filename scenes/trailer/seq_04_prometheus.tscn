@@ -1,0 +1,73 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/trailer/trailer_sequence.gd" id="seq"]
+[ext_resource type="Script" path="res://scripts/levels/ship_cinematic.gd" id="ship_cine"]
+[ext_resource type="Script" path="res://scripts/levels/cinematic_shot.gd" id="cine_shot"]
+
+[node name="Seq04Prometheus" type="Node"]
+script = ExtResource("seq")
+level = "res://scenes/levels/prometheus_raid/prometheus_raid.tscn"
+duration = 32.2
+cinematic = NodePath("ShipCinematic")
+remove = Array[NodePath]([NodePath("ShipCinematic")])
+
+[node name="ShipCinematic" type="Node3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -120, 0, 120)
+script = ExtResource("ship_cine")
+ship = NodePath("../NavigationRegion3D/Prometheus")
+duration = 37.2
+fade_out = 36.2
+title_time = Vector2(-2, -1)
+skip_hint = false
+
+[node name="Shots" type="Node3D" parent="ShipCinematic"]
+
+[node name="Horizon" type="Camera3D" parent="ShipCinematic/Shots"]
+transform = Transform3D(0.1789, 0.247, 0.9524, 0.0, 0.968, -0.2511, -0.9839, 0.0449, 0.1732, -60, 2, 40)
+fov = 40
+far = 4000.0
+script = ExtResource("cine_shot")
+start = 0
+aim = 1
+end_fov = 22
+smooth_move = false
+cut_to_black = false
+
+[node name="End" type="Marker3D" parent="ShipCinematic/Shots/Horizon"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5, 0.3, -2)
+
+[node name="Survol" type="Camera3D" parent="ShipCinematic/Shots"]
+transform = Transform3D(-0.5547, 0.6627, 0.5031, 0.0, 0.6046, -0.7965, -0.8321, -0.4418, -0.3354, -12, 1.5, -12)
+fov = 64
+far = 4000.0
+script = ExtResource("cine_shot")
+start = 14.3
+aim = 1
+cut_to_black = false
+
+[node name="End" type="Marker3D" parent="ShipCinematic/Shots/Survol"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2, 0, 2)
+
+[node name="Ventre" type="Camera3D" parent="ShipCinematic/Shots"]
+transform = Transform3D(0.7474, 0.2393, 0.6198, 0.0, 0.9329, -0.3602, -0.6644, 0.2692, 0.6972, 32, 1.4, 36)
+fov = 58
+far = 4000.0
+script = ExtResource("cine_shot")
+start = 21.5
+aim = 1
+aim_offset = Vector3(0, -4, 0)
+
+[node name="End" type="Marker3D" parent="ShipCinematic/Shots/Ventre"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -6, 0.2, 2)
+
+[node name="Pivot" type="Camera3D" parent="ShipCinematic/Shots"]
+transform = Transform3D(-0.5932, 0.1082, 0.7978, 0.0, 0.9909, -0.1344, -0.8051, -0.0797, -0.5878, 95, 4, -70)
+fov = 40
+far = 4000.0
+script = ExtResource("cine_shot")
+start = 27.0
+aim = 1
+
+[node name="End" type="Marker3D" parent="ShipCinematic/Shots/Pivot"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -8, 2, 6)
+

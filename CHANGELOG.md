@@ -3076,3 +3076,7 @@
 - De nuit, en vision nocturne, le semi-rigide de la patrouille longe le bassin d'« Eaux noires », phare allumé (filmé en jeu) ; vue tactique d'« Enlèvement », interface comprise : l'équipe s'accroupit et progresse jusqu'à une caisse, sous le champ de vision d'un garde de la route ; descente en corde sur le pont de l'aéroglisseur. Le trailer fait 1 min 46.
 - `TrailerSequence` : actions programmées (`actions` : ordres aux opérateurs, caméra de jeu).
 
+## Trailer : séquence 4, le Prometheus
+
+- Sa vraie arrivée de nuit (« Pont du Prometheus »), en vision nocturne : il grossit à l'horizon pendant que la caméra resserre, passe au-dessus de la caméra au temps fort du premier morceau (2:00), puis pivote en stationnaire jusqu'à la fin du morceau. Le trailer fait 2 min 18, la longueur de `intro.ogg`.
+
