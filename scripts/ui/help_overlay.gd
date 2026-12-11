@@ -70,6 +70,7 @@ const SECTIONS: Array = [
 	["Tactique", [
 		[[&"tactical_pause"], "Pause tactique (les ordres restent possibles)"],
 		[[&"plan_orders"], "Ordres simultanés : préparer"],
+		[[[&"queue_order", &"order"]], "Ordres simultanés : ajouter un ordre à la suite (enchaînement)"],
 		[[&"execute_orders"], "Ordres simultanés : exécuter"],
 		[[&"ui_cancel"], "Menu pause (reprendre, recommencer, options…)"],
 		[[&"toggle_objectives"], "Journal des objectifs"],

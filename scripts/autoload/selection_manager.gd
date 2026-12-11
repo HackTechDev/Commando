@@ -7,6 +7,12 @@ extends Node
 ## partent pas : chaque unité garde le dernier reçu, et
 ## `execute_plans` les lance tous ensemble. Les gestes immédiats (posture,
 ## rechargement, arrêt…) ne se préparent pas.
+##
+## Enchaînements : un ordre préparé touche `queue_order` enfoncée s'ajoute
+## à la suite de ceux de l'unité au lieu de les remplacer. À l'exécution,
+## chaque unité lance le premier, puis le suivant dès qu'elle n'a plus
+## d'ordre en cours ; un ordre refusé arrête son enchaînement, un ordre
+## donné directement à l'unité (`cancel_chains`) aussi.
 
 signal selection_changed(units: Array[Commando])
 ## Ordres préparés modifiés (ajout, exécution, abandon).
@@ -20,8 +26,14 @@ const FORMATION_SPACING := 1.1
 var selected: Array[Commando] = []
 ## Mode préparation des ordres simultanés.
 var planning: bool = false
-## Ordres préparés : {Commando: {"call": Callable, "point": Vector3, "kind": StringName}}.
+## Délai minimal entre deux ordres d'un enchaînement (s), le temps que
+## l'ordre lancé prenne effet.
+const CHAIN_STEP_DELAY := 0.25
+
+## Ordres préparés : {Commando: [{"call": Callable, "point": Vector3, "kind": StringName}, …]}.
 var _plans: Dictionary = {}
+## Enchaînements en cours d'exécution : {Commando: {"queue": Array, "wait": float}}.
+var _chains: Dictionary = {}
 
 
 ## Remplace (ou complète si `additive`) la sélection courante.
@@ -63,25 +75,55 @@ func set_planning(active: bool) -> void:
 	planning_changed.emit(planning)
 
 
-## Ordres préparés (voir `_plans`), unités mortes ou retirées exclues.
-func planned_orders() -> Dictionary:
+## Enchaînements préparés (voir `_plans`), unités mortes ou retirées exclues.
+func planned_chains() -> Dictionary:
 	for unit: Commando in _plans.keys():
 		if not is_instance_valid(unit) or unit.is_dead:
 			_plans.erase(unit)
 	return _plans
 
 
+## Dernier ordre préparé de chaque unité : {Commando: {"call", "point", "kind"}}.
+func planned_orders() -> Dictionary:
+	var last := {}
+	for unit: Commando in planned_chains():
+		last[unit] = (_plans[unit] as Array).back()
+	return last
+
+
+## Nombre total d'ordres préparés, enchaînements compris.
+func planned_count() -> int:
+	var count := 0
+	for unit: Commando in planned_chains():
+		count += (_plans[unit] as Array).size()
+	return count
+
+
+## Vrai si `unit` a encore des ordres d'un enchaînement à lancer.
+func is_chaining(unit: Commando) -> bool:
+	return _chains.has(unit)
+
+
+## Abandonne les enchaînements en cours de `units` (ordre donné directement).
+func cancel_chains(units: Array[Commando]) -> void:
+	for unit in units:
+		_chains.erase(unit)
+
+
 ## Lance tous les ordres préparés en même temps et quitte le mode
 ## préparation. Renvoie le nombre d'ordres acceptés.
 func execute_plans() -> int:
 	var accepted := 0
-	var plans := planned_orders().duplicate()
+	var plans := planned_chains().duplicate()
 	_plans.clear()
 	planning = false
 	for unit: Commando in plans:
-		var result: Variant = (plans[unit]["call"] as Callable).call()
-		if not (result is bool) or result:
+		var queue: Array = (plans[unit] as Array).duplicate()
+		_chains.erase(unit)
+		if _launch(queue.pop_front()):
 			accepted += 1
+			if not queue.is_empty():
+				_chains[unit] = {"queue": queue, "wait": CHAIN_STEP_DELAY}
 	plans_changed.emit()
 	planning_changed.emit(false)
 	return accepted
@@ -92,11 +134,43 @@ func execute_plans() -> int:
 ## l'ordre (vrai en préparation).
 func _issue(unit: Commando, call: Callable, point: Vector3, kind: StringName) -> bool:
 	if planning:
-		_plans[unit] = {"call": call, "point": point, "kind": kind}
+		var order := {"call": call, "point": point, "kind": kind}
+		if _plans.has(unit) and Input.is_action_pressed(&"queue_order"):
+			(_plans[unit] as Array).append(order)
+		else:
+			_plans[unit] = [order]
 		plans_changed.emit()
 		return true
+	_chains.erase(unit)
 	var result: Variant = call.call()
 	return result if result is bool else true
+
+
+## Lance l'ordre préparé `order` ; vrai s'il est accepté.
+func _launch(order: Dictionary) -> bool:
+	var result: Variant = (order["call"] as Callable).call()
+	return not (result is bool) or result
+
+
+## Fait avancer les enchaînements : l'ordre suivant part quand l'unité n'a
+## plus d'ordre en cours.
+func _process(delta: float) -> void:
+	for unit: Commando in _chains.keys():
+		if not is_instance_valid(unit) or unit.is_dead:
+			_chains.erase(unit)
+			continue
+		var chain: Dictionary = _chains[unit]
+		chain["wait"] = float(chain["wait"]) - delta
+		if float(chain["wait"]) > 0.0 or not unit.is_idle():
+			continue
+		var queue: Array = chain["queue"]
+		if not _launch(queue.pop_front()):
+			_chains.erase(unit)
+			Sfx.play_ui(&"denied")
+			continue
+		chain["wait"] = CHAIN_STEP_DELAY
+		if queue.is_empty():
+			_chains.erase(unit)
 
 
 ## Ordonne aux unités sélectionnées de rejoindre `target` (en formation).
@@ -296,6 +370,7 @@ func order_climb(target: Climbable, run: bool) -> void:
 
 ## Annule le déplacement ou l'attaque des unités sélectionnées.
 func stop() -> void:
+	cancel_chains(selected)
 	for unit in selected:
 		unit.stop()
 
@@ -306,6 +381,7 @@ func stop_walkers() -> bool:
 	var stopped := false
 	for unit in selected:
 		if unit.is_walking():
+			_chains.erase(unit)
 			unit.stop()
 			stopped = true
 	return stopped

@@ -373,7 +373,8 @@ func _update_banner() -> void:
 		lines.append("PAUSE TACTIQUE — %s : reprendre" % KeyNames.label(&"tactical_pause"))
 	if SelectionManager.planning:
 		lines.append("ORDRES SIMULTANÉS (%d) — %s : exécuter, %s : annuler" % [
-			SelectionManager.planned_orders().size(), KeyNames.label(&"execute_orders"), KeyNames.label(&"plan_orders")])
+			SelectionManager.planned_count(), KeyNames.label(&"execute_orders"), KeyNames.label(&"plan_orders")])
+		lines.append("%s + ordre : l'ajouter à la suite" % KeyNames.label(&"queue_order"))
 	if Roof.view_level >= 0:
 		lines.append("VUE : %s — %s / %s : changer d'étage" % [
 			view_level_name(Roof.view_level), KeyNames.label(&"view_level_down"), KeyNames.label(&"view_level_up")])
@@ -632,6 +633,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		step_view_level(-1 if event.is_action_pressed(&"view_level_down") else 1)
 		get_viewport().set_input_as_handled()
 		return
+	if not SelectionManager.planning and _is_direct_order(event):
+		SelectionManager.cancel_chains(SelectionManager.selected)
 	if pending_action != ACTION_NONE and event is InputEventMouseButton:
 		if event.is_action_pressed(&"select"):
 			_use_pending_action((event as InputEventMouseButton).position)
@@ -761,6 +764,23 @@ func _unhandled_input(event: InputEvent) -> void:
 				break
 
 
+## Vrai si `event` donne un ordre direct aux unités sélectionnées (clic
+## droit, clic d'une action armée, touche d'action) : il abandonne leurs
+## enchaînements en cours.
+func _is_direct_order(event: InputEvent) -> bool:
+	if not event.is_pressed() or event.is_echo():
+		return false
+	if event.is_action_pressed(&"order"):
+		return true
+	if pending_action != ACTION_NONE and event.is_action_pressed(&"select"):
+		return true
+	if event is InputEventKey:
+		for action: StringName in InputMap.get_actions():
+			if String(action).begins_with("action_") and event.is_action_pressed(action):
+				return true
+	return false
+
+
 func _draw() -> void:
 	if _dragging and _drag_start.distance_to(_drag_end) >= DRAG_THRESHOLD:
 		var rect := Rect2(_drag_start, _drag_end - _drag_start).abs()
@@ -772,29 +792,36 @@ func _draw() -> void:
 ## Ordres préparés : trait pointillé de l'unité à sa destination (ou sa
 ## cible), cercle et numéro de l'unité.
 func _draw_plans() -> void:
-	var plans := SelectionManager.planned_orders()
+	var chains := SelectionManager.planned_chains()
 	var camera := get_viewport().get_camera_3d()
-	if plans.is_empty() or camera == null:
+	if chains.is_empty() or camera == null:
 		return
 	var font := get_theme_default_font()
-	for unit: Commando in plans:
-		var plan: Dictionary = plans[unit]
-		var color := marker_color
-		match plan["kind"]:
-			&"attack":
-				color = marker_attack_color
-			&"melee", &"detonate":
-				color = marker_melee_color
-		var point: Vector3 = plan["point"]
-		if camera.is_position_behind(point) or camera.is_position_behind(unit.global_position):
-			continue
-		var from := camera.unproject_position(unit.global_position + Vector3.UP * 0.1)
-		var to := camera.unproject_position(point + Vector3.UP * 0.05)
-		draw_dashed_line(from, to, Color(color, 0.85), 2.0, 8.0)
-		draw_arc(to, 10.0, 0.0, TAU, 24, color, 2.5, true)
-		var label := str(unit.unit_index)
-		draw_string_outline(font, to + Vector2(12, -8), label, HORIZONTAL_ALIGNMENT_LEFT, -1, 18, 4, Color(0, 0, 0, 0.85))
-		draw_string(font, to + Vector2(12, -8), label, HORIZONTAL_ALIGNMENT_LEFT, -1, 18, color)
+	for unit: Commando in chains:
+		# Chaque étape part du point de la précédente (de l'unité pour la
+		# première) ; numérotées « unité.étape » quand il y en a plusieurs.
+		var chain: Array = chains[unit]
+		var start := unit.global_position + Vector3.UP * 0.1
+		for step in chain.size():
+			var plan: Dictionary = chain[step]
+			var color := marker_color
+			match plan["kind"]:
+				&"attack":
+					color = marker_attack_color
+				&"melee", &"detonate":
+					color = marker_melee_color
+			var point: Vector3 = plan["point"]
+			if camera.is_position_behind(point) or camera.is_position_behind(start):
+				start = point
+				continue
+			var from := camera.unproject_position(start)
+			var to := camera.unproject_position(point + Vector3.UP * 0.05)
+			draw_dashed_line(from, to, Color(color, 0.85), 2.0, 8.0)
+			draw_arc(to, 10.0, 0.0, TAU, 24, color, 2.5, true)
+			var label := str(unit.unit_index) if chain.size() == 1 else "%d.%d" % [unit.unit_index, step + 1]
+			draw_string_outline(font, to + Vector2(12, -8), label, HORIZONTAL_ALIGNMENT_LEFT, -1, 18, 4, Color(0, 0, 0, 0.85))
+			draw_string(font, to + Vector2(12, -8), label, HORIZONTAL_ALIGNMENT_LEFT, -1, 18, color)
+			start = point + Vector3.UP * 0.05
 
 
 func _commandos() -> Array[Commando]:

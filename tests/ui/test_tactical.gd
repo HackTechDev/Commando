@@ -85,6 +85,39 @@ func test_simultaneous_orders_are_planned_then_executed_together() -> void:
 	assert_gt(both, -1, "les deux partent ensemble")
 
 
+func test_queued_orders_run_one_after_another() -> void:
+	await _setup()
+	_press(&"plan_orders")
+	SelectionManager.select([alpha] as Array[Commando])
+	var first := alpha.global_position + Vector3(0, 0, 4)
+	var second := first + Vector3(4, 0, 0)
+	SelectionManager.order_move(first, true)
+	Input.action_press(&"queue_order")
+	SelectionManager.order_move(second, true)
+	Input.action_release(&"queue_order")
+	assert_eq(SelectionManager.planned_count(), 2, "enchaînement de deux ordres")
+	assert_eq(SelectionManager.planned_orders()[alpha]["point"], second)
+	_press(&"execute_orders")
+	assert_true(SelectionManager.is_chaining(alpha))
+	assert_gt(await frames_until(func() -> bool: return flat_distance(alpha.global_position, first) < 0.6, 400), -1, "premier point atteint")
+	assert_gt(await frames_until(func() -> bool: return flat_distance(alpha.global_position, second) < 0.6, 400), -1, "puis le second")
+	assert_false(SelectionManager.is_chaining(alpha))
+
+
+func test_direct_order_cancels_the_chain() -> void:
+	await _setup()
+	_press(&"plan_orders")
+	SelectionManager.select([alpha] as Array[Commando])
+	SelectionManager.order_move(alpha.global_position + Vector3(0, 0, 4), false)
+	Input.action_press(&"queue_order")
+	SelectionManager.order_move(alpha.global_position + Vector3(4, 0, 4), false)
+	Input.action_release(&"queue_order")
+	_press(&"execute_orders")
+	assert_true(SelectionManager.is_chaining(alpha))
+	SelectionManager.stop()
+	assert_false(SelectionManager.is_chaining(alpha), "arrêt : enchaînement abandonné")
+
+
 func test_leaving_planning_discards_the_orders() -> void:
 	await _setup()
 	_press(&"plan_orders")

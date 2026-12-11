@@ -3095,3 +3095,8 @@
 - Quatorze coupes de plus en plus brèves, un véhicule chacune (Osprey et DAP, Mantis, quadrirotor, Prometheus, semi-rigide, voiture civile, Sabre, Mrap, Viper, pick-up armé, hexapode, aéroglisseur, Osprey ennemi, descente en corde), jusqu'au temps fort du second morceau (4:18) ; puis « COMMANDO » et « Infiltration tactique en temps réel » sur fond noir jusqu'à la fin de la musique. Le trailer complet fait 4 min 33.
 - `tools/trailer/final.sh` monte ce final à partir des séquences déjà rendues.
 
+## Enchaînements d'ordres par unité
+
+- En ordres simultanés (Tab), Alt + ordre l'ajoute à la suite de ceux de l'unité : aller à la caisse, poser une charge, revenir… À l'exécution (Entrée), chaque unité lance le premier, puis le suivant dès qu'elle a fini. Un ordre refusé arrête l'enchaînement ; un ordre donné directement à l'unité l'abandonne.
+- Les étapes sont tracées bout à bout sur la carte et numérotées « unité.étape » ; le bandeau compte tous les ordres préparés et rappelle la touche.
+
