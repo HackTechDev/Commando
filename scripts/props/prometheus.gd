@@ -421,6 +421,29 @@ func arrive() -> bool:
 	return true
 
 
+## Arrivée achevée d'un coup (cinématique d'ouverture passée) : posé à sa
+## place, la cargaison reprend vie à bord, puis, comme après un
+## atterrissage, renforts ou plateforme qui descend. Rien s'il est détruit
+## ou déjà posé.
+func land_now() -> void:
+	if destroyed or not (away or in_flight):
+		return
+	_steering = true
+	in_flight = false
+	_steering = false
+	_place(false)
+	_carry()
+	_complete(arrival_objective)
+	arrived.emit()
+	_clear_footprint(true)
+	_release_cargo()
+	_complete(landing_objective)
+	if reinforcements > 0 and _spawned.is_empty():
+		_spawn_reinforcements()
+	elif unload_on_arrival and not start_aboard.is_empty():
+		_lower_after_landing()
+
+
 ## Zone de déclenchement (`TriggerZone`) : action selon la métadonnée
 ## `prometheus_action` de la zone (voir l'en-tête). Rien pendant une
 ## manœuvre.

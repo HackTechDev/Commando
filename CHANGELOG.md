@@ -3050,3 +3050,10 @@
 - `tools/intro_kit.py` : `edit_shot(origin=…)` déplace un plan sans changer son orientation.
 - « Pont du Prometheus » garde son ouverture : l'arrivée du Prometheus, qui se pose et débarque l'équipe, est déjà jouée en jeu.
 
+## Cinématiques des autres cartes de la campagne : « Pont du Prometheus »
+
+- L'arrivée du Prometheus, jouée en jeu, est filmée : le vaisseau arrive de l'ouest au ras de l'horizon, passe au-dessus de la caméra, pivote en stationnaire, descend, se pose dans la poussière (environ 58 s). Bandes noires, titre, messages radio du Prometheus et répliques d'Alpha ; Échap passe la scène.
+- `ShipCinematic` (`scripts/levels/ship_cinematic.gd`) : cinématique sans mise en scène, le jeu tourne et des plans (`CinematicShot`) filment ce qui se passe vraiment ; interface et étiquettes des opérateurs masquées, clics gardés pendant la scène ; même option et même interrupteur (`IntroCinematic.enabled`) que les cinématiques d'ouverture.
+- `Prometheus.land_now()` : arrivée achevée d'un coup (cinématique passée) ; posé, l'équipe reprend vie et la plateforme descend comme après un atterrissage.
+- Plan : `tools/intro/prometheus_raid.py`. Tests : `tests/levels/test_ship_cinematic.gd`.
+

@@ -14,6 +14,9 @@
 [ext_resource type="Script" path="res://scripts/props/hiding_spot.gd" id="hiding"]
 [ext_resource type="Script" path="res://scripts/levels/guard_radio.gd" id="guard_radio"]
 [ext_resource type="Script" path="res://scripts/props/building.gd" id="building"]
+[ext_resource type="Script" uid="uid://wcnlywq8etfk" path="res://scripts/levels/cinematic_shot.gd" id="cine_shot"]
+[ext_resource type="Script" uid="uid://eqt0rxtv3jur" path="res://scripts/resources/cinematic_line.gd" id="cine_line"]
+[ext_resource type="Script" uid="uid://d1n4uh04rh387" path="res://scripts/levels/ship_cinematic.gd" id="ship_cine"]
 
 [sub_resource type="Environment" id="env"]
 background_mode = 1
@@ -163,6 +166,39 @@ _data = {
 "tilts": PackedFloat32Array(0, 0, 0, 0, 0)
 }
 point_count = 5
+
+[sub_resource type="Resource" id="cine_line_1"]
+script = ExtResource("cine_line")
+start = 6.0
+end = 9.0
+text = "Prometheus : « Plateau en vue. Feux de navigation éteints, on se pose au sud-ouest du dépôt. »"
+radio = true
+
+[sub_resource type="Resource" id="cine_line_2"]
+script = ExtResource("cine_line")
+start = 10.0
+end = 13.5
+text = "Prometheus : « Deux cent cinquante mètres jusqu'aux hangars. Ils ne nous entendront pas d'ici. »"
+radio = true
+
+[sub_resource type="Resource" id="cine_line_3"]
+script = ExtResource("cine_line")
+start = 19.0
+end = 23.0
+text = "Alpha : « Sabre arrimé, équipe prête sur la plateforme. »"
+
+[sub_resource type="Resource" id="cine_line_4"]
+script = ExtResource("cine_line")
+start = 31.0
+end = 34.5
+text = "Prometheus : « Cap au nord, je descends. Contact au sol dans vingt secondes. »"
+radio = true
+
+[sub_resource type="Resource" id="cine_line_5"]
+script = ExtResource("cine_line")
+start = 52.0
+end = 56.0
+text = "Alpha : « Le groupe électrogène d'abord. Sans lumière, le dépôt est à nous. »"
 
 [node name="PrometheusRaid" type="Node3D"]
 script = ExtResource("root")
@@ -984,5 +1020,85 @@ script = ExtResource("guard_radio")
 guards = [NodePath("../Enemies/GateWest"), NodePath("../Enemies/GateEast"), NodePath("../Enemies/GeneratorGuard"), NodePath("../Enemies/FuelGuard"), NodePath("../Enemies/OutpostNorth")]
 post_names = Array[String](["de la porte ouest", "de la porte est", "du groupe électrogène", "du dépôt de carburant", "du poste avancé"])
 first_at = 60.0
+
+[node name="ShipCinematic" type="Node3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -120, 0, 120)
+script = ExtResource("ship_cine")
+ship = NodePath("../NavigationRegion3D/Prometheus")
+subtitles = Array[ExtResource("cine_line")]([SubResource("cine_line_1"), SubResource("cine_line_2"), SubResource("cine_line_3"), SubResource("cine_line_4"), SubResource("cine_line_5")])
+
+[node name="Shots" type="Node3D" parent="ShipCinematic"]
+
+[node name="Horizon" type="Camera3D" parent="ShipCinematic/Shots"]
+transform = Transform3D(0.2747, 0.2428, 0.9304, 0.0, 0.9676, -0.2525, -0.9615, 0.0694, 0.2658, -60, 2, 40)
+fov = 38
+far = 4000.0
+script = ExtResource("cine_shot")
+start = 0
+aim = 1
+end_fov = 50
+smooth_move = false
+cut_to_black = false
+
+[node name="End" type="Marker3D" parent="ShipCinematic/Shots/Horizon"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4, 0.5, -3)
+
+[node name="Survol" type="Camera3D" parent="ShipCinematic/Shots"]
+transform = Transform3D(-0.6508, 0.2828, 0.7046, 0.0, 0.9281, -0.3724, -0.7593, -0.2424, -0.604, -25, 1.5, -30)
+fov = 55
+far = 4000.0
+script = ExtResource("cine_shot")
+start = 9.5
+aim = 1
+
+[node name="End" type="Marker3D" parent="ShipCinematic/Shots/Survol"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3, 0, 2)
+
+[node name="Ventre" type="Camera3D" parent="ShipCinematic/Shots"]
+transform = Transform3D(0.7498, 0.2511, 0.6121, 0.0, 0.9252, -0.3795, -0.6616, 0.2846, 0.6937, 30, 1.4, 34)
+fov = 60
+far = 4000.0
+script = ExtResource("cine_shot")
+start = 17.5
+aim = 1
+aim_offset = Vector3(0, -4, 0)
+
+[node name="End" type="Marker3D" parent="ShipCinematic/Shots/Ventre"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -6, 0.2, 2)
+
+[node name="Pivot" type="Camera3D" parent="ShipCinematic/Shots"]
+transform = Transform3D(-0.5932, 0.1082, 0.7978, 0.0, 0.9909, -0.1344, -0.8051, -0.0797, -0.5878, 95, 4, -70)
+fov = 40
+far = 4000.0
+script = ExtResource("cine_shot")
+start = 29.5
+aim = 1
+
+[node name="End" type="Marker3D" parent="ShipCinematic/Shots/Pivot"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -8, 2, 6)
+
+[node name="Pose" type="Camera3D" parent="ShipCinematic/Shots"]
+transform = Transform3D(0.7809, -0.0467, -0.6229, 0.0, 0.9972, -0.0748, 0.6247, 0.0584, 0.7787, -40, 1.2, 50)
+fov = 50
+far = 4000.0
+script = ExtResource("cine_shot")
+start = 38.5
+aim = 1
+aim_offset = Vector3(0, 2, 0)
+
+[node name="End" type="Marker3D" parent="ShipCinematic/Shots/Pose"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4, 0, -3)
+
+[node name="Pose2" type="Camera3D" parent="ShipCinematic/Shots"]
+transform = Transform3D(-0.8455, -0.0095, 0.5339, 0.0, 0.9998, 0.0178, -0.534, 0.015, -0.8454, 60, 7, -95)
+fov = 42
+far = 4000.0
+script = ExtResource("cine_shot")
+start = 50.5
+aim = 1
+aim_offset = Vector3(0, 3, 0)
+
+[node name="End" type="Marker3D" parent="ShipCinematic/Shots/Pose2"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -12, 5, 8)
 
 [node name="HUD" parent="." instance=ExtResource("hud")]
