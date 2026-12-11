@@ -156,6 +156,20 @@ func test_landing_maps_set_down_south_of_the_team() -> void:
 		assert_eq((node("Units/Alpha") as Node3D).global_position, alpha_start, path)
 
 
+func test_harbor_sets_down_north_of_the_team_ramp_towards_it() -> void:
+	## La mer est au sud : l'appareil se pose derrière le port de pêche.
+	IntroCinematic.enabled = true
+	await load_level("res://scenes/levels/harbor/harbor.tscn")
+	var cine := level.get_node_or_null(^"IntroCinematic") as IntroCinematic
+	assert_not_null(cine)
+	var alpha_start := Vector3(-62, 0, 0)
+	assert_lt(cine.global_position.z, alpha_start.z)
+	assert_gt(cine.to_global(Vector3(0, 0, 8)).z, cine.global_position.z)
+	cine.skip()
+	await wait_physics_frames(3)
+	assert_eq((node("Units/Alpha") as Node3D).global_position, alpha_start)
+
+
 func test_title_wording_follows_the_hour() -> void:
 	assert_eq(IntroCinematic.insertion_label("02:30"), "insertion de nuit")
 	assert_eq(IntroCinematic.insertion_label("22:30"), "insertion de nuit")

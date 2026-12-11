@@ -3024,3 +3024,7 @@
 - Arrivée en Osprey derrière le hameau, pose, course de l'équipe jusqu'au Sabre, départ ; plans repris de « Col silencieux » (même disposition), répliques propres à la mission.
 - `tools/intro_kit.py` : recopie la cinématique d'une carte sur une autre (nœud, trajet, plans, scripts, répliques), posée ailleurs, avec de nouvelles répliques ; un script par carte dans `tools/intro/`.
 
+## Cinématiques des autres cartes de la campagne : « Eaux noires »
+
+- Osprey feux éteints, en vision nocturne : arrivée de l'ouest, pose derrière le port de pêche (au nord de l'équipe, la mer étant au sud), course jusqu'aux places, départ vers l'intérieur des terres ; plans repris de « Col silencieux », répliques propres à la mission (`tools/intro/harbor.py`).
+
