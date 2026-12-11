@@ -374,7 +374,8 @@ func _update_banner() -> void:
 	if SelectionManager.planning:
 		lines.append("ORDRES SIMULTANÉS (%d) — %s : exécuter, %s : annuler" % [
 			SelectionManager.planned_count(), KeyNames.label(&"execute_orders"), KeyNames.label(&"plan_orders")])
-		lines.append("%s + ordre : l'ajouter à la suite" % KeyNames.label(&"queue_order"))
+		lines.append("%s + ordre : l'ajouter à la suite, %s : retirer le dernier" % [
+			KeyNames.label(&"queue_order"), KeyNames.label(&"undo_order")])
 	if Roof.view_level >= 0:
 		lines.append("VUE : %s — %s / %s : changer d'étage" % [
 			view_level_name(Roof.view_level), KeyNames.label(&"view_level_down"), KeyNames.label(&"view_level_up")])
@@ -623,6 +624,10 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	if event.is_action_pressed(&"plan_orders"):
 		toggle_planning()
+		get_viewport().set_input_as_handled()
+		return
+	if SelectionManager.planning and event.is_action_pressed(&"undo_order"):
+		Sfx.play_ui(&"order" if SelectionManager.undo_last_order() else &"denied")
 		get_viewport().set_input_as_handled()
 		return
 	if event.is_action_pressed(&"execute_orders"):

@@ -104,6 +104,23 @@ func test_queued_orders_run_one_after_another() -> void:
 	assert_false(SelectionManager.is_chaining(alpha))
 
 
+func test_undo_removes_the_last_planned_step() -> void:
+	await _setup()
+	_press(&"plan_orders")
+	SelectionManager.select([alpha] as Array[Commando])
+	var first := alpha.global_position + Vector3(0, 0, 4)
+	SelectionManager.order_move(first, false)
+	Input.action_press(&"queue_order")
+	SelectionManager.order_move(first + Vector3(4, 0, 0), false)
+	Input.action_release(&"queue_order")
+	_press(&"undo_order")
+	assert_eq(SelectionManager.planned_count(), 1)
+	assert_eq(SelectionManager.planned_orders()[alpha]["point"], first, "reste la première étape")
+	_press(&"undo_order")
+	assert_true(SelectionManager.planned_orders().is_empty())
+	assert_true(SelectionManager.planning, "toujours en préparation")
+
+
 func test_direct_order_cancels_the_chain() -> void:
 	await _setup()
 	_press(&"plan_orders")

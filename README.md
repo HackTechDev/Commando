@@ -220,6 +220,7 @@ Le script copie les cartes choisies et les seules textures qu'elles utilisent (p
 | Pause tactique (ordres possibles) | Espace |
 | Ordres simultanés (un ordre par unité : déplacement, attaque, lancers, charge, mise à feu, soins, roulade…) | Tab (préparer / abandonner), Entrée (exécuter) |
 | Enchaînement d'ordres (en préparation : l'ordre s'ajoute à la suite de ceux de l'unité) | Alt + ordre |
+| Retirer le dernier ordre préparé (unités sélectionnées) | Retour arrière |
 | Étage affiché (cartes à bâtiments) | Page suiv. (descendre), Page préc. (monter ; au-dessus du dernier étage, tout s'affiche) |
 | Aide (toutes les commandes, jeu en pause) | F1 (Échap ou clic pour fermer) |
 | Journal des objectifs / minicarte | F2 / F3 (clic sur la minicarte : centrer la caméra) |

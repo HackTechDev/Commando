@@ -12,7 +12,8 @@ extends Node
 ## à la suite de ceux de l'unité au lieu de les remplacer. À l'exécution,
 ## chaque unité lance le premier, puis le suivant dès qu'elle n'a plus
 ## d'ordre en cours ; un ordre refusé arrête son enchaînement, un ordre
-## donné directement à l'unité (`cancel_chains`) aussi.
+## donné directement à l'unité (`cancel_chains`) aussi. `undo_last_order`
+## retire la dernière étape préparée.
 
 signal selection_changed(units: Array[Commando])
 ## Ordres préparés modifiés (ajout, exécution, abandon).
@@ -97,6 +98,23 @@ func planned_count() -> int:
 	for unit: Commando in planned_chains():
 		count += (_plans[unit] as Array).size()
 	return count
+
+
+## Retire le dernier ordre préparé de chaque unité sélectionnée (toutes
+## celles qui en ont, si aucune n'est sélectionnée). Renvoie vrai si un
+## ordre a été retiré.
+func undo_last_order() -> bool:
+	var units: Array = selected.filter(func(unit: Commando) -> bool: return planned_chains().has(unit))
+	if units.is_empty() and selected.is_empty():
+		units = _plans.keys()
+	for unit: Commando in units:
+		var chain: Array = _plans[unit]
+		chain.pop_back()
+		if chain.is_empty():
+			_plans.erase(unit)
+	if not units.is_empty():
+		plans_changed.emit()
+	return not units.is_empty()
 
 
 ## Vrai si `unit` a encore des ordres d'un enchaînement à lancer.
