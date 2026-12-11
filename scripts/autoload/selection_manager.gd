@@ -5,8 +5,9 @@ extends Node
 ## (déplacement, attaque, tir libre, couteau, lancer, grenade, fumigène, grappin,
 ## caisse, escalade, pose et mise à feu d'une charge, soins, roulade) ne
 ## partent pas : chaque unité garde le dernier reçu, et
-## `execute_plans` les lance tous ensemble. Les gestes immédiats (posture,
-## rechargement, arrêt…) ne se préparent pas.
+## `execute_plans` les lance tous ensemble. Les gestes (posture,
+## rechargement, changement d'arme, bouclier, arme à l'épaule) se préparent
+## aussi, au point où l'unité sera ; l'arrêt, non.
 ##
 ## Enchaînements : un ordre préparé touche `queue_order` enfoncée s'ajoute
 ## à la suite de ceux de l'unité au lieu de les remplacer. À l'exécution,
@@ -27,6 +28,8 @@ const FORMATION_SPACING := 1.1
 var selected: Array[Commando] = []
 ## Mode préparation des ordres simultanés.
 var planning: bool = false
+## Noms des postures, pour l'étiquette d'un geste préparé.
+const POSTURE_NAMES := ["debout", "accroupi", "couché"]
 ## Délai minimal entre deux ordres d'un enchaînement (s), le temps que
 ## l'ordre lancé prenne effet.
 const CHAIN_STEP_DELAY := 0.25
@@ -150,9 +153,10 @@ func execute_plans() -> int:
 ## Donne l'ordre `call` à `unit`, ou le garde pour plus tard en mode
 ## préparation (`point` : où il mène, pour l'afficher). Renvoie le résultat de
 ## l'ordre (vrai en préparation).
-func _issue(unit: Commando, call: Callable, point: Vector3, kind: StringName) -> bool:
+func _issue(unit: Commando, call: Callable, point: Vector3, kind: StringName, extra: Dictionary = {}) -> bool:
 	if planning:
 		var order := {"call": call, "point": point, "kind": kind}
+		order.merge(extra)
 		if _plans.has(unit) and Input.is_action_pressed(&"queue_order"):
 			(_plans[unit] as Array).append(order)
 		else:
@@ -162,6 +166,38 @@ func _issue(unit: Commando, call: Callable, point: Vector3, kind: StringName) ->
 	_chains.erase(unit)
 	var result: Variant = call.call()
 	return result if result is bool else true
+
+
+## Prépare un geste (`call`) de `unit`, là où l'unité sera à ce moment de
+## l'enchaînement ; `label` l'étiquette sur la carte.
+func _gesture(unit: Commando, call: Callable, kind: StringName, label: String, extra: Dictionary = {}) -> bool:
+	if unit.is_dead:
+		return false
+	extra["label"] = label
+	return _issue(unit, call, _planned_end(unit), kind, extra)
+
+
+## Point où sera `unit` à la fin de ses ordres préparés (si le prochain
+## s'y ajoute), sinon sa position. Une attaque à distance ou une mise à feu
+## vise un point sans y mener : l'unité est restée où elle était.
+func _planned_end(unit: Commando) -> Vector3:
+	if _plans.has(unit) and Input.is_action_pressed(&"queue_order"):
+		var chain: Array = _plans[unit]
+		for i in range(chain.size() - 1, -1, -1):
+			if not chain[i]["kind"] in [&"attack", &"detonate"]:
+				return chain[i]["point"]
+	return unit.global_position
+
+
+## Posture qu'aura `unit` à la fin de ses ordres préparés (si le prochain
+## s'y ajoute).
+func _planned_posture(unit: Commando) -> SoldierModel.Posture:
+	if _plans.has(unit) and Input.is_action_pressed(&"queue_order"):
+		var chain: Array = _plans[unit]
+		for i in range(chain.size() - 1, -1, -1):
+			if (chain[i] as Dictionary).has("posture"):
+				return chain[i]["posture"]
+	return unit.posture
 
 
 ## Lance l'ordre préparé `order` ; vrai s'il est accepté.
@@ -179,7 +215,7 @@ func _process(delta: float) -> void:
 			continue
 		var chain: Dictionary = _chains[unit]
 		chain["wait"] = float(chain["wait"]) - delta
-		if float(chain["wait"]) > 0.0 or not unit.is_idle():
+		if float(chain["wait"]) > 0.0 or not unit.is_idle() or unit.is_reloading():
 			continue
 		var queue: Array = chain["queue"]
 		if not _launch(queue.pop_front()):
@@ -408,7 +444,12 @@ func stop_walkers() -> bool:
 ## Fait recharger les unités sélectionnées.
 func reload() -> void:
 	for unit in selected:
-		unit.reload()
+		if planning:
+			_gesture(unit, func() -> bool:
+				unit.reload()
+				return true, &"reload", "rechargement")
+		else:
+			unit.reload()
 
 
 ## Passe l'arme à la bretelle si au moins une unité sélectionnée l'a en main,
@@ -416,13 +457,27 @@ func reload() -> void:
 func toggle_sling() -> void:
 	var sling := selected.any(func(unit: Commando) -> bool: return not unit.weapon_slung)
 	for unit in selected:
-		unit.weapon_slung = sling
+		if planning:
+			_gesture(unit, func() -> bool:
+				unit.weapon_slung = sling
+				return true, &"sling", "arme à l'épaule" if sling else "arme en main")
+		else:
+			unit.weapon_slung = sling
 
 
 ## Applique une posture à toutes les unités sélectionnées (bascule).
 func toggle_posture(posture: SoldierModel.Posture) -> void:
 	for unit in selected:
-		unit.toggle_posture(posture)
+		if not planning:
+			unit.toggle_posture(posture)
+			continue
+		# Bascule par rapport à la posture qu'aura l'unité à ce moment de
+		# l'enchaînement ; à l'exécution, elle prend cette posture-là.
+		var target := SoldierModel.Posture.STANDING if _planned_posture(unit) == posture else posture
+		_gesture(unit, func() -> bool:
+			if unit.posture != target:
+				unit.toggle_posture(unit.posture if target == SoldierModel.Posture.STANDING else target)
+			return true, &"posture", POSTURE_NAMES[target], {"posture": target})
 
 
 ## Confie un lancer de grenade vers `target` à l'unité sélectionnée la plus
@@ -566,7 +621,10 @@ func toggle_shield() -> bool:
 	var raise := not carriers.all(func(unit: Commando) -> bool: return unit.shield_raised)
 	var done := false
 	for unit: Commando in carriers:
-		done = unit.set_shield(raise) or done
+		if planning:
+			done = _gesture(unit, unit.set_shield.bind(raise), &"shield", "bouclier levé" if raise else "bouclier baissé") or done
+		else:
+			done = unit.set_shield(raise) or done
 	return done
 
 
@@ -582,7 +640,12 @@ func dive(toward: Vector3) -> bool:
 
 func switch_weapons() -> void:
 	for unit in selected:
-		unit.switch_weapon()
+		if planning:
+			_gesture(unit, func() -> bool:
+				unit.switch_weapon()
+				return true, &"weapon", "changement d'arme")
+		else:
+			unit.switch_weapon()
 
 
 ## Allume (ou éteint, si toutes sont allumées) la lampe de l'arme de poing

@@ -824,8 +824,16 @@ func _draw_plans() -> void:
 			draw_dashed_line(from, to, Color(color, 0.85), 2.0, 8.0)
 			draw_arc(to, 10.0, 0.0, TAU, 24, color, 2.5, true)
 			var label := str(unit.unit_index) if chain.size() == 1 else "%d.%d" % [unit.unit_index, step + 1]
-			draw_string_outline(font, to + Vector2(12, -8), label, HORIZONTAL_ALIGNMENT_LEFT, -1, 18, 4, Color(0, 0, 0, 0.85))
-			draw_string(font, to + Vector2(12, -8), label, HORIZONTAL_ALIGNMENT_LEFT, -1, 18, color)
+			if plan.has("label"):
+				label += " " + String(plan["label"])
+			# Étiquettes d'étapes au même point (gestes) : empilées.
+			var row := 0
+			for previous in step:
+				if (chain[previous]["point"] as Vector3).is_equal_approx(point):
+					row += 1
+			var at := to + Vector2(12, -8 + 18 * row)
+			draw_string_outline(font, at, label, HORIZONTAL_ALIGNMENT_LEFT, -1, 18, 4, Color(0, 0, 0, 0.85))
+			draw_string(font, at, label, HORIZONTAL_ALIGNMENT_LEFT, -1, 18, color)
 			start = point + Vector3.UP * 0.05
 
 

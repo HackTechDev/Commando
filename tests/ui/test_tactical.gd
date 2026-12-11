@@ -121,6 +121,29 @@ func test_undo_removes_the_last_planned_step() -> void:
 	assert_true(SelectionManager.planning, "toujours en préparation")
 
 
+func test_gestures_are_planned_in_the_chain() -> void:
+	await _setup()
+	_press(&"plan_orders")
+	SelectionManager.select([alpha] as Array[Commando])
+	var target := alpha.global_position + Vector3(0, 0, 4)
+	SelectionManager.toggle_posture(SoldierModel.Posture.CROUCHED)
+	Input.action_press(&"queue_order")
+	SelectionManager.order_move(target, false)
+	SelectionManager.toggle_posture(SoldierModel.Posture.CROUCHED)
+	Input.action_release(&"queue_order")
+	var chain: Array = SelectionManager.planned_chains()[alpha]
+	assert_eq(chain.size(), 3)
+	assert_eq(chain[2]["posture"], SoldierModel.Posture.STANDING, "bascule selon la posture prévue")
+	assert_eq(chain[2]["point"], target, "geste au point d'arrivée")
+	assert_eq(alpha.posture, SoldierModel.Posture.STANDING, "rien avant l'exécution")
+	_press(&"execute_orders")
+	assert_eq(alpha.posture, SoldierModel.Posture.CROUCHED, "accroupi d'abord")
+	assert_gt(await frames_until(func() -> bool: return alpha.is_walking(), 60), -1, "puis avance")
+	assert_eq(alpha.posture, SoldierModel.Posture.CROUCHED, "en avançant accroupi")
+	assert_gt(await frames_until(func() -> bool:
+		return flat_distance(alpha.global_position, target) < 0.6 and alpha.posture == SoldierModel.Posture.STANDING, 600), -1, "debout à l'arrivée")
+
+
 func test_direct_order_cancels_the_chain() -> void:
 	await _setup()
 	_press(&"plan_orders")

@@ -3101,3 +3101,7 @@
 - Les étapes sont tracées bout à bout sur la carte et numérotées « unité.étape » ; le bandeau compte tous les ordres préparés et rappelle la touche.
 - Retour arrière (réattribuable) retire la dernière étape préparée des unités sélectionnées.
 
+## Gestes dans les ordres simultanés
+
+- Posture, rechargement, changement d'arme, bouclier et arme à l'épaule se préparent et s'enchaînent (Alt) : s'accroupir, avancer, se relever. Ils s'affichent au point où l'unité sera, avec leur nom (« 1.3 debout »).
+
