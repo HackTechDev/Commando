@@ -3019,3 +3019,8 @@
 - L'arrière-pays : route côtière avec ses poteaux et deux épaves, route de la crique au dépôt et vers le nord (celle des renforts), village clos de murs (cinq maisons, une église et son clocher), bâtiment de service, cuves et conteneurs près du dépôt, bocage (prés clos de haies vives qui abritent, percées d'un passage), arbres isolés, buissons.
 - Sol de prairie (le sol d'origine gardait sa texture de terre, déclarée deux fois), mer et terre jusqu'à l'horizon. Ronde du dépôt, couloir des renforts, mines et obstacles de plage inchangés. Plan : `tools/decor/beachhead.py`.
 
+## Cinématiques des autres cartes de la campagne : « Enlèvement »
+
+- Arrivée en Osprey derrière le hameau, pose, course de l'équipe jusqu'au Sabre, départ ; plans repris de « Col silencieux » (même disposition), répliques propres à la mission.
+- `tools/intro_kit.py` : recopie la cinématique d'une carte sur une autre (nœud, trajet, plans, scripts, répliques), posée ailleurs, avec de nouvelles répliques ; un script par carte dans `tools/intro/`.
+

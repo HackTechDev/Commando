@@ -139,6 +139,7 @@ func test_landing_maps_set_down_south_of_the_team() -> void:
 		"res://scenes/levels/polar_station/polar_station.tscn": Vector3(-2.5, 0, 41),
 		"res://scenes/levels/rainy_district/rainy_district.tscn": Vector3(-2.5, 0, 55),
 		"res://scenes/levels/silentpass/silentpass.tscn": Vector3(-32.5, 0, 40),
+		"res://scenes/levels/snatch/snatch.tscn": Vector3(-34.5, 0, 40),
 		"res://scenes/levels/tower/tower.tscn": Vector3(-4, 0, 38),
 	}
 	for path: String in starts:
