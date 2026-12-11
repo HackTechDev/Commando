@@ -3109,3 +3109,7 @@
 
 - En ordres simultanés, J ajoute un signal (rendez-vous) aux unités sélectionnées : à l'exécution, chacune s'y arrête jusqu'à ce que toutes y soient. Alpha : avancer, signal ; Bravo : signal, tirer — Bravo tire quand Alpha est en place. Une unité tuée ou reprise en main n'est plus attendue. Les signaux de même numéro sont reliés en jaune sur la carte.
 
+## Suivi des ordres simultanés en cours
+
+- Pendant l'exécution, les étapes qui restent à chaque unité sont tracées (plus pâles, numéros d'origine) et une unité arrêtée à un rendez-vous affiche « attend le signal N ».
+

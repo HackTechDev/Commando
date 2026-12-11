@@ -95,6 +95,10 @@ const REACH_HEIGHT := 1.0
 @export var marker_melee_color := Color(0.75, 0.4, 1.0)
 ## Signal (rendez-vous) des ordres simultanés.
 @export var marker_sync_color := Color(1.0, 0.95, 0.35)
+## Opacité des étapes restantes d'un enchaînement en cours d'exécution.
+@export var running_chain_alpha := 0.75
+## Enchaînements en cours tracés à l'image précédente (pour les effacer).
+var _chains_drawn: bool = false
 ## Cible du lance-grenades MGL : à portée, hors de portée (ou trop près).
 const SHELL_TARGET_OK := Color(0.3, 0.95, 0.4)
 const SHELL_TARGET_FAR := Color(1.0, 0.2, 0.15)
@@ -305,7 +309,9 @@ func cancel_pending_action() -> void:
 
 
 func _process(delta: float) -> void:
-	if SelectionManager.planning or not SelectionManager.planned_orders().is_empty():
+	if SelectionManager.planning or not SelectionManager.planned_orders().is_empty() \
+			or not SelectionManager.running_chains().is_empty() or _chains_drawn:
+		_chains_drawn = not SelectionManager.running_chains().is_empty()
 		queue_redraw()
 	_update_shell_reticle()
 	_cursor_left -= delta
@@ -803,11 +809,25 @@ func _draw() -> void:
 ## Ordres préparés : trait pointillé de l'unité à sa destination (ou sa
 ## cible), cercle et numéro de l'unité.
 func _draw_plans() -> void:
-	var chains := SelectionManager.planned_chains()
 	var camera := get_viewport().get_camera_3d()
-	if chains.is_empty() or camera == null:
+	if camera == null:
 		return
 	var font := get_theme_default_font()
+	var chains := SelectionManager.planned_chains()
+	var running := SelectionManager.running_chains()
+	# Enchaînements en cours d'exécution : étapes restantes, estompées, et
+	# signal attendu au-dessus de l'unité.
+	for unit: Commando in running:
+		_draw_chain(camera, font, unit, running[unit], running_chain_alpha)
+		var waiting := SelectionManager.waiting_signal(unit)
+		var head := unit.global_position + Vector3.UP * 2.2
+		if waiting > 0 and not camera.is_position_behind(head):
+			var text := "attend le signal %d" % waiting
+			var at := camera.unproject_position(head) - Vector2(font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 18).x / 2.0, 0)
+			draw_string_outline(font, at, text, HORIZONTAL_ALIGNMENT_LEFT, -1, 18, 4, Color(0, 0, 0, 0.85))
+			draw_string(font, at, text, HORIZONTAL_ALIGNMENT_LEFT, -1, 18, marker_sync_color)
+	if chains.is_empty():
+		return
 	# Signaux de même numéro reliés entre unités (rendez-vous).
 	var signals := {}
 	for unit: Commando in chains:
@@ -821,40 +841,46 @@ func _draw_plans() -> void:
 		for i in range(1, points.size()):
 			draw_dashed_line(points[i - 1], points[i], Color(marker_sync_color, 0.7), 1.5, 4.0)
 	for unit: Commando in chains:
-		# Chaque étape part du point de la précédente (de l'unité pour la
-		# première) ; numérotées « unité.étape » quand il y en a plusieurs.
-		var chain: Array = chains[unit]
-		var start := unit.global_position + Vector3.UP * 0.1
-		for step in chain.size():
-			var plan: Dictionary = chain[step]
-			var color := marker_color
-			match plan["kind"]:
-				&"attack":
-					color = marker_attack_color
-				&"melee", &"detonate":
-					color = marker_melee_color
-				&"sync":
-					color = marker_sync_color
-			var point: Vector3 = plan["point"]
-			if camera.is_position_behind(point) or camera.is_position_behind(start):
-				start = point
-				continue
-			var from := camera.unproject_position(start)
-			var to := camera.unproject_position(point + Vector3.UP * 0.05)
-			draw_dashed_line(from, to, Color(color, 0.85), 2.0, 8.0)
-			draw_arc(to, 10.0, 0.0, TAU, 24, color, 2.5, true)
-			var label := str(unit.unit_index) if chain.size() == 1 else "%d.%d" % [unit.unit_index, step + 1]
-			if plan.has("label"):
-				label += " " + String(plan["label"])
-			# Étiquettes d'étapes au même point (gestes) : empilées.
-			var row := 0
-			for previous in step:
-				if (chain[previous]["point"] as Vector3).is_equal_approx(point):
-					row += 1
-			var at := to + Vector2(12, -8 + 18 * row)
-			draw_string_outline(font, at, label, HORIZONTAL_ALIGNMENT_LEFT, -1, 18, 4, Color(0, 0, 0, 0.85))
-			draw_string(font, at, label, HORIZONTAL_ALIGNMENT_LEFT, -1, 18, color)
-			start = point + Vector3.UP * 0.05
+		_draw_chain(camera, font, unit, chains[unit], 1.0)
+
+
+## Trace les étapes `chain` de `unit` bout à bout, chacune partant du point
+## de la précédente (de l'unité pour la première) ; numérotées
+## « unité.étape » quand il y en a plusieurs, gestes et signaux nommés.
+func _draw_chain(camera: Camera3D, font: Font, unit: Commando, chain: Array, alpha: float) -> void:
+	var start := unit.global_position + Vector3.UP * 0.1
+	for step in chain.size():
+		var plan: Dictionary = chain[step]
+		var color := marker_color
+		match plan["kind"]:
+			&"attack":
+				color = marker_attack_color
+			&"melee", &"detonate":
+				color = marker_melee_color
+			&"sync":
+				color = marker_sync_color
+		color.a = alpha
+		var point: Vector3 = plan["point"]
+		if camera.is_position_behind(point) or camera.is_position_behind(start):
+			start = point
+			continue
+		var from := camera.unproject_position(start)
+		var to := camera.unproject_position(point + Vector3.UP * 0.05)
+		draw_dashed_line(from, to, Color(color, 0.85 * alpha), 2.0, 8.0)
+		draw_arc(to, 10.0, 0.0, TAU, 24, color, 2.5, true)
+		var steps: int = plan.get("steps", chain.size())
+		var label := str(unit.unit_index) if steps == 1 else "%d.%d" % [unit.unit_index, plan.get("step", step + 1)]
+		if plan.has("label"):
+			label += " " + String(plan["label"])
+		# Étiquettes d'étapes au même point (gestes) : empilées.
+		var row := 0
+		for previous in step:
+			if (chain[previous]["point"] as Vector3).is_equal_approx(point):
+				row += 1
+		var at := to + Vector2(12, -8 + 18 * row)
+		draw_string_outline(font, at, label, HORIZONTAL_ALIGNMENT_LEFT, -1, 18, 4, Color(0, 0, 0, 0.85 * alpha))
+		draw_string(font, at, label, HORIZONTAL_ALIGNMENT_LEFT, -1, 18, color)
+		start = point + Vector3.UP * 0.05
 
 
 func _commandos() -> Array[Commando]:

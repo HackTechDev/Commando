@@ -142,6 +142,22 @@ func cancel_chains(units: Array[Commando]) -> void:
 		_drop_chain(unit)
 
 
+## Étapes restant à lancer des enchaînements en cours : {Commando: Array}.
+func running_chains() -> Dictionary:
+	var result := {}
+	for unit: Commando in _chains:
+		if is_instance_valid(unit) and not unit.is_dead:
+			result[unit] = _chains[unit]["queue"]
+	return result
+
+
+## Numéro du signal qu'attend `unit` (0 s'il n'en attend pas).
+func waiting_signal(unit: Commando) -> int:
+	if not is_waiting_signal(unit):
+		return 0
+	return int(String(_chains[unit]["sync"]).get_slice(":", 1))
+
+
 ## Vrai si `unit` attend un signal (rendez-vous) de son enchaînement.
 func is_waiting_signal(unit: Commando) -> bool:
 	return _chains.has(unit) and (_chains[unit] as Dictionary).has("sync")
@@ -158,6 +174,10 @@ func execute_plans() -> int:
 	for unit: Commando in plans:
 		_drop_chain(unit)
 		var queue: Array = (plans[unit] as Array).duplicate()
+		for index in queue.size():
+			# Numéro d'origine de l'étape, pour l'afficher pendant l'exécution.
+			queue[index]["step"] = index + 1
+			queue[index]["steps"] = queue.size()
 		for order: Dictionary in queue:
 			if order["kind"] == &"sync":
 				order["key"] = "%d:%d" % [_run, order["sync"]]

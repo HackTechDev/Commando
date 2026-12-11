@@ -166,6 +166,22 @@ func test_signal_makes_units_wait_for_each_other() -> void:
 	assert_gt(await frames_until(func() -> bool: return flat_distance(bravo.global_position, bravo_start) > 0.5, 120), -1, "puis Bravo part")
 
 
+func test_running_chains_are_shown_with_their_numbers() -> void:
+	await _setup()
+	_press(&"plan_orders")
+	SelectionManager.select([alpha] as Array[Commando])
+	SelectionManager.order_move(alpha.global_position + Vector3(0, 0, 6), false)
+	_press(&"plan_sync")
+	SelectionManager.select([bravo] as Array[Commando])
+	_press(&"plan_sync")
+	_press(&"execute_orders")
+	await frames(5)
+	var remaining: Array = SelectionManager.running_chains()[alpha]
+	assert_eq(remaining.size(), 1, "reste le signal d'Alpha")
+	assert_eq(remaining[0]["step"], 2, "numéro d'origine")
+	assert_eq(SelectionManager.waiting_signal(bravo), 1, "Bravo attend le signal 1")
+
+
 func test_signal_does_not_wait_for_a_cancelled_unit() -> void:
 	await _setup()
 	_press(&"plan_orders")
