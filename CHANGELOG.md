@@ -3086,3 +3086,7 @@
 - `ShipCinematic` masque aussi les étiquettes d'interface posées dans la scène (état d'un véhicule, alerte d'un garde), même apparues en cours de route.
 - `TrailerSequence` : un argument d'action « @chemin » désigne un nœud de la carte (opérateur à faire monter dans un véhicule).
 
+## Trailer : séquence 6, l'assaut
+
+- L'hexapode de la « Vallée des marcheurs », équipe à bord, se met en marche ; l'aéroglisseur de « Tête de pont », Mrap et DAP sur le pont, fonce dans les embruns et accoste, rampe baissée ; un Osprey ennemi amène des renforts et se pose (renforts appelés d'emblée). Le trailer fait 4 min 03.
+

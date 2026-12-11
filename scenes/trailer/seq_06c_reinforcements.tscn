@@ -1,0 +1,60 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/trailer/trailer_sequence.gd" id="seq"]
+[ext_resource type="Script" path="res://scripts/levels/ship_cinematic.gd" id="ship_cine"]
+[ext_resource type="Script" path="res://scripts/levels/cinematic_shot.gd" id="cine_shot"]
+
+[node name="Seq06cReinforcements" type="Node"]
+script = ExtResource("seq")
+level = "res://scenes/levels/beachhead/beachhead.tscn"
+duration = 22.0
+cinematic = NodePath("ShipCinematic")
+actions = [[0.0, "Enemies/Reinforcements", "trigger", []]]
+remove = Array[NodePath]([NodePath("IntroCinematic")])
+settings = {
+"Enemies/Reinforcements": {
+"delay": 0.1,
+"announce": false,
+"technical": false,
+"aircraft": 1,
+"count": 5,
+"start_objective": ""
+}
+}
+
+[node name="ShipCinematic" type="Node3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+script = ExtResource("ship_cine")
+ship = NodePath("../Enemies/Reinforcements")
+duration = 27.0
+fade_out = 26.0
+title_time = Vector2(-2, -1)
+skip_hint = false
+
+[node name="Shots" type="Node3D" parent="ShipCinematic"]
+
+[node name="Arrivee" type="Camera3D" parent="ShipCinematic/Shots"]
+transform = Transform3D(0.726, 0.2582, 0.6374, 0.0, 0.9269, -0.3754, -0.6877, 0.2725, 0.6729, 38, 1.4, -166)
+fov = 50
+far = 4000.0
+script = ExtResource("cine_shot")
+start = 0
+aim = 1
+aim_offset = Vector3(0, 6, 0)
+cut_to_black = false
+
+[node name="End" type="Marker3D" parent="ShipCinematic/Shots/Arrivee"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2, 0, 2)
+
+[node name="Rampe" type="Camera3D" parent="ShipCinematic/Shots"]
+transform = Transform3D(0.7311, -0.0266, -0.6818, 0.0, 0.9992, -0.039, 0.6823, 0.0285, 0.7305, 6, 1.2, -170)
+fov = 46
+far = 4000.0
+script = ExtResource("cine_shot")
+start = 11.0
+aim = 1
+aim_offset = Vector3(0, 2, 0)
+
+[node name="End" type="Marker3D" parent="ShipCinematic/Shots/Rampe"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1, 0, 1)
+

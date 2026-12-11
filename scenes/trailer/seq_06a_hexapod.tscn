@@ -1,0 +1,50 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/trailer/trailer_sequence.gd" id="seq"]
+[ext_resource type="Script" path="res://scripts/levels/ship_cinematic.gd" id="ship_cine"]
+[ext_resource type="Script" path="res://scripts/levels/cinematic_shot.gd" id="cine_shot"]
+
+[node name="Seq06aHexapod" type="Node"]
+script = ExtResource("seq")
+level = "res://scenes/levels/walker_valley/walker_valley.tscn"
+duration = 13.0
+cinematic = NodePath("ShipCinematic")
+actions = [[0.1, "NavigationRegion3D/Hexapod", "seat", ["@Units/Alpha", 0]], [0.1, "NavigationRegion3D/Hexapod", "seat", ["@Units/Bravo", -1]], [0.1, "NavigationRegion3D/Hexapod", "seat", ["@Units/Charlie", -1]], [0.6, "NavigationRegion3D/Hexapod", "drive_to", [Vector3(0, 0, -6)]]]
+remove = Array[NodePath]([NodePath("IntroCinematic")])
+
+[node name="ShipCinematic" type="Node3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+script = ExtResource("ship_cine")
+ship = NodePath("../NavigationRegion3D/Hexapod")
+duration = 18.0
+fade_out = 17.0
+title_time = Vector2(-2, -1)
+skip_hint = false
+
+[node name="Shots" type="Node3D" parent="ShipCinematic"]
+
+[node name="Pattes" type="Camera3D" parent="ShipCinematic/Shots"]
+transform = Transform3D(-0.9635, 0.0355, 0.2653, 0.0, 0.9912, -0.1326, -0.2676, -0.1278, -0.955, 5, 0.5, 14)
+fov = 50
+far = 4000.0
+script = ExtResource("cine_shot")
+start = 0
+aim = 1
+aim_offset = Vector3(0, 2.5, 0)
+cut_to_black = false
+
+[node name="End" type="Marker3D" parent="ShipCinematic/Shots/Pattes"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1, 0, 2)
+
+[node name="Flanc" type="Camera3D" parent="ShipCinematic/Shots"]
+transform = Transform3D(-0.5547, 0.0461, 0.8308, 0.0, 0.9985, -0.0554, -0.8321, -0.0307, -0.5538, 15, 2.0, 10)
+fov = 44
+far = 4000.0
+script = ExtResource("cine_shot")
+start = 6.5
+aim = 1
+aim_offset = Vector3(0, 2.5, 0)
+
+[node name="End" type="Marker3D" parent="ShipCinematic/Shots/Flanc"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -4)
+

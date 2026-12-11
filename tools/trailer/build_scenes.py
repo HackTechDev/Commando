@@ -213,3 +213,39 @@ sequence("05e_technical", "res://scenes/levels/walker_valley/walker_valley.tscn"
          film=((0, 0, 0), "../Enemies/Technical", [
              ("Ronde", look(19, 1.0, -26, 25, 1, 0), 0, {"end": (0, 0, -3), "fov": 46, "aim": 1, "aim_offset": "Vector3(0, 1.2, 0)", "cut_to_black": False}),
          ]))
+
+
+# --- Séquence 6 : l'assaut -----------------------------------------------------------
+
+# 6a. « Vallée des marcheurs » : l'hexapode, l'équipe à bord, se met en marche.
+sequence("06a_hexapod", "res://scenes/levels/walker_valley/walker_valley.tscn", 13.0,
+         remove=["IntroCinematic"], cinematic="ShipCinematic",
+         actions=board("NavigationRegion3D/Hexapod") + [(0.6, "NavigationRegion3D/Hexapod", "drive_to", ["Vector3(0, 0, -6)"])],
+         film=((0, 0, 0), "../NavigationRegion3D/Hexapod", [
+             ("Pattes", look(5, 0.5, 14, 0, 3, 32), 0, {"end": (-1, 0, 2), "fov": 50, "aim": 1, "aim_offset": "Vector3(0, 2.5, 0)", "cut_to_black": False}),
+             ("Flanc", look(15, 2.0, 10, 0, 3, 20), 6.5, {"end": (0, 0, -4), "fov": 44, "aim": 1, "aim_offset": "Vector3(0, 2.5, 0)"}),
+         ]))
+
+# 6b. « Tête de pont » : l'aéroglisseur fonce vers la plage, le Mrap et le DAP
+# sur son pont (avancé avec sa cargaison pour accoster dans le plan).
+sequence("06b_hovercraft", "res://scenes/levels/beachhead/beachhead.tscn", 16.0,
+         remove=["IntroCinematic"], cinematic="ShipCinematic",
+         settings={"NavigationRegion3D/Hovercraft": {"position": "Vector3(0, 0, 66)"},
+                   "NavigationRegion3D/Mrap": {"position": "Vector3(0, 7.6, 43)"},
+                   "NavigationRegion3D/Dap": {"position": "Vector3(0, 14.6, 74.9)"}},
+         actions=board("NavigationRegion3D/Hovercraft") + [(0.6, "NavigationRegion3D/Hovercraft", "drive_to", ["Vector3(0, 0, 6)"])],
+         film=((0, 0, 0), "../NavigationRegion3D/Hovercraft", [
+             ("Vague", look(-48, 3, 48, 0, 6, 55), 0, {"end": (0, 0, -8), "fov": 38, "aim": 1, "aim_offset": "Vector3(0, 5, 0)", "cut_to_black": False}),
+             ("Plage", look(55, 12, -20, 0, 6, 25), 8.0, {"end": (-3, 0, 1), "fov": 44, "aim": 1, "aim_offset": "Vector3(0, 5, 0)"}),
+         ]))
+
+# 6c. Renforts ennemis : un Osprey aux couleurs de l'ennemi se pose et
+# débarque ses soldats (« Tête de pont », renforts appelés d'emblée).
+sequence("06c_reinforcements", "res://scenes/levels/beachhead/beachhead.tscn", 22.0,
+         remove=["IntroCinematic"], cinematic="ShipCinematic",
+         settings={"Enemies/Reinforcements": {"delay": 0.1, "announce": False, "technical": False, "aircraft": 1, "count": 5, "start_objective": ""}},
+         actions=[(0.0, "Enemies/Reinforcements", "trigger", [])],
+         film=((0, 0, 0), "../Enemies/Reinforcements", [
+             ("Arrivee", look(38, 1.4, -166, 20, 12, -185), 0, {"end": (-2, 0, 2), "fov": 50, "aim": 1, "aim_offset": "Vector3(0, 6, 0)", "cut_to_black": False}),
+             ("Rampe", look(6, 1.2, -170, 20, 2, -185), 11.0, {"end": (1, 0, 1), "fov": 46, "aim": 1, "aim_offset": "Vector3(0, 2, 0)"}),
+         ]))
