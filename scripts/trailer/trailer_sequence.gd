@@ -10,6 +10,10 @@ extends Node
 ## (chargement, navigation) sont coupées au montage : la séquence imprime
 ## celle où elle commence et celle où elle finit (« TRAILER_START n »,
 ## « TRAILER_END n »).
+##
+## Les enfants du nœud (cinématique filmée en jeu, `ShipCinematic`, avec
+## ses plans) sont posés dans la carte, à sa racine. La musique du jeu (bus
+## « Musique ») est coupée : celle du trailer est posée au montage.
 
 ## Carte filmée.
 @export_file("*.tscn") var level: String = ""
@@ -18,13 +22,28 @@ extends Node
 ## Propriétés posées sur des nœuds de la carte avant son entrée dans
 ## l'arbre : { "chemin du nœud": { "propriété": valeur } }.
 @export var settings: Dictionary = {}
+## Nœuds de la carte retirés avant son entrée dans l'arbre (cinématique
+## d'origine remplacée…).
+@export var remove: Array[NodePath] = []
+## La séquence commence à cet instant (s) de la cinématique (`_time`).
+@export_range(0.0, 300.0, 0.05, "or_greater", "suffix:s") var start_at: float = 0.0
 ## Nœud de la carte dont le démarrage (`is_running`) ouvre la séquence ;
 ## vide ou absent : dès que la carte est prête.
 @export var cinematic: NodePath = ^"IntroCinematic"
 
 var _level: Node
+## Nœuds à poser dans la carte, détachés dès l'instanciation (avant leur
+## `_ready`, qui les verrait hors de la carte).
+var _to_level: Array[Node] = []
 var _clock: float = 0.0
 var _started: bool = false
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_SCENE_INSTANTIATED:
+		for child in get_children():
+			remove_child(child)
+			_to_level.append(child)
 
 
 func _ready() -> void:
@@ -34,7 +53,18 @@ func _ready() -> void:
 	OperatorRoster.save_path = "user://trailer_operators.json"
 	OperatorRoster._current = null
 	IntroCinematic.enabled = true
+	var bus := AudioServer.get_bus_index(&"Musique")
+	if bus >= 0:
+		AudioServer.set_bus_mute(bus, true)
 	_level = (load(level) as PackedScene).instantiate()
+	for path in remove:
+		var gone := _level.get_node_or_null(path)
+		if gone:
+			gone.get_parent().remove_child(gone)
+			gone.free()
+	for child in _to_level:
+		_level.add_child(child)
+		child.owner = _level
 	for path: String in settings:
 		var target := _level.get_node_or_null(path)
 		if target == null:
@@ -56,6 +86,9 @@ func _process(delta: float) -> void:
 		if not _ready_to_film():
 			return
 		_started = true
+		var node := _level.get_node_or_null(cinematic) if not cinematic.is_empty() else null
+		if start_at > 0.0 and node and &"_time" in node:
+			node.set(&"_time", start_at)
 		print("TRAILER_START ", Engine.get_frames_drawn())
 	_clock += delta
 	if _clock >= duration:

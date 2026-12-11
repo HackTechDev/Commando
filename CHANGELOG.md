@@ -3064,3 +3064,10 @@
 - Séquence 1, l'ouverture (27 s) : insertion de nuit en Osprey sur le port d'« Eaux noires », en vision nocturne, jusqu'au titre « COMMANDO » écrit lettre à lettre.
 - Cinématiques : `skip_hint` masque l'indication « Échap : passer » (trailer).
 
+## Trailer : séquence 2, les airs
+
+- Au-dessus de la ville au soir, l'Osprey et ses deux DAP d'escorte (plans du générique) ; le quadrirotor en stationnaire au-dessus du plateau et du Mantis posé ; le Mantis M-7 qui arrive au crépuscule, passe au-dessus du M-3 et se pose dans la poussière (son arrivée en renfort, avancée, filmée en jeu). Le trailer fait 70 s.
+- `TrailerSequence` : nœuds retirés de la carte (`remove`), début en cours de cinématique (`start_at`), nœuds ajoutés à la carte (enfants de la séquence), musique du jeu coupée (celle du trailer est posée au montage).
+- `ShipCinematic` filme aussi un vaisseau qui se déplace en bloc (Mantis), pas seulement le modèle du Prometheus.
+- `tools/trailer/build_scenes.py` écrit les scènes des séquences (caméras comprises).
+

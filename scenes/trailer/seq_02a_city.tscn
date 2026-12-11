@@ -1,0 +1,15 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/trailer/trailer_sequence.gd" id="seq"]
+
+[node name="Seq02aCity" type="Node"]
+script = ExtResource("seq")
+level = "res://scenes/ui/opening_credits.tscn"
+duration = 17.0
+cinematic = NodePath("Cinematic")
+settings = {
+"Cinematic": {
+"skip_hint": false
+}
+}
+

@@ -1,0 +1,16 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/trailer/trailer_sequence.gd" id="seq"]
+
+[node name="Seq02bQuad" type="Node"]
+script = ExtResource("seq")
+level = "res://scenes/levels/mantis_lz/mantis_lz.tscn"
+duration = 4.0
+start_at = 12.75
+settings = {
+"IntroCinematic": {
+"skip_hint": false,
+"title_time": Vector2(-2, -1)
+}
+}
+

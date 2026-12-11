@@ -2,7 +2,9 @@
 
 Le trailer est une suite de séquences, chacune une scène
 `scenes/trailer/seq_NN_nom.tscn` (`TrailerSequence` : une carte, des réglages
-de ses nœuds, sa cinématique jouée pendant `duration` s).
+de ses nœuds, sa cinématique jouée pendant `duration` s, ou une
+`ShipCinematic` ajoutée qui filme le jeu). Les scènes sont écrites par
+`tools/trailer/build_scenes.py` (relançable), sauf `seq_01_opening.tscn`.
 
 - `tools/trailer/render.sh NN_nom` : rend une séquence avec le mode Movie
   Maker de Godot (1920×1080, 30 i/s, images régulières même si le jeu rame),

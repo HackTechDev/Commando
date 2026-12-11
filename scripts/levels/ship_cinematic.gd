@@ -11,12 +11,12 @@ extends Node3D
 ## nœud) ; cible `AIRCRAFT` : le vaisseau (`ship`), repère `AIRCRAFT` :
 ## plan accroché au vaisseau ; `TEAM` : le milieu de l'équipe, là où elle
 ## est. Échap (`skip_cinematic`) la passe : le vaisseau se pose aussitôt
-## (`Prometheus.land_now`). L'option « Cinématique d'ouverture » la
+## s'il le sait (`Prometheus.land_now`). L'option « Cinématique d'ouverture » la
 ## désactive, comme `IntroCinematic.enabled` (tests, pilotes de rendu).
 
 signal finished
 
-## Le vaisseau filmé.
+## Le vaisseau filmé (Prometheus, Mantis… : son modèle s'il en a un).
 @export var ship: NodePath
 ## Durée totale ; le fondu de fin commence à `fade_out`.
 @export_range(1.0, 180.0, 0.05, "or_greater", "suffix:s") var duration: float = 58.0
@@ -32,7 +32,7 @@ signal finished
 
 var _time: float = 0.0
 var _running: bool = false
-var _ship: Prometheus
+var _ship: Node3D
 var _camera: Camera3D
 var _previous_camera: Camera3D
 var _overlay: CanvasLayer
@@ -51,7 +51,7 @@ func _ready() -> void:
 	if not IntroCinematic.enabled or not Settings.intro_cinematic():
 		queue_free()
 		return
-	_ship = get_node_or_null(ship) as Prometheus
+	_ship = get_node_or_null(ship) as Node3D
 	if _ship == null:
 		queue_free()
 		return
@@ -99,8 +99,8 @@ func is_running() -> bool:
 func skip() -> void:
 	if not _running:
 		return
-	if is_instance_valid(_ship):
-		_ship.land_now()
+	if is_instance_valid(_ship) and _ship.has_method(&"land_now"):
+		_ship.call(&"land_now")
 	_finish()
 
 
@@ -156,7 +156,7 @@ func _shoot(t: float) -> void:
 		place = place.interpolate_with(to_shot * end.global_transform, move)
 	var base := global_transform
 	if shot.frame == CinematicShot.Frame.AIRCRAFT and is_instance_valid(_ship):
-		base = _ship.model.global_transform
+		base = _subject().global_transform
 	var view := base * place
 	if shot.shake > 0.0:
 		view.origin += view.basis * Vector3(sin(t * 23.0), cos(t * 19.0), 0) * shot.shake
@@ -178,10 +178,17 @@ func _target(kind: CinematicShot.Target, offset: Vector3) -> Vector3:
 	match kind:
 		CinematicShot.Target.AIRCRAFT:
 			if is_instance_valid(_ship):
-				return _ship.model.global_position + global_basis * offset
+				return _subject().global_position + global_basis * offset
 		CinematicShot.Target.TEAM:
 			return _team_center() + global_basis * offset
 	return global_transform * offset
+
+
+## Ce que la caméra suit : le modèle du vaisseau (Prometheus), ou le nœud
+## lui-même (Mantis, qui se déplace en bloc).
+func _subject() -> Node3D:
+	var model := _ship.get(&"model") as Node3D if &"model" in _ship else null
+	return model if model else _ship
 
 
 func _team_center() -> Vector3:
