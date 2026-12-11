@@ -158,13 +158,14 @@ func test_landing_maps_set_down_south_of_the_team() -> void:
 
 func test_maps_set_down_north_of_the_team_ramp_towards_it() -> void:
 	## Pas de place au sud : la mer (« Eaux noires »), le bord de la carte
-	## (« Embuscade », « Passage en force ») ; l'appareil se pose au nord,
+	## (« Embuscade », « Passage en force », « Rouleau compresseur ») ; l'appareil se pose au nord,
 	## rampe vers l'équipe.
 	IntroCinematic.enabled = true
 	var starts := {
 		"res://scenes/levels/ambush/ambush.tscn": Vector3(-36, 0, 42),
 		"res://scenes/levels/breakthrough/breakthrough.tscn": Vector3(-36, 0, 42),
 		"res://scenes/levels/harbor/harbor.tscn": Vector3(-62, 0, 0),
+		"res://scenes/levels/steamroller/steamroller.tscn": Vector3(-46, 0, 24),
 	}
 	for path: String in starts:
 		await load_level(path)
@@ -176,6 +177,20 @@ func test_maps_set_down_north_of_the_team_ramp_towards_it() -> void:
 		cine.skip()
 		await wait_physics_frames(3)
 		assert_eq((node("Units/Alpha") as Node3D).global_position, alpha_start, path)
+
+
+func test_walker_valley_sets_down_west_of_the_team_ramp_towards_it() -> void:
+	## Le marcheur au nord, le bord de la carte au sud : pose à l'ouest.
+	IntroCinematic.enabled = true
+	await load_level("res://scenes/levels/walker_valley/walker_valley.tscn")
+	var cine := level.get_node_or_null(^"IntroCinematic") as IntroCinematic
+	assert_not_null(cine)
+	var alpha_start := Vector3(-2, 0, 38)
+	assert_lt(cine.global_position.x, alpha_start.x)
+	assert_gt(cine.to_global(Vector3(0, 0, 8)).x, cine.global_position.x)
+	cine.skip()
+	await wait_physics_frames(3)
+	assert_eq((node("Units/Alpha") as Node3D).global_position, alpha_start)
 
 
 func test_beachhead_fast_ropes_onto_the_hovercraft() -> void:

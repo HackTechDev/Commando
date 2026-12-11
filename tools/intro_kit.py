@@ -109,8 +109,9 @@ def install(target, block, lines):
     open(_file(target), "w", encoding="utf-8").write(dst)
 
 
-def edit_shot(target, name, transform=None, **props):
-    """Retouche un plan (`IntroCinematic/Shots/<name>`) de la cible."""
+def edit_shot(target, name, transform=None, origin=None, **props):
+    """Retouche un plan (`IntroCinematic/Shots/<name>`) de la cible :
+    `transform` entier, ou seulement sa place (`origin`, repère du nœud)."""
     path = _file(target)
     text = open(path, encoding="utf-8").read()
     head = f'[node name="{name}" type="Camera3D" parent="IntroCinematic/Shots"]\n'
@@ -119,6 +120,9 @@ def edit_shot(target, name, transform=None, **props):
     body = text[i:j]
     if transform:
         body = re.sub(r"^transform = [^\n]*", f"transform = {transform}", body, flags=re.M)
+    if origin:
+        body = re.sub(r"^(transform = Transform3D\((?:[^,]*,){9})[^)]*\)",
+                      lambda m: m.group(1) + " %g, %g, %g)" % origin, body, flags=re.M)
     for key, value in props.items():
         if re.search(rf"^{key} = ", body, re.M):
             body = re.sub(rf"^{key} = [^\n]*", f"{key} = {value}", body, flags=re.M)

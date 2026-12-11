@@ -3043,3 +3043,10 @@
 
 - Même départ qu'« Embuscade » (la vallée, le lendemain, en Mrap) : sa cinématique reprise telle quelle, répliques propres à la mission (`tools/intro/breakthrough.py`).
 
+## Cinématiques des autres cartes de la campagne : « Rouleau compresseur » et « Vallée des marcheurs »
+
+- « Rouleau compresseur » : la cinématique d'« Embuscade », posée un peu plus à l'est (équipe près du bord ouest) ; le Viper, immense, couvre les places de l'équipe : rampe filmée de l'ouest, décollage entre l'appareil et l'équipe, grue prise de l'est sur le Viper (`tools/intro/steamroller.py`).
+- « Vallée des marcheurs » : le marcheur au nord de l'équipe, le bord de la carte au sud ; pose à l'ouest, rampe vers l'est, arrivée du nord (plans de « Col silencieux » en miroir), décollage filmé au sud-ouest (`tools/intro/walker_valley.py`).
+- `tools/intro_kit.py` : `edit_shot(origin=…)` déplace un plan sans changer son orientation.
+- « Pont du Prometheus » garde son ouverture : l'arrivée du Prometheus, qui se pose et débarque l'équipe, est déjà jouée en jeu.
+
