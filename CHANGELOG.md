@@ -3071,3 +3071,8 @@
 - `ShipCinematic` filme aussi un vaisseau qui se déplace en bloc (Mantis), pas seulement le modèle du Prometheus.
 - `tools/trailer/build_scenes.py` écrit les scènes des séquences (caméras comprises).
 
+## Trailer : séquence 3, l'infiltration
+
+- De nuit, en vision nocturne, le semi-rigide de la patrouille longe le bassin d'« Eaux noires », phare allumé (filmé en jeu) ; vue tactique d'« Enlèvement », interface comprise : l'équipe s'accroupit et progresse jusqu'à une caisse, sous le champ de vision d'un garde de la route ; descente en corde sur le pont de l'aéroglisseur. Le trailer fait 1 min 46.
+- `TrailerSequence` : actions programmées (`actions` : ordres aux opérateurs, caméra de jeu).
+

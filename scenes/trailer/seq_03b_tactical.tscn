@@ -1,0 +1,12 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/trailer/trailer_sequence.gd" id="seq"]
+
+[node name="Seq03bTactical" type="Node"]
+script = ExtResource("seq")
+level = "res://scenes/levels/snatch/snatch.tscn"
+duration = 14.0
+cinematic = NodePath("")
+actions = [[0.0, "CameraRig", "set_zoom", [16.0]], [0.0, "CameraRig", "focus_on", [Vector3(-26, 0, 28)]], [0.3, "Units/Alpha", "toggle_posture", [1]], [0.4, "Units/Bravo", "toggle_posture", [1]], [0.5, "Units/Charlie", "toggle_posture", [1]], [0.8, "Units/Alpha", "move_to", [Vector3(-22, 0, 24), false]], [1.2, "Units/Bravo", "move_to", [Vector3(-24, 0, 26), false]], [1.6, "Units/Charlie", "move_to", [Vector3(-26, 0, 28), false]], [6.0, "CameraRig", "focus_on", [Vector3(-12, 0, 11)]], [6.0, "CameraRig", "set_zoom", [20.0]], [7.0, "Units/Alpha", "move_to", [Vector3(-19, 0, 17), false]], [7.4, "Units/Bravo", "move_to", [Vector3(-21, 0, 19), false]], [7.8, "Units/Charlie", "move_to", [Vector3(-23, 0, 21), false]]]
+remove = Array[NodePath]([NodePath("IntroCinematic")])
+

@@ -27,6 +27,9 @@ extends Node
 @export var remove: Array[NodePath] = []
 ## La séquence commence à cet instant (s) de la cinématique (`_time`).
 @export_range(0.0, 300.0, 0.05, "or_greater", "suffix:s") var start_at: float = 0.0
+## Actions pendant la séquence, en jeu : [instant (s), chemin du nœud,
+## méthode, [arguments]] (ordres aux opérateurs, caméra…).
+@export var actions: Array = []
 ## Nœud de la carte dont le démarrage (`is_running`) ouvre la séquence ;
 ## vide ou absent : dès que la carte est prête.
 @export var cinematic: NodePath = ^"IntroCinematic"
@@ -91,10 +94,27 @@ func _process(delta: float) -> void:
 			node.set(&"_time", start_at)
 		print("TRAILER_START ", Engine.get_frames_drawn())
 	_clock += delta
+	_act()
 	if _clock >= duration:
 		print("TRAILER_END ", Engine.get_frames_drawn())
 		set_process(false)
 		get_tree().quit()
+
+
+var _done: int = 0
+
+
+func _act() -> void:
+	while _done < actions.size():
+		var action: Array = actions[_done]
+		if _clock < float(action[0]):
+			return
+		_done += 1
+		var target := _level.get_node_or_null(NodePath(String(action[1])))
+		if target == null or not target.has_method(StringName(action[2])):
+			push_error("Trailer : action impossible %s" % [action])
+			continue
+		target.callv(StringName(action[2]), action[3] if action.size() > 3 else [])
 
 
 func _ready_to_film() -> bool:
