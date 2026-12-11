@@ -93,6 +93,8 @@ const REACH_HEIGHT := 1.0
 @export var marker_run_color := Color(1.0, 0.75, 0.2)
 @export var marker_attack_color := Color(1.0, 0.25, 0.2)
 @export var marker_melee_color := Color(0.75, 0.4, 1.0)
+## Signal (rendez-vous) des ordres simultanés.
+@export var marker_sync_color := Color(1.0, 0.95, 0.35)
 ## Cible du lance-grenades MGL : à portée, hors de portée (ou trop près).
 const SHELL_TARGET_OK := Color(0.3, 0.95, 0.4)
 const SHELL_TARGET_FAR := Color(1.0, 0.2, 0.15)
@@ -374,8 +376,8 @@ func _update_banner() -> void:
 	if SelectionManager.planning:
 		lines.append("ORDRES SIMULTANÉS (%d) — %s : exécuter, %s : annuler" % [
 			SelectionManager.planned_count(), KeyNames.label(&"execute_orders"), KeyNames.label(&"plan_orders")])
-		lines.append("%s + ordre : l'ajouter à la suite, %s : retirer le dernier" % [
-			KeyNames.label(&"queue_order"), KeyNames.label(&"undo_order")])
+		lines.append("%s + ordre : l'ajouter à la suite, %s : signal (rendez-vous), %s : retirer le dernier" % [
+			KeyNames.label(&"queue_order"), KeyNames.label(&"plan_sync"), KeyNames.label(&"undo_order")])
 	if Roof.view_level >= 0:
 		lines.append("VUE : %s — %s / %s : changer d'étage" % [
 			view_level_name(Roof.view_level), KeyNames.label(&"view_level_down"), KeyNames.label(&"view_level_up")])
@@ -626,6 +628,10 @@ func _unhandled_input(event: InputEvent) -> void:
 		toggle_planning()
 		get_viewport().set_input_as_handled()
 		return
+	if SelectionManager.planning and event.is_action_pressed(&"plan_sync"):
+		Sfx.play_ui(&"order" if SelectionManager.plan_sync() else &"denied")
+		get_viewport().set_input_as_handled()
+		return
 	if SelectionManager.planning and event.is_action_pressed(&"undo_order"):
 		Sfx.play_ui(&"order" if SelectionManager.undo_last_order() else &"denied")
 		get_viewport().set_input_as_handled()
@@ -802,6 +808,18 @@ func _draw_plans() -> void:
 	if chains.is_empty() or camera == null:
 		return
 	var font := get_theme_default_font()
+	# Signaux de même numéro reliés entre unités (rendez-vous).
+	var signals := {}
+	for unit: Commando in chains:
+		for plan: Dictionary in chains[unit]:
+			if plan["kind"] == &"sync" and not camera.is_position_behind(plan["point"]):
+				if not signals.has(plan["sync"]):
+					signals[plan["sync"]] = []
+				signals[plan["sync"]].append(camera.unproject_position(plan["point"] + Vector3.UP * 0.05))
+	for number: int in signals:
+		var points: Array = signals[number]
+		for i in range(1, points.size()):
+			draw_dashed_line(points[i - 1], points[i], Color(marker_sync_color, 0.7), 1.5, 4.0)
 	for unit: Commando in chains:
 		# Chaque étape part du point de la précédente (de l'unité pour la
 		# première) ; numérotées « unité.étape » quand il y en a plusieurs.
@@ -815,6 +833,8 @@ func _draw_plans() -> void:
 					color = marker_attack_color
 				&"melee", &"detonate":
 					color = marker_melee_color
+				&"sync":
+					color = marker_sync_color
 			var point: Vector3 = plan["point"]
 			if camera.is_position_behind(point) or camera.is_position_behind(start):
 				start = point

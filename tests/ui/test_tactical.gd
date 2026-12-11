@@ -144,6 +144,46 @@ func test_gestures_are_planned_in_the_chain() -> void:
 		return flat_distance(alpha.global_position, target) < 0.6 and alpha.posture == SoldierModel.Posture.STANDING, 600), -1, "debout à l'arrivée")
 
 
+func test_signal_makes_units_wait_for_each_other() -> void:
+	await _setup()
+	_press(&"plan_orders")
+	var target := alpha.global_position + Vector3(0, 0, 6)
+	var bravo_start := bravo.global_position
+	SelectionManager.select([alpha] as Array[Commando])
+	SelectionManager.order_move(target, false)
+	_press(&"plan_sync")
+	SelectionManager.select([bravo] as Array[Commando])
+	_press(&"plan_sync")
+	Input.action_press(&"queue_order")
+	SelectionManager.order_move(bravo_start + Vector3(3, 0, 0), false)
+	Input.action_release(&"queue_order")
+	assert_eq(SelectionManager.planned_chains()[bravo][0]["kind"], &"sync", "Bravo commence par le signal")
+	_press(&"execute_orders")
+	await frames(30)
+	assert_true(SelectionManager.is_waiting_signal(bravo), "Bravo attend Alpha")
+	assert_lt(flat_distance(bravo.global_position, bravo_start), 0.05)
+	assert_gt(await frames_until(func() -> bool: return flat_distance(alpha.global_position, target) < 0.6, 600), -1, "Alpha arrive")
+	assert_gt(await frames_until(func() -> bool: return flat_distance(bravo.global_position, bravo_start) > 0.5, 120), -1, "puis Bravo part")
+
+
+func test_signal_does_not_wait_for_a_cancelled_unit() -> void:
+	await _setup()
+	_press(&"plan_orders")
+	SelectionManager.select([alpha] as Array[Commando])
+	SelectionManager.order_move(alpha.global_position + Vector3(0, 0, 6), false)
+	_press(&"plan_sync")
+	SelectionManager.select([bravo] as Array[Commando])
+	_press(&"plan_sync")
+	Input.action_press(&"queue_order")
+	SelectionManager.order_move(bravo.global_position + Vector3(3, 0, 0), false)
+	Input.action_release(&"queue_order")
+	_press(&"execute_orders")
+	await frames(10)
+	SelectionManager.select([alpha] as Array[Commando])
+	SelectionManager.stop()
+	assert_gt(await frames_until(func() -> bool: return not SelectionManager.is_waiting_signal(bravo), 60), -1, "Alpha repris en main : Bravo ne l'attend plus")
+
+
 func test_direct_order_cancels_the_chain() -> void:
 	await _setup()
 	_press(&"plan_orders")

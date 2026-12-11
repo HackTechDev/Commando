@@ -15,6 +15,12 @@ extends Node
 ## d'ordre en cours ; un ordre refusé arrête son enchaînement, un ordre
 ## donné directement à l'unité (`cancel_chains`) aussi. `undo_last_order`
 ## retire la dernière étape préparée.
+##
+## Signaux (`plan_sync`) : une étape « signal N » ajoutée aux unités
+## sélectionnées est un rendez-vous. À l'exécution, chacune s'y arrête
+## jusqu'à ce que toutes celles qui ont un signal N l'aient atteint (ou
+## soient sorties du jeu) : « Alpha avance, signal ; Bravo signal, tire »
+## fait tirer Bravo quand Alpha est arrivé.
 
 signal selection_changed(units: Array[Commando])
 ## Ordres préparés modifiés (ajout, exécution, abandon).
@@ -36,8 +42,13 @@ const CHAIN_STEP_DELAY := 0.25
 
 ## Ordres préparés : {Commando: [{"call": Callable, "point": Vector3, "kind": StringName}, …]}.
 var _plans: Dictionary = {}
-## Enchaînements en cours d'exécution : {Commando: {"queue": Array, "wait": float}}.
+## Enchaînements en cours d'exécution : {Commando: {"queue": Array, "wait": float,
+## "sync": clé du signal attendu}}.
 var _chains: Dictionary = {}
+## Signaux de l'exécution : {clé: {"members": [Commando], "arrived": [Commando]}}.
+var _syncs: Dictionary = {}
+## Numéro de l'exécution, pour distinguer les signaux de deux exécutions.
+var _run: int = 0
 
 
 ## Remplace (ou complète si `additive`) la sélection courante.
@@ -128,7 +139,12 @@ func is_chaining(unit: Commando) -> bool:
 ## Abandonne les enchaînements en cours de `units` (ordre donné directement).
 func cancel_chains(units: Array[Commando]) -> void:
 	for unit in units:
-		_chains.erase(unit)
+		_drop_chain(unit)
+
+
+## Vrai si `unit` attend un signal (rendez-vous) de son enchaînement.
+func is_waiting_signal(unit: Commando) -> bool:
+	return _chains.has(unit) and (_chains[unit] as Dictionary).has("sync")
 
 
 ## Lance tous les ordres préparés en même temps et quitte le mode
@@ -138,16 +154,43 @@ func execute_plans() -> int:
 	var plans := planned_chains().duplicate()
 	_plans.clear()
 	planning = false
+	_run += 1
 	for unit: Commando in plans:
+		_drop_chain(unit)
 		var queue: Array = (plans[unit] as Array).duplicate()
-		_chains.erase(unit)
-		if _launch(queue.pop_front()):
+		for order: Dictionary in queue:
+			if order["kind"] == &"sync":
+				order["key"] = "%d:%d" % [_run, order["sync"]]
+				if not _syncs.has(order["key"]):
+					_syncs[order["key"]] = {"members": [], "arrived": []}
+				_syncs[order["key"]]["members"].append(unit)
+		_chains[unit] = {"queue": queue, "wait": 0.0}
+	for unit: Commando in plans:
+		if _advance(unit, true):
 			accepted += 1
-			if not queue.is_empty():
-				_chains[unit] = {"queue": queue, "wait": CHAIN_STEP_DELAY}
 	plans_changed.emit()
 	planning_changed.emit(false)
 	return accepted
+
+
+## Ajoute une étape « signal » (rendez-vous) à la suite des ordres préparés
+## de chaque unité sélectionnée. Renvoie vrai si au moins une l'a reçue.
+func plan_sync() -> bool:
+	if not planning:
+		return false
+	var done := false
+	for unit in selected:
+		if unit.is_dead:
+			continue
+		var chain: Array = _plans.get(unit, [])
+		var number := 1 + chain.filter(func(order: Dictionary) -> bool: return order["kind"] == &"sync").size()
+		chain.append({"call": Callable(), "point": _chain_end(unit), "kind": &"sync", "sync": number,
+				"label": "signal %d" % number})
+		_plans[unit] = chain
+		done = true
+	if done:
+		plans_changed.emit()
+	return done
 
 
 ## Donne l'ordre `call` à `unit`, ou le garde pour plus tard en mode
@@ -163,7 +206,7 @@ func _issue(unit: Commando, call: Callable, point: Vector3, kind: StringName, ex
 			_plans[unit] = [order]
 		plans_changed.emit()
 		return true
-	_chains.erase(unit)
+	_drop_chain(unit)
 	var result: Variant = call.call()
 	return result if result is bool else true
 
@@ -181,7 +224,14 @@ func _gesture(unit: Commando, call: Callable, kind: StringName, label: String, e
 ## s'y ajoute), sinon sa position. Une attaque à distance ou une mise à feu
 ## vise un point sans y mener : l'unité est restée où elle était.
 func _planned_end(unit: Commando) -> Vector3:
-	if _plans.has(unit) and Input.is_action_pressed(&"queue_order"):
+	if Input.is_action_pressed(&"queue_order"):
+		return _chain_end(unit)
+	return unit.global_position
+
+
+## Point où sera `unit` à la fin de ses ordres préparés.
+func _chain_end(unit: Commando) -> Vector3:
+	if _plans.has(unit):
 		var chain: Array = _plans[unit]
 		for i in range(chain.size() - 1, -1, -1):
 			if not chain[i]["kind"] in [&"attack", &"detonate"]:
@@ -207,24 +257,67 @@ func _launch(order: Dictionary) -> bool:
 
 
 ## Fait avancer les enchaînements : l'ordre suivant part quand l'unité n'a
-## plus d'ordre en cours.
+## plus d'ordre en cours, ou, à un signal, quand tous sont au rendez-vous.
 func _process(delta: float) -> void:
 	for unit: Commando in _chains.keys():
+		if not _chains.has(unit):
+			continue
 		if not is_instance_valid(unit) or unit.is_dead:
-			_chains.erase(unit)
+			_drop_chain(unit)
 			continue
 		var chain: Dictionary = _chains[unit]
-		chain["wait"] = float(chain["wait"]) - delta
-		if float(chain["wait"]) > 0.0 or not unit.is_idle() or unit.is_reloading():
-			continue
-		var queue: Array = chain["queue"]
-		if not _launch(queue.pop_front()):
-			_chains.erase(unit)
+		if chain.has("sync"):
+			if not _released(chain["sync"]):
+				continue
+			chain.erase("sync")
+		else:
+			chain["wait"] = float(chain["wait"]) - delta
+			if float(chain["wait"]) > 0.0 or not unit.is_idle() or unit.is_reloading():
+				continue
+		_advance(unit)
+
+
+## Passe à l'étape suivante de l'enchaînement de `unit` : lance l'ordre, ou
+## arrive au signal. Renvoie faux si l'ordre est refusé (l'enchaînement
+## s'arrête, avec le son de refus sauf `quiet`).
+func _advance(unit: Commando, quiet: bool = false) -> bool:
+	var chain: Dictionary = _chains[unit]
+	var queue: Array = chain["queue"]
+	if queue.is_empty():
+		_drop_chain(unit)
+		return true
+	var order: Dictionary = queue.pop_front()
+	if order["kind"] == &"sync":
+		(_syncs[order["key"]]["arrived"] as Array).append(unit)
+		chain["sync"] = order["key"]
+		return true
+	if not _launch(order):
+		_drop_chain(unit)
+		if not quiet:
 			Sfx.play_ui(&"denied")
-			continue
-		chain["wait"] = CHAIN_STEP_DELAY
-		if queue.is_empty():
-			_chains.erase(unit)
+		return false
+	chain["wait"] = CHAIN_STEP_DELAY
+	if queue.is_empty():
+		_drop_chain(unit)
+	return true
+
+
+## Vrai quand tous les participants du signal `key` y sont arrivés.
+func _released(key: String) -> bool:
+	var sync: Dictionary = _syncs.get(key, {})
+	for unit: Commando in sync.get("members", []):
+		if not (sync["arrived"] as Array).has(unit):
+			return false
+	return true
+
+
+## Arrête l'enchaînement de `unit` ; les signaux ne l'attendent plus.
+func _drop_chain(unit: Commando) -> void:
+	_chains.erase(unit)
+	for key: String in _syncs:
+		(_syncs[key]["members"] as Array).erase(unit)
+	if _chains.is_empty():
+		_syncs.clear()
 
 
 ## Ordonne aux unités sélectionnées de rejoindre `target` (en formation).
@@ -435,7 +528,7 @@ func stop_walkers() -> bool:
 	var stopped := false
 	for unit in selected:
 		if unit.is_walking():
-			_chains.erase(unit)
+			_drop_chain(unit)
 			unit.stop()
 			stopped = true
 	return stopped

@@ -3105,3 +3105,7 @@
 
 - Posture, rechargement, changement d'arme, bouclier et arme à l'épaule se préparent et s'enchaînent (Alt) : s'accroupir, avancer, se relever. Ils s'affichent au point où l'unité sera, avec leur nom (« 1.3 debout »).
 
+## Signal entre opérateurs
+
+- En ordres simultanés, J ajoute un signal (rendez-vous) aux unités sélectionnées : à l'exécution, chacune s'y arrête jusqu'à ce que toutes y soient. Alpha : avancer, signal ; Bravo : signal, tirer — Bravo tire quand Alpha est en place. Une unité tuée ou reprise en main n'est plus attendue. Les signaux de même numéro sont reliés en jaune sur la carte.
+
