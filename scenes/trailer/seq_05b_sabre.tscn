@@ -1,0 +1,38 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/trailer/trailer_sequence.gd" id="seq"]
+[ext_resource type="Script" path="res://scripts/levels/ship_cinematic.gd" id="ship_cine"]
+[ext_resource type="Script" path="res://scripts/levels/cinematic_shot.gd" id="cine_shot"]
+
+[node name="Seq05bSabre" type="Node"]
+script = ExtResource("seq")
+level = "res://scenes/levels/snatch/snatch.tscn"
+duration = 12.0
+cinematic = NodePath("ShipCinematic")
+actions = [[0.1, "NavigationRegion3D/Sabre", "seat", ["@Units/Alpha", 0]], [0.1, "NavigationRegion3D/Sabre", "seat", ["@Units/Bravo", -1]], [0.1, "NavigationRegion3D/Sabre", "seat", ["@Units/Charlie", -1]], [0.6, "NavigationRegion3D/Sabre", "drive_to", [Vector3(6, 0, 2)]]]
+remove = Array[NodePath]([NodePath("IntroCinematic")])
+
+[node name="ShipCinematic" type="Node3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+script = ExtResource("ship_cine")
+ship = NodePath("../NavigationRegion3D/Sabre")
+duration = 17.0
+fade_out = 16.0
+title_time = Vector2(-2, -1)
+skip_hint = false
+
+[node name="Shots" type="Node3D" parent="ShipCinematic"]
+
+[node name="Depart" type="Camera3D" parent="ShipCinematic/Shots"]
+transform = Transform3D(-0.5735, -0.1955, 0.7956, 0.0, 0.9711, 0.2387, -0.8192, 0.1369, -0.5569, -18, 7, 24)
+fov = 46
+far = 4000.0
+script = ExtResource("cine_shot")
+start = 0.8
+aim = 1
+aim_offset = Vector3(0, 1, 0)
+cut_to_black = false
+
+[node name="End" type="Marker3D" parent="ShipCinematic/Shots/Depart"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2, -2, -3)
+

@@ -1,0 +1,50 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/trailer/trailer_sequence.gd" id="seq"]
+[ext_resource type="Script" path="res://scripts/levels/ship_cinematic.gd" id="ship_cine"]
+[ext_resource type="Script" path="res://scripts/levels/cinematic_shot.gd" id="cine_shot"]
+
+[node name="Seq05cMrap" type="Node"]
+script = ExtResource("seq")
+level = "res://scenes/levels/breakthrough/breakthrough.tscn"
+duration = 13.0
+cinematic = NodePath("ShipCinematic")
+actions = [[0.1, "NavigationRegion3D/Mrap", "seat", ["@Units/Alpha", 0]], [0.1, "NavigationRegion3D/Mrap", "seat", ["@Units/Bravo", -1]], [0.1, "NavigationRegion3D/Mrap", "seat", ["@Units/Charlie", -1]], [0.6, "NavigationRegion3D/Mrap", "drive_to", [Vector3(8, 0, -6)]]]
+remove = Array[NodePath]([NodePath("IntroCinematic")])
+
+[node name="ShipCinematic" type="Node3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+script = ExtResource("ship_cine")
+ship = NodePath("../NavigationRegion3D/Mrap")
+duration = 18.0
+fade_out = 17.0
+title_time = Vector2(-2, -1)
+skip_hint = false
+
+[node name="Shots" type="Node3D" parent="ShipCinematic"]
+
+[node name="Approche" type="Camera3D" parent="ShipCinematic/Shots"]
+transform = Transform3D(-0.2169, -0.0106, 0.9761, 0.0, 0.9999, 0.0108, -0.9762, 0.0024, -0.2169, -22, 1.2, 36)
+fov = 48
+far = 4000.0
+script = ExtResource("cine_shot")
+start = 0
+aim = 1
+aim_offset = Vector3(0, 1.5, 0)
+cut_to_black = false
+
+[node name="End" type="Marker3D" parent="ShipCinematic/Shots/Approche"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2, 0, -1)
+
+[node name="Mine" type="Camera3D" parent="ShipCinematic/Shots"]
+transform = Transform3D(0.5882, 0.0, 0.8087, 0.0, 1.0, -0.0, -0.8087, 0.0, 0.5882, 9, 1.0, 11)
+fov = 52
+far = 4000.0
+script = ExtResource("cine_shot")
+start = 5.0
+aim = 1
+aim_offset = Vector3(0, 1.5, 0)
+
+[node name="End" type="Marker3D" parent="ShipCinematic/Shots/Mine"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1, 0, 1)
+

@@ -1,0 +1,50 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/trailer/trailer_sequence.gd" id="seq"]
+[ext_resource type="Script" path="res://scripts/levels/ship_cinematic.gd" id="ship_cine"]
+[ext_resource type="Script" path="res://scripts/levels/cinematic_shot.gd" id="cine_shot"]
+
+[node name="Seq05dViper" type="Node"]
+script = ExtResource("seq")
+level = "res://scenes/levels/steamroller/steamroller.tscn"
+duration = 8.5
+cinematic = NodePath("ShipCinematic")
+actions = [[0.1, "NavigationRegion3D/Viper", "seat", ["@Units/Alpha", 0]], [0.1, "NavigationRegion3D/Viper", "seat", ["@Units/Bravo", -1]], [0.1, "NavigationRegion3D/Viper", "seat", ["@Units/Charlie", -1]], [0.6, "NavigationRegion3D/Viper", "drive_to", [Vector3(-8, 0, 0)]]]
+remove = Array[NodePath]([NodePath("IntroCinematic")])
+
+[node name="ShipCinematic" type="Node3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+script = ExtResource("ship_cine")
+ship = NodePath("../NavigationRegion3D/Viper")
+duration = 13.5
+fade_out = 12.5
+title_time = Vector2(-2, -1)
+skip_hint = false
+
+[node name="Shots" type="Node3D" parent="ShipCinematic"]
+
+[node name="Masse" type="Camera3D" parent="ShipCinematic/Shots"]
+transform = Transform3D(0.6247, 0.0305, 0.7803, 0.0, 0.9992, -0.039, -0.7809, 0.0244, 0.6242, -4, 1.5, 58)
+fov = 38
+far = 4000.0
+script = ExtResource("cine_shot")
+start = 0
+aim = 1
+aim_offset = Vector3(0, 3, 0)
+cut_to_black = false
+
+[node name="End" type="Marker3D" parent="ShipCinematic/Shots/Masse"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2, 0.2, 2)
+
+[node name="Route" type="Camera3D" parent="ShipCinematic/Shots"]
+transform = Transform3D(-0.4472, 0.0876, 0.8901, 0.0, 0.9952, -0.0979, -0.8944, -0.0438, -0.4451, -4, 0.8, 14)
+fov = 46
+far = 4000.0
+script = ExtResource("cine_shot")
+start = 6.0
+aim = 1
+aim_offset = Vector3(0, 3, 0)
+
+[node name="End" type="Marker3D" parent="ShipCinematic/Shots/Route"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1, 0, -2)
+

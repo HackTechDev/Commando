@@ -159,3 +159,57 @@ sequence("04_prometheus", "res://scenes/levels/prometheus_raid/prometheus_raid.t
              ("Ventre", look(32, 1.4, 36, 0, 20, 0), 21.5, {"end": (-6, 0.2, 2), "fov": 58, "aim": 1, "aim_offset": "Vector3(0, -4, 0)"}),
              ("Pivot", look(95, 4, -70, 0, 20, 0), 27.0, {"end": (-8, 2, 6), "fov": 40, "aim": 1}),
          ]))
+
+
+# --- Séquence 5 : le sol -------------------------------------------------------------
+# Ouvre le second morceau (outro.ogg), qui repart d'un début calme. Les
+# cinématiques ajoutées ont leur nœud à l'origine : plans en coordonnées de
+# la carte.
+
+def board(vehicle, start=0.1):
+    """Actions : l'équipe monte dans `vehicle` (Alpha au volant)."""
+    return [(start, vehicle, "seat", ["@Units/Alpha", 0]),
+            (start, vehicle, "seat", ["@Units/Bravo", -1]),
+            (start, vehicle, "seat", ["@Units/Charlie", -1])]
+
+
+# 5a. Au crépuscule, sous la pluie : les voitures du « Quartier sous la pluie ».
+sequence("05a_traffic", "res://scenes/levels/rainy_district/rainy_district.tscn", 11.0,
+         remove=["IntroCinematic"], cinematic="ShipCinematic",
+         film=((0, 0, 0), "../Decor/Car1", [
+             ("Trottoir", look(4, 0.9, -5.5, -10, 0.6, 1.7), 0, {"end": (-3, 0.1, 0), "fov": 46, "aim": 1, "aim_offset": "Vector3(0, 0.7, 0)", "cut_to_black": False}),
+             ("Avenue", look(14, 1.2, -1.5, 30, 0.6, 1.7), 5.5, {"end": (4, -1, 0), "fov": 40, "aim": 1, "aim_offset": "Vector3(0, 0.7, 0)"}),
+         ]))
+
+# 5b. « Enlèvement » : l'équipe saute dans le Sabre, qui fonce sur la piste.
+sequence("05b_sabre", "res://scenes/levels/snatch/snatch.tscn", 12.0,
+         remove=["IntroCinematic"], cinematic="ShipCinematic",
+         actions=board("NavigationRegion3D/Sabre") + [(0.6, "NavigationRegion3D/Sabre", "drive_to", ["Vector3(6, 0, 2)"])],
+         film=((0, 0, 0), "../NavigationRegion3D/Sabre", [
+             ("Depart", look(-18, 7, 24, -38, 1, 38), 0.8, {"end": (2, -2, -3), "fov": 46, "aim": 1, "aim_offset": "Vector3(0, 1, 0)", "cut_to_black": False}),
+         ]))
+
+# 5c. « Passage en force » : le Mrap traverse la mine de la piste et encaisse.
+sequence("05c_mrap", "res://scenes/levels/breakthrough/breakthrough.tscn", 13.0,
+         remove=["IntroCinematic"], cinematic="ShipCinematic",
+         actions=board("NavigationRegion3D/Mrap") + [(0.6, "NavigationRegion3D/Mrap", "drive_to", ["Vector3(8, 0, -6)"])],
+         film=((0, 0, 0), "../NavigationRegion3D/Mrap", [
+             ("Approche", look(-22, 1.2, 36, -40, 1, 40), 0, {"end": (2, 0, -1), "fov": 48, "aim": 1, "aim_offset": "Vector3(0, 1.5, 0)", "cut_to_black": False}),
+             ("Mine", look(9, 1.0, 11, -2, 1, 3), 5.0, {"end": (-1, 0, 1), "fov": 52, "aim": 1, "aim_offset": "Vector3(0, 1.5, 0)"}),
+         ]))
+
+# 5d. « Rouleau compresseur » : le Viper, blindé lourd à coupole, s'ébranle.
+sequence("05d_viper", "res://scenes/levels/steamroller/steamroller.tscn", 8.5,
+         remove=["IntroCinematic"], cinematic="ShipCinematic",
+         actions=board("NavigationRegion3D/Viper") + [(0.6, "NavigationRegion3D/Viper", "drive_to", ["Vector3(-8, 0, 0)"])],
+         film=((0, 0, 0), "../NavigationRegion3D/Viper", [
+             ("Masse", look(-4, 1.5, 58, -34, 3, 34), 0, {"end": (-2, 0.2, 2), "fov": 38, "aim": 1, "aim_offset": "Vector3(0, 3, 0)", "cut_to_black": False}),
+             ("Route", look(-4, 0.8, 14, -24, 3, 24), 6.0, {"end": (1, 0, -2), "fov": 46, "aim": 1, "aim_offset": "Vector3(0, 3, 0)"}),
+         ]))
+
+# 5e. « Vallée des marcheurs » : le pick-up armé ennemi fait sa ronde.
+sequence("05e_technical", "res://scenes/levels/walker_valley/walker_valley.tscn", 9.0,
+         remove=["IntroCinematic"], cinematic="ShipCinematic",
+         film=((0, 0, 0), "../Enemies/Technical", [
+             ("Ronde", look(19, 1.0, -26, 25, 1, 0), 0, {"end": (0, 0, -3), "fov": 46, "aim": 1, "aim_offset": "Vector3(0, 1.2, 0)", "cut_to_black": False}),
+         ]))

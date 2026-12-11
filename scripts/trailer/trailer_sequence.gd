@@ -28,7 +28,8 @@ extends Node
 ## La séquence commence à cet instant (s) de la cinématique (`_time`).
 @export_range(0.0, 300.0, 0.05, "or_greater", "suffix:s") var start_at: float = 0.0
 ## Actions pendant la séquence, en jeu : [instant (s), chemin du nœud,
-## méthode, [arguments]] (ordres aux opérateurs, caméra…).
+## méthode, [arguments]] (ordres aux opérateurs, caméra…) ; un argument
+## « @chemin » désigne un nœud de la carte.
 @export var actions: Array = []
 ## Nœud de la carte dont le démarrage (`is_running`) ouvre la séquence ;
 ## vide ou absent : dès que la carte est prête.
@@ -114,7 +115,13 @@ func _act() -> void:
 		if target == null or not target.has_method(StringName(action[2])):
 			push_error("Trailer : action impossible %s" % [action])
 			continue
-		target.callv(StringName(action[2]), action[3] if action.size() > 3 else [])
+		var arguments: Array = []
+		for argument: Variant in (action[3] if action.size() > 3 else []):
+			# « @chemin » : un nœud de la carte (opérateur à faire monter…).
+			if argument is String and (argument as String).begins_with("@"):
+				argument = _level.get_node_or_null(NodePath((argument as String).substr(1)))
+			arguments.append(argument)
+		target.callv(StringName(action[2]), arguments)
 
 
 func _ready_to_film() -> bool:

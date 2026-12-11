@@ -1,0 +1,49 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/trailer/trailer_sequence.gd" id="seq"]
+[ext_resource type="Script" path="res://scripts/levels/ship_cinematic.gd" id="ship_cine"]
+[ext_resource type="Script" path="res://scripts/levels/cinematic_shot.gd" id="cine_shot"]
+
+[node name="Seq05aTraffic" type="Node"]
+script = ExtResource("seq")
+level = "res://scenes/levels/rainy_district/rainy_district.tscn"
+duration = 11.0
+cinematic = NodePath("ShipCinematic")
+remove = Array[NodePath]([NodePath("IntroCinematic")])
+
+[node name="ShipCinematic" type="Node3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+script = ExtResource("ship_cine")
+ship = NodePath("../Decor/Car1")
+duration = 16.0
+fade_out = 15.0
+title_time = Vector2(-2, -1)
+skip_hint = false
+
+[node name="Shots" type="Node3D" parent="ShipCinematic"]
+
+[node name="Trottoir" type="Camera3D" parent="ShipCinematic/Shots"]
+transform = Transform3D(-0.4573, -0.0169, 0.8891, 0.0, 0.9998, 0.0191, -0.8893, 0.0087, -0.4573, 4, 0.9, -5.5)
+fov = 46
+far = 4000.0
+script = ExtResource("cine_shot")
+start = 0
+aim = 1
+aim_offset = Vector3(0, 0.7, 0)
+cut_to_black = false
+
+[node name="End" type="Marker3D" parent="ShipCinematic/Shots/Trottoir"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3, 0.1, 0)
+
+[node name="Avenue" type="Camera3D" parent="ShipCinematic/Shots"]
+transform = Transform3D(-0.1961, 0.036, -0.9799, 0.0, 0.9993, 0.0367, 0.9806, 0.0072, -0.196, 14, 1.2, -1.5)
+fov = 40
+far = 4000.0
+script = ExtResource("cine_shot")
+start = 5.5
+aim = 1
+aim_offset = Vector3(0, 0.7, 0)
+
+[node name="End" type="Marker3D" parent="ShipCinematic/Shots/Avenue"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4, -1, 0)
+

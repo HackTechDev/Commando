@@ -3080,3 +3080,9 @@
 
 - Sa vraie arrivée de nuit (« Pont du Prometheus »), en vision nocturne : il grossit à l'horizon pendant que la caméra resserre, passe au-dessus de la caméra au temps fort du premier morceau (2:00), puis pivote en stationnaire jusqu'à la fin du morceau. Le trailer fait 2 min 18, la longueur de `intro.ogg`.
 
+## Trailer : séquence 5, le sol
+
+- Ouvre le second morceau : les voitures civiles sous la pluie (« Quartier sous la pluie ») ; l'équipe saute dans le Sabre, qui file vers le hameau d'« Enlèvement » ; le Mrap traverse la mine de « Passage en force » dans la poussière ; le Viper s'ébranle (« Rouleau compresseur ») ; le pick-up armé ennemi fait sa ronde dans la « Vallée des marcheurs ». Le trailer fait 3 min 12.
+- `ShipCinematic` masque aussi les étiquettes d'interface posées dans la scène (état d'un véhicule, alerte d'un garde), même apparues en cours de route.
+- `TrailerSequence` : un argument d'action « @chemin » désigne un nœud de la carte (opérateur à faire monter dans un véhicule).
+

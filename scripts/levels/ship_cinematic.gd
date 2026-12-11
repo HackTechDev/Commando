@@ -117,6 +117,7 @@ func _process(delta: float) -> void:
 	if _time >= duration:
 		_finish()
 		return
+	_hide_labels()
 	_update(_time)
 
 
@@ -225,6 +226,17 @@ func _hide_marks() -> void:
 			if shown and shown.name != &"SoldierModel" and shown.visible:
 				shown.visible = false
 				_hidden_marks.append(shown)
+
+
+## Étiquettes d'interface posées dans la scène (état d'un véhicule, alerte
+## d'un garde…), dont certaines apparaissent en cours de route : masquées
+## à mesure.
+func _hide_labels() -> void:
+	for node in get_tree().current_scene.find_children("*", "Label3D", true, false):
+		var label := node as Label3D
+		if label.visible and (label.fixed_size or label.no_depth_test):
+			label.visible = false
+			_hidden_marks.append(label)
 
 
 func _build_overlay() -> void:

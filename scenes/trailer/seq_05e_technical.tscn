@@ -1,0 +1,37 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/trailer/trailer_sequence.gd" id="seq"]
+[ext_resource type="Script" path="res://scripts/levels/ship_cinematic.gd" id="ship_cine"]
+[ext_resource type="Script" path="res://scripts/levels/cinematic_shot.gd" id="cine_shot"]
+
+[node name="Seq05eTechnical" type="Node"]
+script = ExtResource("seq")
+level = "res://scenes/levels/walker_valley/walker_valley.tscn"
+duration = 9.0
+cinematic = NodePath("ShipCinematic")
+remove = Array[NodePath]([NodePath("IntroCinematic")])
+
+[node name="ShipCinematic" type="Node3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+script = ExtResource("ship_cine")
+ship = NodePath("../Enemies/Technical")
+duration = 14.0
+fade_out = 13.0
+title_time = Vector2(-2, -1)
+skip_hint = false
+
+[node name="Shots" type="Node3D" parent="ShipCinematic"]
+
+[node name="Ronde" type="Camera3D" parent="ShipCinematic/Shots"]
+transform = Transform3D(-0.9744, 0.0, -0.2249, 0.0, 1.0, -0.0, 0.2249, -0.0, -0.9744, 19, 1.0, -26)
+fov = 46
+far = 4000.0
+script = ExtResource("cine_shot")
+start = 0
+aim = 1
+aim_offset = Vector3(0, 1.2, 0)
+cut_to_black = false
+
+[node name="End" type="Marker3D" parent="ShipCinematic/Shots/Ronde"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -3)
+
