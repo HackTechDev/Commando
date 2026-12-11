@@ -3013,3 +3013,9 @@
 - Pas de lumière ajoutée dans la zone de jeu (mission de nuit) ; tracés des patrouilles, vedette, projecteur et sortie à la nage inchangés. Plan : `tools/decor/harbor.py`.
 - `tools/decor_kit.py` : conteneurs maritimes empilables, cuves cylindriques.
 
+## Cartes refaites : « Tête de pont »
+
+- Le littoral : sable et laisse de mer sur les trois plages, piquets et bois flotté, cinq bunkers en béton à meurtrière derrière les sentinelles, une pièce antiaérienne sur la dune ouest, un phare et la maison du gardien sur la falaise est.
+- L'arrière-pays : route côtière avec ses poteaux et deux épaves, route de la crique au dépôt et vers le nord (celle des renforts), village clos de murs (cinq maisons, une église et son clocher), bâtiment de service, cuves et conteneurs près du dépôt, bocage (prés clos de haies vives qui abritent, percées d'un passage), arbres isolés, buissons.
+- Sol de prairie (le sol d'origine gardait sa texture de terre, déclarée deux fois), mer et terre jusqu'à l'horizon. Ronde du dépôt, couloir des renforts, mines et obstacles de plage inchangés. Plan : `tools/decor/beachhead.py`.
+
