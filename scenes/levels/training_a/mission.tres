@@ -1,7 +1,7 @@
-[gd_resource type="Resource" script_class="MissionInfo" format=3]
+[gd_resource type="Resource" script_class="MissionInfo" format=3 uid="uid://dyu3s75qfg22d"]
 
-[ext_resource type="Script" path="res://scripts/resources/mission_objective.gd" id="1_w5cve"]
-[ext_resource type="Script" path="res://scripts/resources/mission_info.gd" id="2_0aidr"]
+[ext_resource type="Script" uid="uid://u6h8ovn0tjxd" path="res://scripts/resources/mission_objective.gd" id="1_w5cve"]
+[ext_resource type="Script" uid="uid://6buun0b0oin7" path="res://scripts/resources/mission_info.gd" id="2_0aidr"]
 
 [resource]
 script = ExtResource("2_0aidr")
