@@ -3039,3 +3039,7 @@
 - Osprey posé au bout de la piste, au nord de l'équipe (petite carte, équipe dans le coin sud-ouest : pas de place au sud ni à l'ouest), course jusqu'au Sabre, décollage filmé derrière l'équipe en joue ; plans de « Col silencieux », répliques propres à la mission (`tools/intro/ambush.py`).
 - `tools/intro_kit.py` : `edit_shot` retouche un plan recopié ; `mirror` recopie trajet et plans en miroir gauche-droite.
 
+## Cinématiques des autres cartes de la campagne : « Passage en force »
+
+- Même départ qu'« Embuscade » (la vallée, le lendemain, en Mrap) : sa cinématique reprise telle quelle, répliques propres à la mission (`tools/intro/breakthrough.py`).
+

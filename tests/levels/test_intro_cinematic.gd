@@ -158,10 +158,12 @@ func test_landing_maps_set_down_south_of_the_team() -> void:
 
 func test_maps_set_down_north_of_the_team_ramp_towards_it() -> void:
 	## Pas de place au sud : la mer (« Eaux noires »), le bord de la carte
-	## (« Embuscade ») ; l'appareil se pose au nord, rampe vers l'équipe.
+	## (« Embuscade », « Passage en force ») ; l'appareil se pose au nord,
+	## rampe vers l'équipe.
 	IntroCinematic.enabled = true
 	var starts := {
 		"res://scenes/levels/ambush/ambush.tscn": Vector3(-36, 0, 42),
+		"res://scenes/levels/breakthrough/breakthrough.tscn": Vector3(-36, 0, 42),
 		"res://scenes/levels/harbor/harbor.tscn": Vector3(-62, 0, 0),
 	}
 	for path: String in starts:
