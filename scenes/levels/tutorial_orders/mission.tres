@@ -1,0 +1,37 @@
+[gd_resource type="Resource" script_class="MissionInfo" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/mission_objective.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/resources/mission_info.gd" id="2"]
+
+[sub_resource type="Resource" id="obj_together"]
+script = ExtResource("1")
+id = "orders_together"
+text = "Amener deux opérateurs ensemble sur les cercles 1 et 2"
+
+[sub_resource type="Resource" id="obj_chain"]
+script = ExtResource("1")
+id = "orders_chain"
+text = "Faire passer un opérateur par les cercles 1, 2, 3 en un seul plan"
+
+[sub_resource type="Resource" id="obj_gestures"]
+script = ExtResource("1")
+id = "orders_gestures"
+text = "Amener un opérateur accroupi au cercle par un plan"
+
+[sub_resource type="Resource" id="obj_signal"]
+script = ExtResource("1")
+id = "orders_signal"
+text = "Faire partir Bravo au signal d'Alpha"
+
+[sub_resource type="Resource" id="obj_end"]
+script = ExtResource("1")
+id = "orders_end"
+text = "Rejoindre la zone de fin"
+
+[resource]
+script = ExtResource("2")
+title = "Didacticiel : ordres simultanés"
+description = "Terrain sans ennemis, en cinq ateliers du sud au nord : préparer et exécuter des ordres simultanés, les enchaîner, préparer des gestes, synchroniser les opérateurs par un signal."
+order = 21
+test = true
+objectives = Array[ExtResource("1")]([SubResource("obj_together"), SubResource("obj_chain"), SubResource("obj_gestures"), SubResource("obj_signal"), SubResource("obj_end")])

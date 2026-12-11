@@ -3113,3 +3113,9 @@
 
 - Pendant l'exécution, les étapes qui restent à chaque unité sont tracées (plus pâles, numéros d'origine) et une unité arrêtée à un rendez-vous affiche « attend le signal N ».
 
+## Didacticiel des ordres simultanés
+
+- Nouvelle carte « Didacticiel : ordres simultanés » (onglet « Test »), sans ennemis, en cinq ateliers du sud au nord : deux opérateurs arrivés ensemble sur deux cercles ; un opérateur qui passe par trois cercles en un seul plan (Alt) ; un trajet accroupi préparé (gestes) ; Bravo qui part au signal d'Alpha (J) ; la fin.
+- `TutorialStation` : ateliers SIMULTANEOUS, SEQUENCE et SIGNAL (cercles numérotés ou A et B), posture exigée sur le cercle d'un atelier REACH.
+- Un enchaînement reste actif jusqu'à la fin de son dernier ordre.
+

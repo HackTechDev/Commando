@@ -1,0 +1,200 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/levels/level_root.gd" id="1"]
+[ext_resource type="PackedScene" path="res://scenes/camera/camera_rig.tscn" id="2"]
+[ext_resource type="PackedScene" path="res://scenes/units/commando.tscn" id="3"]
+[ext_resource type="PackedScene" path="res://scenes/props/crate.tscn" id="5"]
+[ext_resource type="PackedScene" path="res://scenes/ui/hud.tscn" id="6"]
+[ext_resource type="Script" path="res://scripts/levels/tutorial_station.gd" id="10"]
+
+[sub_resource type="Environment" id="env"]
+background_mode = 1
+background_color = Color(0.2, 0.24, 0.27, 1)
+ambient_light_source = 2
+ambient_light_color = Color(0.72, 0.78, 0.9, 1)
+ambient_light_energy = 0.55
+tonemap_mode = 2
+ssao_enabled = true
+
+[sub_resource type="NavigationMesh" id="nav"]
+resource_local_to_scene = true
+geometry_parsed_geometry_type = 1
+geometry_collision_mask = 3
+agent_height = 1.75
+agent_radius = 0.5
+
+[sub_resource type="NavigationMesh" id="nav"]
+resource_local_to_scene = true
+geometry_parsed_geometry_type = 1
+geometry_collision_mask = 3
+agent_height = 1.75
+agent_radius = 0.5
+
+[sub_resource type="BoxShape3D" id="ground_shape"]
+size = Vector3(40, 1, 96)
+
+[sub_resource type="StandardMaterial3D" id="ground_mat"]
+albedo_color = Color(0.85, 0.85, 0.8, 1)
+roughness = 1.0
+uv1_scale = Vector3(0.33, 0.33, 0.33)
+uv1_triplanar = true
+uv1_world_triplanar = true
+texture_filter = 5
+metadata/albedo_source = "tex_nature/grass_mowed_green_a.jpg"
+
+[sub_resource type="BoxMesh" id="ground_mesh"]
+material = SubResource("ground_mat")
+size = Vector3(40, 1, 96)
+
+[sub_resource type="StandardMaterial3D" id="dirt_mat"]
+roughness = 1.0
+uv1_scale = Vector3(0.4, 0.4, 0.4)
+uv1_triplanar = true
+uv1_world_triplanar = true
+texture_filter = 5
+metadata/albedo_source = "tex_nature/dirt002.png"
+
+[sub_resource type="PlaneMesh" id="dirt_path"]
+material = SubResource("dirt_mat")
+size = Vector2(3, 84)
+
+[node name="TutorialOrders" type="Node3D"]
+script = ExtResource("1")
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="."]
+environment = SubResource("env")
+
+[node name="Sun" type="DirectionalLight3D" parent="."]
+transform = Transform3D(0.866, 0.383, -0.3214, 0, 0.6428, 0.766, 0.5, -0.6634, 0.5567, 0, 10, 0)
+light_color = Color(1, 0.95, 0.85, 1)
+light_energy = 1.3
+shadow_enabled = true
+directional_shadow_max_distance = 120.0
+
+[node name="NavigationRegion3D" type="NavigationRegion3D" parent="."]
+navigation_mesh = SubResource("nav")
+
+[node name="Ground" type="StaticBody3D" parent="NavigationRegion3D"]
+collision_mask = 0
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="NavigationRegion3D/Ground"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.5, -10)
+shape = SubResource("ground_shape")
+
+[node name="MeshInstance3D" type="MeshInstance3D" parent="NavigationRegion3D/Ground"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.5, -10)
+mesh = SubResource("ground_mesh")
+
+[node name="CrateWest" parent="NavigationRegion3D" instance=ExtResource("5")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -13, 0, 12)
+
+[node name="CrateEast" parent="NavigationRegion3D" instance=ExtResource("5")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 13, 0, -24)
+
+[node name="Decor" type="Node3D" parent="."]
+
+[node name="Path" type="MeshInstance3D" parent="Decor"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.005, -12)
+mesh = SubResource("dirt_path")
+
+[node name="Units" type="Node3D" parent="."]
+
+[node name="Alpha" parent="Units" instance=ExtResource("3")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 30)
+unit_index = 1
+display_name = "Alpha"
+
+[node name="Bravo" parent="Units" instance=ExtResource("3")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.6, 0, 31.2)
+unit_index = 2
+display_name = "Bravo"
+
+[node name="Charlie" parent="Units" instance=ExtResource("3")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.6, 0, 31.2)
+unit_index = 3
+display_name = "Charlie"
+
+[node name="CameraRig" parent="." instance=ExtResource("2")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 26)
+bounds = AABB(-18, 0, -56, 36, 0, 92)
+
+[node name="Enemies" type="Node3D" parent="."]
+
+[node name="Stations" type="Node3D" parent="."]
+
+[node name="Together" type="Area3D" parent="Stations"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 24)
+script = ExtResource("10")
+title = "Ordres simultanés"
+text = "Les ordres simultanés font agir plusieurs opérateurs au même instant.
+
+{plan_orders} : passer en préparation (bandeau en haut). Sélectionnez Alpha et donnez-lui un ordre (clic droit sur le cercle 1), puis Bravo (cercle 2) : rien ne bouge, les ordres sont tracés. {execute_orders} : tous partent ensemble. {plan_orders} à nouveau abandonne la préparation.
+
+Amenez deux opérateurs sur les cercles 1 et 2 en même temps (moins de 1,5 s d'écart)."
+done_text = "Parfait : un départ commun, une arrivée commune. Atelier suivant au nord."
+step = 1
+objective_id = &"orders_together"
+size = Vector2(16, 10)
+goal = 4
+goal_points = PackedVector3Array(-5, 0, -6, 5, 0, -6)
+goal_window = 1.5
+show_at_start = true
+
+[node name="Chain" type="Area3D" parent="Stations"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 8)
+script = ExtResource("10")
+title = "Enchaîner des ordres"
+text = "En préparation, un ordre remplace ceux de l'opérateur ; avec {queue_order} enfoncée, il s'ajoute à la suite. À l'exécution, chaque ordre part quand le précédent est fini. {undo_order} retire la dernière étape préparée.
+
+{plan_orders}, puis pour un seul opérateur : clic droit sur le cercle 1, {queue_order} + clic droit sur le 2, {queue_order} + clic droit sur le 3, et {execute_orders}."
+done_text = "Un opérateur qui suit son plan sans qu'on y touche. Un ordre direct (clic droit, arrêt) abandonne le reste de l'enchaînement."
+step = 2
+objective_id = &"orders_chain"
+size = Vector2(20, 18)
+goal = 5
+goal_points = PackedVector3Array(-6, 0, -2, 6, 0, -6, -6, 0, -10)
+
+[node name="Gestures" type="Area3D" parent="Stations"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -14)
+script = ExtResource("10")
+title = "Gestes préparés"
+text = "Les gestes se préparent aussi : posture, rechargement, changement d'arme, bouclier. La touche de posture bascule selon la posture qu'aura l'opérateur à ce moment du plan.
+
+{plan_orders}, sélectionnez un opérateur : {posture_crouch} (s'accroupir), puis {queue_order} + clic droit sur le cercle, et {execute_orders}. Il doit y arriver accroupi."
+done_text = "Accroupi tout le trajet. Ajoutez {queue_order} + {posture_crouch} à la fin pour qu'il se relève à l'arrivée."
+step = 3
+objective_id = &"orders_gestures"
+size = Vector2(16, 10)
+goal = 1
+goal_offset = Vector3(0, 0, -6)
+goal_radius = 1.5
+goal_posture = 1
+
+[node name="Signal" type="Area3D" parent="Stations"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -30)
+script = ExtResource("10")
+title = "Signal entre opérateurs"
+text = "{plan_sync} ajoute un signal (rendez-vous) aux opérateurs sélectionnés : à l'exécution, chacun s'y arrête jusqu'à ce que tous ceux qui ont ce signal l'aient atteint.
+
+{plan_orders}. Alpha : clic droit sur le cercle A, puis {plan_sync}. Bravo : {plan_sync}, puis {queue_order} + clic droit sur le cercle B. {execute_orders} : Bravo attend qu'Alpha soit sur A pour partir vers B."
+done_text = "Bravo est parti au signal d'Alpha. En mission : un tir de couverture quand l'autre est en place, une charge qui saute quand tous sont à l'abri…"
+step = 4
+objective_id = &"orders_signal"
+size = Vector2(20, 12)
+goal = 6
+goal_points = PackedVector3Array(-6, 0, -2, 6, 0, -6)
+
+[node name="Finish" type="Area3D" parent="Stations"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -48)
+script = ExtResource("10")
+title = "Fin du didacticiel"
+text = "Amenez un opérateur dans la zone de fin."
+done_text = "Vous savez préparer, enchaîner et synchroniser vos ordres. {toggle_help} rappelle toutes les touches."
+step = 5
+objective_id = &"orders_end"
+size = Vector2(10, 6)
+goal = 3
+goal_offset = Vector3(0, 0, 0)
+goal_radius = 2.5
+
+[node name="HUD" parent="." instance=ExtResource("6")]

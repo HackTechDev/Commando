@@ -18,6 +18,7 @@ Voir `CAHIER_DES_CHARGES.md` pour la vision, l'architecture et les jalons.
 godot --path .            # générique (l'Osprey à l'aube), puis le menu de démarrage devant le hangar de l'équipe : choix de la carte (onglet « Mission » : les cartes à scénario ; onglet « Test » : terrains et essais de véhicules, cartes UFO:AI sans scénario ; onglet « Campagnes » : campagnes en branches, trois emplacements de sauvegarde) ; « Court-métrage » (le trailer du jeu, vidéo externe `../CommandoAsset/videos/trailer.ogv`, voir `tools/trailer/README.md` ; Échap, Entrée ou un clic l'arrête); « Configuration » (son activé ou coupé, dézoom maximal de la carte)
 godot --path . scenes/ui/main_menu.tscn   # le menu directement, sans générique
 godot --path . scenes/levels/tutorial/tutorial.tscn        # lance directement le didacticiel
+godot --path . scenes/levels/tutorial_orders/tutorial_orders.tscn   # didacticiel des ordres simultanés (sans ennemis)
 godot --path . scenes/levels/sandbox/sandbox.tscn          # lance directement le terrain d'essai
 godot --path . scenes/levels/guard_yard/guard_yard.tscn    # terrain d'essai gardé (sentinelle, officier, chien)
 godot --path . scenes/levels/walker_valley/walker_valley.tscn  # vallée des marcheurs (hexapode)
@@ -41,7 +42,7 @@ godot --headless --path . --quit-after 60   # vérification sans affichage
 godot --path . scenes/levels/sandbox/sandbox.tscn -- --seed=42   # rejoue les mêmes tirages (graine affichée au lancement de chaque mission)
 ```
 
-(`godot` = exécutable Godot 4.7.x.) Dans l'éditeur, F5 ouvre le menu ; F6 lance directement la scène ouverte. Le bouton « Menu » du HUD ramène au choix de la carte. Pour débuter : le niveau « Didacticiel », en tête du menu, enseigne les commandes en sept ateliers ; une petite fenêtre explique chacun quand un opérateur y entre (× pour la masquer, « ? Astuce » pour la rouvrir). Pour proposer un nouveau niveau dans le menu : un dossier `scenes/levels/<nom>/` avec la scène `<nom>.tscn` et ses informations `mission.tres` (`MissionInfo` : titre, description, camouflage conseillé, objectifs, place dans le menu), modifiables dans l'inspecteur.
+(`godot` = exécutable Godot 4.7.x.) Dans l'éditeur, F5 ouvre le menu ; F6 lance directement la scène ouverte. Le bouton « Menu » du HUD ramène au choix de la carte. Pour débuter : le niveau « Didacticiel », en tête du menu, enseigne les commandes en sept ateliers ; une petite fenêtre explique chacun quand un opérateur y entre (× pour la masquer, « ? Astuce » pour la rouvrir). « Didacticiel : ordres simultanés » (onglet « Test ») enseigne, sur un terrain sans ennemis, la préparation et l'exécution d'ordres simultanés, leurs enchaînements, les gestes préparés et le signal entre opérateurs, en cinq ateliers. Pour proposer un nouveau niveau dans le menu : un dossier `scenes/levels/<nom>/` avec la scène `<nom>.tscn` et ses informations `mission.tres` (`MissionInfo` : titre, description, camouflage conseillé, objectifs, place dans le menu), modifiables dans l'inspecteur.
 
 Les textures et les cartes ne sont pas dans le dépôt : elles sont lues au chargement de chaque niveau dans `../CommandoAsset/textures` et `../CommandoAsset/maps` (réglages de projet `commando/assets/texture_dir` et `commando/assets/map_dir`, ou variables d'environnement `COMMANDO_TEXTURES` et `COMMANDO_MAPS`). Voir `assets/TEXTURES.md`.
 
@@ -274,7 +275,7 @@ Le script renvoie un code non nul si un test échoue. Dans l'éditeur, le pannea
 
 - `tests/unit/` : logique pure, sans scène (cône de vision, points de vie, lecture des cartes UFO:AI, textures et dossiers externes, sons).
 - `tests/gameplay/` : parties jouées dans le terrain d'essai (escalade, fusillade, postures, corps à corps, prises par derrière, lutte, parade, lancer de couteau, caisses, sons).
-- `tests/levels/` : didacticiel, base aérienne (convertible), cartes `training_a`, `training_b` et `fighter_crash` (ignorées si le fichier de carte est absent) et menu de démarrage.
+- `tests/levels/` : didacticiel, didacticiel des ordres simultanés, base aérienne (convertible), cartes `training_a`, `training_b` et `fighter_crash` (ignorées si le fichier de carte est absent) et menu de démarrage.
 - `tests/helpers/level_test.gd` : classe de base `LevelTest` (chargement d'un niveau, attente en images de physique, mise à l'écart des ennemis).
 
 Les tests de jeu tournent en temps réel simulé : ils sont lents (quelques secondes chacun) mais vérifient le comportement réel. Les tirages au sort sont rendus reproductibles par `seed()` ; un test qui dépend d'une probabilité la fixe sur une copie des réglages de l'unité (`own_stats`).

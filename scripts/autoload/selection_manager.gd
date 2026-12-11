@@ -131,7 +131,8 @@ func undo_last_order() -> bool:
 	return not units.is_empty()
 
 
-## Vrai si `unit` a encore des ordres d'un enchaînement à lancer.
+## Vrai si `unit` suit un enchaînement (ordres à lancer, ou le dernier
+## pas encore fini).
 func is_chaining(unit: Commando) -> bool:
 	return _chains.has(unit)
 
@@ -316,9 +317,9 @@ func _advance(unit: Commando, quiet: bool = false) -> bool:
 		if not quiet:
 			Sfx.play_ui(&"denied")
 		return false
+	# Le dernier ordre lancé, l'enchaînement dure jusqu'à ce qu'il soit fini
+	# (`_process` repasse ici, file vide, quand l'unité est libre).
 	chain["wait"] = CHAIN_STEP_DELAY
-	if queue.is_empty():
-		_drop_chain(unit)
 	return true
 
 

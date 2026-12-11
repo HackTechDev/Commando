@@ -101,7 +101,7 @@ func test_queued_orders_run_one_after_another() -> void:
 	assert_true(SelectionManager.is_chaining(alpha))
 	assert_gt(await frames_until(func() -> bool: return flat_distance(alpha.global_position, first) < 0.6, 400), -1, "premier point atteint")
 	assert_gt(await frames_until(func() -> bool: return flat_distance(alpha.global_position, second) < 0.6, 400), -1, "puis le second")
-	assert_false(SelectionManager.is_chaining(alpha))
+	assert_gt(await frames_until(func() -> bool: return not SelectionManager.is_chaining(alpha), 60), -1, "enchaînement terminé")
 
 
 func test_undo_removes_the_last_planned_step() -> void:
