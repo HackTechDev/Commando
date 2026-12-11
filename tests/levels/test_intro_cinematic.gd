@@ -170,6 +170,21 @@ func test_harbor_sets_down_north_of_the_team_ramp_towards_it() -> void:
 	assert_eq((node("Units/Alpha") as Node3D).global_position, alpha_start)
 
 
+func test_beachhead_fast_ropes_onto_the_hovercraft() -> void:
+	## Pas de pose sur le pont encombré : stationnaire et descente en corde.
+	IntroCinematic.enabled = true
+	await load_level("res://scenes/levels/beachhead/beachhead.tscn")
+	var cine := level.get_node_or_null(^"IntroCinematic") as IntroCinematic
+	assert_not_null(cine)
+	assert_eq(cine.ending, IntroCinematic.Ending.FAST_ROPE)
+	assert_almost_eq(cine.global_position.y, 7.6, 0.01, "nœud sur le pont")
+	assert_gt(cine.ramp_close, cine.run_start + 2.0 * cine.run_stagger + 3.0, "corde larguée après le dernier")
+	var alpha_start := Vector3(-2, 7.65, 141)
+	cine.skip()
+	await wait_physics_frames(3)
+	assert_eq((node("Units/Alpha") as Node3D).global_position, alpha_start)
+
+
 func test_title_wording_follows_the_hour() -> void:
 	assert_eq(IntroCinematic.insertion_label("02:30"), "insertion de nuit")
 	assert_eq(IntroCinematic.insertion_label("22:30"), "insertion de nuit")

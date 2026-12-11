@@ -23,6 +23,10 @@
 [ext_resource type="PackedScene" path="res://scenes/props/crate.tscn" id="dk_crate"]
 [ext_resource type="Script" path="res://scripts/props/tower.gd" id="dk_tower"]
 [ext_resource type="Script" path="res://scripts/props/hiding_spot.gd" id="dk_hiding_spot"]
+[ext_resource type="Script" uid="uid://cwpk5krc148xu" path="res://scripts/levels/intro_cinematic.gd" id="intro"]
+[ext_resource type="Script" uid="uid://cvu7fo8fb1xm7" path="res://scripts/levels/cinematic_key.gd" id="cine_key"]
+[ext_resource type="Script" uid="uid://wcnlywq8etfk" path="res://scripts/levels/cinematic_shot.gd" id="cine_shot"]
+[ext_resource type="Script" uid="uid://eqt0rxtv3jur" path="res://scripts/resources/cinematic_line.gd" id="cine_line"]
 
 [sub_resource type="Environment" id="env"]
 background_mode = 1
@@ -538,6 +542,30 @@ transform_format = 1
 instance_count = 7
 mesh = SubResource("dk_box_tex_tex_nature_grass_tall_green_a_jpg_20_775")
 buffer = PackedFloat32Array(34, 0, -0, -152, 0, 0.02, 0, 0.018, 0, 0, 42, -122, 34, 0, -0, -112, 0, 0.02, 0, 0.018, 0, 0, 42, -122, 34, 0, -0, -152, 0, 0.02, 0, 0.018, 0, 0, 42, -172, 34, 0, -0, 118, 0, 0.02, 0, 0.018, 0, 0, 42, -122, 34, 0, -0, 158, 0, 0.02, 0, 0.018, 0, 0, 42, -122, 34, 0, -0, 118, 0, 0.02, 0, 0.018, 0, 0, 42, -172, 34, 0, -0, 158, 0, 0.02, 0, 0.018, 0, 0, 42, -172)
+
+[sub_resource type="Resource" id="cine_line_1"]
+script = ExtResource("cine_line")
+start = 5.6
+end = 8.2
+text = "Pilote : « Aéroglisseur en vue. Je passe au-dessus et je me mets en stationnaire sur la proue. »"
+
+[sub_resource type="Resource" id="cine_line_2"]
+script = ExtResource("cine_line")
+start = 9.4
+end = 12.6
+text = "Pilote : « Pas question de me poser, le pont est plein. Corde à l'arrière, préparez-vous. »"
+
+[sub_resource type="Resource" id="cine_line_3"]
+script = ExtResource("cine_line")
+start = 14.0
+end = 16.2
+text = "Alpha : « Corde ! Un par un ! »"
+
+[sub_resource type="Resource" id="cine_line_4"]
+script = ExtResource("cine_line")
+start = 21.6
+end = 25.2
+text = "Alpha : « Plage ouest, entre les dunes. Le dépôt de carburant est derrière le bocage. »"
 
 [node name="Beachhead" type="Node3D"]
 script = ExtResource("root")
@@ -1630,5 +1658,163 @@ target = NodePath("../../NavigationRegion3D/FuelDepot")
 [node name="CameraRig" parent="." instance=ExtResource("cam")]
 position = Vector3(0, 0, 140)
 bounds = AABB(-175, 0, -195, 350, 0, 410)
+
+[node name="IntroCinematic" type="Node3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 7.6, 128)
+script = ExtResource("intro")
+aircraft_lights = true
+gear_up = true
+ending = 2
+duration = 27.0
+fade_out = 26.0
+stand_up = 9.4
+ramp_open = 10.8
+ramp_close = 21.0
+run_start = 14.4
+run_stagger = 1.1
+rope_drop = 13.8
+rope_floor = 0.0
+vertical_climb = 1.5
+conversion_time = 4.0
+subtitles = Array[ExtResource("cine_line")]([SubResource("cine_line_1"), SubResource("cine_line_2"), SubResource("cine_line_3"), SubResource("cine_line_4")])
+
+[node name="Camera" type="Camera3D" parent="IntroCinematic"]
+top_level = true
+near = 0.05
+far = 4000.0
+
+[node name="Approach" type="Node3D" parent="IntroCinematic"]
+
+[node name="Key1" type="Marker3D" parent="IntroCinematic/Approach"]
+transform = Transform3D(1.0, 0, 0.0, 0, 1, 0, -0.0, 0, 1.0, 26, 34, 300)
+script = ExtResource("cine_key")
+time = 0
+
+[node name="Key2" type="Marker3D" parent="IntroCinematic/Approach"]
+transform = Transform3D(1.0, 0, 0.0, 0, 1, 0, -0.0, 0, 1.0, 12, 26, 170)
+script = ExtResource("cine_key")
+time = 4
+
+[node name="Key3" type="Marker3D" parent="IntroCinematic/Approach"]
+transform = Transform3D(1.0, 0, 0.0, 0, 1, 0, -0.0, 0, 1.0, 3, 19, 50)
+script = ExtResource("cine_key")
+time = 8
+
+[node name="Key4" type="Marker3D" parent="IntroCinematic/Approach"]
+transform = Transform3D(1.0, 0, 0.0, 0, 1, 0, -0.0, 0, 1.0, 0, 12.5, 8)
+script = ExtResource("cine_key")
+time = 11
+
+[node name="Key5" type="Marker3D" parent="IntroCinematic/Approach"]
+transform = Transform3D(1.0, 0, 0.0, 0, 1, 0, -0.0, 0, 1.0, 0, 10.5, 0)
+script = ExtResource("cine_key")
+time = 13
+
+[node name="Key6" type="Marker3D" parent="IntroCinematic/Approach"]
+transform = Transform3D(1.0, 0, 0.0, 0, 1, 0, -0.0, 0, 1.0, 0, 10.5, 0)
+script = ExtResource("cine_key")
+time = 60
+
+[node name="Departure" type="Node3D" parent="IntroCinematic"]
+
+[node name="Key1" type="Marker3D" parent="IntroCinematic/Departure"]
+transform = Transform3D(1.0, 0, 0.0, 0, 1, 0, -0.0, 0, 1.0, 0, 10.5, 0)
+script = ExtResource("cine_key")
+time = 21.4
+
+[node name="Key2" type="Marker3D" parent="IntroCinematic/Departure"]
+transform = Transform3D(1.0, 0, 0.0, 0, 1, 0, -0.0, 0, 1.0, 0, 15, -6)
+script = ExtResource("cine_key")
+time = 23
+
+[node name="Key3" type="Marker3D" parent="IntroCinematic/Departure"]
+transform = Transform3D(0.9848, 0, 0.1736, 0, 1, 0, -0.1736, 0, 0.9848, -10, 22, -45)
+script = ExtResource("cine_key")
+time = 25
+
+[node name="Key4" type="Marker3D" parent="IntroCinematic/Departure"]
+transform = Transform3D(0.9659, 0, 0.2588, 0, 1, 0, -0.2588, 0, 0.9659, -30, 32, -130)
+script = ExtResource("cine_key")
+time = 28
+
+[node name="Shots" type="Node3D" parent="IntroCinematic"]
+
+[node name="Mer" type="Camera3D" parent="IntroCinematic/Shots"]
+transform = Transform3D(-0.9972, 0.0063, 0.074, 0.0, 0.9964, -0.0846, -0.0743, -0.0843, -0.9937, 34, 4, 12)
+fov = 42
+far = 2000.0
+script = ExtResource("cine_shot")
+start = 0
+aim = 1
+end_fov = 55
+smooth_move = false
+cut_to_black = false
+
+[node name="End" type="Marker3D" parent="IntroCinematic/Shots/Mer"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3, 1, -4)
+
+[node name="Soute" type="Camera3D" parent="IntroCinematic/Shots"]
+transform = Transform3D(0.9984, -0.0056, 0.0568, 0, 0.9952, 0.0974, -0.0571, -0.0973, 0.9936, 0.25, 2.45, 2.95)
+fov = 68
+far = 2000.0
+script = ExtResource("cine_shot")
+start = 5.4
+frame = 1
+shake = 0.012
+
+[node name="Pont" type="Camera3D" parent="IntroCinematic/Shots"]
+transform = Transform3D(-0.9191, -0.1619, -0.3591, 0.0, 0.9116, -0.411, 0.3939, -0.3778, -0.8379, -9, 1.7, -11)
+fov = 55
+far = 2000.0
+script = ExtResource("cine_shot")
+start = 9.2
+aim = 1
+aim_offset = Vector3(0, 1, 0)
+
+[node name="End" type="Marker3D" parent="IntroCinematic/Shots/Pont"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2, 0, 1)
+
+[node name="Corde" type="Camera3D" parent="IntroCinematic/Shots"]
+transform = Transform3D(-0.8849, -0.0749, -0.4597, 0.0, 0.987, -0.1609, 0.4657, -0.1424, -0.8734, -10, 2.5, -10)
+fov = 62
+far = 2000.0
+script = ExtResource("cine_shot")
+start = 13.4
+aim = 3
+aim_offset = Vector3(0, 6.5, 9)
+aim_end = 2
+aim_end_offset = Vector3(0, 0.8, 0)
+aim_blend = Vector2(0.5, 1)
+
+[node name="End" type="Marker3D" parent="IntroCinematic/Shots/Corde"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1, 0, 1.5)
+
+[node name="Proue" type="Camera3D" parent="IntroCinematic/Shots"]
+transform = Transform3D(-0.982, 0.0142, 0.1883, 0.0, 0.9972, -0.0753, -0.1888, -0.074, -0.9792, 5, 4, -16)
+fov = 52
+far = 2000.0
+script = ExtResource("cine_shot")
+start = 19.4
+aim = 1
+aim_offset = Vector3(0, 1, 0)
+aim_end = 2
+aim_end_offset = Vector3(0, 1, 0)
+aim_blend = Vector2(0.75, 1)
+
+[node name="Plage" type="Camera3D" parent="IntroCinematic/Shots"]
+transform = Transform3D(0.9993, -0.002, -0.0373, 0.0, 0.9985, -0.0541, 0.0374, 0.0541, 0.9978, -4, 2.2, -13)
+fov = 50
+far = 2000.0
+script = ExtResource("cine_shot")
+start = 23.4
+aim = 1
+aim_end = 3
+aim_end_offset = Vector3(-20, 8, -170)
+aim_blend = Vector2(0.4, 1)
+cut_to_black = false
+
+[node name="End" type="Marker3D" parent="IntroCinematic/Shots/Plage"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1, 1, -1)
+
 
 [node name="HUD" parent="." instance=ExtResource("hud")]

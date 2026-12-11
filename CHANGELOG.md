@@ -3028,3 +3028,9 @@
 
 - Osprey feux éteints, en vision nocturne : arrivée de l'ouest, pose derrière le port de pêche (au nord de l'équipe, la mer étant au sud), course jusqu'aux places, départ vers l'intérieur des terres ; plans repris de « Col silencieux », répliques propres à la mission (`tools/intro/harbor.py`).
 
+## Cinématiques des autres cartes de la campagne : « Tête de pont »
+
+- Pas de pose possible sur le pont de l'aéroglisseur (Mrap, plateforme du DAP) : l'Osprey, feux allumés à l'aube, arrive de la mer par l'arrière, passe au-dessus de l'aéroglisseur et se met en stationnaire au-dessus de la proue ; la corde tombe sur le pont, l'équipe descend un par un et court à ses places, l'appareil repart vers la côte (`tools/intro/beachhead.py`, plans écrits pour la carte).
+- Fin `FAST_ROPE` : la corde est larguée à la fermeture de la rampe (elle restait tendue jusqu'au pont pendant le départ ; le générique, où la rampe ne se referme pas, est inchangé).
+- `tools/intro_kit.py` : `install` pose une cinématique écrite à part.
+

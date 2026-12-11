@@ -99,7 +99,8 @@ static var enabled: bool = true
 ## Dans la soute : les opérateurs se lèvent (l'un après l'autre, 0,15 s
 ## d'écart) et gagnent l'allée.
 @export_range(0.0, 120.0, 0.05, "or_greater", "suffix:s") var stand_up: float = 6.9
-## Rampe : ouverture (3 s) et fermeture (2,2 s).
+## Rampe : ouverture (3 s) et fermeture (2,2 s) ; en fin `FAST_ROPE`, la
+## corde est larguée quand la rampe se referme.
 @export_range(0.0, 120.0, 0.05, "or_greater", "suffix:s") var ramp_open: float = 7.6
 @export_range(0.0, 120.0, 0.05, "or_greater", "suffix:s") var ramp_close: float = 18.2
 ## Départ en courant du premier opérateur, puis écart entre deux.
@@ -913,12 +914,14 @@ func _rope_out() -> Vector3:
 	return out.normalized() if out.length() > 0.1 else _holder.global_basis.z
 
 
-## Corde tombée à `t` : elle se déroule en `ROPE_FALL` s.
+## Corde tombée à `t` : elle se déroule en `ROPE_FALL` s, disparaît à
+## `ramp_close`.
 func _hang_rope(t: float) -> void:
 	if _rope == null:
 		return
 	var unrolled := clampf((t - rope_drop) / ROPE_FALL, 0.0, 1.0)
-	_rope.visible = unrolled > 0.0
+	# Larguée à la fermeture de la rampe, avant que l'appareil reparte.
+	_rope.visible = unrolled > 0.0 and t < ramp_close
 	if not _rope.visible:
 		return
 	var top := rope_top()

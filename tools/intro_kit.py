@@ -1,4 +1,4 @@
-"""Cinématique d'ouverture recopiée d'une carte à une autre.
+"""Cinématique d'ouverture recopiée d'une carte à une autre (ou écrite à part : `install`).
 
 `copy_intro(source, cible, place, lignes)` reprend le nœud `IntroCinematic`
 d'une carte (trajet, plans de caméra, réglages), le pose en `place` (une
@@ -48,7 +48,6 @@ def copy_intro(source, target, place, lines, **settings):
     """`lines` : [(début, fin, texte)] ; `settings` : propriétés du nœud
     (`title_text`, `ending`…, en texte tscn)."""
     src = open(_file(source), encoding="utf-8").read()
-    dst = open(_file(target), encoding="utf-8").read()
     s0, s1 = _block(src)
     block = re.sub(r" unique_id=\d+", "", src[s0:s1]).rstrip("\n") + "\n"
     block = re.sub(r'(\[node name="IntroCinematic" type="Node3D" parent="\."\]\n)transform = [^\n]*\n', r"\1", block, count=1)
@@ -57,6 +56,14 @@ def copy_intro(source, target, place, lines, **settings):
     kept = [line for line in block[len(head):end].splitlines(True) if line.split(" = ")[0] not in settings]
     props = f"transform = {place}\n" + "".join(kept) + "".join(f"{key} = {value}\n" for key, value in settings.items())
     block = head + props + block[end:]
+    install(target, block, lines)
+    print(os.path.relpath(_file(target), ROOT), ": cinématique reprise de", os.path.basename(source))
+
+
+def install(target, block, lines):
+    """Pose le bloc `block` (texte tscn du nœud IntroCinematic et de ses
+    enfants) dans la cible, avec ses répliques et les scripts voulus."""
+    dst = open(_file(target), encoding="utf-8").read()
     ids = ", ".join(f'SubResource("cine_line_{i + 1}")' for i in range(len(lines)))
     block = re.sub(r"subtitles = Array\[ExtResource\(\"cine_line\"\)\]\(\[[^\]]*\]\)", f'subtitles = Array[ExtResource("cine_line")]([{ids}])', block)
     # Ancienne cinématique et anciennes répliques de la cible.
@@ -82,7 +89,6 @@ def copy_intro(source, target, place, lines, **settings):
     dst = dst[:hud] + block + "\n" + dst[hud:]
     dst = re.sub(r"\[gd_scene load_steps=\d+ ", "[gd_scene ", dst)
     open(_file(target), "w", encoding="utf-8").write(dst)
-    print(os.path.relpath(_file(target), ROOT), ": cinématique reprise de", os.path.basename(source))
 
 
 def edit_shot(target, name, transform=None, **props):
