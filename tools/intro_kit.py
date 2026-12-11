@@ -44,13 +44,31 @@ def _block(text):
     return start, end
 
 
-def copy_intro(source, target, place, lines, **settings):
-    """`lines` : [(début, fin, texte)] ; `settings` : propriétés du nœud
-    (`title_text`, `ending`…, en texte tscn)."""
+def _mirror(block):
+    """Le bloc en miroir gauche-droite (x local inversé) : trajet, plans,
+    cibles ; le nœud lui-même (sa place) est réglé à part."""
+    def tf(m):
+        v = [float(x) for x in m.group(1).split(",")]
+        a, b, c, d, e, f, g, h, i, x, y, z = v
+        out = [a, -b, -c, -d, e, f, -g, h, i, -x, y, z]
+        return "Transform3D(%s)" % ", ".join(("%g" % n) if n != 0 else "0" for n in out)
+    def vec(m):
+        x, y, z = (float(n) for n in m.group(2).split(","))
+        return "%s = Vector3(%g, %g, %g)" % (m.group(1), -x if x else 0, y, z)
+    block = re.sub(r"Transform3D\(([^)]*)\)", tf, block)
+    return re.sub(r"(aim_offset|aim_end_offset) = Vector3\(([^)]*)\)", vec, block)
+
+
+def copy_intro(source, target, place, lines, mirror=False, **settings):
+    """`lines` : [(début, fin, texte)] ; `mirror` : trajet et plans en
+    miroir gauche-droite ; `settings` : propriétés du nœud (`title_text`,
+    `ending`…, en texte tscn)."""
     src = open(_file(source), encoding="utf-8").read()
     s0, s1 = _block(src)
     block = re.sub(r" unique_id=\d+", "", src[s0:s1]).rstrip("\n") + "\n"
     block = re.sub(r'(\[node name="IntroCinematic" type="Node3D" parent="\."\]\n)transform = [^\n]*\n', r"\1", block, count=1)
+    if mirror:
+        block = _mirror(block)
     head = '[node name="IntroCinematic" type="Node3D" parent="."]\n'
     end = block.index("\n\n", len(head)) + 1 if "\n\n" in block else len(block)
     kept = [line for line in block[len(head):end].splitlines(True) if line.split(" = ")[0] not in settings]

@@ -3034,3 +3034,8 @@
 - Fin `FAST_ROPE` : la corde est larguée à la fermeture de la rampe (elle restait tendue jusqu'au pont pendant le départ ; le générique, où la rampe ne se referme pas, est inchangé).
 - `tools/intro_kit.py` : `install` pose une cinématique écrite à part.
 
+## Cinématiques des autres cartes de la campagne : « Embuscade »
+
+- Osprey posé au bout de la piste, au nord de l'équipe (petite carte, équipe dans le coin sud-ouest : pas de place au sud ni à l'ouest), course jusqu'au Sabre, décollage filmé derrière l'équipe en joue ; plans de « Col silencieux », répliques propres à la mission (`tools/intro/ambush.py`).
+- `tools/intro_kit.py` : `edit_shot` retouche un plan recopié ; `mirror` recopie trajet et plans en miroir gauche-droite.
+
