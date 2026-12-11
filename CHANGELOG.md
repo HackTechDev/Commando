@@ -3090,3 +3090,8 @@
 
 - L'hexapode de la « Vallée des marcheurs », équipe à bord, se met en marche ; l'aéroglisseur de « Tête de pont », Mrap et DAP sur le pont, fonce dans les embruns et accoste, rampe baissée ; un Osprey ennemi amène des renforts et se pose (renforts appelés d'emblée). Le trailer fait 4 min 03.
 
+## Trailer : séquence 7, le final
+
+- Quatorze coupes de plus en plus brèves, un véhicule chacune (Osprey et DAP, Mantis, quadrirotor, Prometheus, semi-rigide, voiture civile, Sabre, Mrap, Viper, pick-up armé, hexapode, aéroglisseur, Osprey ennemi, descente en corde), jusqu'au temps fort du second morceau (4:18) ; puis « COMMANDO » et « Infiltration tactique en temps réel » sur fond noir jusqu'à la fin de la musique. Le trailer complet fait 4 min 33.
+- `tools/trailer/final.sh` monte ce final à partir des séquences déjà rendues.
+

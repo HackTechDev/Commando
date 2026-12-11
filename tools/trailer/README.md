@@ -9,6 +9,9 @@ de ses nœuds, sa cinématique jouée pendant `duration` s, ou une
 - `tools/trailer/render.sh NN_nom` : rend une séquence avec le mode Movie
   Maker de Godot (1920×1080, 30 i/s, images régulières même si le jeu rame),
   coupe le chargement, et écrit `build/trailer/seq_NN_nom.mp4` (son du jeu).
+- `tools/trailer/final.sh` : la séquence 7 (final), montée à partir des
+  séquences déjà rendues (coupes de plus en plus rapides, puis le titre) ;
+  à relancer quand l'une d'elles change.
 - `tools/trailer/assemble.sh` : enchaîne les séquences, pose la musique
   (`assets/musics/intro.ogg` puis `outro.ogg`) par-dessus le son du jeu, et
   écrit `build/trailer/trailer.mp4`, puis la version lue par le jeu,
