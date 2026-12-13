@@ -259,6 +259,8 @@ func start() -> void:
 	_build_rope()
 	_build_sound_and_dust()
 	_camera = _camera_node()
+	# Sans les cônes de vision des gardes (calque des surimpressions).
+	_camera.cull_mask &= ~LevelPreview.OVERLAY_LAYER
 	_camera.make_current()
 	_build_overlay()
 	_prepare_crew()

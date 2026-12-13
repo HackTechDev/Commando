@@ -87,6 +87,8 @@ func start() -> void:
 	_camera.near = 0.1
 	_camera.far = 4000.0
 	add_child(_camera)
+	# Sans les cônes de vision des gardes (calque des surimpressions).
+	_camera.cull_mask &= ~LevelPreview.OVERLAY_LAYER
 	_camera.make_current()
 	_build_overlay()
 	_update(0.0)
