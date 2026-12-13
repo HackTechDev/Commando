@@ -248,6 +248,7 @@ func start() -> void:
 	if ending == Ending.HOVER:
 		_align_on_real_aircraft()
 	_running = true
+	OcclusionFader.suspended += 1
 	_was_paused = get_tree().paused
 	get_tree().paused = true
 	_mouse_mode = Input.mouse_mode
@@ -1244,10 +1245,17 @@ func _dress(t: float) -> void:
 
 ## Fin (ou cinématique passée) : chacun à sa place, accroupi ; caméra,
 ## interface et jeu rendus.
+## Cinématique retirée en cours (carte quittée) : l'occlusion reprend.
+func _exit_tree() -> void:
+	if _running:
+		OcclusionFader.suspended = maxi(OcclusionFader.suspended - 1, 0)
+
+
 func _finish() -> void:
 	if not _running:
 		return
 	_running = false
+	OcclusionFader.suspended = maxi(OcclusionFader.suspended - 1, 0)
 	for entry in _crew:
 		var unit := entry["body"] as Commando
 		if not is_instance_valid(unit):

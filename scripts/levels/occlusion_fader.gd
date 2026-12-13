@@ -31,6 +31,9 @@ const FADED_META := &"occlusion_faded"
 
 ## Corps estompés ou en train de revenir : corps → {"meshes", "fade"}.
 var _bodies: Dictionary = {}
+## Cinématiques en cours (`ShipCinematic`, `IntroCinematic`) : tant qu'il
+## y en a, rien n'est estompé (la caméra n'est plus celle du jeu).
+static var suspended: int = 0
 ## Corps exclus une fois pour toutes (carte UFO:AI, convertible, sans
 ## maillage) : identifiant → vrai.
 var _ignored: Dictionary = {}
@@ -58,7 +61,7 @@ func _physics_process(delta: float) -> void:
 	_check_left -= delta
 	if _check_left <= 0.0:
 		_check_left = CHECK_INTERVAL
-		_wanted = _find_occluders()
+		_wanted = {} if suspended > 0 else _find_occluders()
 	for body: Variant in _wanted.keys():
 		# Décor détruit depuis le dernier relevé (véhicule reconstruit).
 		if not is_instance_valid(body):

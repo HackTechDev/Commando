@@ -135,7 +135,7 @@ sequence("03b_tactical", "res://scenes/levels/snatch/snatch.tscn", 14.0,
              (7.8, "Units/Charlie", "move_to", ["Vector3(-23, 0, 21)", False]),
          ],
          film=((0, 0, 0), "../Units/Alpha", [
-             ("Herbes", look(-24, 0.5, 36, -32, 0.8, 34), 0, {"end": (1, 0, -1), "fov": 34, "aim": 1, "aim_offset": "Vector3(0, 0.7, 0)", "cut_to_black": False}),
+             ("Herbes", look(-37, 0.6, 26, -31, 0.8, 33), 0, {"end": (1, 0, 0), "fov": 34, "aim": 1, "aim_offset": "Vector3(0, 0.7, 0)", "cut_to_black": False}),
              ("Caisse", look(-17, 0.5, 21, -21, 0.8, 19), 7.5, {"end": (0.5, 0, 0.5), "fov": 42, "aim": 1, "aim_offset": "Vector3(0, 0.7, 0)"}),
          ]))
 

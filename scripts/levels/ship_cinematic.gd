@@ -75,6 +75,7 @@ func start() -> void:
 	if _running:
 		return
 	_running = true
+	OcclusionFader.suspended += 1
 	_mouse_mode = Input.mouse_mode
 	Input.mouse_mode = Input.MOUSE_MODE_HIDDEN
 	_hide_interface()
@@ -338,10 +339,17 @@ func _dress(t: float) -> void:
 
 
 ## Fin (ou scène passée) : caméra et interface rendues.
+## Cinématique retirée en cours (carte quittée) : l'occlusion reprend.
+func _exit_tree() -> void:
+	if _running:
+		OcclusionFader.suspended = maxi(OcclusionFader.suspended - 1, 0)
+
+
 func _finish() -> void:
 	if not _running:
 		return
 	_running = false
+	OcclusionFader.suspended = maxi(OcclusionFader.suspended - 1, 0)
 	for layer in _hidden_layers:
 		if is_instance_valid(layer):
 			layer.visible = true

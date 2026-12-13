@@ -3122,4 +3122,5 @@
 ## Trailer : l'infiltration filmée en cinématique
 
 - Le plan « vue tactique » de la séquence 3 (« Enlèvement », vers 1:20) n'affiche plus l'interface du jeu : il est filmé comme les autres, en plans de cinéma au ras du sol (l'équipe accroupie longe le Sabre, puis rejoint la caisse).
+- Pendant une cinématique (d'ouverture ou filmée en jeu), le décor qui cache un opérateur n'est plus estompé (`OcclusionFader.suspended`) : plus de voiture ni de mur translucides à l'image. Plans de l'infiltration et du pick-up armé refaits.
 

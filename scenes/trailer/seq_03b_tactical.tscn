@@ -24,7 +24,7 @@ skip_hint = false
 [node name="Shots" type="Node3D" parent="ShipCinematic"]
 
 [node name="Herbes" type="Camera3D" parent="ShipCinematic/Shots"]
-transform = Transform3D(0.2425, 0.0353, 0.9695, 0.0, 0.9993, -0.0364, -0.9701, 0.0088, 0.2424, -24, 0.5, 36)
+transform = Transform3D(-0.7593, -0.0141, -0.6506, 0.0, 0.9998, -0.0217, 0.6508, -0.0165, -0.7591, -37, 0.6, 26)
 fov = 34
 far = 4000.0
 script = ExtResource("cine_shot")
@@ -34,7 +34,7 @@ aim_offset = Vector3(0, 0.7, 0)
 cut_to_black = false
 
 [node name="End" type="Marker3D" parent="ShipCinematic/Shots/Herbes"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1, 0, -1)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1, 0, 0)
 
 [node name="Caisse" type="Camera3D" parent="ShipCinematic/Shots"]
 transform = Transform3D(0.4472, 0.0599, 0.8924, 0.0, 0.9978, -0.0669, -0.8944, 0.0299, 0.4462, -17, 0.5, 21)
