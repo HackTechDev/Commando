@@ -119,24 +119,25 @@ sequence("03a_boat", "res://scenes/levels/harbor/harbor.tscn", 10.0,
              ("Ras", look(14, 0.7, 31, 0, 0, 38), 5.0, {"end": (-1, 0, 1), "fov": 30, "aim": 1, "aim_offset": "Vector3(0, 0.8, 0)"}),
          ]))
 
-# 3b. Vue tactique, en jeu, interface comprise (« Enlèvement ») : l'équipe
-# s'accroupit et progresse vers le hameau sous les champs de vision des gardes.
-sequence("03b_tactical", "res://scenes/levels/snatch/snatch.tscn", 14.0, remove=["IntroCinematic"], cinematic="",
+# 3b. « Enlèvement », filmé en jeu comme une cinématique (sans interface) :
+# l'équipe s'accroupit et progresse dans les herbes jusqu'à la caisse.
+sequence("03b_tactical", "res://scenes/levels/snatch/snatch.tscn", 14.0,
+         remove=["IntroCinematic"], cinematic="ShipCinematic",
          actions=[
-             (0.0, "CameraRig", "set_zoom", [16.0]),
-             (0.0, "CameraRig", "focus_on", ["Vector3(-26, 0, 28)"]),
-             (0.3, "Units/Alpha", "toggle_posture", [1]),
-             (0.4, "Units/Bravo", "toggle_posture", [1]),
-             (0.5, "Units/Charlie", "toggle_posture", [1]),
-             (0.8, "Units/Alpha", "move_to", ["Vector3(-22, 0, 24)", False]),
-             (1.2, "Units/Bravo", "move_to", ["Vector3(-24, 0, 26)", False]),
-             (1.6, "Units/Charlie", "move_to", ["Vector3(-26, 0, 28)", False]),
-             (6.0, "CameraRig", "focus_on", ["Vector3(-12, 0, 11)"]),
-             (6.0, "CameraRig", "set_zoom", [20.0]),
+             (0.0, "Units/Alpha", "toggle_posture", [1]),
+             (0.1, "Units/Bravo", "toggle_posture", [1]),
+             (0.2, "Units/Charlie", "toggle_posture", [1]),
+             (0.4, "Units/Alpha", "move_to", ["Vector3(-22, 0, 24)", False]),
+             (0.8, "Units/Bravo", "move_to", ["Vector3(-24, 0, 26)", False]),
+             (1.2, "Units/Charlie", "move_to", ["Vector3(-26, 0, 28)", False]),
              (7.0, "Units/Alpha", "move_to", ["Vector3(-19, 0, 17)", False]),
              (7.4, "Units/Bravo", "move_to", ["Vector3(-21, 0, 19)", False]),
              (7.8, "Units/Charlie", "move_to", ["Vector3(-23, 0, 21)", False]),
-         ])
+         ],
+         film=((0, 0, 0), "../Units/Alpha", [
+             ("Herbes", look(-24, 0.5, 36, -32, 0.8, 34), 0, {"end": (1, 0, -1), "fov": 34, "aim": 1, "aim_offset": "Vector3(0, 0.7, 0)", "cut_to_black": False}),
+             ("Caisse", look(-17, 0.5, 21, -21, 0.8, 19), 7.5, {"end": (0.5, 0, 0.5), "fov": 42, "aim": 1, "aim_offset": "Vector3(0, 0.7, 0)"}),
+         ]))
 
 # 3c. Descente en corde sur le pont de l'aéroglisseur (« Tête de pont »),
 # du stationnaire jusqu'au dernier opérateur à sa place.

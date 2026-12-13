@@ -3119,3 +3119,7 @@
 - `TutorialStation` : ateliers SIMULTANEOUS, SEQUENCE et SIGNAL (cercles numérotés ou A et B), posture exigée sur le cercle d'un atelier REACH.
 - Un enchaînement reste actif jusqu'à la fin de son dernier ordre.
 
+## Trailer : l'infiltration filmée en cinématique
+
+- Le plan « vue tactique » de la séquence 3 (« Enlèvement », vers 1:20) n'affiche plus l'interface du jeu : il est filmé comme les autres, en plans de cinéma au ras du sol (l'équipe accroupie longe le Sabre, puis rejoint la caisse).
+
