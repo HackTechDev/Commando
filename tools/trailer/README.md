@@ -21,3 +21,10 @@ de ses nœuds, sa cinématique jouée pendant `duration` s, ou une
 
 La vidéo n'est pas dans le dépôt (trop lourde) ; sans elle, le bouton
 « Court-métrage » du menu est grisé.
+
+Pendant un rendu, la fenêtre de Godot doit rester visible (ni réduite, ni
+recouverte, ni sur un autre bureau) : sinon Godot ne dessine plus et la
+vidéo répète la dernière image. `render.sh` garde la fenêtre au premier
+plan, recommence une séquence dont des images n'ont pas été dessinées
+(trois fois au plus) et coupe d'après la fin réelle de la vidéo.
+
