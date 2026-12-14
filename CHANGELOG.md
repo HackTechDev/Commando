@@ -3154,3 +3154,12 @@
 - **Les gardes entendent le Sky Master.** Bruit au sol proportionnel au régime des réacteurs, toutes les 1,5 s : les gardes à portée deviennent méfiants et viennent voir. Posé pour l'extraction, il attend réacteurs au ralenti.
 - **« Dernier vol » dans la campagne Sirocco.** Mission pivot de fin de chapitre 4 : elle s'ouvre après « Rouleau compresseur » et « Vallée des marcheurs », et « Le Mantis » l'attend. Réussite : le Sky Master amène l'équipe au plateau du Mantis ; échec : on continue, mais le Prometheus est prévenu (`alert:prometheus`). Plus vigilante si la vallée est en alerte, plus facile après « Feux éteints ». Le test des véhicules de la campagne compte le Sky Master.
 - **Dégâts du Sky Master.** Structure de 1 600 : une balle n'en retire qu'un dixième de ses dégâts (blindé, ricochet), une explosion jusqu'à 500 selon la distance à la coque (cinq charges au contact le détruisent). Jauge dès le premier dégât, fumée sur deux nacelles à 60 %, feu à 30 %. Détruit : trois explosions, épave noircie en feu, solide, portes closes ; ceux qui sont à bord sont tués. En vol, il pique et s'écrase un peu plus loin, ventre au sol. Avion d'extraction détruit : mission échouée.
+
+## Outil Blender : redimensionner un modèle
+
+- **`tools/blender/resize_model.py`**, à lancer avec Blender sans interface (`blender -b modele.blend --python tools/blender/resize_model.py -- options`).
+  - `--scale F` multiplie les dimensions par F, `--length L` met la plus grande dimension à L m. Le point fixe est l'origine, le centre ou le dessous du modèle (`--pivot`).
+  - `--ratio R` allège les gros maillages (modificateur Decimate en fin de pile).
+  - `--out` écrit une copie `.blend` ou un `.glb`/`.gltf` pour Godot (modificateurs appliqués, sans lumières ni caméras) ; `--info` affiche dimensions et faces.
+  - Essai sur le Serenity : 130 m ramenés à 82 m, 1,96 million de faces ramenées à 359 000 (`--ratio 0.1`), `.glb` de 14 Mo en une minute.
+
