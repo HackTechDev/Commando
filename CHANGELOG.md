@@ -3150,4 +3150,4 @@
   - Extraction (`extraction`) : toute l'équipe en vie dans la soute et les autres objectifs remplis, le pilote l'annonce par radio et décolle au bout de 4 s (annulé si quelqu'un redescend). Il monte droit devant jusqu'à 150 m et quitte la carte : objectif `extraction_objective` rempli, mission réussie.
   - Messages radio du pilote à l'approche, à l'arrivée, au départ.
   - Éclairage de soute (visible de loin la nuit, portes ouvertes).
-
+- **Cinématique d'ouverture de « Dernier vol ».** Un plan sur le mât du radar (titre), puis un convertible dépose l'équipe au sud-ouest et repart ; échange radio avec le pilote du Sky Master, en attente au large. Les plans du poser reprennent ceux de « Base aérienne ».
