@@ -83,6 +83,11 @@ const IDLE_POWER := 0.35
 const ENGINE_VOLUME := Vector2(-22.0, 6.0)
 const ENGINE_PITCH := Vector2(0.6, 1.1)
 const ENGINE_RANGE := 600.0
+## Bruit des réacteurs au sol, sous l'appareil (m, à plein régime ;
+## proportionnel au régime) : les gardes à portée, méfiants, viennent voir.
+## Intervalle entre deux bruits (s).
+const ENGINE_NOISE := 80.0
+const NOISE_INTERVAL := 1.5
 ## Départ définitif : hauteur atteinte, longueur de la montée (m).
 const DEPART_HEIGHT := 150.0
 const DEPART_CLIMB := 1400.0
@@ -150,6 +155,7 @@ var _boarding: bool = false
 var _boarding_left: float = 0.0
 var _check_left: float = 0.0
 var _engine: AudioStreamPlayer3D
+var _noise_left: float = 0.0
 
 
 func _ready() -> void:
@@ -567,10 +573,16 @@ func _build_engine_sound() -> void:
 	model.add_child(_engine)
 
 
-## Posé, le régime retombe jusqu'à l'arrêt ; le son suit le régime.
+## Posé, le régime retombe jusqu'à l'arrêt (au ralenti s'il attend
+## l'équipe pour l'extraction) ; le son et le bruit suivent le régime.
 func _update_engines(delta: float) -> void:
 	if not flying:
-		power = move_toward(power, 0.0, SPOOL_DOWN * delta)
+		var waiting := extraction and not away and not departed
+		power = move_toward(power, IDLE_POWER if waiting else 0.0, SPOOL_DOWN * delta)
+	_noise_left -= delta
+	if noise_radius() > 1.0 and _noise_left <= 0.0 and not away and not departed:
+		_noise_left = NOISE_INTERVAL
+		EventBus.noise_emitted.emit(noise_point(), noise_radius(), &"distraction")
 	if _engine == null:
 		return
 	if power > 0.0:
@@ -720,3 +732,16 @@ func arrive() -> bool:
 	model.visible = true
 	EventBus.radio_message.emit("Pilote : « Radar éteint, je viens vous chercher. Posé dans une minute. »")
 	return true
+
+
+## Rayon du bruit des réacteurs : suit le régime, décroît avec la hauteur
+## (nul au-delà de 120 m).
+func noise_radius() -> float:
+	var height := model.position.y if model else 0.0
+	return ENGINE_NOISE * power * clampf(1.0 - height / 120.0, 0.0, 1.0)
+
+
+## Point du sol sous l'appareil, d'où part le bruit.
+func noise_point() -> Vector3:
+	var at := model.global_position if model else global_position
+	return Vector3(at.x, global_position.y, at.z)

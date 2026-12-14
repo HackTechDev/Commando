@@ -3151,3 +3151,4 @@
   - Messages radio du pilote à l'approche, à l'arrivée, au départ.
   - Éclairage de soute (visible de loin la nuit, portes ouvertes).
 - **Cinématique d'ouverture de « Dernier vol ».** Un plan sur le mât du radar (titre), puis un convertible dépose l'équipe au sud-ouest et repart ; échange radio avec le pilote du Sky Master, en attente au large. Les plans du poser reprennent ceux de « Base aérienne ».
+- **Les gardes entendent le Sky Master.** Bruit au sol proportionnel au régime des réacteurs, toutes les 1,5 s : les gardes à portée deviennent méfiants et viennent voir. Posé pour l'extraction, il attend réacteurs au ralenti.
