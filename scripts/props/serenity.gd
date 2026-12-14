@@ -22,8 +22,9 @@ extends StaticBody3D
 ## parois simples. La porte avant inclinée, sous le cou, s'abaisse en rampe
 ## jusqu'au sol (`cargo_open`, pupitre `TriggerZone` à méta
 ## `serenity_action` = "cargo") ; la rampe n'est praticable qu'une fois au
-## sol. Vu du dessus, le vaisseau s'estompe quand un opérateur est dedans
-## (`OcclusionFader`).
+## sol. Vu du dessus, la coque s'estompe quand elle cache un opérateur
+## (`OcclusionFader`), presque entièrement s'il est à bord (`ABOARD_FADE`) ;
+## l'aménagement de la soute (nœud `Interior`) reste net.
 ##
 ## Le modèle est remis dans le repère du jeu : avant vers -Z, posé au sol
 ## (y = 0), centré sur le nœud. Fichier manquant : un pavé gris marqué
@@ -70,6 +71,8 @@ const DOOR_ANGLE := deg_to_rad(59.7)
 ## Collision du modèle retirée autour de la soute (remplacée par les parois).
 const BAY_CUT := AABB(Vector3(-18.0, 2.0, -21.0), Vector3(36.0, 36.0, 46.0))
 const OPEN_TIME := 7.0
+## Opacité retirée à la coque quand un opérateur est à bord.
+const ABOARD_FADE := 0.95
 ## Aménagement : passerelle en U (côtés et fond) à `CATWALK_HEIGHT` au-dessus
 ## du plancher, large de `CATWALK_WIDTH`, garde-corps de `RAIL_HEIGHT` ; un
 ## escalier de chaque côté, de `STAIR_FOOT` (z, au plancher) jusqu'à la
@@ -115,6 +118,9 @@ var _ramp_floor: StaticBody3D
 var _door_plug: StaticBody3D
 var _tween: Tween
 var _materials := {}
+## Aménagement de la soute (plancher, passerelles, rampe, éclairage) : jamais
+## estompé.
+var _interior: Node3D
 
 
 func _ready() -> void:
@@ -272,6 +278,10 @@ static func ramp_foot() -> float:
 
 ## Plancher, parois, plafond, rampe et bouchon de porte, éclairage.
 func _build_bay() -> void:
+	_interior = Node3D.new()
+	_interior.name = "Interior"
+	_interior.set_meta(OcclusionFader.KEEP_META, true)
+	add_child(_interior)
 	var outer := BAY_HALF + WALL
 	var height := BAY_TOP - BAY_FLOOR
 	# Parois (couche des occultants, sur le corps du vaisseau).
@@ -310,20 +320,20 @@ func _build_bay() -> void:
 	deck_mesh.material = _paint_material(["Deck", Color(0.24, 0.23, 0.21), 0.8, 0.4, false])
 	deck.mesh = deck_mesh
 	deck.position = Vector3(0.0, BAY_FLOOR - 0.05, (BAY_FRONT + BAY_BACK) * 0.5)
-	add_child(deck)
+	_interior.add_child(deck)
 	var lamp := OmniLight3D.new()
 	lamp.name = "BayLight"
 	lamp.light_color = Color(1.0, 0.85, 0.65)
 	lamp.light_energy = 1.4
 	lamp.omni_range = 24.0
 	lamp.position = Vector3(0.0, BAY_FLOOR + 6.0, (BAY_FRONT + BAY_BACK) * 0.5)
-	add_child(lamp)
+	_interior.add_child(lamp)
 	_furnish()
 	# Rampe : pivot à la charnière, plateau le long de -Z.
 	_ramp = Node3D.new()
 	_ramp.name = "Ramp"
 	_ramp.position = HINGE
-	add_child(_ramp)
+	_interior.add_child(_ramp)
 	var plate := MeshInstance3D.new()
 	var plate_mesh := BoxMesh.new()
 	plate_mesh.size = Vector3(RAMP_HALF * 2.0, RAMP_THICK, RAMP_LENGTH)
@@ -366,7 +376,7 @@ func _furnish() -> void:
 		flight.position = Vector3(side * (stair_in + inner) * 0.5, middle_y - CATWALK_THICK * 0.5, middle_z)
 		# Montée vers +Z : rotation négative autour de X.
 		flight.rotation.x = -tilt
-		add_child(flight)
+		_interior.add_child(flight)
 		# Garde-corps de l'escalier, côté vide.
 		_rail_box(Vector3(side * stair_in, middle_y + RAIL_HEIGHT * 0.5, middle_z), Vector3(0.1, RAIL_HEIGHT, slope), rail, -tilt)
 	_floor_body("Catwalks", faces)
@@ -391,7 +401,7 @@ func _furnish() -> void:
 		lamp.light_energy = 1.2
 		lamp.omni_range = 18.0
 		lamp.position = Vector3(0.0, deck + 4.0, z)
-		add_child(lamp)
+		_interior.add_child(lamp)
 
 
 ## Plateau visible, `center` au niveau de sa face supérieure.
@@ -402,7 +412,7 @@ func _slab(center: Vector3, size: Vector3, material: Material) -> void:
 	box.material = material
 	slab.mesh = box
 	slab.position = center - Vector3(0.0, size.y * 0.5, 0.0)
-	add_child(slab)
+	_interior.add_child(slab)
 
 
 ## Garde-corps droit de `a` à `b` (au niveau du sol) : barre visible et
@@ -422,13 +432,23 @@ func _rail_box(center: Vector3, size: Vector3, material: Material, tilt: float) 
 	bar_mesh.material = material
 	bar.mesh = bar_mesh
 	bar.transform = Transform3D(basis, center + basis * Vector3(0.0, size.y * 0.5, 0.0))
-	add_child(bar)
+	_interior.add_child(bar)
 	var shape := CollisionShape3D.new()
 	var box := BoxShape3D.new()
 	box.size = size
 	shape.shape = box
 	shape.transform = Transform3D(basis, center)
 	add_child(shape)
+
+
+## Estompage de la coque (`OcclusionFader`) : presque entière si un
+## opérateur est à bord, comme les autres décors sinon.
+func occlusion_fade() -> float:
+	for node in get_tree().get_nodes_in_group(&"commandos"):
+		var unit := node as Node3D
+		if unit and in_bay(to_local(unit.global_position)):
+			return ABOARD_FADE
+	return OcclusionFader.FADE
 
 
 ## Pose la rampe selon `cargo_open` ; la porte du modèle ne s'affiche que

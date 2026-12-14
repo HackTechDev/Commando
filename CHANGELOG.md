@@ -3188,3 +3188,8 @@
 - La soute est aménagée, avec plusieurs niveaux praticables : passerelle en U à 8 m au-dessus du plancher, avec garde-corps ; deux escaliers ; cinq piles de caisses ; trois plafonniers.
 - Carte `test_serenity` agrandie (300 m), décor et zones écartés.
 
+## Serenity : coque transparente à bord
+
+- **`OcclusionFader`** : un décor peut régler son estompage par une méthode `occlusion_fade()`, et garder net un sous-arbre marqué de la méta `occlusion_keep` (`OcclusionFader.KEEP_META`).
+- **Serenity** : sa coque perd 95 % de son opacité quand un opérateur est dans la soute (75 % sinon). L'aménagement reste net : plancher, passerelles, escaliers, garde-corps, rampe et caisses.
+

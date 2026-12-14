@@ -11,6 +11,10 @@ extends Node
 ## trajet (jusqu'à `MAX_LAYERS`) voit ses maillages estompés
 ## (`MeshFade.occlude`), puis rendus quand plus rien n'est caché derrière.
 ## Un corps estompé laisse passer les clics (`is_faded_body`).
+##
+## Un décor peut régler son estompage par une méthode `occlusion_fade()`
+## (opacité retirée, à la place de `FADE`), et garder net un sous-arbre de
+## maillages marqué de la méta `KEEP_META` (aménagement intérieur).
 
 const MASK_OCCLUDERS := 0b10
 const CHECK_INTERVAL := 0.1
@@ -28,6 +32,8 @@ const AIM_HEIGHTS := {
 ## Recul du point de départ des rayons, le long de l'axe de la caméra (m).
 const RAY_BACK := 120.0
 const FADED_META := &"occlusion_faded"
+## Méta d'un nœud dont les maillages ne sont jamais estompés.
+const KEEP_META := &"occlusion_keep"
 
 ## Corps estompés ou en train de revenir : corps → {"meshes", "fade"}.
 var _bodies: Dictionary = {}
@@ -74,14 +80,14 @@ func _physics_process(delta: float) -> void:
 			gone.append(body)
 			continue
 		var entry: Dictionary = _bodies[body]
-		var goal := FADE if _wanted.has(body) else 0.0
+		var goal: float = _wanted.get(body, 0.0)
 		var fade: float = entry["fade"]
 		(body as Node).set_meta(FADED_META, goal > 0.0)
 		if is_equal_approx(fade, goal):
 			if goal == 0.0:
 				gone.append(body)
 			continue
-		fade = move_toward(fade, goal, delta * FADE / FADE_TIME)
+		fade = move_toward(fade, goal, delta * maxf(FADE, goal) / FADE_TIME)
 		entry["fade"] = fade
 		for mesh: MeshInstance3D in entry["meshes"]:
 			if is_instance_valid(mesh):
@@ -125,7 +131,7 @@ func _find_occluders() -> Dictionary:
 				query.exclude += [hit["rid"]]
 				if body and not _ignored.has(body.get_instance_id()):
 					if _is_candidate(body):
-						found[body] = true
+						found[body] = body.call(&"occlusion_fade") if body.has_method(&"occlusion_fade") else FADE
 					else:
 						_ignored[body.get_instance_id()] = true
 	return found
@@ -144,14 +150,15 @@ func _is_candidate(body: CollisionObject3D) -> bool:
 	return not _meshes_of(body).is_empty()
 
 
-## Maillages d'un corps : ses descendants, sans entrer dans un autre corps.
+## Maillages d'un corps : ses descendants, sans entrer dans un autre corps
+## ni dans un sous-arbre marqué `KEEP_META`.
 func _meshes_of(body: Node) -> Array[MeshInstance3D]:
 	var meshes: Array[MeshInstance3D] = []
 	var stack: Array[Node] = [body]
 	while not stack.is_empty():
 		var node: Node = stack.pop_back()
 		for child in node.get_children():
-			if child is CollisionObject3D:
+			if child is CollisionObject3D or child.has_meta(KEEP_META):
 				continue
 			if child is MeshInstance3D and (child as MeshInstance3D).mesh:
 				meshes.append(child)
