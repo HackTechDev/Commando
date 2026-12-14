@@ -3181,3 +3181,10 @@
 - Une zone peut remplir un objectif par sa méta `serenity_objective`.
 - Carte `test_serenity` : un pupitre à gauche du nez et un nouvel objectif, monter dans la soute.
 
+## Serenity : taille doublée et soute aménagée
+
+- Le Serenity fait 164 m de long au lieu de 82 m : les deux glTF sont réexportés par `resize_model.py --length 164`, et les cotes de la soute doublées.
+  - Plancher à 5,6 m, 25,6 m de large, rampe de 9,5 m.
+- La soute est aménagée, avec plusieurs niveaux praticables : passerelle en U à 8 m au-dessus du plancher, avec garde-corps ; deux escaliers ; cinq piles de caisses ; trois plafonniers.
+- Carte `test_serenity` agrandie (300 m), décor et zones écartés.
+

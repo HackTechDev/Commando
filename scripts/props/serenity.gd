@@ -5,7 +5,9 @@ extends StaticBody3D
 ## converti depuis Blender en glTF (`tools/blender/resize_model.py`, voir
 ## `assets/TEXTURES.md`) et lu à la volée depuis `AssetPaths.models_dir()` :
 ##
-## - `serenity/serenity.glb` : le modèle affiché (82 m de long, allégé) ;
+## - `serenity/serenity.glb` : le modèle affiché (164 m de long, le double
+##   du vaisseau de la série, pour une soute à l'échelle des opérateurs ;
+##   allégé) ;
 ## - `serenity/serenity_collision.glb` : une version très simplifiée, dont
 ##   les faces forment la collision (couche des occultants) : on passe
 ##   sous les ailes et entre les pieds, pas à travers la coque.
@@ -48,28 +50,49 @@ const PAINT: Array[Array] = [
 ]
 ## Soute (repère du nœud, mètres) : plancher, demi-largeur praticable,
 ## avant (porte), fond et plafond.
-const BAY_FLOOR := 2.8
-const BAY_HALF := 6.4
-const BAY_FRONT := -7.8
-const BAY_BACK := 11.0
-const BAY_TOP := 16.0
+const BAY_FLOOR := 5.6
+const BAY_HALF := 12.8
+const BAY_FRONT := -15.6
+const BAY_BACK := 22.0
+const BAY_TOP := 32.0
 const WALL := 0.8
 ## Porte-rampe : charnière basse, demi-largeur, longueur, épaisseur, et
 ## pièce du modèle qu'elle remplace une fois en mouvement.
 const HINGE := Vector3(0.0, BAY_FLOOR, BAY_FRONT)
-const RAMP_HALF := 3.6
-const RAMP_LENGTH := 4.75
-const RAMP_THICK := 0.25
+const RAMP_HALF := 7.2
+const RAMP_LENGTH := 9.5
+const RAMP_THICK := 0.4
 const DOOR_PART := "BodyCargoBayDoors"
 ## Haut de l'ouverture de la porte.
-const DOOR_TOP := 6.9
+const DOOR_TOP := 13.8
 ## Inclinaison de la porte fermée (le haut penché vers l'avant).
 const DOOR_ANGLE := deg_to_rad(59.7)
 ## Collision du modèle retirée autour de la soute (remplacée par les parois).
-const BAY_CUT := AABB(Vector3(-9.0, 1.0, -10.5), Vector3(18.0, 18.0, 23.0))
-const OPEN_TIME := 5.0
+const BAY_CUT := AABB(Vector3(-18.0, 2.0, -21.0), Vector3(36.0, 36.0, 46.0))
+const OPEN_TIME := 7.0
+## Aménagement : passerelle en U (côtés et fond) à `CATWALK_HEIGHT` au-dessus
+## du plancher, large de `CATWALK_WIDTH`, garde-corps de `RAIL_HEIGHT` ; un
+## escalier de chaque côté, de `STAIR_FOOT` (z, au plancher) jusqu'à la
+## passerelle du fond.
+const CATWALK_HEIGHT := 8.0
+const CATWALK_WIDTH := 3.0
+const CATWALK_THICK := 0.3
+const RAIL_HEIGHT := 1.1
+const STAIR_WIDTH := 2.6
+const STAIR_FOOT := 5.0
+## Piles de caisses (repère du nœud, au plancher) : coin, colonnes (x) ×
+## rangées (z) × étages.
+const CRATE_STACKS: Array[Array] = [
+	[Vector3(-6.0, 0.0, -6.0), Vector3i(3, 2, 2)],
+	[Vector3(4.5, 0.0, -2.0), Vector3i(2, 2, 1)],
+	[Vector3(-3.0, 0.0, 10.0), Vector3i(4, 2, 3)],
+	[Vector3(3.0, 0.0, 15.0), Vector3i(2, 3, 2)],
+	[Vector3(-10.5, 0.0, -2.0), Vector3i(1, 3, 1)],
+]
+const CRATE_SCENE := preload("res://scenes/props/crate.tscn")
+const CRATE_SIZE := 1.2
 ## Pavé de remplacement : longueur, largeur, hauteur (m).
-const PLACEHOLDER := Vector3(50.0, 12.0, 82.0)
+const PLACEHOLDER := Vector3(100.0, 24.0, 164.0)
 
 ## Objectif rempli quand un opérateur entre dans une zone (`TriggerZone`)
 ## qui désigne le vaisseau (carte d'essai) ; "" : aucun.
@@ -292,9 +315,10 @@ func _build_bay() -> void:
 	lamp.name = "BayLight"
 	lamp.light_color = Color(1.0, 0.85, 0.65)
 	lamp.light_energy = 1.4
-	lamp.omni_range = 16.0
+	lamp.omni_range = 24.0
 	lamp.position = Vector3(0.0, BAY_FLOOR + 6.0, (BAY_FRONT + BAY_BACK) * 0.5)
 	add_child(lamp)
+	_furnish()
 	# Rampe : pivot à la charnière, plateau le long de -Z.
 	_ramp = Node3D.new()
 	_ramp.name = "Ramp"
@@ -307,6 +331,104 @@ func _build_bay() -> void:
 	plate.mesh = plate_mesh
 	plate.position = Vector3(0.0, -RAMP_THICK * 0.5, -RAMP_LENGTH * 0.5)
 	_ramp.add_child(plate)
+
+
+## Passerelle en U, escaliers, garde-corps, caisses et plafonniers, d'après
+## les plans de la soute du vaisseau de la série.
+func _furnish() -> void:
+	var deck := BAY_FLOOR + CATWALK_HEIGHT
+	var inner := BAY_HALF - CATWALK_WIDTH
+	var back := BAY_BACK - CATWALK_WIDTH
+	var metal := _paint_material(["Catwalk", Color(0.2, 0.2, 0.19), 0.6, 0.6, false])
+	var rail := _paint_material(["Rail", Color(0.75, 0.6, 0.2), 0.5, 0.5, false])
+	# Passerelles : sol praticable (couche 1) et plateau visible.
+	var faces := PackedVector3Array()
+	for side: float in [-1.0, 1.0]:
+		_floor_quad(faces, Vector3(side * inner, deck, BAY_FRONT), Vector3(side * BAY_HALF, deck, BAY_FRONT), Vector3(side * BAY_HALF, deck, back), Vector3(side * inner, deck, back))
+		_slab(Vector3(side * (inner + BAY_HALF) * 0.5, deck, (BAY_FRONT + back) * 0.5), Vector3(CATWALK_WIDTH, CATWALK_THICK, back - BAY_FRONT), metal)
+	_floor_quad(faces, Vector3(-BAY_HALF, deck, back), Vector3(BAY_HALF, deck, back), Vector3(BAY_HALF, deck, BAY_BACK), Vector3(-BAY_HALF, deck, BAY_BACK))
+	_slab(Vector3(0.0, deck, (back + BAY_BACK) * 0.5), Vector3(BAY_HALF * 2.0, CATWALK_THICK, CATWALK_WIDTH), metal)
+	# Escaliers : du plancher (z = STAIR_FOOT) au bord de la passerelle du
+	# fond, le long de la passerelle latérale.
+	var stair_in := inner - STAIR_WIDTH
+	var run := back - STAIR_FOOT
+	var slope := sqrt(run * run + CATWALK_HEIGHT * CATWALK_HEIGHT)
+	var tilt := atan2(CATWALK_HEIGHT, run)
+	var middle_y := (BAY_FLOOR + deck) * 0.5
+	var middle_z := (STAIR_FOOT + back) * 0.5
+	for side: float in [-1.0, 1.0]:
+		_floor_quad(faces, Vector3(side * stair_in, BAY_FLOOR, STAIR_FOOT), Vector3(side * inner, BAY_FLOOR, STAIR_FOOT), Vector3(side * inner, deck, back), Vector3(side * stair_in, deck, back))
+		var flight := MeshInstance3D.new()
+		var flight_mesh := BoxMesh.new()
+		flight_mesh.size = Vector3(STAIR_WIDTH, CATWALK_THICK, slope)
+		flight_mesh.material = metal
+		flight.mesh = flight_mesh
+		flight.position = Vector3(side * (stair_in + inner) * 0.5, middle_y - CATWALK_THICK * 0.5, middle_z)
+		# Montée vers +Z : rotation négative autour de X.
+		flight.rotation.x = -tilt
+		add_child(flight)
+		# Garde-corps de l'escalier, côté vide.
+		_rail_box(Vector3(side * stair_in, middle_y + RAIL_HEIGHT * 0.5, middle_z), Vector3(0.1, RAIL_HEIGHT, slope), rail, -tilt)
+	_floor_body("Catwalks", faces)
+	# Garde-corps des passerelles, côté vide (ouvert au débouché des escaliers).
+	for side: float in [-1.0, 1.0]:
+		_rail(Vector3(side * inner, deck, BAY_FRONT), Vector3(side * inner, deck, back), rail)
+	_rail(Vector3(-stair_in, deck, back), Vector3(stair_in, deck, back), rail)
+	# Caisses.
+	for stack: Array in CRATE_STACKS:
+		var corner: Vector3 = stack[0]
+		var count: Vector3i = stack[1]
+		for x in count.x:
+			for z in count.y:
+				for y in count.z:
+					var crate := CRATE_SCENE.instantiate() as Node3D
+					crate.position = Vector3(corner.x + x * CRATE_SIZE, BAY_FLOOR + y * CRATE_SIZE, corner.z + z * CRATE_SIZE)
+					add_child(crate)
+	# Plafonniers.
+	for z: float in [BAY_FRONT + 8.0, (BAY_FRONT + BAY_BACK) * 0.5, BAY_BACK - 8.0]:
+		var lamp := OmniLight3D.new()
+		lamp.light_color = Color(1.0, 0.85, 0.65)
+		lamp.light_energy = 1.2
+		lamp.omni_range = 18.0
+		lamp.position = Vector3(0.0, deck + 4.0, z)
+		add_child(lamp)
+
+
+## Plateau visible, `center` au niveau de sa face supérieure.
+func _slab(center: Vector3, size: Vector3, material: Material) -> void:
+	var slab := MeshInstance3D.new()
+	var box := BoxMesh.new()
+	box.size = size
+	box.material = material
+	slab.mesh = box
+	slab.position = center - Vector3(0.0, size.y * 0.5, 0.0)
+	add_child(slab)
+
+
+## Garde-corps droit de `a` à `b` (au niveau du sol) : barre visible et
+## paroi de collision (couche des occultants) qui borde la navigation.
+func _rail(a: Vector3, b: Vector3, material: Material) -> void:
+	var size := (b - a).abs() + Vector3(0.1, 0.0, 0.1)
+	_rail_box((a + b) * 0.5 + Vector3(0.0, RAIL_HEIGHT * 0.5, 0.0), Vector3(size.x, RAIL_HEIGHT, size.z), material, 0.0)
+
+
+## Boîte de garde-corps (centre, taille, inclinaison autour de X) : barre
+## visible en haut, collision pleine.
+func _rail_box(center: Vector3, size: Vector3, material: Material, tilt: float) -> void:
+	var basis := Basis(Vector3.RIGHT, tilt)
+	var bar := MeshInstance3D.new()
+	var bar_mesh := BoxMesh.new()
+	bar_mesh.size = Vector3(size.x, 0.08, size.z)
+	bar_mesh.material = material
+	bar.mesh = bar_mesh
+	bar.transform = Transform3D(basis, center + basis * Vector3(0.0, size.y * 0.5, 0.0))
+	add_child(bar)
+	var shape := CollisionShape3D.new()
+	var box := BoxShape3D.new()
+	box.size = size
+	shape.shape = box
+	shape.transform = Transform3D(basis, center)
+	add_child(shape)
 
 
 ## Pose la rampe selon `cargo_open` ; la porte du modèle ne s'affiche que
