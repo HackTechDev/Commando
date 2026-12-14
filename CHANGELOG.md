@@ -3137,3 +3137,4 @@
   - Soute traversante : le nez-soute se relève, la rampe avant descend au sol, la porte-rampe arrière s'abaisse (`cargo_open`, `rear_open`).
 - **Appareil posé `SkyMaster`** : corps de collision dans la couche des occultants, ventre à 3 m du sol (on passe dessous). Il s'ouvre ou se ferme en 6 s, et un pupitre (`TriggerZone`) le commande.
 - **Carte d'essai `test_sky_master`** (ordre 31), sans ennemis : l'appareil au milieu de l'aire, un hangar, l'équipe devant le nez. Le pupitre jaune ouvre la soute (objectif), puis la referme.
+- **Soute praticable à pied.** Plancher, parois et plafond ; portes ouvertes, on monte par la rampe avant ou la porte-rampe arrière et on traverse l'appareil. Les rampes deviennent praticables une fois au sol, et le nez et la porte arrière bouchent la soute une fois refermés. La navigation est recalculée à chaque ouverture et à chaque fermeture.
