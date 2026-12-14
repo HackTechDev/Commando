@@ -498,3 +498,14 @@ func _pose_rear() -> void:
 
 static func _ease(t: float) -> float:
 	return t * t * (3.0 - 2.0 * t)
+
+
+## Épave : tout noirci, feux et éclairage de soute éteints.
+func set_wrecked() -> void:
+	for key: StringName in _materials:
+		var material := _materials[key] as StandardMaterial3D
+		material.albedo_color = material.albedo_color.darkened(0.6).lerp(Color(0.08, 0.07, 0.06), 0.3)
+		material.emission_enabled = false
+	var lamp := get_node_or_null(^"HoldLight") as OmniLight3D
+	if lamp:
+		lamp.visible = false

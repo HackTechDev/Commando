@@ -35,6 +35,13 @@ extends StaticBody3D
 ## Arrivée (`start_away`) : absent au départ, il arrive quand l'objectif
 ## `arrive_after` est rempli (ou sur `arrive`) : finale depuis le bord de
 ## la carte, atterrissage, arrêt à sa place, puis il ouvre sa soute.
+##
+## Dégâts (`structure`) : les balles l'éraflent (blindé), les explosions
+## (grenade, charge, roquette) l'entament selon la distance à la coque.
+## Jauge dès le premier dégât, fumée puis feu aux nacelles ; détruit, il
+## explose et reste en épave noircie (en vol, il s'écrase là où il est) ;
+## ceux qui sont à bord y restent. Avion d'extraction détruit : mission
+## échouée.
 
 const LAYER_FLOOR := 1 << 0
 const LAYER_OCCLUDERS := 1 << 1
@@ -95,6 +102,22 @@ const DEPART_CLIMB := 1400.0
 ## intervalle des vérifications (s).
 const DEPART_DELAY := 4.0
 const CHECK_INTERVAL := 0.5
+## Dégâts : structure neuve, part d'une balle, dégâts d'une explosion au
+## contact de la coque ; parts de structure où il fume, où il brûle.
+const STRUCTURE := 1600.0
+const BULLET_SHARE := 0.1
+const BLAST_DAMAGE := 500.0
+const SMOKE_SHARE := 0.6
+const FIRE_SHARE := 0.3
+## Épave : chute (s), explosions (rayon, dégâts, bruit), enfoncement de
+## l'épave écrasée, train rentré (m).
+const FALL_TIME := 3.5
+const WRECK_BLAST := 12.0
+const WRECK_DAMAGE := 160.0
+const WRECK_NOISE := 150.0
+const CRASH_SINK := 2.6
+## Feux de l'épave (repère du modèle) : nacelles hautes, basses, dos.
+const FIRE_SPOTS: Array[Vector3] = [Vector3(9.2, 11.0, -3.0), Vector3(-17.0, 5.6, 0.0), Vector3(-9.2, 11.0, -3.0), Vector3(17.0, 5.6, 0.0), Vector3(0.0, 10.6, 6.0), Vector3(0.0, 10.2, -12.0)]
 ## Vitesse au départ et à l'arrêt du roulage (m/s).
 const ROLL_START := 1.0
 const ROLL_STOP := 0.5
@@ -156,6 +179,12 @@ var _boarding_left: float = 0.0
 var _check_left: float = 0.0
 var _engine: AudioStreamPlayer3D
 var _noise_left: float = 0.0
+## Structure restante ; détruit (épave) ; jauge, feux ; chute en cours.
+var structure: float = STRUCTURE
+var destroyed: bool = false
+var _gauge: Label3D
+var _fires: Array[Node3D] = []
+var _fall: Tween
 
 
 func _ready() -> void:
@@ -173,6 +202,8 @@ func _ready() -> void:
 	_build_floors()
 	_apply_doors(cargo_open >= 1.0, rear_open >= 1.0)
 	_build_engine_sound()
+	if not Engine.is_editor_hint():
+		add_to_group(Explosion.VEHICLES_GROUP)
 	if start_away and not Engine.is_editor_hint():
 		away = true
 		model.visible = false
@@ -319,7 +350,7 @@ func close_cargo() -> void:
 ## Pupitre (`TriggerZone`) : ouvre ou ferme la soute, ou tour de piste
 ## (méta `sky_master_action` à « circuit »).
 func trigger(zone: Node) -> void:
-	if flying:
+	if flying or destroyed:
 		return
 	if zone and String(zone.get_meta(&"sky_master_action", "")) == "circuit":
 		fly_circuit()
@@ -348,7 +379,7 @@ func _animate(goal: float) -> void:
 
 ## Fait un tour de piste (refuse en vol) ; referme d'abord la soute.
 func fly_circuit() -> bool:
-	if flying:
+	if flying or destroyed:
 		return false
 	flying = true
 	if cargo_open > 0.0 or rear_open > 0.0:
@@ -456,7 +487,7 @@ func _speed(at: float, total: float) -> float:
 
 
 func _physics_process(delta: float) -> void:
-	if Engine.is_editor_hint():
+	if Engine.is_editor_hint() or destroyed:
 		return
 	_update_engines(delta)
 	if extraction and not flying and not departed:
@@ -745,3 +776,166 @@ func noise_radius() -> float:
 func noise_point() -> Vector3:
 	var at := model.global_position if model else global_position
 	return Vector3(at.x, global_position.y, at.z)
+
+
+# --- Dégâts ----------------------------------------------------------------
+
+## Balle qui frappe la coque : éclat, ricochet, un peu de structure ; tirée
+## depuis la soute, elle ne l'abîme pas.
+func take_shot(damage: float, at: Vector3, from: Vector3) -> void:
+	if destroyed or away or departed:
+		return
+	ShotImpact.spark(get_parent() as Node3D, at, from)
+	Sfx.play_at(&"ricochet", at, -4.0)
+	if in_hold(model.to_local(from)):
+		return
+	_damage(damage * BULLET_SHARE)
+
+
+## Explosion : dégâts selon la distance à la coque.
+func blast(at: Vector3, radius: float) -> void:
+	if destroyed or away or departed:
+		return
+	var distance := distance_to_hull(at)
+	if distance <= radius:
+		_damage(BLAST_DAMAGE * (1.0 - distance / maxf(radius, 0.1)))
+
+
+## Distance (m) de `point` (monde) aux volumes de la coque, là où est le
+## modèle (en vol aussi).
+func distance_to_hull(point: Vector3) -> float:
+	var local := model.to_local(point)
+	var best := INF
+	for box: AABB in hull_boxes():
+		best = minf(best, local.clamp(box.position, box.end).distance_to(local))
+	return best
+
+
+func _damage(amount: float) -> void:
+	structure = maxf(structure - amount, 0.0)
+	_show_damage()
+	if structure <= 0.0:
+		_destroy()
+
+
+## Jauge dès le premier dégât ; fumée sur deux nacelles, puis feu, puis
+## partout (épave).
+func _show_damage() -> void:
+	if _gauge == null:
+		_gauge = Label3D.new()
+		_gauge.name = "Structure"
+		_gauge.fixed_size = true
+		_gauge.font_size = 26
+		_gauge.outline_size = 8
+		_gauge.pixel_size = 0.0012
+		_gauge.outline_modulate = Color(0.0, 0.0, 0.0, 0.8)
+		_gauge.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+		_gauge.no_depth_test = true
+		_gauge.shaded = false
+		_gauge.position = Vector3(0.0, 18.0, 0.0)
+		model.add_child(_gauge)
+	var share := structure / STRUCTURE
+	_gauge.text = "Détruit" if destroyed else "Structure %d %%" % ceili(share * 100.0)
+	_gauge.modulate = Color(1.0, 0.35, 0.25) if share <= SMOKE_SHARE else Color(1.0, 0.85, 0.4)
+	var wanted := 0
+	if destroyed:
+		wanted = FIRE_SPOTS.size()
+	elif share <= FIRE_SHARE:
+		wanted = 3
+	elif share <= SMOKE_SHARE:
+		wanted = 2
+	while _fires.size() < wanted:
+		var k := _fires.size()
+		var fire := _make_fire(k >= 2, 2.0 if k < 4 else 3.0)
+		model.add_child(fire)
+		fire.position = FIRE_SPOTS[k]
+		_fires.append(fire)
+
+
+func _make_fire(flames_too: bool, size: float) -> Node3D:
+	var fire := Node3D.new()
+	fire.name = "Fire"
+	var material := StandardMaterial3D.new()
+	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	material.vertex_color_use_as_albedo = true
+	material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	if flames_too:
+		fire.add_child(Prometheus._puffs(material, 40, 0.9, 1.0 * size, Vector3(0, 2.5, 0), Color(1.0, 0.55, 0.12, 0.95), Color(0.9, 0.2, 0.05, 0.0)))
+		var light := OmniLight3D.new()
+		light.light_color = Color(1.0, 0.55, 0.2)
+		light.light_energy = 3.0
+		light.omni_range = 6.0 * size
+		fire.add_child(light)
+	var smoke := Prometheus._puffs(material, 36, 6.0, 1.8 * size, Vector3(0.6, 1.4, 0), Color(0.12, 0.11, 0.1, 0.75), Color(0.3, 0.3, 0.3, 0.0))
+	smoke.position.y = 1.5
+	fire.add_child(smoke)
+	return fire
+
+
+## Détruit : en vol, il pique et s'écrase ; au sol, il explose sur place.
+func _destroy() -> void:
+	if destroyed:
+		return
+	destroyed = true
+	_boarding = false
+	if _tween:
+		_tween.kill()
+	_show_damage()
+	if extraction:
+		get_tree().create_timer(3.0, false).timeout.connect(func() -> void:
+			EventBus.mission_ended.emit(false, "ÉCHEC — Sky Master détruit"))
+	if flying and model.position.y > 1.0:
+		_fall = create_tween()
+		var from := model.transform
+		var forward := -from.basis.z
+		var ground := Vector3(from.origin.x + forward.x * model.position.y * 1.5, 0.0, from.origin.z + forward.z * model.position.y * 1.5)
+		_fall.tween_method(func(t: float) -> void:
+			var at := from.origin.lerp(ground, t)
+			at.y = lerpf(from.origin.y, 0.0, t * t)
+			model.transform = Transform3D(Basis.from_euler(Vector3(lerpf(_pitch, deg_to_rad(-12.0), t), _yaw, _bank * (1.0 - t))), at)
+			_carry(), 0.0, 1.0, FALL_TIME)
+		_fall.tween_callback(_wreck.bind(true))
+	else:
+		_wreck(flying)
+
+
+## Épave là où il gît : explosions, tout noirci, ceux qui sont à bord
+## tués ; solide, portes closes (écrasé : posé sur le ventre).
+func _wreck(crashed: bool) -> void:
+	var was_flying := flying
+	flying = false
+	_departing = false
+	_arriving = false
+	_path = PackedVector3Array()
+	power = 0.0
+	if _engine:
+		_engine.stop()
+	# Le nœud vient là où gît l'épave (les collisions la suivent).
+	var lying := model.global_transform
+	var yaw := lying.basis.get_euler().y
+	global_transform = Transform3D(Basis(Vector3.UP, yaw), Vector3(lying.origin.x, global_position.y - (CRASH_SINK if crashed else 0.0), lying.origin.z))
+	model.transform = Transform3D.IDENTITY
+	model.gear_down = 0.0 if crashed else model.gear_down
+	model.set_wrecked()
+	var scene := get_tree().current_scene if get_tree().current_scene else get_parent()
+	for k in 3:
+		Explosion.detonate(scene, model.to_global(FIRE_SPOTS[k]), WRECK_BLAST, WRECK_DAMAGE, WRECK_NOISE)
+	# Ceux qui sont à bord ne s'en sortent pas.
+	var aboard := passengers()
+	for unit: Node3D in _carried:
+		if is_instance_valid(unit):
+			unit.process_mode = _carried[unit][1]
+			unit.visible = true
+			unit.global_position.y = global_position.y + SkyMasterModel.HOLD_FLOOR
+	_carried.clear()
+	for unit in aboard:
+		if not unit.is_dead and unit.health:
+			unit.health.take_damage(10000.0)
+	if _tween:
+		_tween.kill()
+	cargo_open = 0.0
+	rear_open = 0.0
+	if was_flying or crashed:
+		_set_solid(true)
+	else:
+		_apply_doors(false, false)
