@@ -102,7 +102,26 @@ script = ExtResource("zone")
 size = Vector2(6, 6)
 event = NodePath("../NavigationRegion3D/Serenity")
 
+[node name="CargoConsole" type="Area3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -14, 0, -26)
+script = ExtResource("zone")
+size = Vector2(3, 3)
+event = NodePath("../NavigationRegion3D/Serenity")
+repeat = true
+metadata/serenity_action = "cargo"
+
+[node name="Bay" type="Area3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.8, 4)
+script = ExtResource("zone")
+size = Vector2(8, 8)
+event = NodePath("../NavigationRegion3D/Serenity")
+metadata/serenity_objective = "serenity_bay"
+
 [node name="Decor" type="Node3D" parent="."]
+
+[node name="ConsoleMark" type="MeshInstance3D" parent="Decor"]
+transform = Transform3D(0.5, 0, 0, 0, 1, 0, 0, 0, 0.5, -14, 0.03, -26)
+mesh = SubResource("goal_mesh")
 
 [node name="ArrivalMark" type="MeshInstance3D" parent="Decor"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.03, 62)

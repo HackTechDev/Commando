@@ -3174,3 +3174,10 @@
 - **`AssetPaths.models_dir()`** : dossier des modèles externes (réglage `commando/assets/model_dir`, variable `COMMANDO_MODELS`).
 - Carte **`test_serenity`** (ordre 32, sans ennemis) : le vaisseau au centre, l'équipe devant le nez ; l'objectif est de rejoindre le cercle derrière lui. Le chemin passe sous le vaisseau.
 
+## Serenity : soute praticable
+
+- La porte avant de la soute, sous le cou, s'abaisse en rampe jusqu'au sol (`cargo_open`, `open_cargo` / `close_cargo`, 5 s). Elle est actionnée par un pupitre `TriggerZone` à méta `serenity_action` = "cargo".
+- Le corps principal est creusé dans la collision : plancher praticable à 2,8 m, parois, plafond, plancher sombre et éclairage chaud. La rampe n'est praticable qu'une fois au sol ; sinon un bouchon ferme l'ouverture. Vu du dessus, le vaisseau s'estompe autour d'un opérateur à bord.
+- Une zone peut remplir un objectif par sa méta `serenity_objective`.
+- Carte `test_serenity` : un pupitre à gauche du nez et un nouvel objectif, monter dans la soute.
+
