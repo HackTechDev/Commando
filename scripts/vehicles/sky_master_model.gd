@@ -18,7 +18,8 @@ extends FacetModel
 ## - soute traversante : nez-soute qui se relève (`cargo_open`) et rampe
 ##   avant qui descend au sol, porte-rampe arrière (`rear_open`) ;
 ## - train : atterrisseur avant à roues jumelées, deux trains principaux à
-##   trois essieux sous le ventre.
+##   trois essieux sous le ventre, qui remontent en vol dans le nez et dans
+##   deux carénages latéraux (`gear_down`).
 ##
 ## Repère : l'avant vers -Z, posé au sol (y = 0), l'origine au milieu de la
 ## soute.
@@ -82,6 +83,8 @@ const NOSE_GEAR_Z := -18.5
 const MAIN_GEAR_X := 8.6
 const MAIN_GEAR_Z: Array[float] = [-1.0, 1.7, 4.4]
 const WHEEL := 0.78
+## Course du train qui rentre (m, vers le haut).
+const GEAR_TRAVEL := 3.1
 
 const STEEL := Color(0.34, 0.36, 0.38)
 const STEEL_DARK := Color(0.23, 0.245, 0.26)
@@ -104,6 +107,13 @@ const CHROME := Color(0.62, 0.63, 0.64)
 		rear_open = clampf(value, 0.0, 1.0)
 		_pose_rear()
 
+## Train sorti (1) ou rentré (0).
+@export_range(0.0, 1.0) var gear_down: float = 1.0:
+	set(value):
+		gear_down = clampf(value, 0.0, 1.0)
+		_pose_gear()
+
+var _gear: Node3D
 var _visor: Node3D
 var _nose_ramp: Node3D
 var _rear_ramp: Node3D
@@ -139,9 +149,15 @@ func _build() -> void:
 	_build_pods()
 	_build_details()
 	_build_hold()
-	_build_gear()
+	_build_gear_bays()
 	_build_lights()
 	_commit("Body")
+	_gear = Node3D.new()
+	_gear.name = "Gear"
+	add_child(_gear)
+	_build_gear()
+	_commit("Wheels", _gear)
+	_pose_gear()
 	_build_visor()
 	_build_ramps()
 
@@ -378,15 +394,31 @@ func _build_gear() -> void:
 		var x := side * MAIN_GEAR_X
 		var mid := (MAIN_GEAR_Z[0] + MAIN_GEAR_Z[MAIN_GEAR_Z.size() - 1]) * 0.5
 		_cylinder(&"chrome", Vector3(x, WHEEL + 0.3, mid), Vector3(x, 3.1, mid), 0.32)
-		_cylinder(&"chrome", Vector3(x, WHEEL + 0.4, mid + 1.0), Vector3(x - side * 1.6, 3.0, mid - 1.4), 0.14)
+		_cylinder(&"chrome", Vector3(x, WHEEL + 0.4, mid + 1.0), Vector3(x - side * 1.2, 3.0, mid - 1.4), 0.14)
 		_box(&"dark", Vector3(x, WHEEL + 0.1, mid), Vector3(0.4, 0.3, MAIN_GEAR_Z[MAIN_GEAR_Z.size() - 1] - MAIN_GEAR_Z[0] + 0.6))
 		for z in MAIN_GEAR_Z:
 			for k: float in [-1.0, 1.0]:
 				var hub := x + k * 0.62
 				_cylinder(&"tire", Vector3(hub - 0.3, WHEEL, z), Vector3(hub + 0.3, WHEEL, z), WHEEL, 14)
 				_cylinder(&"chrome", Vector3(hub - 0.31 * k, WHEEL, z), Vector3(hub + 0.32 * k, WHEEL, z), WHEEL * 0.45, 10)
-		# Carénage du train sous le ventre.
-		_box(&"dark", Vector3(x, 3.0, mid), Vector3(2.6, 0.6, 7.0))
+
+
+## Carénages des trains principaux, sous l'emplanture des ailes : ils
+## abritent le train rentré ; trappe sombre dessous.
+func _build_gear_bays() -> void:
+	var mid := (MAIN_GEAR_Z[0] + MAIN_GEAR_Z[MAIN_GEAR_Z.size() - 1]) * 0.5
+	for side: float in [-1.0, 1.0]:
+		var x := side * MAIN_GEAR_X
+		_box(&"hull", Vector3(x, 4.05, mid), Vector3(2.9, 2.3, 7.6))
+		_box(&"dark", Vector3(x, 2.88, mid), Vector3(2.5, 0.06, 7.0))
+
+
+## Train : remonte de `GEAR_TRAVEL` en rentrant, caché une fois rentré.
+func _pose_gear() -> void:
+	if _gear == null:
+		return
+	_gear.position.y = (1.0 - _ease(gear_down)) * GEAR_TRAVEL
+	_gear.visible = gear_down > 0.0
 
 
 func _build_lights() -> void:

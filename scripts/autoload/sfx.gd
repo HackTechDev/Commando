@@ -268,6 +268,16 @@ func _build_library() -> void:
 		_tone([920.0, 920.0], loop, 0.05, 0.001, 1.0e6),
 		_tone([1840.0, 1840.0], loop, 0.025, 0.001, 1.0e6),
 	]), int(ENGINE_CROSSFADE * MIX_RATE))
+	# Réacteurs du Sky Master, en boucle : grondement large et soufflé des
+	# quatre réacteurs, léger battement entre eux, sifflement aigu des
+	# soufflantes.
+	_streams[&"jet"] = _wav_loop(_mix([
+		_noise(loop, 0.001, 1.0e6, 0.06, 0.9),
+		_noise(loop, 0.001, 1.0e6, 0.35, 0.3),
+		_throb(loop, 48.0, 1.5, 0.3),
+		_tone([2400.0, 2400.0], loop, 0.06, 0.001, 1.0e6),
+		_tone([3150.0, 3150.0], loop, 0.035, 0.001, 1.0e6),
+	]), int(ENGINE_CROSSFADE * MIX_RATE))
 	# Proprotors de l'Osprey, en boucle : claquement des pales (trois pales à
 	# près de 6,7 tours/s, soit 20 Hz), souffle et sifflement des turbines.
 	_streams[&"proprotor"] = _wav_loop(_mix([

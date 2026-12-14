@@ -59,6 +59,19 @@ const AIR_PITCH := 4.0
 const BANK_PER_TURN := 2.0
 const BANK_MAX := 30.0
 const ATTITUDE_SMOOTHING := 2.5
+## Train : rentré à cette distance après le décollage, sorti à cette
+## distance avant le toucher (m) ; durée de la manœuvre (s).
+const GEAR_UP_AFTER := 40.0
+const GEAR_DOWN_BEFORE := 600.0
+const GEAR_TIME := 5.0
+## Réacteurs : montée et retombée du régime (par s), régime au ralenti,
+## volume et hauteur du son du ralenti au plein régime, portée.
+const SPOOL_UP := 0.5
+const SPOOL_DOWN := 0.25
+const IDLE_POWER := 0.35
+const ENGINE_VOLUME := Vector2(-22.0, 6.0)
+const ENGINE_PITCH := Vector2(0.6, 1.1)
+const ENGINE_RANGE := 600.0
 ## Vitesse au départ et à l'arrêt du roulage (m/s).
 const ROLL_START := 1.0
 const ROLL_STOP := 0.5
@@ -97,6 +110,9 @@ var _yaw: float = 0.0
 ## Opérateurs emportés : opérateur → [place dans le repère du modèle,
 ## mode de traitement].
 var _carried: Dictionary = {}
+## Régime des réacteurs (0 : arrêtés, 1 : plein régime), son.
+var power: float = 0.0
+var _engine: AudioStreamPlayer3D
 
 
 func _ready() -> void:
@@ -113,6 +129,7 @@ func _ready() -> void:
 		_add_box(self, box)
 	_build_floors()
 	_apply_doors(cargo_open >= 1.0, rear_open >= 1.0)
+	_build_engine_sound()
 
 
 ## Volumes de collision du fuselage, soute exceptée (repère de l'appareil).
@@ -295,6 +312,7 @@ func fly_circuit() -> bool:
 
 
 func _take_off() -> void:
+	power = maxf(power, IDLE_POWER)
 	_build_path()
 	_travel = 0.0
 	_yaw = 0.0
@@ -384,10 +402,20 @@ func _speed(at: float, total: float) -> float:
 
 
 func _physics_process(delta: float) -> void:
-	if Engine.is_editor_hint() or not flying or _path.is_empty():
+	if Engine.is_editor_hint():
+		return
+	_update_engines(delta)
+	if not flying or _path.is_empty():
 		return
 	var total := _length_cached()
-	_travel += _speed(_travel, total) * delta
+	var speed := _speed(_travel, total)
+	_travel += speed * delta
+	# Plein régime au roulage et à la montée, réduit en croisière, ralenti
+	# après le toucher.
+	var goal := 1.0 if _travel < _liftoff + 300.0 else (0.75 if _travel < _touchdown else IDLE_POWER)
+	power = move_toward(power, goal, SPOOL_UP * delta)
+	var gear_goal := 0.0 if _travel > _liftoff + GEAR_UP_AFTER and _travel < _touchdown - GEAR_DOWN_BEFORE else 1.0
+	model.gear_down = move_toward(model.gear_down, gear_goal, delta / GEAR_TIME)
 	if _travel >= total:
 		_land()
 		return
@@ -463,3 +491,35 @@ func _release_passengers() -> void:
 		if is_instance_valid(unit):
 			unit.process_mode = _carried[unit][1]
 	_carried.clear()
+
+
+# --- Réacteurs -------------------------------------------------------------
+
+func _build_engine_sound() -> void:
+	var sfx := get_node_or_null(^"/root/Sfx")
+	if sfx == null or Engine.is_editor_hint():
+		return
+	_engine = AudioStreamPlayer3D.new()
+	_engine.name = "EngineSound"
+	_engine.stream = sfx.stream(&"jet")
+	_engine.bus = &"SFX"
+	_engine.position = Vector3(0.0, 8.0, 0.0)
+	_engine.unit_size = 40.0
+	_engine.max_distance = ENGINE_RANGE
+	_engine.attenuation_model = AudioStreamPlayer3D.ATTENUATION_INVERSE_DISTANCE
+	model.add_child(_engine)
+
+
+## Posé, le régime retombe jusqu'à l'arrêt ; le son suit le régime.
+func _update_engines(delta: float) -> void:
+	if not flying:
+		power = move_toward(power, 0.0, SPOOL_DOWN * delta)
+	if _engine == null:
+		return
+	if power > 0.0:
+		_engine.volume_db = lerpf(ENGINE_VOLUME.x, ENGINE_VOLUME.y, power)
+		_engine.pitch_scale = lerpf(ENGINE_PITCH.x, ENGINE_PITCH.y, power)
+		if not _engine.playing:
+			_engine.play()
+	elif _engine.playing:
+		_engine.stop()
