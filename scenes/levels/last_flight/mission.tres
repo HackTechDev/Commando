@@ -1,0 +1,28 @@
+[gd_resource type="Resource" script_class="MissionInfo" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/mission_objective.gd" id="1_obj"]
+[ext_resource type="Script" path="res://scripts/resources/mission_info.gd" id="2_info"]
+
+[sub_resource type="Resource" id="sabotage"]
+script = ExtResource("1_obj")
+id = "sabotage"
+text = "Saboter le groupe électrogène du radar"
+
+[sub_resource type="Resource" id="extracted"]
+script = ExtResource("1_obj")
+id = "extracted"
+text = "Embarquer toute l'équipe dans le Sky Master"
+
+[sub_resource type="Resource" id="no_operator_lost"]
+script = ExtResource("1_obj")
+id = "no_operator_lost"
+text = "Ne perdre aucun opérateur"
+
+[resource]
+script = ExtResource("2_info")
+title = "Dernier vol"
+description = "De nuit. L'équipe part du sud-ouest. Un radar ennemi surveille une vieille piste d'aviation : tant qu'il tourne, le Sky Master, avion de transport super-lourd, ne peut pas venir chercher l'équipe. L'enceinte du radar, au nord-ouest, est gardée par huit soldats : deux patrouilles autour, une dans la cour, des sentinelles à la porte, au générateur, devant le baraquement et à l'angle ; une dernière veille devant le hangar abandonné, à l'est de la piste. Les opérateurs portent des jumelles de vision nocturne. Alpha et Bravo ont chacun une charge explosive : sabotez le groupe électrogène, dans la cour près du mât : le radar et les lampadaires s'éteignent. Le Sky Master se présente alors en finale, se pose sur la piste, à l'est, et ouvre sa soute. Montez tous à bord par la rampe arrière : le pilote referme et décolle, la mission est réussie quand il quitte la carte."
+camo = "night"
+time = "01:30"
+order = 232
+objectives = Array[ExtResource("1_obj")]([SubResource("sabotage"), SubResource("extracted"), SubResource("no_operator_lost")])

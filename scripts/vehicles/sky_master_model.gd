@@ -158,6 +158,15 @@ func _build() -> void:
 	_build_gear()
 	_commit("Wheels", _gear)
 	_pose_gear()
+	# Éclairage de la soute (visible de loin, portes ouvertes, la nuit).
+	var lamp := OmniLight3D.new()
+	lamp.name = "HoldLight"
+	lamp.position = Vector3(0.0, HOLD_TOP - 0.8, 0.0)
+	lamp.light_color = Color(1.0, 0.92, 0.78)
+	lamp.light_energy = 1.6
+	lamp.omni_range = 24.0
+	lamp.shadow_enabled = false
+	add_child(lamp)
 	_build_visor()
 	_build_ramps()
 

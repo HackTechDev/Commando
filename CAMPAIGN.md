@@ -86,6 +86,7 @@ Véhicules que l'équipe peut prendre, et cartes de l'onglet « Mission » où i
 | Viper | « Rouleau compresseur » |
 | Vedette de patrouille | « Eaux noires » |
 | Hexapode | « Le Mantis », « Vallée des marcheurs » |
+| Sky Master (avion de transport, extraction) | « Dernier vol » |
 | Mantis (volé) | « Le Mantis » |
 | Prometheus | « Pont du Prometheus » |
 | CV-22B Osprey | « Le Mantis » (insertion) |

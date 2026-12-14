@@ -24,6 +24,17 @@ extends StaticBody3D
 ## collision (la navigation est recalculée au départ et à l'arrivée). Les
 ## opérateurs restés dans la soute sont emportés, figés, et reprennent vie
 ## à l'arrêt.
+##
+## Extraction (`extraction`) : posé soute ouverte, il attend l'équipe. Quand
+## tous les opérateurs en vie sont dans la soute et les autres objectifs
+## remplis, le pilote l'annonce, referme la soute au bout de
+## `DEPART_DELAY` s (annulé si quelqu'un redescend), décolle droit devant et
+## monte jusqu'à quitter la carte : objectif `extraction_objective` rempli,
+## mission réussie.
+##
+## Arrivée (`start_away`) : absent au départ, il arrive quand l'objectif
+## `arrive_after` est rempli (ou sur `arrive`) : finale depuis le bord de
+## la carte, atterrissage, arrêt à sa place, puis il ouvre sa soute.
 
 const LAYER_FLOOR := 1 << 0
 const LAYER_OCCLUDERS := 1 << 1
@@ -72,6 +83,13 @@ const IDLE_POWER := 0.35
 const ENGINE_VOLUME := Vector2(-22.0, 6.0)
 const ENGINE_PITCH := Vector2(0.6, 1.1)
 const ENGINE_RANGE := 600.0
+## Départ définitif : hauteur atteinte, longueur de la montée (m).
+const DEPART_HEIGHT := 150.0
+const DEPART_CLIMB := 1400.0
+## Extraction : attente avant le départ, toute l'équipe à bord (s) ;
+## intervalle des vérifications (s).
+const DEPART_DELAY := 4.0
+const CHECK_INTERVAL := 0.5
 ## Vitesse au départ et à l'arrêt du roulage (m/s).
 const ROLL_START := 1.0
 const ROLL_STOP := 0.5
@@ -89,6 +107,15 @@ const ROLL_STOP := 0.5
 
 ## Objectif accompli quand la soute a fini de s'ouvrir.
 @export var open_objective: StringName = &""
+@export_group("Mission")
+## Avion d'extraction : part avec l'équipe et réussit la mission.
+@export var extraction: bool = false
+@export var extraction_objective: StringName = &""
+## Absent au départ de la mission ; arrive une fois cet objectif rempli
+## ("" : seulement sur `arrive`).
+@export var start_away: bool = false
+@export var arrive_after: StringName = &""
+@export_group("")
 
 var model: SkyMasterModel
 var _tween: Tween
@@ -112,6 +139,16 @@ var _yaw: float = 0.0
 var _carried: Dictionary = {}
 ## Régime des réacteurs (0 : arrêtés, 1 : plein régime), son.
 var power: float = 0.0
+## Parti pour de bon (extraction) ; en vol de départ ; compte à rebours
+## avant le départ (en cours si `_boarding`) ; prochaine vérification.
+var departed: bool = false
+var _departing: bool = false
+## Pas encore arrivé (`start_away`) ; en finale d'arrivée.
+var away: bool = false
+var _arriving: bool = false
+var _boarding: bool = false
+var _boarding_left: float = 0.0
+var _check_left: float = 0.0
 var _engine: AudioStreamPlayer3D
 
 
@@ -130,6 +167,11 @@ func _ready() -> void:
 	_build_floors()
 	_apply_doors(cargo_open >= 1.0, rear_open >= 1.0)
 	_build_engine_sound()
+	if start_away and not Engine.is_editor_hint():
+		away = true
+		model.visible = false
+		_set_solid(false)
+		EventBus.objective_completed.connect(_on_objective_completed)
 
 
 ## Volumes de collision du fuselage, soute exceptée (repère de l'appareil).
@@ -313,7 +355,13 @@ func fly_circuit() -> bool:
 
 func _take_off() -> void:
 	power = maxf(power, IDLE_POWER)
-	_build_path()
+	if _departing:
+		var departure := departure_points()
+		_path = departure["points"]
+		_liftoff = departure["liftoff"]
+		_touchdown = INF
+	else:
+		_build_path()
 	_travel = 0.0
 	_yaw = 0.0
 	_pitch = 0.0
@@ -396,7 +444,7 @@ func _sample(at: float) -> Vector3:
 ## Vitesse à la distance `at` : accélère au roulage, croise, freine après
 ## le toucher pour s'arrêter au bout.
 func _speed(at: float, total: float) -> float:
-	var accel := sqrt(ROLL_START * ROLL_START + 2.0 * ROLL_ACCEL * at)
+	var accel := INF if _arriving else sqrt(ROLL_START * ROLL_START + 2.0 * ROLL_ACCEL * at)
 	var brake := sqrt(ROLL_STOP * ROLL_STOP + 2.0 * BRAKE * maxf(total - at, 0.0))
 	return minf(CRUISE_SPEED, minf(accel, brake))
 
@@ -405,6 +453,8 @@ func _physics_process(delta: float) -> void:
 	if Engine.is_editor_hint():
 		return
 	_update_engines(delta)
+	if extraction and not flying and not departed:
+		_watch_boarding(delta)
 	if not flying or _path.is_empty():
 		return
 	var total := _length_cached()
@@ -412,12 +462,15 @@ func _physics_process(delta: float) -> void:
 	_travel += speed * delta
 	# Plein régime au roulage et à la montée, réduit en croisière, ralenti
 	# après le toucher.
-	var goal := 1.0 if _travel < _liftoff + 300.0 else (0.75 if _travel < _touchdown else IDLE_POWER)
+	var goal := 1.0 if _travel < _liftoff + 300.0 and not _arriving else (0.75 if _travel < _touchdown else IDLE_POWER)
 	power = move_toward(power, goal, SPOOL_UP * delta)
 	var gear_goal := 0.0 if _travel > _liftoff + GEAR_UP_AFTER and _travel < _touchdown - GEAR_DOWN_BEFORE else 1.0
 	model.gear_down = move_toward(model.gear_down, gear_goal, delta / GEAR_TIME)
 	if _travel >= total:
-		_land()
+		if _departing:
+			_on_departed()
+		else:
+			_land()
 		return
 	var here := _sample(_travel)
 	var ahead := _sample(_travel + 6.0) - _sample(_travel - 6.0)
@@ -452,6 +505,10 @@ func _land() -> void:
 	_path = PackedVector3Array()
 	_set_solid(true)
 	_release_passengers()
+	if _arriving:
+		_arriving = false
+		EventBus.radio_message.emit("Pilote : « Posé. J'ouvre la soute, montez à bord par l'arrière. »")
+		open_cargo()
 
 
 ## Collisions de l'appareil : rien en vol, à sa place une fois posé.
@@ -523,3 +580,143 @@ func _update_engines(delta: float) -> void:
 			_engine.play()
 	elif _engine.playing:
 		_engine.stop()
+
+
+# --- Extraction ------------------------------------------------------------
+
+## Trajet du départ définitif : roulage, puis montée droit devant jusqu'à
+## `DEPART_HEIGHT`.
+static func departure_points() -> Dictionary:
+	var roll := CRUISE_SPEED * CRUISE_SPEED / (2.0 * ROLL_ACCEL)
+	var points := PackedVector3Array()
+	_line(points, Vector3.ZERO, Vector3(0, 0, -roll))
+	var liftoff := _length(points)
+	_line(points, Vector3(0, 0, -roll), Vector3(0, DEPART_HEIGHT, -roll - DEPART_CLIMB))
+	return {"points": points, "liftoff": liftoff}
+
+
+## Opérateurs en vie dans la soute (ou emportés).
+func passengers() -> Array[Commando]:
+	var units: Array[Commando] = []
+	for node in get_tree().get_nodes_in_group(&"commandos"):
+		var unit := node as Commando
+		if unit and not unit.is_dead and (_carried.has(unit) or in_hold(to_local(unit.global_position))):
+			units.append(unit)
+	return units
+
+
+## Vrai si toute l'équipe en vie est dans la soute (et au moins un
+## opérateur).
+func team_aboard() -> bool:
+	var aboard := passengers()
+	for node in get_tree().get_nodes_in_group(&"commandos"):
+		var unit := node as Commando
+		if unit and not unit.is_dead and not aboard.has(unit):
+			return false
+	return not aboard.is_empty()
+
+
+## Raison pour laquelle il ne part pas encore ("" : prêt).
+func extract_problem() -> String:
+	if not extraction:
+		return "pas d'extraction prévue"
+	if departed or flying:
+		return "déjà parti"
+	if cargo_open < 1.0:
+		return "soute fermée"
+	if not team_aboard():
+		return "toute l'équipe doit être à bord"
+	var objectives := get_tree().get_first_node_in_group(Objectives.GROUP) as Objectives
+	if objectives and not objectives.done_except(String(extraction_objective)):
+		return "objectifs en cours"
+	return ""
+
+
+func _watch_boarding(delta: float) -> void:
+	if _boarding:
+		_boarding_left -= delta
+	_check_left -= delta
+	if _check_left > 0.0:
+		return
+	_check_left = CHECK_INTERVAL
+	var ready := extract_problem() == ""
+	if not _boarding:
+		if ready:
+			_boarding = true
+			_boarding_left = DEPART_DELAY
+			EventBus.radio_message.emit("Pilote : « Tout le monde est à bord. Fermeture de la soute, on décolle. »")
+	elif not ready:
+		_boarding = false
+		EventBus.radio_message.emit("Pilote : « Quelqu'un est redescendu. J'attends. »")
+	elif _boarding_left <= 0.0:
+		_boarding = false
+		depart()
+
+
+## Part pour de bon avec ceux qui sont à bord (refuse en vol).
+func depart() -> bool:
+	if flying or departed:
+		return false
+	_departing = true
+	return fly_circuit()
+
+
+func _on_departed() -> void:
+	flying = false
+	departed = true
+	_path = PackedVector3Array()
+	model.visible = false
+	power = 0.0
+	for unit: Node3D in _carried:
+		if is_instance_valid(unit):
+			unit.visible = false
+	if extraction_objective != &"":
+		EventBus.objective_completed.emit(extraction_objective)
+	if extraction:
+		EventBus.mission_ended.emit(true, "RÉUSSITE — équipe extraite par le Sky Master")
+
+
+# --- Arrivée ---------------------------------------------------------------
+
+## Trajet de l'arrivée : descente depuis le bord de la carte jusqu'à la
+## hauteur du circuit, finale, toucher, freinage jusqu'à sa place.
+static func arrival_points() -> Dictionary:
+	var h := CIRCUIT_HEIGHT
+	var descent := h / tan(deg_to_rad(DESCENT_SLOPE))
+	var rollout := CRUISE_SPEED * CRUISE_SPEED / (2.0 * BRAKE)
+	var final_z := rollout + descent
+	var points := PackedVector3Array()
+	_line(points, Vector3(0, DEPART_HEIGHT, final_z + DEPART_CLIMB), Vector3(0, h, final_z + 300.0))
+	_line(points, Vector3(0, h, final_z + 300.0), Vector3(0, h, final_z))
+	_line(points, Vector3(0, h, final_z), Vector3(0, 0, rollout))
+	var touchdown := _length(points)
+	_line(points, Vector3(0, 0, rollout), Vector3.ZERO)
+	return {"points": points, "touchdown": touchdown}
+
+
+func _on_objective_completed(id: StringName) -> void:
+	if away and arrive_after != &"" and id == arrive_after:
+		arrive()
+
+
+## Arrive en finale et se pose (seulement s'il est absent).
+func arrive() -> bool:
+	if not away:
+		return false
+	away = false
+	_arriving = true
+	flying = true
+	var arrival := arrival_points()
+	_path = arrival["points"]
+	_liftoff = -1.0
+	_touchdown = arrival["touchdown"]
+	_travel = 0.0
+	_yaw = 0.0
+	_pitch = 0.0
+	_bank = 0.0
+	power = 0.75
+	model.gear_down = 0.0
+	model.transform = Transform3D(Basis.IDENTITY, _path[0])
+	model.visible = true
+	EventBus.radio_message.emit("Pilote : « Radar éteint, je viens vous chercher. Posé dans une minute. »")
+	return true

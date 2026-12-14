@@ -3141,3 +3141,13 @@
 - **Tour de piste.** Un pupitre bleu le lance : soute refermée, l'avion roule en accélérant, décolle, monte à 50 m, vire deux fois à gauche (inclinaison dans les virages), se présente en finale dans l'axe, se pose et freine jusqu'à sa place de départ (environ deux minutes). Les opérateurs restés dans la soute voyagent avec lui. En vol, l'appareil n'a plus de collision ; la navigation est recalculée au départ et à l'arrivée.
 - **Carte d'essai agrandie** : une piste de 900 m dans l'axe de l'avion, une campagne autour, l'équipe et les pupitres à l'écart de la piste.
 - **Train escamotable et bruit des réacteurs.** Le train remonte dans le nez et dans deux carénages sous l'emplanture des ailes 40 m après le décollage, et ressort avant la finale. Les réacteurs ont leur son (grondement et sifflement des soufflantes, synthétisé comme les autres) : plein régime au roulage et à la montée, réduit en croisière, ralenti après le toucher, puis arrêt une fois posé.
+
+## Mission « Dernier vol » : extraction par le Sky Master
+
+- **Mission de nuit** (`scenes/levels/last_flight`). Un radar ennemi, dans une enceinte au nord-ouest gardée par huit soldats (deux rondes dehors, une dans la cour, quatre sentinelles, une devant le vieux hangar de la piste), empêche le Sky Master de venir. Saboter son groupe électrogène éteint le radar et les lampadaires ; l'avion arrive alors en finale, se pose sur la piste, à l'est, et ouvre sa soute. Il repart quand toute l'équipe est à bord : la mission est réussie quand il quitte la carte. Jumelles de vision nocturne, une charge pour Alpha et une pour Bravo.
+- **Sky Master, arrivée et extraction.**
+  - Absent au départ (`start_away`), il arrive une fois l'objectif `arrive_after` rempli : descente, finale, freinage jusqu'à sa place, puis ouverture de la soute.
+  - Extraction (`extraction`) : toute l'équipe en vie dans la soute et les autres objectifs remplis, le pilote l'annonce par radio et décolle au bout de 4 s (annulé si quelqu'un redescend). Il monte droit devant jusqu'à 150 m et quitte la carte : objectif `extraction_objective` rempli, mission réussie.
+  - Messages radio du pilote à l'approche, à l'arrivée, au départ.
+  - Éclairage de soute (visible de loin la nuit, portes ouvertes).
+
