@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="MissionInfo" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/mission_objective.gd" id="1_obj"]
+[ext_resource type="Script" path="res://scripts/resources/mission_info.gd" id="2_info"]
+
+[sub_resource type="Resource" id="sky_master_open"]
+script = ExtResource("1_obj")
+id = "sky_master_open"
+text = "Ouvrir la soute du Sky Master depuis le pupitre jaune, devant le nez"
+
+[resource]
+script = ExtResource("2_info")
+title = "Essai du Sky Master"
+description = "Carte d'essai du HCA-40 Sky Master, avion de transport stratégique super-lourd, sans ennemis. L'appareil est posé au milieu de l'aire, nez au nord : fuselage porteur en pointe de flèche, quatre nacelles ovales à double tuyère (deux sur le dos, deux sous les ailes), grandes dérives en bout d'aile, train à trois essieux. Le ventre est à 3 m du sol : on passe dessous, entre les jambes du train. L'équipe attend au nord, devant le nez. Un opérateur qui entre dans le cercle jaune du pupitre ouvre la soute : le nez se relève, la rampe avant descend au sol, puis la porte-rampe arrière s'abaisse ; y revenir la referme."
+camo = "desert"
+time = "10:00"
+order = 31
+test = true
+objectives = Array[ExtResource("1_obj")]([SubResource("sky_master_open")])

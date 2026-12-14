@@ -3126,3 +3126,14 @@
 - Les caméras des cinématiques ne montrent plus les cônes de vision des gardes (zones vertes, jaunes ou rouges au sol) : calque des surimpressions exclu. Séquences du trailer tournées en jeu refaites.
 - `tools/trailer/render.sh` : fenêtre de rendu au premier plan, séquence recommencée si des images n'ont pas été dessinées (fenêtre cachée), coupe d'après la fin réelle de la vidéo.
 
+
+## Avion de transport HCA-40 Sky Master
+
+- **Modèle `SkyMasterModel`**, construit en code d'après les images de référence (`../CommandoAsset/vehicles/airliftcommand`).
+  - Fuselage porteur en pointe de flèche, bosse du poste de pilotage, arête et prises d'air dorsales, ventre en V.
+  - Ailes en delta qui descendent vers les bouts, grandes dérives de bout d'aile inclinées, feux rouges.
+  - Quatre nacelles ovales à double tuyère : deux sur le dos, deux sous les ailes.
+  - Train à roues jumelées : atterrisseur avant, deux trains principaux à trois essieux.
+  - Soute traversante : le nez-soute se relève, la rampe avant descend au sol, la porte-rampe arrière s'abaisse (`cargo_open`, `rear_open`).
+- **Appareil posé `SkyMaster`** : corps de collision dans la couche des occultants, ventre à 3 m du sol (on passe dessous). Il s'ouvre ou se ferme en 6 s, et un pupitre (`TriggerZone`) le commande.
+- **Carte d'essai `test_sky_master`** (ordre 31), sans ennemis : l'appareil au milieu de l'aire, un hangar, l'équipe devant le nez. Le pupitre jaune ouvre la soute (objectif), puis la referme.
