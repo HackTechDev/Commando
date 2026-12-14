@@ -2081,6 +2081,7 @@ func _mine_at(screen_position: Vector2) -> Landmine:
 ## Barrière de poste de contrôle sous `screen_position`, ou null.
 func barrier_at(screen_position: Vector2) -> RoadBarrier:
 	var camera := get_viewport().get_camera_3d()
+	screen_position = FirstPersonView.aim_point(get_tree(), screen_position)
 	var from := camera.project_ray_origin(screen_position)
 	return RoadBarrier.picked(get_tree(), from, from + camera.project_ray_normal(screen_position) * RAY_LENGTH)
 
@@ -2092,6 +2093,8 @@ func door_at(screen_position: Vector2) -> Door:
 
 
 func _raycast(screen_position: Vector2, mask: int) -> Dictionary:
+	# Vue subjective : on vise le réticule, pas le curseur.
+	screen_position = FirstPersonView.aim_point(get_tree(), screen_position)
 	var camera := get_viewport().get_camera_3d()
 	var from := camera.project_ray_origin(screen_position)
 	var to := from + camera.project_ray_normal(screen_position) * RAY_LENGTH

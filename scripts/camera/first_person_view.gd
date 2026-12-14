@@ -8,8 +8,11 @@ extends Camera3D
 ## le font marcher (Maj : courir) par la navigation habituelle, gauche et
 ## droite le font tourner. Glisser molette (`camera_drag`) : regarder
 ## autour, à gauche et à droite (l'opérateur tourne avec la vue), en haut et
-## en bas. À l'arrêt, il regarde où regarde la vue. Les clics marchent comme
-## d'habitude, visés depuis cette vue.
+## en bas. À l'arrêt, il regarde où regarde la vue.
+##
+## Réticule au centre de l'écran : les clics dans la scène (ordres, actions)
+## visent le réticule, pas le curseur (`aim_point`) ; il rougit sur un
+## ennemi. L'interface et les menus du clic molette gardent le curseur.
 ##
 ## Les murs restent opaques : pendant la vue, rien ne devient transparent
 ## (`OcclusionFader.first_person`), et les indicatifs des opérateurs ne se
@@ -27,7 +30,7 @@ const EYES := {
 ## Vitesse de rotation (degrés par seconde), inclinaison de départ et
 ## limites de la vue (degrés).
 const TURN_SPEED := 120.0
-const PITCH := -6.0
+const PITCH := -2.0
 const PITCH_MIN := -70.0
 const PITCH_MAX := 60.0
 ## Regard à la souris : degrés par pixel de glisser.
@@ -35,6 +38,14 @@ const MOUSE_SENSITIVITY := 0.25
 ## Pas d'un ordre de marche devant l'opérateur, et délai entre deux ordres.
 const STEP := 3.0
 const ORDER_INTERVAL := 0.2
+
+## Couches des ennemis (comme `PlayerController.MASK_ENEMIES`).
+const MASK_ENEMIES := 0b11000
+const RETICLE_COLOR := Color(1.0, 1.0, 1.0, 0.85)
+const RETICLE_ENEMY := Color(1.0, 0.25, 0.2, 0.95)
+## Branches du réticule : écart au centre et longueur (pixels).
+const RETICLE_GAP := 5.0
+const RETICLE_ARM := 9.0
 
 ## Groupe de la vue en cours (une au plus).
 const GROUP := &"first_person_view"
@@ -50,6 +61,8 @@ var _walking: bool = false
 var _order_left: float = 0.0
 ## Indicatifs des opérateurs modifiés : étiquette → [visible, no_depth_test].
 var _labels: Dictionary = {}
+var _reticle: Control
+var _on_enemy: bool = false
 
 
 ## Passe en vue subjective sur `target`, ou en sort si elle est active.
@@ -85,6 +98,7 @@ func _ready() -> void:
 	if _model:
 		_model.visible = false
 	_set_labels()
+	_build_reticle()
 	_place()
 	make_current()
 
@@ -150,6 +164,46 @@ func look(pixels: Vector2) -> void:
 	pitch = clampf(pitch - deg_to_rad(pixels.y * MOUSE_SENSITIVITY), deg_to_rad(PITCH_MIN), deg_to_rad(PITCH_MAX))
 
 
+## Point visé à l'écran par les clics dans la scène : le réticule, au centre.
+## `fallback` si aucune vue subjective n'est en cours.
+static func aim_point(tree: SceneTree, fallback: Vector2) -> Vector2:
+	var view := tree.get_first_node_in_group(GROUP) as FirstPersonView
+	return view.get_viewport().get_visible_rect().size * 0.5 if view else fallback
+
+
+func _build_reticle() -> void:
+	var layer := CanvasLayer.new()
+	layer.name = "Reticle"
+	add_child(layer)
+	_reticle = Control.new()
+	_reticle.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_reticle.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_reticle.draw.connect(_draw_reticle)
+	layer.add_child(_reticle)
+
+
+func _draw_reticle() -> void:
+	var center := _reticle.size * 0.5
+	var color := RETICLE_ENEMY if _on_enemy else RETICLE_COLOR
+	for direction: Vector2 in [Vector2.LEFT, Vector2.RIGHT, Vector2.UP, Vector2.DOWN]:
+		var from := center + direction * RETICLE_GAP
+		_reticle.draw_line(from + Vector2.ONE, from + direction * RETICLE_ARM + Vector2.ONE, Color(0.0, 0.0, 0.0, 0.6), 2.0)
+		_reticle.draw_line(from, from + direction * RETICLE_ARM, color, 2.0)
+	_reticle.draw_circle(center, 1.5, color)
+
+
+## Le réticule rougit sur un ennemi (le décor l'arrête).
+func _update_reticle() -> void:
+	var center := get_viewport().get_visible_rect().size * 0.5
+	var from := project_ray_origin(center)
+	var query := PhysicsRayQueryParameters3D.create(from, from + project_ray_normal(center) * 300.0, MASK_ENEMIES | 0b11)
+	var hit := get_world_3d().direct_space_state.intersect_ray(query)
+	var on_enemy := not hit.is_empty() and hit["collider"] is Enemy
+	if on_enemy != _on_enemy:
+		_on_enemy = on_enemy
+	_reticle.queue_redraw()
+
+
 func _process(delta: float) -> void:
 	if not is_instance_valid(unit) or unit.is_dead or SelectionManager.selected != [unit]:
 		leave()
@@ -171,6 +225,7 @@ func _process(delta: float) -> void:
 		# À l'arrêt : l'opérateur regarde où regarde la vue.
 		unit.rotation.y = yaw
 	_place()
+	_update_reticle()
 
 
 func _place() -> void:
