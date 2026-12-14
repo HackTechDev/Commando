@@ -83,7 +83,7 @@ func test_dead_operator_must_be_replaced_before_launch() -> void:
 
 
 func test_victory_shows_the_ending_and_blocks_launch() -> void:
-	for id: StringName in [&"tower", &"rainy", &"harbor", &"beachhead", &"airlift", &"silentpass", &"steamroller", &"walker_valley", &"mantis_lz", &"prometheus_raid"]:
+	for id: StringName in [&"tower", &"rainy", &"harbor", &"beachhead", &"airlift", &"silentpass", &"steamroller", &"walker_valley", &"last_flight", &"mantis_lz", &"prometheus_raid"]:
 		_save.facts.append(CampaignMission.fact(id, "played"))
 		_save.facts.append_array(CampaignInfo.result_facts(_campaign.mission(id), true))
 	var map := _open()
@@ -91,7 +91,7 @@ func test_victory_shows_the_ending_and_blocks_launch() -> void:
 	assert_not_null(map.ending)
 	assert_eq((map.find_child("EndingTitle", true, false) as Label).text, "CAMPAGNE GAGNÉE")
 	assert_string_contains((map.find_child("EndingText", true, false) as Label).text, "Prometheus")
-	assert_eq(map.tally()[0], 10)
+	assert_eq(map.tally()[0], 11)
 	assert_true((map.find_child("Launch", true, false) as Button).disabled)
 
 

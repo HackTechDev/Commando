@@ -148,7 +148,7 @@ on_failure = Array[StringName]([&"ch4:walker"])
 hardened_by = Array[StringName]([&"alert:valley"])
 eased_by = Array[StringName]([&"route:stealth"])
 briefing = "Au fond de la vallée, un hexapode blindé garde le dépôt du convoi. Prenez-le : ses pattes passent là où aucune roue ne passe."
-success_text = "L'hexapode est à nous, et le dépôt avec. Reste l'appareil qui doit emporter le butin : le Mantis."
+success_text = "L'hexapode est à nous, et le dépôt avec. Reste l'appareil qui doit emporter le butin : le Mantis, loin au-delà de la vallée."
 failure_text = "L'hexapode nous a échappé, mais le dépôt est neutralisé. Reste le Mantis."
 
 [sub_resource type="Resource" id="blackout"]
@@ -175,12 +175,26 @@ briefing = "Facultative. Un camp de lance-roquettes protège le ciel de la vall�
 success_text = "Le ciel est dégagé : nos appareils approcheront le Mantis sans risque."
 failure_text = "Les lance-roquettes tirent toujours. Nos appareils resteront à distance."
 
+[sub_resource type="Resource" id="last_flight"]
+script = ExtResource("mission")
+id = &"last_flight"
+scene = "res://scenes/levels/last_flight/last_flight.tscn"
+chapter = 4
+requires_all = Array[StringName]([&"ch4:viper", &"ch4:walker"])
+on_success = Array[StringName]([&"ch4:airfield"])
+on_failure = Array[StringName]([&"ch4:airfield", &"alert:prometheus"])
+hardened_by = Array[StringName]([&"alert:valley"])
+eased_by = Array[StringName]([&"bonus:blackout"])
+briefing = "Le plateau du Mantis est loin au-delà de la vallée. Un Sky Master, avion de transport super-lourd, peut nous y amener, mais la seule piste est couverte par un radar ennemi. De nuit : éteignez le radar, il se posera ; montez tous à bord."
+success_text = "Le Sky Master a décollé avec toute l'équipe, sans que l'ennemi ne le voie passer. Cap sur le plateau du Mantis."
+failure_text = "Le Sky Master est reparti sans nous ou trop tard : le radar l'a vu passer. Le Prometheus sait que nous arrivons."
+
 [sub_resource type="Resource" id="mantis_lz"]
 script = ExtResource("mission")
 id = &"mantis_lz"
 scene = "res://scenes/levels/mantis_lz/mantis_lz.tscn"
 chapter = 5
-requires_all = Array[StringName]([&"ch4:viper", &"ch4:walker"])
+requires_all = Array[StringName]([&"ch4:airfield"])
 on_success = Array[StringName]([&"ch5:mantis", &"mantis:stolen"])
 on_failure = Array[StringName]([&"ch5:mantis", &"alert:prometheus"])
 eased_by = Array[StringName]([&"bonus:blackout", &"bonus:hornets"])
@@ -207,4 +221,4 @@ title = "Opération Sirocco"
 description = "Des documents volés en ville révèlent un convoi d'armes lourdes ennemi. Remontez la piste de la côte jusqu'à la vallée, à bord de tous les véhicules de l'unité, puis volez le Mantis et frappez le Prometheus. Missions en branches, pertes définitives."
 order = 1
 recruits = 3
-missions = Array[ExtResource("mission")]([SubResource("tower"), SubResource("rainy"), SubResource("snatch"), SubResource("harbor"), SubResource("beachhead"), SubResource("airlift"), SubResource("silentpass"), SubResource("ambush"), SubResource("frontline"), SubResource("breakthrough"), SubResource("steamroller"), SubResource("walker_valley"), SubResource("blackout"), SubResource("hornets"), SubResource("mantis_lz"), SubResource("prometheus_raid")])
+missions = Array[ExtResource("mission")]([SubResource("tower"), SubResource("rainy"), SubResource("snatch"), SubResource("harbor"), SubResource("beachhead"), SubResource("airlift"), SubResource("silentpass"), SubResource("ambush"), SubResource("frontline"), SubResource("breakthrough"), SubResource("steamroller"), SubResource("walker_valley"), SubResource("blackout"), SubResource("hornets"), SubResource("last_flight"), SubResource("mantis_lz"), SubResource("prometheus_raid")])

@@ -94,14 +94,14 @@ Véhicules que l'équipe peut prendre, et cartes de l'onglet « Mission » où i
 
 Le pick-up armé reste un véhicule ennemi, les voitures civiles du décor.
 
-Règle : **sur le chemin des réussites, chaque véhicule sert au moins une fois**. Les véhicules rares (vedette, aéroglisseur, Viper, hexapode, Mantis, Prometheus, Osprey, DAP) sont sur des missions que tous les chemins traversent ; les choix exclusifs ne départagent que des missions à Sabre ou à convertible, véhicules présents partout. Une branche d'échec peut remplacer une mission par une autre ; elle emploie un véhicule aussi souvent que possible (le MRAP de « Passage en force », le Sabre d'« Embuscade »).
+Règle : **sur le chemin des réussites, chaque véhicule sert au moins une fois**. Les véhicules rares (vedette, aéroglisseur, Viper, hexapode, Sky Master, Mantis, Prometheus, Osprey, DAP) sont sur des missions que tous les chemins traversent ; les choix exclusifs ne départagent que des missions à Sabre ou à convertible, véhicules présents partout. Une branche d'échec peut remplacer une mission par une autre ; elle emploie un véhicule aussi souvent que possible (le MRAP de « Passage en force », le Sabre d'« Embuscade »).
 
 ### Exemple de première campagne
 
 - **Chapitre 1 – Renseignement** (en ville) : « La Tour » et « Quartier sous la pluie » dans l'ordre voulu, extraction par le convertible au treuil ; les documents révèlent la suite. Échec de « La Tour » → « Enlèvement » (Sabre) : intercepter l'officier pendant son transfert.
 - **Chapitre 2 – La côte** : « Eaux noires » (voler la vedette), puis « Tête de pont » (aéroglisseur, MRAP sur le pont, DAP en appui depuis l'hélipont, à ajouter). Échec d'« Eaux noires » → « Tête de pont » avec un ennemi alerté.
 - **Chapitre 3 – L'intérieur** : « Pont aérien » (élinguer le Sabre au convertible), puis choix exclusif : « Col silencieux » (Sabre, discrétion) ou « Ligne de front » (convertible : ravitaillement, évacuation d'un blessé ; assaut). La discrétion laisse l'ennemi moins alerté au chapitre 4, l'assaut détruit une partie de ses défenses. Échec du col → « Embuscade » (Sabre) ; échec de la ligne de front → « Passage en force » (MRAP).
-- **Chapitre 4 – La vallée** : « Rouleau compresseur » (Viper) et « Vallée des marcheurs » (hexapode) dans l'ordre voulu ; « Feux éteints » et « Nid de frelons » facultatives, débloquées par des objectifs bonus.
+- **Chapitre 4 – La vallée** : « Rouleau compresseur » (Viper) et « Vallée des marcheurs » (hexapode) dans l'ordre voulu ; « Feux éteints » et « Nid de frelons » facultatives, débloquées par des objectifs bonus. Puis « Dernier vol » (Sky Master), mission pivot : éteindre de nuit le radar qui couvre une piste pour que l'avion vienne chercher l'équipe et l'amène au plateau du Mantis ; un échec laisse le Prometheus prévenu.
 - **Chapitre 5 – Final** : « Le Mantis » (insertion en Osprey, à ajouter ; hexapode, Sabre, puis voler le Mantis), puis « Pont du Prometheus » (le vaisseau). Mantis volé : le final part avec un avantage ; échec : le Prometheus est alerté.
 
 ## 2. Réalisation

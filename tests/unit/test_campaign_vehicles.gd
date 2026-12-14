@@ -6,7 +6,7 @@ extends GutTest
 
 const CAMPAIGN := "res://campaigns/sirocco.tres"
 ## Véhicules que l'équipe peut prendre : script, ou cellule du convertible.
-const VEHICLES: Array[String] = ["convertible", "osprey", "dap", "sabre", "mrap", "hovercraft", "viper", "patrol_boat", "hexapod", "mantis", "prometheus"]
+const VEHICLES: Array[String] = ["convertible", "osprey", "dap", "sabre", "mrap", "hovercraft", "viper", "patrol_boat", "hexapod", "mantis", "prometheus", "sky_master"]
 const SCRIPTS := {
 	"sabre": "res://scripts/props/sabre.gd",
 	"mrap": "res://scripts/props/mrap.gd",
@@ -16,6 +16,7 @@ const SCRIPTS := {
 	"hexapod": "res://scripts/props/hexapod.gd",
 	"mantis": "res://scripts/props/mantis.gd",
 	"prometheus": "res://scripts/props/prometheus.gd",
+	"sky_master": "res://scripts/props/sky_master.gd",
 }
 const TILTROTOR := "res://scripts/props/tiltrotor.gd"
 const AIRFRAMES := ["convertible", "osprey", "dap"]
