@@ -14,7 +14,16 @@ extends StaticBody3D
 ## (`cargo_open`, `rear_open`). Les rampes deviennent praticables une fois
 ## au sol et cessent de l'être dès qu'elles se relèvent ; la navigation est
 ## recalculée à chaque fois. Un `TriggerZone` qui le désigne (pupitre d'une
-## carte d'essai) ouvre la soute si elle est fermée, la ferme sinon.
+## carte d'essai) ouvre la soute si elle est fermée, la ferme sinon ; avec
+## la méta `sky_master_action` à « circuit », il fait un tour de piste.
+##
+## Tour de piste (`fly_circuit`) : soute refermée, il roule droit devant en
+## accélérant, décolle, monte, vire deux fois à gauche (vent arrière), se
+## présente en finale dans l'axe, se pose et freine pour s'arrêter à sa
+## place de départ. Seul le modèle bouge : en vol, l'appareil n'a plus de
+## collision (la navigation est recalculée au départ et à l'arrivée). Les
+## opérateurs restés dans la soute sont emportés, figés, et reprennent vie
+## à l'arrêt.
 
 const LAYER_FLOOR := 1 << 0
 const LAYER_OCCLUDERS := 1 << 1
@@ -28,6 +37,31 @@ const RAMP_HALF := 3.6
 ## Avant du nez, épaisseur des portes fermées.
 const NOSE_TIP := -27.0
 const DOOR_THICK := 0.6
+
+## Tour de piste (repère de l'appareil posé, l'avant vers -Z) : vitesse
+## en vol, accélération au roulage, freinage après l'atterrissage (m/s,
+## m/s²), hauteur du circuit, pente de montée et de descente (degrés),
+## rayon des virages, longueur de la branche après la montée.
+const CRUISE_SPEED := 45.0
+const ROLL_ACCEL := 5.0
+const BRAKE := 4.0
+const CIRCUIT_HEIGHT := 50.0
+const CLIMB_SLOPE := 10.0
+const DESCENT_SLOPE := 6.0
+const TURN_RADIUS := 220.0
+const UPWIND := 210.0
+## Pas d'échantillonnage du trajet (m), des virages (degrés).
+const PATH_STEP := 2.0
+const ARC_STEP := 3.0
+## Assiette : cabré en vol (degrés), inclinaison par vitesse de virage
+## (s), inclinaison maximale (degrés), lissage.
+const AIR_PITCH := 4.0
+const BANK_PER_TURN := 2.0
+const BANK_MAX := 30.0
+const ATTITUDE_SMOOTHING := 2.5
+## Vitesse au départ et à l'arrêt du roulage (m/s).
+const ROLL_START := 1.0
+const ROLL_STOP := 0.5
 
 @export_range(0.0, 1.0) var cargo_open: float = 0.0:
 	set(value):
@@ -50,6 +84,19 @@ var _nose_floor: StaticBody3D
 var _rear_floor: StaticBody3D
 var _nose_plug: StaticBody3D
 var _rear_plug: StaticBody3D
+## En tour de piste ; trajet échantillonné (repère de l'appareil posé),
+## distance parcourue ; distances du décollage et du toucher.
+var flying: bool = false
+var _path: PackedVector3Array = PackedVector3Array()
+var _travel: float = 0.0
+var _liftoff: float = 0.0
+var _touchdown: float = 0.0
+var _pitch: float = 0.0
+var _bank: float = 0.0
+var _yaw: float = 0.0
+## Opérateurs emportés : opérateur → [place dans le repère du modèle,
+## mode de traitement].
+var _carried: Dictionary = {}
 
 
 func _ready() -> void:
@@ -204,8 +251,14 @@ func close_cargo() -> void:
 	_animate(0.0)
 
 
-## Pupitre (`TriggerZone`) : ouvre ou ferme la soute.
-func trigger(_zone: Node) -> void:
+## Pupitre (`TriggerZone`) : ouvre ou ferme la soute, ou tour de piste
+## (méta `sky_master_action` à « circuit »).
+func trigger(zone: Node) -> void:
+	if flying:
+		return
+	if zone and String(zone.get_meta(&"sky_master_action", "")) == "circuit":
+		fly_circuit()
+		return
 	if cargo_open < 0.5:
 		open_cargo()
 		_tween.chain().tween_callback(_opened)
@@ -224,3 +277,189 @@ func _animate(goal: float) -> void:
 	_tween = create_tween().set_parallel()
 	_tween.tween_property(self, "cargo_open", goal, OPEN_TIME * absf(goal - cargo_open))
 	_tween.tween_property(self, "rear_open", goal, OPEN_TIME * 0.7 * absf(goal - rear_open))
+
+
+# --- Tour de piste ---------------------------------------------------------
+
+## Fait un tour de piste (refuse en vol) ; referme d'abord la soute.
+func fly_circuit() -> bool:
+	if flying:
+		return false
+	flying = true
+	if cargo_open > 0.0 or rear_open > 0.0:
+		close_cargo()
+		_tween.chain().tween_callback(_take_off)
+	else:
+		_take_off()
+	return true
+
+
+func _take_off() -> void:
+	_build_path()
+	_travel = 0.0
+	_yaw = 0.0
+	_pitch = 0.0
+	_bank = 0.0
+	_grab_passengers()
+	_set_solid(false)
+
+
+## Trajet du tour de piste, échantillonné tous les `PATH_STEP` m.
+static func circuit_points() -> Dictionary:
+	var h := CIRCUIT_HEIGHT
+	var roll := CRUISE_SPEED * CRUISE_SPEED / (2.0 * ROLL_ACCEL)
+	var climb := h / tan(deg_to_rad(CLIMB_SLOPE))
+	var descent := h / tan(deg_to_rad(DESCENT_SLOPE))
+	var rollout := CRUISE_SPEED * CRUISE_SPEED / (2.0 * BRAKE)
+	var r := TURN_RADIUS
+	var turn_z := -(roll + climb + UPWIND)
+	var final_z := rollout + descent + 70.0
+	var points := PackedVector3Array()
+	_line(points, Vector3.ZERO, Vector3(0, 0, -roll))
+	var liftoff := _length(points)
+	_line(points, Vector3(0, 0, -roll), Vector3(0, h, -roll - climb))
+	_line(points, Vector3(0, h, -roll - climb), Vector3(0, h, turn_z))
+	# Virage à gauche (vers -X), demi-tour.
+	_arc(points, Vector3(-r, h, turn_z), r, 0.0, PI, -1.0)
+	_line(points, Vector3(-2.0 * r, h, turn_z), Vector3(-2.0 * r, h, final_z))
+	_arc(points, Vector3(-r, h, final_z), r, PI, TAU, -1.0)
+	_line(points, Vector3(0, h, final_z), Vector3(0, h, rollout + descent))
+	_line(points, Vector3(0, h, rollout + descent), Vector3(0, 0, rollout))
+	var touchdown := _length(points)
+	_line(points, Vector3(0, 0, rollout), Vector3.ZERO)
+	return {"points": points, "liftoff": liftoff, "touchdown": touchdown}
+
+
+static func _line(points: PackedVector3Array, from: Vector3, to: Vector3) -> void:
+	var count := maxi(1, ceili(from.distance_to(to) / PATH_STEP))
+	for i in count + 1:
+		var p := from.lerp(to, float(i) / count)
+		if points.is_empty() or points[points.size() - 1].distance_to(p) > 0.01:
+			points.append(p)
+
+
+## Arc horizontal de centre `center` et de rayon `r`, de l'angle `from` à
+## `to` (angle 0 : +X, sens trigonométrique vu de dessus, `z` vers -Z).
+static func _arc(points: PackedVector3Array, center: Vector3, r: float, from: float, to: float, _side: float) -> void:
+	var steps := maxi(2, ceili(rad_to_deg(absf(to - from)) / ARC_STEP))
+	for i in steps + 1:
+		var a := lerpf(from, to, float(i) / steps)
+		var p := center + Vector3(r * cos(a), 0.0, -r * sin(a))
+		if points.is_empty() or points[points.size() - 1].distance_to(p) > 0.01:
+			points.append(p)
+
+
+static func _length(points: PackedVector3Array) -> float:
+	var total := 0.0
+	for i in range(1, points.size()):
+		total += points[i - 1].distance_to(points[i])
+	return total
+
+
+func _build_path() -> void:
+	var circuit := circuit_points()
+	_path = circuit["points"]
+	_liftoff = circuit["liftoff"]
+	_touchdown = circuit["touchdown"]
+
+
+## Point du trajet à la distance `at`.
+func _sample(at: float) -> Vector3:
+	at = clampf(at, 0.0, INF)
+	var walked := 0.0
+	for i in range(1, _path.size()):
+		var step := _path[i - 1].distance_to(_path[i])
+		if walked + step >= at:
+			return _path[i - 1].lerp(_path[i], (at - walked) / maxf(step, 0.0001))
+		walked += step
+	return _path[_path.size() - 1]
+
+
+## Vitesse à la distance `at` : accélère au roulage, croise, freine après
+## le toucher pour s'arrêter au bout.
+func _speed(at: float, total: float) -> float:
+	var accel := sqrt(ROLL_START * ROLL_START + 2.0 * ROLL_ACCEL * at)
+	var brake := sqrt(ROLL_STOP * ROLL_STOP + 2.0 * BRAKE * maxf(total - at, 0.0))
+	return minf(CRUISE_SPEED, minf(accel, brake))
+
+
+func _physics_process(delta: float) -> void:
+	if Engine.is_editor_hint() or not flying or _path.is_empty():
+		return
+	var total := _length_cached()
+	_travel += _speed(_travel, total) * delta
+	if _travel >= total:
+		_land()
+		return
+	var here := _sample(_travel)
+	var ahead := _sample(_travel + 6.0) - _sample(_travel - 6.0)
+	var yaw := atan2(-ahead.x, -ahead.z)
+	var turn := wrapf(yaw - _yaw, -PI, PI) / maxf(delta, 0.0001)
+	_yaw = yaw
+	var airborne := _travel > _liftoff and _travel < _touchdown
+	var slope := atan2(ahead.y, Vector2(ahead.x, ahead.z).length())
+	var pitch_goal := slope + deg_to_rad(AIR_PITCH) if airborne else 0.0
+	var bank_goal := clampf(turn * BANK_PER_TURN, -deg_to_rad(BANK_MAX), deg_to_rad(BANK_MAX)) if airborne else 0.0
+	var blend := 1.0 - exp(-ATTITUDE_SMOOTHING * delta)
+	_pitch = lerpf(_pitch, pitch_goal, blend)
+	_bank = lerpf(_bank, bank_goal, blend)
+	model.transform = Transform3D(Basis.from_euler(Vector3(_pitch, _yaw, _bank)), here)
+	_carry()
+
+
+var _total_length: float = -1.0
+var _total_for: int = -1
+
+
+func _length_cached() -> float:
+	if _total_for != _path.size():
+		_total_length = _length(_path)
+		_total_for = _path.size()
+	return _total_length
+
+
+func _land() -> void:
+	model.transform = Transform3D.IDENTITY
+	flying = false
+	_path = PackedVector3Array()
+	_set_solid(true)
+	_release_passengers()
+
+
+## Collisions de l'appareil : rien en vol, à sa place une fois posé.
+func _set_solid(solid: bool) -> void:
+	collision_layer = LAYER_OCCLUDERS if solid else 0
+	for child in get_children():
+		if child is StaticBody3D:
+			(child as StaticBody3D).collision_layer = 0
+	if solid:
+		get_node("HoldFloor").collision_layer = LAYER_FLOOR
+		_apply_doors(cargo_open >= 1.0, rear_open >= 1.0)
+	elif not Engine.is_editor_hint():
+		EventBus.navigation_obstacle_moved.emit()
+
+
+## Embarque les opérateurs de la soute : figés, portés par le modèle.
+func _grab_passengers() -> void:
+	_carried.clear()
+	for node in get_tree().get_nodes_in_group(&"commandos"):
+		var unit := node as Commando
+		if unit == null or unit.is_dead or not in_hold(to_local(unit.global_position)):
+			continue
+		unit.stop()
+		_carried[unit] = [model.global_transform.affine_inverse() * unit.global_transform, unit.process_mode]
+		unit.process_mode = Node.PROCESS_MODE_DISABLED
+
+
+func _carry() -> void:
+	for unit: Node3D in _carried:
+		if is_instance_valid(unit):
+			unit.global_transform = model.global_transform * (_carried[unit][0] as Transform3D)
+
+
+func _release_passengers() -> void:
+	_carry()
+	for unit: Node3D in _carried:
+		if is_instance_valid(unit):
+			unit.process_mode = _carried[unit][1]
+	_carried.clear()

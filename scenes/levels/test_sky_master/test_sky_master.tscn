@@ -51,7 +51,38 @@ roughness = 0.9
 
 [sub_resource type="BoxMesh" id="line_mesh"]
 material = SubResource("line_mat")
-size = Vector3(0.4, 0.04, 70)
+size = Vector3(0.4, 0.05, 900)
+
+[sub_resource type="StandardMaterial3D" id="field_mat"]
+albedo_color = Color(0.46, 0.5, 0.36, 1)
+roughness = 1.0
+
+[sub_resource type="PlaneMesh" id="field_mesh"]
+material = SubResource("field_mat")
+size = Vector2(3000, 3000)
+
+[sub_resource type="StandardMaterial3D" id="runway_mat"]
+albedo_color = Color(0.2, 0.2, 0.21, 1)
+roughness = 0.95
+
+[sub_resource type="BoxMesh" id="runway_mesh"]
+material = SubResource("runway_mat")
+size = Vector3(60, 0.04, 900)
+
+[sub_resource type="BoxMesh" id="axis_mesh"]
+material = SubResource("line_mat")
+size = Vector3(0.8, 0.05, 900)
+
+[sub_resource type="StandardMaterial3D" id="blue_mat"]
+albedo_color = Color(0.2, 0.45, 0.95, 1)
+roughness = 0.9
+
+[sub_resource type="CylinderMesh" id="blue_mesh"]
+material = SubResource("blue_mat")
+top_radius = 1.5
+bottom_radius = 1.5
+height = 0.04
+radial_segments = 40
 
 [sub_resource type="CylinderMesh" id="goal_mesh"]
 material = SubResource("mark_mat")
@@ -105,50 +136,74 @@ doors = Array[Vector3]([Vector3(3, 0, 0)])
 windows = Array[Vector2]([Vector2(0, 0)])
 
 [node name="LowWall0" parent="NavigationRegion3D" instance=ExtResource("low_wall")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -30, 0, -40)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -40, 0, -46)
 
 [node name="LowWall1" parent="NavigationRegion3D" instance=ExtResource("low_wall")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 30, 0, 40)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 40, 0, 46)
 
 [node name="Console" type="Area3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -16, 0, -34)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -36, 0, -26)
 script = ExtResource("zone")
 size = Vector2(3, 3)
 event = NodePath("../NavigationRegion3D/SkyMaster")
 repeat = true
 
+[node name="CircuitConsole" type="Area3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -36, 0, -18)
+script = ExtResource("zone")
+size = Vector2(3, 3)
+event = NodePath("../NavigationRegion3D/SkyMaster")
+repeat = true
+metadata/sky_master_action = "circuit"
+
 [node name="Decor" type="Node3D" parent="."]
 
+[node name="Field" type="MeshInstance3D" parent="Decor"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.03, 0)
+mesh = SubResource("field_mesh")
+
+[node name="Runway" type="MeshInstance3D" parent="Decor"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.0, 30)
+mesh = SubResource("runway_mesh")
+
+[node name="RunwayAxis" type="MeshInstance3D" parent="Decor"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.01, 30)
+mesh = SubResource("axis_mesh")
+
 [node name="ConsoleMark" type="MeshInstance3D" parent="Decor"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -16, 0.03, -34)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -36, 0.03, -26)
 mesh = SubResource("goal_mesh")
 
+[node name="CircuitMark" type="MeshInstance3D" parent="Decor"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -36, 0.03, -18)
+mesh = SubResource("blue_mesh")
+
 [node name="LineLeft" type="MeshInstance3D" parent="Decor"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -28, 0.02, 0)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -30, 0.02, 30)
 mesh = SubResource("line_mesh")
 
 [node name="LineRight" type="MeshInstance3D" parent="Decor"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 28, 0.02, 0)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 30, 0.02, 30)
 mesh = SubResource("line_mesh")
 
 [node name="Units" type="Node3D" parent="."]
 
 [node name="Alpha" parent="Units" instance=ExtResource("unit")]
-position = Vector3(-12, 0, -40)
+position = Vector3(-42, 0, -30)
 display_name = "Alpha"
 
 [node name="Bravo" parent="Units" instance=ExtResource("unit")]
-position = Vector3(-10, 0, -41)
+position = Vector3(-44, 0, -31)
 unit_index = 2
 display_name = "Bravo"
 
 [node name="Charlie" parent="Units" instance=ExtResource("unit")]
-position = Vector3(-8, 0, -40)
+position = Vector3(-42, 0, -32)
 unit_index = 3
 display_name = "Charlie"
 
 [node name="CameraRig" parent="." instance=ExtResource("cam")]
-position = Vector3(-10, 0, -30)
+position = Vector3(-30, 0, -20)
 bounds = AABB(-75, 0, -75, 150, 0, 150)
 
 [node name="HUD" parent="." instance=ExtResource("hud")]
