@@ -3201,3 +3201,10 @@
 - Retour à la vue isométrique, centrée sur lui : même touche, sélection changée, ou mort de l'opérateur.
 - **`FirstPersonView`** (`scripts/camera/first_person_view.gd`) ; action ajoutée au menu des touches et au README.
 
+## Vue subjective : regard à la souris
+
+- En vue subjective, le glisser molette fait regarder autour.
+  - Gauche et droite : la vue tourne, et l'opérateur avec elle.
+  - Haut et bas : la vue s'incline, de -70° à +60°.
+- Le clic molette court ouvre toujours les menus ; clic gauche et clic droit restent libres pour les ordres.
+

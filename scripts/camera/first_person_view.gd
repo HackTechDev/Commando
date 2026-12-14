@@ -6,8 +6,10 @@ extends Camera3D
 ##
 ## Les touches de la caméra (flèches, ZQSD) le dirigent : avant et arrière
 ## le font marcher (Maj : courir) par la navigation habituelle, gauche et
-## droite le font tourner. À l'arrêt, il regarde où regarde la vue. Les
-## clics marchent comme d'habitude, visés depuis cette vue.
+## droite le font tourner. Glisser molette (`camera_drag`) : regarder
+## autour, à gauche et à droite (l'opérateur tourne avec la vue), en haut et
+## en bas. À l'arrêt, il regarde où regarde la vue. Les clics marchent comme
+## d'habitude, visés depuis cette vue.
 ##
 ## Retour à la vue isométrique : même touche, sélection changée, ou
 ## opérateur mort.
@@ -18,9 +20,14 @@ const EYES := {
 	SoldierModel.Posture.CROUCHED: 1.05,
 	SoldierModel.Posture.PRONE: 0.35,
 }
-## Vitesse de rotation (degrés par seconde) et inclinaison de la vue.
+## Vitesse de rotation (degrés par seconde), inclinaison de départ et
+## limites de la vue (degrés).
 const TURN_SPEED := 120.0
 const PITCH := -6.0
+const PITCH_MIN := -70.0
+const PITCH_MAX := 60.0
+## Regard à la souris : degrés par pixel de glisser.
+const MOUSE_SENSITIVITY := 0.25
 ## Pas d'un ordre de marche devant l'opérateur, et délai entre deux ordres.
 const STEP := 3.0
 const ORDER_INTERVAL := 0.2
@@ -30,6 +37,7 @@ const GROUP := &"first_person_view"
 
 var unit: Commando
 var yaw: float = 0.0
+var pitch: float = deg_to_rad(PITCH)
 
 var _rig: CameraRig
 var _rig_camera: Camera3D
@@ -90,6 +98,20 @@ func leave() -> void:
 	queue_free()
 
 
+## Glisser molette : regarder autour (sans consommer l'événement : un clic
+## molette court ouvre toujours les menus).
+func _input(event: InputEvent) -> void:
+	var motion := event as InputEventMouseMotion
+	if motion and Input.is_action_pressed(&"camera_drag"):
+		look(motion.relative)
+
+
+## Tourne la vue de `pixels` (glisser de la souris).
+func look(pixels: Vector2) -> void:
+	yaw -= deg_to_rad(pixels.x * MOUSE_SENSITIVITY)
+	pitch = clampf(pitch - deg_to_rad(pixels.y * MOUSE_SENSITIVITY), deg_to_rad(PITCH_MIN), deg_to_rad(PITCH_MAX))
+
+
 func _process(delta: float) -> void:
 	if not is_instance_valid(unit) or unit.is_dead or SelectionManager.selected != [unit]:
 		leave()
@@ -115,4 +137,4 @@ func _process(delta: float) -> void:
 
 func _place() -> void:
 	global_position = unit.global_position + Vector3.UP * float(EYES.get(unit.posture, EYES[SoldierModel.Posture.STANDING]))
-	rotation = Vector3(deg_to_rad(PITCH), yaw, 0.0)
+	rotation = Vector3(pitch, yaw, 0.0)
