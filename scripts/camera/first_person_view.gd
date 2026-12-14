@@ -1,8 +1,14 @@
 class_name FirstPersonView
 extends Camera3D
-## Vue subjective d'un opérateur (`first_person_view`, avec un seul
-## opérateur sélectionné) : la caméra passe à hauteur de ses yeux, la
-## caméra isométrique est suspendue.
+## Vue subjective d'un opérateur, avec un seul opérateur sélectionné : à la
+## première personne (`first_person_view`, la caméra à hauteur de ses yeux,
+## son corps caché) ou à la troisième (`third_person_view`, la caméra
+## derrière son épaule, `third_person`). La caméra isométrique est
+## suspendue. L'une des deux touches passe d'une vue à l'autre, celle de la
+## vue en cours y met fin.
+##
+## À la troisième personne, la caméra ne traverse pas les murs : elle
+## s'avance devant l'obstacle entre la tête de l'opérateur et elle.
 ##
 ## Les touches de la caméra (flèches, ZQSD) le dirigent : avant et arrière
 ## le font marcher (Maj : courir) par la navigation habituelle, gauche et
@@ -35,6 +41,14 @@ const PITCH_MIN := -70.0
 const PITCH_MAX := 60.0
 ## Regard à la souris : degrés par pixel de glisser.
 const MOUSE_SENSITIVITY := 0.25
+## Troisième personne : caméra en arrière, au-dessus et à droite des yeux
+## (m), et marge laissée devant un obstacle.
+const THIRD_BACK := 4.0
+const THIRD_UP := 0.5
+const THIRD_SHOULDER := 0.7
+const THIRD_MARGIN := 0.3
+## Couches qui arrêtent la caméra (sols et occultants).
+const MASK_BLOCKING := 0b11
 ## Pas d'un ordre de marche devant l'opérateur, et délai entre deux ordres.
 const STEP := 3.0
 const ORDER_INTERVAL := 0.2
@@ -51,6 +65,8 @@ const RETICLE_ARM := 9.0
 const GROUP := &"first_person_view"
 
 var unit: Commando
+## Vue à la troisième personne (sinon à la première).
+var third_person: bool = false
 var yaw: float = 0.0
 var pitch: float = deg_to_rad(PITCH)
 
@@ -65,18 +81,25 @@ var _reticle: Control
 var _on_enemy: bool = false
 
 
-## Passe en vue subjective sur `target`, ou en sort si elle est active.
-## Renvoie la vue créée, ou null.
-static func toggle(target: Commando) -> FirstPersonView:
-	var active := target.get_tree().get_first_node_in_group(GROUP) as FirstPersonView if target else null
+## Passe en vue subjective sur `target` (à la troisième personne si
+## `third`). Vue déjà active : passe à l'autre personne, ou en sort si c'est
+## la même. Renvoie la vue active, ou null.
+static func toggle(target: Commando, third: bool = false, tree: SceneTree = null) -> FirstPersonView:
+	if tree == null and target:
+		tree = target.get_tree()
+	var active := tree.get_first_node_in_group(GROUP) as FirstPersonView if tree else null
 	if active:
-		active.leave()
-		return null
+		if active.third_person == third:
+			active.leave()
+			return null
+		active.set_third_person(third)
+		return active
 	if target == null or target.is_dead or not target.is_inside_tree():
 		return null
 	var view := FirstPersonView.new()
 	view.name = "FirstPersonView"
 	view.unit = target
+	view.third_person = third
 	target.get_tree().current_scene.add_child(view)
 	return view
 
@@ -95,12 +118,18 @@ func _ready() -> void:
 		_rig.set_process_unhandled_input(false)
 	# Son propre corps cacherait la vue.
 	_model = unit.get_node_or_null(^"SoldierModel") as Node3D
-	if _model:
-		_model.visible = false
+	set_third_person(third_person)
 	_set_labels()
 	_build_reticle()
 	_place()
 	make_current()
+
+
+## Première ou troisième personne : le corps n'est visible qu'à la troisième.
+func set_third_person(third: bool) -> void:
+	third_person = third
+	if is_instance_valid(_model):
+		_model.visible = third
 
 
 ## Retour à la vue isométrique, centrée sur l'opérateur.
@@ -229,5 +258,16 @@ func _process(delta: float) -> void:
 
 
 func _place() -> void:
-	global_position = unit.global_position + Vector3.UP * float(EYES.get(unit.posture, EYES[SoldierModel.Posture.STANDING]))
+	var eyes := unit.global_position + Vector3.UP * float(EYES.get(unit.posture, EYES[SoldierModel.Posture.STANDING]))
 	rotation = Vector3(pitch, yaw, 0.0)
+	if not third_person:
+		global_position = eyes
+		return
+	var wanted := eyes + Basis.from_euler(rotation) * Vector3(THIRD_SHOULDER, THIRD_UP, THIRD_BACK)
+	# Un mur entre la tête et la caméra : la caméra s'avance devant lui.
+	var query := PhysicsRayQueryParameters3D.create(eyes, wanted, MASK_BLOCKING, [unit.get_rid()])
+	var hit := get_world_3d().direct_space_state.intersect_ray(query)
+	if not hit.is_empty():
+		var point: Vector3 = hit["position"]
+		wanted = point + (eyes - point).normalized() * minf(THIRD_MARGIN, point.distance_to(eyes))
+	global_position = wanted

@@ -3219,3 +3219,10 @@
 - En vue subjective, les clics dans la scène visent le réticule, pas le curseur : déplacement, attaque, actions armées, sélection, barrières (`FirstPersonView.aim_point`). L'interface et les menus du clic molette gardent le curseur.
 - La vue de départ est un peu moins inclinée (-2°), pour viser à hauteur du torse.
 
+## Vue à la troisième personne
+
+- **3 du pavé numérique** (action `third_person_view`), avec un seul opérateur sélectionné : la caméra se place derrière son épaule droite (4 m en arrière, 0,5 m au-dessus, 0,7 m à droite), et l'opérateur reste visible.
+  - Mêmes commandes qu'à la première personne : flèches ou ZQSD, Maj, glisser molette, réticule, murs opaques.
+- La caméra ne traverse pas les murs : elle s'avance devant l'obstacle entre la tête de l'opérateur et elle.
+- 1 et 3 du pavé passent d'une vue à l'autre ; la touche de la vue en cours ramène à la vue de dessus.
+

@@ -19,7 +19,7 @@ const GROUPS: Array = [
 		[&"camera_forward", "Avancer"], [&"camera_back", "Reculer"],
 		[&"camera_left", "Gauche"], [&"camera_right", "Droite"],
 		[&"camera_rotate_left", "Tourner à gauche"], [&"camera_rotate_right", "Tourner à droite"],
-		[&"camera_focus", "Centrer sur la sélection"], [&"first_person_view", "Vue subjective (un seul opérateur)"],
+		[&"camera_focus", "Centrer sur la sélection"], [&"first_person_view", "Vue à la 1re personne (un seul opérateur)"], [&"third_person_view", "Vue à la 3e personne (un seul opérateur)"],
 		[&"view_level_up", "Étage supérieur"], [&"view_level_down", "Étage inférieur"],
 	]],
 	["Opérateurs", [
