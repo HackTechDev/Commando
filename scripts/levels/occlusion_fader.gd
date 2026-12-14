@@ -40,6 +40,10 @@ var _bodies: Dictionary = {}
 ## Cinématiques en cours (`ShipCinematic`, `IntroCinematic`) : tant qu'il
 ## y en a, rien n'est estompé (la caméra n'est plus celle du jeu).
 static var suspended: int = 0
+## Vue subjective en cours (`FirstPersonView`) : rien ne devient transparent
+## (décors, découpe des cartes UFO:AI, toits, coupe des bâtiments), les murs
+## cachent la vue comme en vrai.
+static var first_person: bool = false
 ## Corps exclus une fois pour toutes (carte UFO:AI, convertible, sans
 ## maillage) : identifiant → vrai.
 var _ignored: Dictionary = {}
@@ -67,7 +71,7 @@ func _physics_process(delta: float) -> void:
 	_check_left -= delta
 	if _check_left <= 0.0:
 		_check_left = CHECK_INTERVAL
-		_wanted = {} if suspended > 0 else _find_occluders()
+		_wanted = {} if suspended > 0 or first_person else _find_occluders()
 	for body: Variant in _wanted.keys():
 		# Décor détruit depuis le dernier relevé (véhicule reconstruit).
 		if not is_instance_valid(body):

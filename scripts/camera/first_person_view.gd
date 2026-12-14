@@ -11,6 +11,10 @@ extends Camera3D
 ## en bas. À l'arrêt, il regarde où regarde la vue. Les clics marchent comme
 ## d'habitude, visés depuis cette vue.
 ##
+## Les murs restent opaques : pendant la vue, rien ne devient transparent
+## (`OcclusionFader.first_person`), et les indicatifs des opérateurs ne se
+## voient plus à travers les murs (le sien est caché).
+##
 ## Retour à la vue isométrique : même touche, sélection changée, ou
 ## opérateur mort.
 
@@ -44,6 +48,8 @@ var _rig_camera: Camera3D
 var _model: Node3D
 var _walking: bool = false
 var _order_left: float = 0.0
+## Indicatifs des opérateurs modifiés : étiquette → [visible, no_depth_test].
+var _labels: Dictionary = {}
 
 
 ## Passe en vue subjective sur `target`, ou en sort si elle est active.
@@ -64,6 +70,7 @@ static func toggle(target: Commando) -> FirstPersonView:
 
 func _ready() -> void:
 	add_to_group(GROUP)
+	OcclusionFader.first_person = true
 	fov = 75.0
 	near = 0.05
 	far = 800.0
@@ -77,6 +84,7 @@ func _ready() -> void:
 	_model = unit.get_node_or_null(^"SoldierModel") as Node3D
 	if _model:
 		_model.visible = false
+	_set_labels()
 	_place()
 	make_current()
 
@@ -95,7 +103,37 @@ func leave() -> void:
 	if is_instance_valid(_rig_camera):
 		_rig_camera.make_current()
 	remove_from_group(GROUP)
+	OcclusionFader.first_person = false
+	_restore_labels()
 	queue_free()
+
+
+func _exit_tree() -> void:
+	# Niveau quitté en vue subjective.
+	if is_in_group(GROUP):
+		OcclusionFader.first_person = false
+
+
+## Indicatifs : cachés par les murs ; le sien, caché tout à fait.
+func _set_labels() -> void:
+	for node in get_tree().get_nodes_in_group(&"commandos"):
+		for label_name: NodePath in [^"Callsign", ^"Hint"]:
+			var label := (node as Node).get_node_or_null(label_name) as Label3D
+			if label == null:
+				continue
+			_labels[label] = [label.visible, label.no_depth_test]
+			label.no_depth_test = false
+			if node == unit:
+				label.visible = false
+
+
+func _restore_labels() -> void:
+	for label: Variant in _labels:
+		if is_instance_valid(label):
+			var saved: Array = _labels[label]
+			(label as Label3D).visible = saved[0]
+			(label as Label3D).no_depth_test = saved[1]
+	_labels.clear()
 
 
 ## Glisser molette : regarder autour (sans consommer l'événement : un clic

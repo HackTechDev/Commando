@@ -127,6 +127,8 @@ func _process(delta: float) -> void:
 		_hover_time = _hover_time + CHECK_INTERVAL if hovered == self else 0.0
 		_occupied = _inside or _hover_time >= HOVER_DELAY or below.any(func(roof: Roof) -> bool: return roof._inside) \
 				or (view_level >= 0 and storey() >= view_level)
+		# Vue subjective : les toits restent en place.
+		_occupied = _occupied and not OcclusionFader.first_person
 	var target := 1.0 if _occupied else 0.0
 	if _fade == target:
 		return

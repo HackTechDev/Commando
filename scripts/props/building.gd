@@ -258,6 +258,8 @@ func _physics_process(delta: float) -> void:
 			if unit and not unit.is_dead and contains(unit.global_position + Vector3.UP * 0.3):
 				occupied = true
 				break
+		# Vue subjective : le bâtiment reste entier.
+		occupied = occupied and not OcclusionFader.first_person
 		if occupied != is_cut:
 			set_cut(occupied)
 	var goal := 1.0 if is_cut else 0.0

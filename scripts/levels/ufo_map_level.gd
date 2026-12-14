@@ -159,7 +159,8 @@ func _exit_tree() -> void:
 ## Le décor s'efface entre la caméra et chaque opérateur vivant.
 func _update_see_through() -> void:
 	var points: Array[Vector3] = []
-	for node in get_tree().get_nodes_in_group(&"commandos"):
+	# Vue subjective : le décor reste entier.
+	for node in [] if OcclusionFader.first_person else get_tree().get_nodes_in_group(&"commandos"):
 		var unit := node as Commando
 		if unit and not unit.is_dead and points.size() < WorldMaterial.SEE_THROUGH_SLOTS:
 			points.append(unit.global_position)

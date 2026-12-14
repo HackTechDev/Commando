@@ -3208,3 +3208,8 @@
   - Haut et bas : la vue s'incline, de -70° à +60°.
 - Le clic molette court ouvre toujours les menus ; clic gauche et clic droit restent libres pour les ordres.
 
+## Vue subjective : murs opaques
+
+- En vue subjective, rien ne devient transparent : ni l'estompage des décors, ni la découpe des cartes UFO:AI, ni l'effacement des toits, ni la coupe des bâtiments faits main (indicateur `OcclusionFader.first_person`). Tout revient au retour à la vue de dessus.
+- Les indicatifs des opérateurs ne se voient plus à travers les murs, et celui de l'opérateur suivi est caché. Ils retrouvent leur réglage au retour.
+
