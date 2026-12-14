@@ -3193,3 +3193,11 @@
 - **`OcclusionFader`** : un décor peut régler son estompage par une méthode `occlusion_fade()`, et garder net un sous-arbre marqué de la méta `occlusion_keep` (`OcclusionFader.KEEP_META`).
 - **Serenity** : sa coque perd 95 % de son opacité quand un opérateur est dans la soute (75 % sinon). L'aménagement reste net : plancher, passerelles, escaliers, garde-corps, rampe et caisses.
 
+## Vue subjective
+
+- **1 du pavé numérique** (action `first_person_view`), avec un seul opérateur sélectionné : la vue passe à hauteur de ses yeux (selon la posture), et son corps est caché.
+  - Flèches ou ZQSD : haut et bas le font avancer et reculer ; gauche et droite le font tourner. Maj : courir.
+  - À l'arrêt, il regarde où regarde la vue. Les clics marchent comme d'habitude, visés depuis cette vue.
+- Retour à la vue isométrique, centrée sur lui : même touche, sélection changée, ou mort de l'opérateur.
+- **`FirstPersonView`** (`scripts/camera/first_person_view.gd`) ; action ajoutée au menu des touches et au README.
+

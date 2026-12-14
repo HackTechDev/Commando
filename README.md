@@ -215,6 +215,7 @@ Le script copie les cartes choisies et les seules textures qu'elles utilisent (p
 | Zoom | Molette |
 | Rotation de la caméra | A / E (maintenir) |
 | Centrer sur l'unité | Origine |
+| Vue subjective (un seul opérateur sélectionné) ; flèches ou ZQSD : avancer, reculer, tourner ; Maj : courir | 1 du pavé numérique (même touche pour revenir) |
 | Passer la cinématique d'ouverture (« Convoi de nuit », « Nuit sans lune », « Base aérienne », « Centre de commandement », « Feux éteints », « Nid de frelons », « Station polaire », « Quartier sous la pluie », « Pont aérien », « Ligne de front », « Col silencieux », « Le Mantis », « La Tour », « Dernier vol » ; option « Cinématique d'ouverture » pour la désactiver) | Échap |
 | Passer le générique du lancement (option « Générique au lancement du jeu » pour le désactiver) | Échap, Entrée ou clic gauche |
 | Passer la cinématique de sortie, jouée en quittant le jeu (option « Cinématique en quittant le jeu » pour la désactiver) | Échap |

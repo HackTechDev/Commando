@@ -774,6 +774,13 @@ func _unhandled_input(event: InputEvent) -> void:
 		SelectionManager.stop()
 	elif event.is_action_pressed(&"camera_focus"):
 		_focus_camera()
+	elif event.is_action_pressed(&"first_person_view"):
+		# Un seul opérateur sélectionné : vue à hauteur de ses yeux.
+		var view := get_tree().get_first_node_in_group(&"first_person_view")
+		if view:
+			view.call(&"leave")
+		elif SelectionManager.selected.size() == 1:
+			FirstPersonView.toggle(SelectionManager.selected[0])
 	else:
 		for index in range(1, 7):
 			if event.is_action_pressed("select_unit_%d" % index):
