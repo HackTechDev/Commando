@@ -3163,3 +3163,14 @@
   - `--out` écrit une copie `.blend` ou un `.glb`/`.gltf` pour Godot (modificateurs appliqués, sans lumières ni caméras) ; `--info` affiche dimensions et faces.
   - Essai sur le Serenity : 130 m ramenés à 82 m, 1,96 million de faces ramenées à 359 000 (`--ratio 0.1`), `.glb` de 14 Mo en une minute.
 
+## Serenity : conversion et carte d'essai
+
+- Le modèle Blender du Serenity est converti par `tools/blender/resize_model.py` en deux glTF rangés hors du dépôt (`../CommandoAsset/vehicles/serenity`) : `serenity.glb` (82 m, 359 000 faces) et `serenity_collision.glb` (21 700 faces).
+  - Commandes : `--length 82 --pivot base --ratio 0.1`, puis `--ratio 0.004 --min-faces 60`.
+- **`Serenity`** (`scripts/props/serenity.gd`) charge le modèle à la volée (`GLTFDocument`).
+  - Il le tourne nez vers -Z, le pose au sol et le centre.
+  - Il le repeint d'après ses matériaux : coque gris chaud, pièces sombres, panneaux solaires, feux lumineux.
+  - Il tire sa collision de la version simplifiée. Fichier absent : un pavé gris de remplacement.
+- **`AssetPaths.models_dir()`** : dossier des modèles externes (réglage `commando/assets/model_dir`, variable `COMMANDO_MODELS`).
+- Carte **`test_serenity`** (ordre 32, sans ennemis) : le vaisseau au centre, l'équipe devant le nez ; l'objectif est de rejoindre le cercle derrière lui. Le chemin passe sous le vaisseau.
+
