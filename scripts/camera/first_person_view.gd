@@ -41,11 +41,17 @@ const PITCH_MIN := -70.0
 const PITCH_MAX := 60.0
 ## Regard à la souris : degrés par pixel de glisser.
 const MOUSE_SENSITIVITY := 0.25
-## Troisième personne : caméra en arrière, au-dessus et à droite des yeux
-## (m), et marge laissée devant un obstacle.
-const THIRD_BACK := 4.0
-const THIRD_UP := 0.5
-const THIRD_SHOULDER := 0.7
+## Troisième personne, selon la posture : caméra à droite, au-dessus et en
+## arrière des yeux (m). Plus près accroupi, plus près et plus haut couché
+## (on voit le sol devant lui).
+const THIRD_OFFSETS := {
+	SoldierModel.Posture.STANDING: Vector3(0.7, 0.5, 4.0),
+	SoldierModel.Posture.CROUCHED: Vector3(0.6, 0.45, 3.0),
+	SoldierModel.Posture.PRONE: Vector3(0.4, 0.8, 2.2),
+}
+## Vitesse du glissement d'une place à l'autre au changement de posture.
+const THIRD_SMOOTHING := 6.0
+## Marge laissée devant un obstacle (m).
 const THIRD_MARGIN := 0.3
 ## Couches qui arrêtent la caméra (sols et occultants).
 const MASK_BLOCKING := 0b11
@@ -67,6 +73,9 @@ const GROUP := &"first_person_view"
 var unit: Commando
 ## Vue à la troisième personne (sinon à la première).
 var third_person: bool = false
+## Place courante de la caméra à la troisième personne (glisse vers celle
+## de la posture).
+var _offset: Vector3 = THIRD_OFFSETS[SoldierModel.Posture.STANDING]
 var yaw: float = 0.0
 var pitch: float = deg_to_rad(PITCH)
 
@@ -253,17 +262,19 @@ func _process(delta: float) -> void:
 	else:
 		# À l'arrêt : l'opérateur regarde où regarde la vue.
 		unit.rotation.y = yaw
-	_place()
+	_place(delta)
 	_update_reticle()
 
 
-func _place() -> void:
+func _place(delta: float = -1.0) -> void:
 	var eyes := unit.global_position + Vector3.UP * float(EYES.get(unit.posture, EYES[SoldierModel.Posture.STANDING]))
 	rotation = Vector3(pitch, yaw, 0.0)
 	if not third_person:
 		global_position = eyes
 		return
-	var wanted := eyes + Basis.from_euler(rotation) * Vector3(THIRD_SHOULDER, THIRD_UP, THIRD_BACK)
+	var goal: Vector3 = THIRD_OFFSETS.get(unit.posture, THIRD_OFFSETS[SoldierModel.Posture.STANDING])
+	_offset = goal if delta < 0.0 else _offset.lerp(goal, 1.0 - exp(-THIRD_SMOOTHING * delta))
+	var wanted := eyes + Basis.from_euler(rotation) * _offset
 	# Un mur entre la tête et la caméra : la caméra s'avance devant lui.
 	var query := PhysicsRayQueryParameters3D.create(eyes, wanted, MASK_BLOCKING, [unit.get_rid()])
 	var hit := get_world_3d().direct_space_state.intersect_ray(query)

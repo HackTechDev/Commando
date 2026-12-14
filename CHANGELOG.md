@@ -3226,3 +3226,8 @@
 - La caméra ne traverse pas les murs : elle s'avance devant l'obstacle entre la tête de l'opérateur et elle.
 - 1 et 3 du pavé passent d'une vue à l'autre ; la touche de la vue en cours ramène à la vue de dessus.
 
+## Troisième personne : caméra selon la posture
+
+- La caméra se rapproche selon la posture : 4 m debout, 3 m accroupi, 2,2 m couché (et un peu plus haut, pour voir le sol devant lui).
+- Elle glisse d'une place à l'autre au changement de posture.
+
