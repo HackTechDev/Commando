@@ -12,7 +12,8 @@ extends Camera3D
 ##
 ## Les touches de la caméra (flèches, ZQSD) le dirigent : avant et arrière
 ## le font marcher (Maj : courir) par la navigation habituelle, gauche et
-## droite le font tourner. Glisser molette (`camera_drag`) : regarder
+## droite le font tourner ; les touches de rotation de la caméra (A, E) le
+## font marcher de côté. Glisser molette (`camera_drag`) : regarder
 ## autour, à gauche et à droite (l'opérateur tourne avec la vue), en haut et
 ## en bas. À l'arrêt, il regarde où regarde la vue.
 ##
@@ -247,14 +248,18 @@ func _process(delta: float) -> void:
 		leave()
 		return
 	yaw += Input.get_axis(&"camera_right", &"camera_left") * deg_to_rad(TURN_SPEED) * delta
-	var walk := Input.get_axis(&"camera_back", &"camera_forward")
+	# Avant, arrière, et pas de côté (touches de rotation de la caméra).
+	var walk := Vector3(Input.get_axis(&"camera_rotate_left", &"camera_rotate_right"), 0.0,
+			Input.get_axis(&"camera_forward", &"camera_back")).limit_length()
 	_order_left -= delta
-	if not is_zero_approx(walk):
+	if not walk.is_zero_approx():
 		if _order_left <= 0.0:
 			_order_left = ORDER_INTERVAL
-			var direction := Basis(Vector3.UP, yaw) * Vector3(0.0, 0.0, -signf(walk))
+			var direction := Basis(Vector3.UP, yaw) * walk.normalized()
 			unit.move_to(unit.global_position + direction * STEP, Input.is_action_pressed(&"action_variant"))
 			_walking = true
+		# Il garde les yeux dans l'axe de la vue, même de côté ou à reculons.
+		unit.rotation.y = yaw
 	elif _walking:
 		_walking = false
 		_order_left = 0.0

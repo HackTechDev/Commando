@@ -3234,3 +3234,4 @@
 ## Vues à la première et à la troisième personne : améliorations
 
 - La barre d'actions est masquée pendant ces vues, et revient en vue de dessus. Les touches des actions restent actives.
+- Pas de côté avec A et E (les touches qui tournent la caméra en vue de dessus). L'opérateur regarde toujours dans l'axe de la vue, même de côté ou à reculons.
