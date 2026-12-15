@@ -12,6 +12,9 @@ extends Camera3D
 ## l'opérateur, le bord de l'écran se colore, du jaune au rouge à mesure
 ## qu'il le repère, et une flèche près du réticule indique d'où.
 ##
+## Son propre bruit s'affiche en bas de l'écran : portée du dernier bruit
+## (pas de course, équipement, tir…) et ondes, rouges si un garde l'entend.
+##
 ## À la troisième personne, `swap_shoulder` passe la caméra d'une épaule à
 ## l'autre, pour regarder derrière un angle de mur. Elle ne traverse pas les murs : elle
 ## s'avance devant l'obstacle entre la tête de l'opérateur et elle.
@@ -111,6 +114,14 @@ const EDGE_ALPHA := Vector2(0.25, 0.7)
 const EDGE_SMOOTHING := 8.0
 const MARKER_RADIUS := 70.0
 
+## Bruit de l'opérateur : temps d'affichage (s), écart au-delà duquel un
+## bruit n'est pas le sien (m), portées à partir desquelles la deuxième et
+## la troisième onde s'allument, et place (au-dessus du bas de l'écran).
+const NOISE_TIME := 1.3
+const NOISE_NEAR := 1.2
+const NOISE_STEPS: Array[float] = [0.0, 5.0, 12.0]
+const NOISE_BOTTOM := 56.0
+
 ## Groupe de la vue en cours (une au plus).
 const GROUP := &"first_person_view"
 
@@ -144,6 +155,11 @@ var _watchers: Array[Vector2] = []
 ## En visée ; dans la lunette.
 var aiming: bool = false
 var scoped: bool = false
+## Portée du dernier bruit de l'opérateur (m ; 0 : silencieux), et vrai si
+## un garde l'a entendu.
+var noise_radius: float = 0.0
+var noise_heard: bool = false
+var _noise_left: float = 0.0
 ## Action proposée au réticule (vide : aucune).
 var action_label: String = ""
 var _captured: bool = false
@@ -181,6 +197,7 @@ func _ready() -> void:
 	near = 0.05
 	far = 800.0
 	yaw = unit.rotation.y
+	EventBus.noise_emitted.connect(_on_noise)
 	_rig_camera = get_viewport().get_camera_3d()
 	_rig = _rig_camera.get_parent() as CameraRig if _rig_camera else null
 	if _rig:
@@ -326,6 +343,7 @@ func _draw_reticle() -> void:
 	if scoped:
 		_draw_scope()
 	_draw_exposure()
+	_draw_noise()
 	var center := _reticle.size * 0.5
 	var color := RETICLE_ENEMY if _on_enemy else RETICLE_COLOR
 	for direction: Vector2 in [Vector2.LEFT, Vector2.RIGHT, Vector2.UP, Vector2.DOWN]:
@@ -335,6 +353,55 @@ func _draw_reticle() -> void:
 	_reticle.draw_circle(center, 1.5, color)
 	if action_label != "":
 		_draw_text("[%s] %s" % [KeyNames.label(&"view_action"), action_label], center + Vector2(0.0, 48.0), Color.WHITE)
+
+
+## Retient un bruit de l'opérateur (ou tout contre lui).
+func _on_noise(at: Vector3, radius: float, type: StringName) -> void:
+	if not is_instance_valid(unit) or at.distance_to(unit.global_position + Vector3.UP * 0.8) > NOISE_NEAR:
+		return
+	var reaction := HearingComponent.reaction_to(type)
+	if reaction == HearingComponent.Reaction.IGNORE:
+		return
+	if reaction == HearingComponent.Reaction.INVESTIGATE:
+		# Pluie, neige : il porte moins loin.
+		radius *= WeatherParticles.hearing_factor_of(get_tree())
+	# Un bruit plus faible ne cache pas le précédent.
+	if _noise_left > 0.0 and radius < noise_radius:
+		return
+	noise_radius = radius
+	_noise_left = NOISE_TIME
+	noise_heard = get_tree().get_nodes_in_group(Enemy.ALL_GROUP).any(func(node: Node) -> bool:
+		var enemy := node as Enemy
+		if enemy == null or enemy.is_body():
+			return false
+		var ears := enemy.get_node_or_null(^"HearingComponent") as HearingComponent
+		return ears != null and not ears.deaf and ears.loudness(at, radius) > 0.0)
+
+
+func _update_noise(delta: float) -> void:
+	_noise_left -= delta
+	if _noise_left <= 0.0:
+		noise_radius = 0.0
+		noise_heard = false
+
+
+## Haut-parleur, ondes et portée du bruit, en bas au centre.
+func _draw_noise() -> void:
+	var at := Vector2(_reticle.size.x * 0.5, _reticle.size.y - NOISE_BOTTOM)
+	var color := Color(0.75, 0.8, 0.85, 0.55)
+	if noise_radius > 0.0:
+		color = SPOTTED_COLOR if noise_heard else SEEN_COLOR
+	var body := PackedVector2Array([Vector2(-16, -4), Vector2(-10, -4), Vector2(-3, -10), Vector2(-3, 10), Vector2(-10, 4), Vector2(-16, 4)])
+	for i in body.size():
+		body[i] += at
+	_reticle.draw_colored_polygon(body, color)
+	for n in NOISE_STEPS.size():
+		var lit := noise_radius > NOISE_STEPS[n]
+		_reticle.draw_arc(at, 7.0 + n * 6.0, -0.75, 0.75, 12, color if lit else Color(color, 0.2), 2.5, true)
+	var text := "Silencieux"
+	if noise_radius > 0.0:
+		text = "Bruit : %d m%s" % [roundi(noise_radius), ", entendu" if noise_heard else ""]
+	_draw_text(text, at + Vector2(0.0, 32.0), color)
 
 
 ## Texte centré sur `at`, bordé de noir.
@@ -461,6 +528,7 @@ func _process(delta: float) -> void:
 		unit.rotation.y = yaw
 	_place(delta)
 	_update_exposure(delta)
+	_update_noise(delta)
 	_update_reticle()
 
 

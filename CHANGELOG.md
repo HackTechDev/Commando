@@ -3272,3 +3272,7 @@
 
 - Touche U ou 0 du pavé numérique (`view_action`) : une seule touche pour agir sur ce que vise le réticule, à moins de 5 m. L'action est annoncée sous le réticule.
 - Assommer, ligoter, porter ou déposer un corps, ouvrir, fermer ou crocheter une porte, barrière, mine, ramasser, échelle, caisse, monter dans un véhicule (`PlayerController.view_action`).
+
+## Vues subjectives : indicateur de bruit
+
+- En bas de l'écran, un haut-parleur donne la portée du dernier bruit de l'opérateur (course, équipement, saut, tir…), ou « Silencieux ». Il passe du jaune au rouge si un garde l'entend, murs et météo compris.
