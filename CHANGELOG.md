@@ -3280,3 +3280,11 @@
 ## Vues subjectives : changer d'opérateur sans quitter la vue
 
 - Les touches 1 à 6, un portrait ou un clic gauche sur un équipier passent la vue à cet opérateur, à la même personne (`FirstPersonView.switch_to`). Une sélection vide ou de plusieurs opérateurs ramène à la vue de dessus.
+
+## Pélican : vol
+
+- **Tour de piste** (`Pelican.fly_circuit`, environ 80 s) : la rampe se ferme, l'appareil s'élève à la verticale, bascule ses quatre propulseurs, fait un tour à gauche à 45 m et se repose à sa place ; la rampe se rouvre s'il y a quelqu'un à bord.
+- Départ depuis le repère bleu de la place du pilote, ou le cercle bleu au sol (méta `pelican_action` = "circuit"). Objectif `pelican_flight` rempli à l'atterrissage.
+- Opérateurs, ennemis et caisses à bord sont emportés. Son, éclat des brûleurs, poussière, et bruit au sol qui intrigue les gardes.
+- La caméra suit l'appareil quand un opérateur à bord est sélectionné ; les vues subjectives tournent et s'inclinent avec lui.
+- **`FlyoverScenery`** : parcelles, routes et arbres autour de l'aire d'essai, sans collision.

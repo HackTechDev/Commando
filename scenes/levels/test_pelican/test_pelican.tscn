@@ -8,6 +8,7 @@
 [ext_resource type="Script" path="res://scripts/levels/trigger_zone.gd" id="zone"]
 [ext_resource type="Script" path="res://scripts/props/building.gd" id="building"]
 [ext_resource type="PackedScene" path="res://scenes/props/low_wall.tscn" id="low_wall"]
+[ext_resource type="Script" path="res://scripts/levels/flyover_scenery.gd" id="scenery"]
 
 [sub_resource type="Environment" id="env"]
 background_mode = 1
@@ -52,6 +53,25 @@ bottom_radius = 1.5
 height = 0.04
 radial_segments = 40
 
+[sub_resource type="StandardMaterial3D" id="field_mat"]
+albedo_color = Color(0.46, 0.5, 0.36, 1)
+roughness = 1.0
+
+[sub_resource type="PlaneMesh" id="field_mesh"]
+material = SubResource("field_mat")
+size = Vector2(4000, 4000)
+
+[sub_resource type="StandardMaterial3D" id="blue_mat"]
+albedo_color = Color(0.2, 0.45, 0.95, 1)
+roughness = 0.9
+
+[sub_resource type="CylinderMesh" id="blue_mesh"]
+material = SubResource("blue_mat")
+top_radius = 1.5
+bottom_radius = 1.5
+height = 0.04
+radial_segments = 40
+
 [node name="TestPelican" type="Node3D"]
 script = ExtResource("root")
 
@@ -80,6 +100,7 @@ mesh = SubResource("ground_mesh")
 
 [node name="Pelican" type="StaticBody3D" parent="NavigationRegion3D"]
 script = ExtResource("pelican")
+flight_objective = &"pelican_flight"
 
 [node name="Hangar" type="Node3D" parent="NavigationRegion3D"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 50, 0, 10)
@@ -124,11 +145,38 @@ size = Vector2(6, 7)
 event = NodePath("../NavigationRegion3D/Pelican")
 metadata/pelican_objective = "pelican_cockpit"
 
+[node name="CircuitConsole" type="Area3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 15, 0, 36)
+script = ExtResource("zone")
+size = Vector2(3, 3)
+event = NodePath("../NavigationRegion3D/Pelican")
+repeat = true
+metadata/pelican_action = "circuit"
+
+[node name="PilotSeat" type="Area3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.5, 7.2, -30.6)
+script = ExtResource("zone")
+size = Vector2(1.1, 1.1)
+event = NodePath("../NavigationRegion3D/Pelican")
+repeat = true
+metadata/pelican_action = "circuit"
+
 [node name="Decor" type="Node3D" parent="."]
 
 [node name="ConsoleMark" type="MeshInstance3D" parent="Decor"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 9, 0.03, 36)
 mesh = SubResource("goal_mesh")
+
+[node name="CircuitMark" type="MeshInstance3D" parent="Decor"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 15, 0.03, 36)
+mesh = SubResource("blue_mesh")
+
+[node name="Field" type="MeshInstance3D" parent="Decor"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.06, 0)
+mesh = SubResource("field_mesh")
+
+[node name="Scenery" type="Node3D" parent="Decor"]
+script = ExtResource("scenery")
 
 [node name="Units" type="Node3D" parent="."]
 

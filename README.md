@@ -31,7 +31,7 @@ godot --path . scenes/levels/test_dap/test_dap.tscn  # essai du MH-60L DAP (cano
 godot --path . scenes/levels/test_mrap/test_mrap.tscn  # essai du MRAP (Cougar 6×6), sans ennemis (embarquement, conduite entre des murs, tourelle)
 godot --path . scenes/levels/test_hovercraft/test_hovercraft.tscn  # essai de l'aéroglisseur, sans ennemis (dune, falaise, haut-fond, hérissons, rampe, pont, passerelle, pilotage, MRAP et hélicoptère à bord)
 godot --path . scenes/levels/test_sky_master/test_sky_master.tscn  # essai du Sky Master (avion de transport super-lourd), sans ennemis (soute ouverte au pupitre et praticable à pied, passage sous le ventre, tour de piste)
-godot --path . scenes/levels/test_pelican/test_pelican.tscn        # essai du Pélican, cargo original de 60 m, sans ennemis (porte-rampe au pupitre ; soute, salles, cabines et poste de pilotage praticables sur deux ponts)
+godot --path . scenes/levels/test_pelican/test_pelican.tscn        # essai du Pélican, cargo original de 60 m, sans ennemis (porte-rampe au pupitre ; soute, salles, cabines et poste de pilotage praticables sur deux ponts ; tour de piste avec l'équipe à bord depuis le repère bleu de la place du pilote)
 godot --path . scenes/levels/test_viper/test_viper.tscn  # essai du Viper (blindé lourd à coupole), sans ennemis : embarquement par l'échelle, conduite, deux livrées
 godot --path . scenes/levels/test_prometheus/test_prometheus.tscn  # essai du vaisseau Prometheus, sans ennemis (soute et poste de pilotage, Sabre à embarquer ; pupitres : décollage et atterrissage, tour de piste, départ et retour par le bord)
 godot --path . scenes/levels/airbase/airbase.tscn          # lance directement la base aérienne (sabotage du convertible)

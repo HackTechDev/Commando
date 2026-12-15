@@ -31,6 +31,8 @@ const CABIN_SPLIT := -13.0
 ## Poste de pilotage : avant et bords.
 const COCKPIT_FRONT := -33.0
 const COCKPIT := Vector2(1.5, 7.9)
+## Place du pilote (repère bleu au sol) : y entrer fait décoller.
+const PILOT := Vector3(2.5, UPPER, -30.6)
 ## Passerelles : bord de la coursive, bord des passerelles latérales et leur
 ## bout ; escaliers, de `STAIR_FOOT` (au plancher) à la coursive.
 const BRIDGE := -3.0
@@ -533,6 +535,7 @@ func _build_cockpit() -> void:
 		_seat(seat, 0.0, &"orange")
 		_put(&"dark", seat + Vector3(0, 0.95, -0.75), Vector3(0.4, 0.05, 0.08))
 		_cylinder(&"dark", seat + Vector3(0, 0, -0.75), seat + Vector3(0, 0.95, -0.75), 0.04, 6)
+	_cylinder(&"cyan", PILOT, PILOT + Vector3.UP * 0.02, 0.55, 24)
 	# Pupitre central et manettes des quatre propulseurs.
 	_put(&"dark", Vector3(x, UPPER, COCKPIT_FRONT + 1.7), Vector3(0.6, 0.75, 1.4), true)
 	for n in 4:

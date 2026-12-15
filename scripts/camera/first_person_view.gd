@@ -48,6 +48,10 @@ extends Camera3D
 ## (`OcclusionFader.first_person`), et les indicatifs des opérateurs ne se
 ## voient plus à travers les murs (le sien est caché).
 ##
+## Emporté par un vaisseau en vol (méta `Pelican.CARRIER_META`), il ne marche
+## plus, mais la vue se tourne librement et suit les mouvements de
+## l'appareil : on regarde le paysage depuis le poste de pilotage.
+##
 ## Un autre opérateur sélectionné seul (touches 1 à 6, portrait, clic sur
 ## lui) : la vue passe à lui (`switch_to`), à la même personne.
 ##
@@ -86,6 +90,8 @@ const THIRD_OFFSETS := {
 	SoldierModel.Posture.CROUCHED: Vector3(0.6, 0.45, 3.0),
 	SoldierModel.Posture.PRONE: Vector3(0.4, 0.8, 2.2),
 }
+## Troisième personne à bord d'un vaisseau en vol.
+const ABOARD_OFFSET := Vector3(0.5, 0.3, 1.5)
 ## Vitesse du glissement d'une place à l'autre au changement de posture.
 const THIRD_SMOOTHING := 6.0
 ## Marge laissée devant un obstacle (m).
@@ -139,6 +145,8 @@ var _offset: Vector3 = THIRD_OFFSETS[SoldierModel.Posture.STANDING]
 var yaw: float = 0.0
 var pitch: float = deg_to_rad(PITCH)
 
+## Vaisseau en vol qui emporte l'opérateur : `yaw` est alors relatif à lui.
+var _carrier: Node3D
 var _rig: CameraRig
 var _rig_camera: Camera3D
 var _model: Node3D
@@ -198,7 +206,7 @@ func _ready() -> void:
 	OcclusionFader.first_person = true
 	fov = FOV
 	near = 0.05
-	far = 800.0
+	far = 2000.0
 	yaw = unit.rotation.y
 	EventBus.noise_emitted.connect(_on_noise)
 	_rig_camera = get_viewport().get_camera_3d()
@@ -226,6 +234,7 @@ func switch_to(target: Commando) -> void:
 		_model.visible = true
 	_restore_labels()
 	unit = target
+	_carrier = null
 	yaw = unit.rotation.y
 	pitch = deg_to_rad(PITCH)
 	exposure = 0.0
@@ -539,8 +548,11 @@ func _process(delta: float) -> void:
 	# Avant, arrière, et pas de côté (touches de rotation de la caméra).
 	var walk := Vector3(Input.get_axis(&"camera_rotate_left", &"camera_rotate_right"), 0.0,
 			Input.get_axis(&"camera_forward", &"camera_back")).limit_length()
+	_update_carrier()
 	_order_left -= delta
-	if unit.is_snap_shooting():
+	if _carrier:
+		_walking = false
+	elif unit.is_snap_shooting():
 		# Tir direct : la marche reprend une fois le coup parti.
 		_walking = false
 		_order_left = 0.0
@@ -565,7 +577,23 @@ func _process(delta: float) -> void:
 	_update_reticle()
 
 
+## Entre dans le repère du vaisseau qui l'emporte, ou en sort, sans que la
+## vue saute.
+func _update_carrier() -> void:
+	var carrier := unit.get_meta(Pelican.CARRIER_META, null) as Node3D
+	if carrier == _carrier:
+		return
+	if is_instance_valid(_carrier):
+		yaw += _carrier.global_rotation.y
+	if carrier:
+		yaw -= carrier.global_rotation.y
+	_carrier = carrier
+
+
 func _place(delta: float = -1.0) -> void:
+	if is_instance_valid(_carrier):
+		_place_aboard()
+		return
 	var eyes := unit.global_position + Vector3.UP * float(EYES.get(unit.posture, EYES[SoldierModel.Posture.STANDING]))
 	rotation = Vector3(pitch, yaw, 0.0)
 	if not third_person:
@@ -582,3 +610,15 @@ func _place(delta: float = -1.0) -> void:
 		var point: Vector3 = hit["position"]
 		wanted = point + (eyes - point).normalized() * minf(THIRD_MARGIN, point.distance_to(eyes))
 	global_position = wanted
+
+
+## Place de la caméra à bord d'un vaisseau en vol : dans son repère, incliné
+## avec lui. L'appareil n'a plus de collision : à la troisième personne, la
+## caméra reste tout près pour ne pas sortir de la pièce.
+func _place_aboard() -> void:
+	var deck := _carrier.global_basis.orthonormalized()
+	var eyes := unit.global_position + deck.y * float(EYES.get(unit.posture, EYES[SoldierModel.Posture.STANDING]))
+	global_basis = deck * Basis.from_euler(Vector3(pitch, yaw, 0.0))
+	global_position = eyes
+	if third_person:
+		global_position += global_basis * (ABOARD_OFFSET * Vector3(shoulder, 1.0, 1.0))

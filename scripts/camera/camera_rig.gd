@@ -8,7 +8,9 @@ extends Node3D
 ##
 ## Suivi du véhicule (option `Settings.follow_vehicle`) : tant qu'un Sabre
 ## roule avec un passager sélectionné, la caméra reste centrée sur lui. Un
-## déplacement manuel suspend le suivi jusqu'à l'arrêt du véhicule.
+## déplacement manuel suspend le suivi jusqu'à l'arrêt du véhicule. De même
+## pour un vaisseau en vol qui emporte un opérateur sélectionné (`Pelican`),
+## au-delà des limites de la carte.
 
 @export var pitch_degrees: float = -35.264
 @export var distance: float = 60.0
@@ -37,7 +39,7 @@ var _target_size: float
 var _listener: AudioListener3D
 ## Véhicule suivi, et vrai si le joueur a repris la main sur la caméra
 ## pendant ce trajet.
-var _followed: Sabre
+var _followed: Node3D
 var _follow_released: bool = false
 
 ## Recul et dézoom maximal propres à la carte (scène) : le réglage du
@@ -74,7 +76,8 @@ func _process(delta: float) -> void:
 		_target_position += move * pan_speed * _camera.size * delta
 		_follow_released = _followed != null
 	_follow_vehicle()
-	_clamp_target()
+	if not (_followed and not _follow_released and _followed == followed_ship()):
+		_clamp_target()
 	var turn := Input.get_axis(&"camera_rotate_left", &"camera_rotate_right")
 	_target_yaw += turn * deg_to_rad(rotation_speed) * delta
 
@@ -108,14 +111,30 @@ func followed_vehicle() -> Sabre:
 	return null
 
 
+## Vaisseau en vol qui emporte un opérateur sélectionné, ou null.
+func followed_ship() -> Node3D:
+	for unit in SelectionManager.selected:
+		if is_instance_valid(unit) and unit.has_meta(Pelican.CARRIER_META):
+			return unit.get_meta(Pelican.CARRIER_META) as Node3D
+	return null
+
+
 ## Suit le véhicule en route (sauf si le joueur a repris la main).
 func _follow_vehicle() -> void:
-	var vehicle := followed_vehicle() if Settings.follow_vehicle() else null
+	var vehicle: Node3D = null
+	if Settings.follow_vehicle():
+		vehicle = followed_vehicle()
+		if vehicle == null:
+			vehicle = followed_ship()
 	if vehicle != _followed:
 		_followed = vehicle
 		_follow_released = false
 	if _followed and not _follow_released:
 		_target_position = Vector3(_followed.global_position.x, 0.0, _followed.global_position.z)
+		if not _followed is Sabre:
+			# En l'air : le pivot, au sol, recule pour garder l'appareil au
+			# centre de la vue plongeante.
+			_target_position -= basis.z * _followed.global_position.y / tan(deg_to_rad(absf(pitch_degrees)))
 
 
 ## Dézoom maximal : celui de la carte ou celui du joueur, le plus grand.

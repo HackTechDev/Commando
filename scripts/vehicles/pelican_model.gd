@@ -48,7 +48,14 @@ const LEGS: Array[Vector2] = [Vector2(6.6, -21.0), Vector2(6.6, 19.0)]
 	set(value):
 		thruster_tilt = clampf(value, 0.0, 1.0)
 		for pivot in _thrusters:
-			pivot.rotation.x = thruster_tilt * PI * 0.5
+			pivot.rotation.x = -thruster_tilt * PI * 0.5
+
+## Régime (0 : arrêt, 1 : plein régime) : éclat des brûleurs.
+var burn: float = 0.0:
+	set(value):
+		burn = value
+		if _materials.has(&"burner"):
+			(_materials[&"burner"] as StandardMaterial3D).emission_energy_multiplier = lerpf(0.4, 7.0, burn)
 
 ## Marquages au pochoir : l'occlusion n'estompe pas les textes, `Pelican` les
 ## cache avec la coque.
@@ -76,6 +83,7 @@ func _ready() -> void:
 			_build_thruster(side, z)
 	_build_markings()
 	thruster_tilt = thruster_tilt
+	burn = burn
 
 
 func _glass() -> StandardMaterial3D:

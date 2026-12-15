@@ -938,7 +938,7 @@ func _finish_selection() -> void:
 ## sélectionne un autre opérateur (ce qui ferme la vue), et rien sinon.
 func _view_click(screen_position: Vector2) -> void:
 	var unit := SelectionManager.selected[0] if SelectionManager.selected.size() == 1 else null
-	if unit == null:
+	if unit == null or unit.has_meta(Pelican.CARRIER_META):
 		return
 	# Le décor arrête le regard.
 	var target: Object = _raycast(screen_position, MASK_ENEMIES | MASK_COMMANDOS | MASK_GROUND).get("collider")
@@ -954,7 +954,7 @@ func _view_click(screen_position: Vector2) -> void:
 ## (`label`) et l'ordre à donner (`call`), ou un dictionnaire vide.
 func view_action() -> Dictionary:
 	var unit := SelectionManager.selected[0] if SelectionManager.selected.size() == 1 else null
-	if unit == null or unit.is_dead or unit.riding or unit.airborne_in or unit.hostage:
+	if unit == null or unit.is_dead or unit.riding or unit.airborne_in or unit.hostage or unit.has_meta(Pelican.CARRIER_META):
 		return {}
 	if unit.carried_body:
 		return {"label": "Déposer le corps", "call": SelectionManager.drop_bodies}
@@ -1051,6 +1051,10 @@ func _select_by_index(index: int) -> void:
 ## Clic droit : attaque si un ennemi est visé, sinon déplacement.
 func _order(screen_position: Vector2, run: bool) -> void:
 	if SelectionManager.selected.is_empty():
+		return
+	# Emportés par un vaisseau en vol : pas d'ordre avant l'atterrissage.
+	if SelectionManager.selected.all(func(unit: Commando) -> bool: return unit.has_meta(Pelican.CARRIER_META)):
+		Sfx.play_ui(&"denied")
 		return
 	var enemy_hit := _raycast(screen_position, MASK_ENEMIES)
 	if enemy_hit.has("collider") and enemy_hit["collider"] is Enemy:
