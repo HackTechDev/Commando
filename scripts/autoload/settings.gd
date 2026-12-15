@@ -101,6 +101,11 @@ func auto_parry() -> bool:
 	return value("gameplay", "auto_parry", false)
 
 
+## Vues subjectives : la souris tourne la vue sans maintenir la molette.
+func free_look() -> bool:
+	return value("gameplay", "free_look", false)
+
+
 ## Générique au lancement du jeu (`OpeningCredits`).
 func opening_credits() -> bool:
 	return value("gameplay", "opening_credits", true)

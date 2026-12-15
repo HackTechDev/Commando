@@ -110,6 +110,14 @@ func _build() -> void:
 	follow.button_pressed = Settings.follow_vehicle()
 	follow.toggled.connect(func(on: bool) -> void: Settings.set_value("display", "follow_vehicle", on))
 	column.add_child(follow)
+	var look := CheckBox.new()
+	look.name = "FreeLook"
+	look.text = "Vues subjectives : regard libre à la souris (touche %s)" % KeyNames.label(&"free_look")
+	look.button_pressed = Settings.free_look()
+	look.toggled.connect(func(on: bool) -> void: Settings.set_value("gameplay", "free_look", on))
+	# La touche change aussi le réglage en jeu.
+	Settings.changed.connect(func() -> void: look.set_pressed_no_signal(Settings.free_look()))
+	column.add_child(look)
 	var parry := CheckBox.new()
 	parry.name = "AutoParry"
 	parry.text = "Parade automatique (au hasard, sans la touche %s)" % KeyNames.label(&"parry")

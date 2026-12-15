@@ -11,6 +11,9 @@ extends Control
 signal chosen(id: StringName)
 signal closed
 
+## Groupe du menu (les vues subjectives lui rendent le curseur).
+const GROUP := &"radial_menu"
+
 ## Rayons (pixels) de la couronne, écart entre deux secteurs (radians),
 ## distance des noms au bord de la couronne.
 const OUTER := 70.0
@@ -35,6 +38,7 @@ var _hover: int = -1
 
 
 func _ready() -> void:
+	add_to_group(GROUP)
 	visible = false
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)

@@ -3262,3 +3262,8 @@
 - Maintenir Ctrl (`view_aim`) resserre la vue (75° → 45°), ralentit la souris et remplace la course par la marche. À la première personne, l'arme monte dans l'axe du regard.
 - Fusils à lunette (fusil de précision, HK417, Hécate II) : vue à travers la lunette (14°), avec cercle noir, fils croisés et graduations.
 - La précision du tir ne change pas.
+
+## Vues subjectives : regard libre à la souris
+
+- Touche 5 du pavé numérique (`free_look`) ou case des Options : la souris tourne la vue sans maintenir la molette. Le réglage est conservé ; il est éteint par défaut.
+- Le curseur, capturé pendant la vue, est rendu quand un menu circulaire s'ouvre, en pause et à la sortie de la vue.

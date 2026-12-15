@@ -23,6 +23,10 @@ extends Camera3D
 ## autour, à gauche et à droite (l'opérateur tourne avec la vue), en haut et
 ## en bas. À l'arrêt, il regarde où regarde la vue.
 ##
+## Regard libre (`free_look`, réglage gardé d'une partie à l'autre) : la
+## souris tourne la vue sans maintenir la molette ; le curseur est capturé,
+## et rendu dès qu'un menu s'ouvre ou que le jeu est en pause.
+##
 ## Réticule au centre de l'écran : les clics dans la scène (ordres, actions)
 ## visent le réticule, pas le curseur (`aim_point`) ; il rougit sur un
 ## ennemi, et un clic gauche tire alors aussitôt (`Commando.shoot_now`).
@@ -135,6 +139,7 @@ var _watchers: Array[Vector2] = []
 ## En visée ; dans la lunette.
 var aiming: bool = false
 var scoped: bool = false
+var _captured: bool = false
 
 
 ## Passe en vue subjective sur `target` (à la troisième personne si
@@ -162,6 +167,8 @@ static func toggle(target: Commando, third: bool = false, tree: SceneTree = null
 
 func _ready() -> void:
 	add_to_group(GROUP)
+	# En pause, la vue ne bouge plus mais doit rendre le curseur.
+	process_mode = Node.PROCESS_MODE_ALWAYS
 	OcclusionFader.first_person = true
 	fov = FOV
 	near = 0.05
@@ -193,10 +200,20 @@ func set_third_person(third: bool) -> void:
 	_show_weapon()
 
 
+## Le curseur est capturé en regard libre, sauf jeu en pause ou menu
+## circulaire ouvert (il faut alors le curseur).
+func _update_mouse() -> void:
+	var menu := get_tree().get_first_node_in_group(RadialMenu.GROUP) as RadialMenu
+	var wanted := is_in_group(GROUP) and Settings.free_look() and not get_tree().paused and not (menu and menu.is_open())
+	if wanted != _captured:
+		_captured = wanted
+		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED if wanted else Input.MOUSE_MODE_VISIBLE
+
+
 ## L'arme devant la caméra : à la première personne seulement.
 func _show_weapon() -> void:
 	if _weapon:
-		_weapon.process_mode = Node.PROCESS_MODE_DISABLED if third_person else Node.PROCESS_MODE_INHERIT
+		_weapon.process_mode = Node.PROCESS_MODE_DISABLED if third_person else Node.PROCESS_MODE_PAUSABLE
 		if third_person:
 			_weapon.visible = false
 
@@ -217,6 +234,7 @@ func leave() -> void:
 	remove_from_group(GROUP)
 	OcclusionFader.first_person = false
 	_restore_labels()
+	_update_mouse()
 	queue_free()
 
 
@@ -224,6 +242,8 @@ func _exit_tree() -> void:
 	# Niveau quitté en vue subjective.
 	if is_in_group(GROUP):
 		OcclusionFader.first_person = false
+	if _captured:
+		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 
 
 ## Indicatifs : cachés par les murs ; le sien, caché tout à fait.
@@ -250,7 +270,13 @@ func _restore_labels() -> void:
 
 ## Change d'épaule (`swap_shoulder`), à la troisième personne.
 func _unhandled_input(event: InputEvent) -> void:
-	if third_person and event.is_action_pressed(&"swap_shoulder"):
+	if get_tree().paused:
+		return
+	if event.is_action_pressed(&"free_look"):
+		Settings.set_value("gameplay", "free_look", not Settings.free_look())
+		unit.flash_message("Regard libre : %s" % ("oui" if Settings.free_look() else "non"))
+		get_viewport().set_input_as_handled()
+	elif third_person and event.is_action_pressed(&"swap_shoulder"):
 		shoulder = -shoulder
 		get_viewport().set_input_as_handled()
 
@@ -259,7 +285,7 @@ func _unhandled_input(event: InputEvent) -> void:
 ## molette court ouvre toujours les menus).
 func _input(event: InputEvent) -> void:
 	var motion := event as InputEventMouseMotion
-	if motion and Input.is_action_pressed(&"camera_drag"):
+	if motion and not get_tree().paused and (_captured or Input.is_action_pressed(&"camera_drag")):
 		look(motion.relative)
 
 
@@ -386,6 +412,9 @@ func _update_reticle() -> void:
 func _process(delta: float) -> void:
 	if not is_instance_valid(unit) or unit.is_dead or SelectionManager.selected != [unit]:
 		leave()
+		return
+	_update_mouse()
+	if get_tree().paused:
 		return
 	_update_aim(delta)
 	yaw += Input.get_axis(&"camera_right", &"camera_left") * deg_to_rad(TURN_SPEED) * fov / FOV * delta
