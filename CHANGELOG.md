@@ -3288,3 +3288,11 @@
 - Opérateurs, ennemis et caisses à bord sont emportés. Son, éclat des brûleurs, poussière, et bruit au sol qui intrigue les gardes.
 - La caméra suit l'appareil quand un opérateur à bord est sélectionné ; les vues subjectives tournent et s'inclinent avec lui.
 - **`FlyoverScenery`** : parcelles, routes et arbres autour de l'aire d'essai, sans collision.
+
+## Mission « Reprise de vol »
+
+- **Mission de nuit** (`scenes/levels/pelican_raid`, ordre 233) : le Pélican, saisi, est gardé dans une enceinte par onze soldats et un projecteur. Porte au sud, brèche à l'ouest.
+- Objectifs : prendre les codes de démarrage sur le commandant, saboter le groupe électrogène des verrous au sol, mettre toute l'équipe à bord et décoller, ne perdre personne.
+- **Évasion du Pélican** (`extraction`) : depuis la place du pilote, 20 s de préchauffage (bruit des réacteurs, relève de trois soldats), puis la rampe se ferme, l'appareil décolle et quitte la carte. S'il manque quelqu'un ou un objectif, l'opérateur le dit.
+- Vue de dessus : les ennemis du pont supérieur sont cachés avec lui.
+- Sauvegarde rapide : rampe et préchauffage du Pélican enregistrés.

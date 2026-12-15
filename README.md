@@ -36,6 +36,7 @@ godot --path . scenes/levels/test_viper/test_viper.tscn  # essai du Viper (blind
 godot --path . scenes/levels/test_prometheus/test_prometheus.tscn  # essai du vaisseau Prometheus, sans ennemis (soute et poste de pilotage, Sabre à embarquer ; pupitres : décollage et atterrissage, tour de piste, départ et retour par le bord)
 godot --path . scenes/levels/airbase/airbase.tscn          # lance directement la base aérienne (sabotage du convertible)
 godot --path . scenes/levels/last_flight/last_flight.tscn  # « Dernier vol » : radar à saboter de nuit, extraction par le Sky Master
+godot --path . scenes/levels/pelican_raid/pelican_raid.tscn  # « Reprise de vol » : reprendre de nuit le Pélican saisi (codes, sabotage, soute à tenir) et s'enfuir avec
 godot --path . scenes/levels/patrol/patrol.tscn          # lance directement la patrouille en Sabre
 godot --path . scenes/levels/breakthrough/breakthrough.tscn  # passage en force : la vallée de l'embuscade, en MRAP
 godot --path . scenes/levels/steamroller/steamroller.tscn  # rouleau compresseur : la même vallée, en Viper, jusqu'au drapeau

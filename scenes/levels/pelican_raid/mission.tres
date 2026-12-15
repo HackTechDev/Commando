@@ -1,0 +1,33 @@
+[gd_resource type="Resource" script_class="MissionInfo" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/mission_objective.gd" id="1_obj"]
+[ext_resource type="Script" path="res://scripts/resources/mission_info.gd" id="2_info"]
+
+[sub_resource type="Resource" id="documents"]
+script = ExtResource("1_obj")
+id = "documents"
+text = "Prendre les codes de démarrage sur le commandant, au poste de contrôle"
+
+[sub_resource type="Resource" id="sabotage"]
+script = ExtResource("1_obj")
+id = "sabotage"
+text = "Saboter le groupe électrogène qui alimente les verrous au sol du Pélican"
+
+[sub_resource type="Resource" id="extracted"]
+script = ExtResource("1_obj")
+id = "extracted"
+text = "Mettre toute l'équipe à bord et décoller depuis la place du pilote"
+
+[sub_resource type="Resource" id="no_operator_lost"]
+script = ExtResource("1_obj")
+id = "no_operator_lost"
+text = "Ne perdre aucun opérateur"
+
+[resource]
+script = ExtResource("2_info")
+title = "Reprise de vol"
+description = "De nuit. Le Pélican, cargo à décollage vertical, a été saisi avec sa cargaison et dort dans une enceinte gardée. Reprenez-le et partez avec. L'équipe arrive à pied par le sud-ouest. L'enceinte a une porte au sud, éclairée, et une brèche dans le mur ouest, derrière les buissons. Onze gardes : des rondes au sud, à l'ouest et au nord, une autour du vaisseau, des sentinelles à la porte, à la rampe, au générateur et au baraquement, deux soldats à bord. Un projecteur balaie la cour depuis l'angle sud-ouest ; une balle dans la lanterne l'éteint. Deux préparatifs, dans l'ordre voulu : prendre les codes de démarrage sur le commandant, au poste de contrôle à l'est, et saboter le groupe électrogène au nord-est, qui alimente les verrous au sol et les lampadaires (Alpha et Bravo ont chacun une charge). Le pupitre jaune, à côté de la queue, abaisse la porte-rampe. Montez tous à bord, puis placez un opérateur sur le repère de la place du pilote, au pont supérieur. Les réacteurs chauffent vingt secondes et s'entendent de loin : les gardes accourent, tenez la soute jusqu'à la fermeture de la rampe."
+camo = "night"
+time = "02:15"
+order = 233
+objectives = Array[ExtResource("1_obj")]([SubResource("documents"), SubResource("sabotage"), SubResource("extracted"), SubResource("no_operator_lost")])

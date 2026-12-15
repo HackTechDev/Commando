@@ -18,6 +18,15 @@ extends StaticBody3D
 ## qui est à bord (opérateurs, ennemis, caisses) est emporté, figé ; les
 ## opérateurs portent la méta `CARRIER_META` (vues subjectives, caméra).
 ##
+## Évasion (`extraction`) : la place du pilote met les réacteurs en route si
+## toute l'équipe en vie est à bord et les autres objectifs remplis
+## (`extract_problem`). Ils chauffent `WARMUP_TIME` s, rampe comme elle est :
+## leur bruit attire les gardes, il faut tenir la soute. Puis la rampe se
+## ferme, il décolle et quitte la carte : mission réussie. Le début du
+## préchauffage est annoncé par l'objectif `ENGINES_SIGNAL` (renforts).
+## `codes_objective` est rempli dès qu'un opérateur a pris les documents d'un
+## officier.
+##
 ## Vue de dessus, avec un opérateur à bord : la coque s'estompe
 ## (`OcclusionFader`), les hauts de cloisons et plafonds sont retirés, et le
 ## pont supérieur est caché si l'équipe est en bas (opérateurs sélectionnés
@@ -78,7 +87,16 @@ const DUST_HEIGHT := 16.0
 ## nouveau : elles sont ignorées pendant ce temps (s).
 const LANDING_GRACE := 1.0
 
-enum Flight { PARKED, CLOSING, SPOOLING, LIFTING, CRUISING, DESCENDING }
+## Évasion : préchauffage (s), rappel à mi-chemin, régime ; trajet du départ
+## (longueur et hauteur atteinte, m) ; intervalle des vérifications (s).
+const WARMUP_TIME := 20.0
+const WARMUP_POWER := 0.6
+const ENGINES_SIGNAL := &"pelican_engines"
+const DEPART_LENGTH := 700.0
+const DEPART_HEIGHT := 130.0
+const TEAM_CHECK := 0.5
+
+enum Flight { PARKED, WARMING, CLOSING, SPOOLING, LIFTING, CRUISING, DESCENDING }
 
 @export_range(0.0, 1.0) var cargo_open: float = 0.0:
 	set(value):
@@ -87,6 +105,15 @@ enum Flight { PARKED, CLOSING, SPOOLING, LIFTING, CRUISING, DESCENDING }
 
 ## Objectif rempli après un tour avec au moins un opérateur à bord.
 @export var flight_objective: StringName = &""
+
+@export_group("Mission")
+## Vaisseau d'évasion : part avec l'équipe et réussit la mission.
+@export var extraction: bool = false
+@export var extraction_objective: StringName = &""
+## Rempli quand un opérateur a pris les documents d'un officier (codes de
+## démarrage).
+@export var codes_objective: StringName = &""
+@export_group("")
 
 ## Cellule mobile : modèle et aménagement.
 var airframe: Node3D
@@ -117,6 +144,19 @@ var _engine: AudioStreamPlayer3D
 var _dust: GPUParticles3D
 var _noise_left: float = 0.0
 var _grace_left: float = 0.0
+## Parti pour de bon (évasion) ; codes déjà pris ; ennemis du pont supérieur
+## cachés avec lui.
+var departed: bool = false
+var _codes_taken: bool = false
+var _reminded: bool = false
+var _team_check_left: float = 0.0
+var _hidden_enemies: Array[Node3D] = []
+
+
+func _enter_tree() -> void:
+	if not Engine.is_editor_hint():
+		add_to_group(QuickSave.GROUP)
+
 
 
 func _ready() -> void:
@@ -308,7 +348,9 @@ func trigger(zone: Node) -> void:
 	if zone == null or flight != Flight.PARKED or _grace_left > 0.0:
 		return
 	var action := String(zone.get_meta(&"pelican_action", ""))
-	if action == "circuit":
+	if action == "circuit" and extraction:
+		start_engines()
+	elif action == "circuit":
 		fly_circuit()
 	elif action == "cargo":
 		if cargo_open < 0.5:
@@ -341,8 +383,79 @@ func fly_circuit() -> bool:
 	return true
 
 
+## Raison pour laquelle l'évasion ne peut pas commencer ("" : prêt).
+func extract_problem() -> String:
+	var objectives := get_tree().get_first_node_in_group(Objectives.GROUP) as Objectives
+	if objectives and not objectives.done_except(String(extraction_objective)):
+		return "Démarrage impossible : il reste des objectifs"
+	var aboard := passengers()
+	for node in get_tree().get_nodes_in_group(&"commandos"):
+		var unit := node as Commando
+		if unit and not unit.is_dead and not unit in aboard:
+			return "Il manque quelqu'un à bord"
+	return "" if not aboard.is_empty() else "Personne à bord"
+
+
+## Met les réacteurs en route (évasion). Renvoie faux si c'est impossible ;
+## l'opérateur à la place du pilote dit pourquoi.
+func start_engines() -> bool:
+	if flight != Flight.PARKED or departed:
+		return false
+	var problem := extract_problem()
+	if problem != "":
+		for unit in passengers():
+			if unit.global_position.distance_to(to_global(PelicanInterior.PILOT)) < 2.0:
+				unit.flash_message(problem)
+		return false
+	_reminded = false
+	_enter_phase(Flight.WARMING)
+	EventBus.radio_message.emit("Équipe : « Réacteurs en route. Vingt secondes de chauffe : tenez la soute ! »")
+	EventBus.objective_completed.emit(ENGINES_SIGNAL)
+	return true
+
+
+## Préchauffage : attend aussi que toute l'équipe soit à bord.
+func _warm_up(delta: float) -> void:
+	_phase_time += delta
+	if not _reminded and _phase_time >= WARMUP_TIME * 0.5:
+		_reminded = true
+		EventBus.radio_message.emit("Équipe : « Encore dix secondes ! »")
+	if _phase_time < WARMUP_TIME:
+		return
+	_team_check_left -= delta
+	if _team_check_left > 0.0:
+		return
+	_team_check_left = TEAM_CHECK
+	if extract_problem() == "":
+		_enter_phase(Flight.PARKED)
+		fly_circuit()
+
+
+func _on_departed() -> void:
+	flight = Flight.PARKED
+	departed = true
+	power = 0.0
+	airframe.visible = false
+	for body: Variant in _carried:
+		if is_instance_valid(body):
+			(body as Node3D).visible = false
+	if extraction_objective != &"":
+		EventBus.objective_completed.emit(extraction_objective)
+	EventBus.mission_ended.emit(true, "RÉUSSITE — l'équipe s'est enfuie à bord du Pélican")
+
+
+## Trajet du départ définitif : droit devant, en montant.
+static func departure_path() -> Curve3D:
+	var curve := Curve3D.new()
+	var count := ceili(DEPART_LENGTH / PATH_STEP)
+	for i in count + 1:
+		var t := float(i) / count
+		curve.add_point(Vector3(0.0, lerpf(HOVER_HEIGHT, DEPART_HEIGHT, smoothstep(0.05, 1.0, t)), -DEPART_LENGTH * t))
+	return curve
+
+
 func _take_off() -> void:
-	_path = circuit_path()
+	_path = departure_path() if extraction else circuit_path()
 	_travel = 0.0
 	_last_speed = 0.0
 	_yaw = 0.0
@@ -397,6 +510,10 @@ func _physics_process(delta: float) -> void:
 		return
 	_grace_left -= delta
 	_update_engines(delta)
+	if codes_objective != &"" and not _codes_taken:
+		_watch_codes()
+	if flight == Flight.WARMING:
+		_warm_up(delta)
 	if not is_flying():
 		return
 	_phase_time += delta
@@ -414,7 +531,8 @@ func _physics_process(delta: float) -> void:
 				_enter_phase(Flight.CRUISING)
 		Flight.CRUISING:
 			var total := _path.get_baked_length()
-			var speed := cruise_speed(_travel, total)
+			# Départ définitif : pas de freinage au bout.
+			var speed := cruise_speed(_travel, INF if extraction else total)
 			_travel += speed * delta
 			at = _path.sample_baked(_travel)
 			var ahead := _path.sample_baked(minf(_travel + 5.0, total)) - _path.sample_baked(maxf(_travel - 5.0, 0.0))
@@ -425,6 +543,9 @@ func _physics_process(delta: float) -> void:
 			pitch_goal = -(speed - _last_speed) / delta * PITCH_PER_ACCEL
 			_last_speed = speed
 			tilt_goal = smoothstep(TILT_SPEEDS.x, TILT_SPEEDS.y, speed)
+			if _travel >= total and extraction:
+				_on_departed()
+				return
 			if _travel >= total:
 				_yaw = 0.0
 				_enter_phase(Flight.DESCENDING)
@@ -439,6 +560,14 @@ func _physics_process(delta: float) -> void:
 	_bank = lerpf(_bank, bank_goal, blend)
 	airframe.transform = Transform3D(Basis.from_euler(Vector3(_pitch, _yaw, _bank)), at)
 	_carry()
+
+
+func _watch_codes() -> void:
+	for node in get_tree().get_nodes_in_group(&"commandos"):
+		if node is Commando and (node as Commando).has_documents:
+			_codes_taken = true
+			EventBus.objective_completed.emit(codes_objective)
+			return
 
 
 func _land() -> void:
@@ -573,6 +702,8 @@ func _build_engines() -> void:
 func _update_engines(delta: float) -> void:
 	var goal := 0.0
 	match flight:
+		Flight.WARMING, Flight.CLOSING:
+			goal = WARMUP_POWER if extraction else 0.0
 		Flight.SPOOLING, Flight.LIFTING, Flight.DESCENDING:
 			goal = 1.0
 		Flight.CRUISING:
@@ -645,8 +776,41 @@ func _update_cutaway() -> void:
 	for tops: NodePath in [^"LowerTops", ^"UpperTops"]:
 		(interior.get_node(tops) as Node3D).visible = not cut
 	model.markings.visible = not cut
+	# Les ennemis du pont caché le sont aussi.
+	for enemy in _hidden_enemies:
+		if is_instance_valid(enemy):
+			enemy.visible = true
+	_hidden_enemies.clear()
+	if not upper_shown:
+		for node in get_tree().get_nodes_in_group(Enemy.ALL_GROUP):
+			var enemy := node as Enemy
+			var at := to_local(enemy.global_position) if enemy else Vector3.ZERO
+			if enemy and enemy.visible and is_aboard(at) and at.y > PelicanInterior.UPPER - 0.6 and at.z < PelicanInterior.HOLD:
+				enemy.visible = false
+				_hidden_enemies.append(enemy)
 	# Pont caché : les clics le traversent.
 	_upper_floor.set_meta(OcclusionFader.FADED_META, not upper_shown)
+
+
+# --- Sauvegarde rapide ------------------------------------------------------
+
+## En vol, l'appareil est enregistré posé ; la rampe et le préchauffage sont
+## repris où ils en étaient.
+func save_state() -> Dictionary:
+	return {"open": cargo_open >= 0.5, "warming": _phase_time if flight == Flight.WARMING else -1.0, "codes": _codes_taken}
+
+
+func load_state(data: Dictionary) -> void:
+	if _tween:
+		_tween.kill()
+	_codes_taken = data.get("codes", false)
+	cargo_open = 1.0 if data.get("open", false) else 0.0
+	_apply_door(cargo_open >= 1.0)
+	var warming: float = data.get("warming", -1.0)
+	_enter_phase(Flight.WARMING if warming >= 0.0 else Flight.PARKED)
+	_phase_time = maxf(warming, 0.0)
+	_reminded = warming >= WARMUP_TIME * 0.5
+	_grace_left = LANDING_GRACE
 
 
 # --- Outils -----------------------------------------------------------------
