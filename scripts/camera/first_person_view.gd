@@ -48,8 +48,11 @@ extends Camera3D
 ## (`OcclusionFader.first_person`), et les indicatifs des opérateurs ne se
 ## voient plus à travers les murs (le sien est caché).
 ##
-## Retour à la vue isométrique : même touche, sélection changée, ou
-## opérateur mort.
+## Un autre opérateur sélectionné seul (touches 1 à 6, portrait, clic sur
+## lui) : la vue passe à lui (`switch_to`), à la même personne.
+##
+## Retour à la vue isométrique : même touche, sélection vide ou de plusieurs
+## opérateurs, ou opérateur mort.
 
 ## Hauteur des yeux selon la posture (m).
 const EYES := {
@@ -205,15 +208,42 @@ func _ready() -> void:
 		_rig.set_process_unhandled_input(false)
 	# Son propre corps cacherait la vue.
 	_model = unit.get_node_or_null(^"SoldierModel") as Node3D
-	_weapon = FirstPersonWeapon.new()
-	_weapon.name = "Weapon"
-	_weapon.unit = unit
-	add_child(_weapon)
+	_add_weapon()
 	set_third_person(third_person)
 	_set_labels()
 	_build_reticle()
 	_place()
 	make_current()
+
+
+## Passe la vue à l'opérateur `target`.
+func switch_to(target: Commando) -> void:
+	if _walking and is_instance_valid(unit):
+		unit.stop()
+	_walking = false
+	_order_left = 0.0
+	if is_instance_valid(_model):
+		_model.visible = true
+	_restore_labels()
+	unit = target
+	yaw = unit.rotation.y
+	pitch = deg_to_rad(PITCH)
+	exposure = 0.0
+	_edge = 0.0
+	_noise_left = 0.0
+	action_label = ""
+	_model = unit.get_node_or_null(^"SoldierModel") as Node3D
+	_weapon.queue_free()
+	_add_weapon()
+	set_third_person(third_person)
+	_set_labels()
+	_place()
+
+
+func _add_weapon() -> void:
+	_weapon = FirstPersonWeapon.new()
+	_weapon.unit = unit
+	add_child(_weapon)
 
 
 ## Première ou troisième personne : le corps n'est visible qu'à la troisième.
@@ -495,9 +525,12 @@ func _update_reticle() -> void:
 
 
 func _process(delta: float) -> void:
-	if not is_instance_valid(unit) or unit.is_dead or SelectionManager.selected != [unit]:
+	var chosen := SelectionManager.selected[0] if SelectionManager.selected.size() == 1 else null
+	if chosen == null or chosen.is_dead:
 		leave()
 		return
+	if chosen != unit:
+		switch_to(chosen)
 	_update_mouse()
 	if get_tree().paused:
 		return

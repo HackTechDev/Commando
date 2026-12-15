@@ -3276,3 +3276,7 @@
 ## Vues subjectives : indicateur de bruit
 
 - En bas de l'écran, un haut-parleur donne la portée du dernier bruit de l'opérateur (course, équipement, saut, tir…), ou « Silencieux ». Il passe du jaune au rouge si un garde l'entend, murs et météo compris.
+
+## Vues subjectives : changer d'opérateur sans quitter la vue
+
+- Les touches 1 à 6, un portrait ou un clic gauche sur un équipier passent la vue à cet opérateur, à la même personne (`FirstPersonView.switch_to`). Une sélection vide ou de plusieurs opérateurs ramène à la vue de dessus.
