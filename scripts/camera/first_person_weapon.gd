@@ -8,6 +8,9 @@ extends Node3D
 ## prennent les couleurs de sa tenue et de ses gants. Elle recule au tir, se
 ## balance à la marche, et descend hors de l'écran quand il recharge, change
 ## d'arme ou la met à la bretelle.
+##
+## Devant un mur, elle recule et se relève, canon vers le haut, pour ne pas
+## le traverser à l'écran.
 
 ## Place de l'arme devant la caméra (m), et abaissement quand elle est
 ## rangée.
@@ -21,6 +24,13 @@ const KICK_RECOVERY := 12.0
 ## Balancement à la marche (m) et sa cadence (radians par mètre).
 const SWAY := 0.012
 const SWAY_RATE := 4.0
+## Mur devant lui : marge gardée au bout du canon (m), recul et relèvement
+## (radians) les plus forts, et demi-largeur du faisceau qui le cherche.
+const WALL_MARGIN := 0.06
+const WALL_PULL := 0.2
+const WALL_RAISE := 1.25
+const WALL_PROBE := 0.14
+const MASK_WALLS := 0b11
 ## Coudes, en bas de l'écran (repère de l'arme).
 const RIGHT_ELBOW := Vector3(0.16, -0.26, 0.34)
 const LEFT_ELBOW := Vector3(-0.26, -0.28, 0.2)
@@ -34,6 +44,10 @@ var _source: Node3D
 var _lowered: float = 1.0
 var _kick: float = 0.0
 var _steps: float = 0.0
+## Arme relevée devant un mur (0 : en joue, 1 : canon en l'air).
+var _raised: float = 0.0
+## Du repère de l'arme au bout du canon (m).
+var _length: float = 0.6
 var _last_position: Vector3
 
 
@@ -57,9 +71,36 @@ func _process(delta: float) -> void:
 	# Un saut de position (carte, véhicule) n'est pas un pas.
 	if moved.length() < 1.0:
 		_steps += moved.length() * SWAY_RATE
+	_raised = lerpf(_raised, _wall_raise(), 1.0 - exp(-SMOOTHING * 1.5 * delta))
 	visible = _lowered < 0.98
-	position = REST + Vector3(sin(_steps) * SWAY, -absf(cos(_steps)) * SWAY - _lowered * LOWERED, _kick * KICK_BACK)
-	rotation.x = _kick * KICK_UP - _lowered * 0.6
+	position = REST + Vector3(sin(_steps) * SWAY, -absf(cos(_steps)) * SWAY - _lowered * LOWERED, _kick * KICK_BACK + _raised * WALL_PULL)
+	rotation.x = _kick * KICK_UP - _lowered * 0.6 + _raised * WALL_RAISE
+
+
+## Relèvement voulu (0 à 1) : le plus petit qui garde le canon en deçà du
+## mur devant les yeux.
+func _wall_raise() -> float:
+	var camera := get_parent() as Node3D
+	var reach := _reach(0.0) + WALL_MARGIN
+	var space := get_world_3d().direct_space_state
+	var free := reach
+	for side: float in [-WALL_PROBE, 0.0, WALL_PROBE]:
+		var from := camera.global_position
+		var to := camera.global_transform * Vector3(REST.x + side, REST.y * 0.5, -reach)
+		var hit := space.intersect_ray(PhysicsRayQueryParameters3D.create(from, to, MASK_WALLS, [unit.get_rid()]))
+		if not hit.is_empty():
+			free = minf(free, -(camera.global_transform.affine_inverse() * (hit["position"] as Vector3)).z)
+	if free >= reach:
+		return 0.0
+	for step in range(1, 11):
+		if _reach(step * 0.1) + WALL_MARGIN <= free:
+			return step * 0.1
+	return 1.0
+
+
+## Portée du canon devant les yeux (m), l'arme relevée de `raised`.
+func _reach(raised: float) -> float:
+	return -REST.z - raised * WALL_PULL + _length * cos(raised * WALL_RAISE)
 
 
 func _on_shot_fired(shooter: Node3D, _aimed: bool, _hit: bool) -> void:
@@ -82,6 +123,10 @@ func _rebuild() -> void:
 	copy.transform = Transform3D.IDENTITY
 	copy.visible = true
 	_holder.add_child(copy)
+	_length = 0.0
+	for node in copy.find_children("*", "MeshInstance3D", true, false):
+		var mesh := node as MeshInstance3D
+		_length = maxf(_length, -(global_transform.affine_inverse() * mesh.global_transform * mesh.get_aabb()).position.z)
 	var grips := _model.weapon_grips()
 	_build_arm(grips[0], LEFT_ELBOW)
 	_build_arm(grips[1], RIGHT_ELBOW)

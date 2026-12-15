@@ -3252,3 +3252,7 @@
 ## Serenity retiré
 
 - Le Serenity (script, carte `test_serenity`, réglage `commando/assets/model_dir` et `AssetPaths.models_dir()`, devenus inutiles) est retiré du jeu : le Pélican le remplace. `tools/blender/resize_model.py` reste disponible.
+
+## Première personne : arme relevée devant un mur
+
+- L'arme recule et se relève, canon vers le haut, quand un mur est à moins d'une longueur de canon : elle ne le traverse plus à l'écran (`FirstPersonWeapon`).
