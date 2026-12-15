@@ -3248,3 +3248,7 @@
 - **`Pelican`** : collision, sols praticables, porte-rampe (`open_cargo` / `close_cargo`, zone à méta `pelican_action` = "cargo"), objectifs par zone (méta `pelican_objective`), caisses escaladables.
 - Vue de dessus : cloisons coupées à 1,1 m, pont supérieur caché quand l'équipe est en bas ; tout est en place dans les vues subjectives.
 - Carte **`test_pelican`** (ordre 32, sans ennemis) : trois objectifs, la soute, les machines et le poste de pilotage.
+
+## Serenity retiré
+
+- Le Serenity (script, carte `test_serenity`, réglage `commando/assets/model_dir` et `AssetPaths.models_dir()`, devenus inutiles) est retiré du jeu : le Pélican le remplace. `tools/blender/resize_model.py` reste disponible.
