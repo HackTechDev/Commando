@@ -7,7 +7,8 @@ extends Camera3D
 ## suspendue. L'une des deux touches passe d'une vue à l'autre, celle de la
 ## vue en cours y met fin.
 ##
-## À la troisième personne, la caméra ne traverse pas les murs : elle
+## À la troisième personne, `swap_shoulder` passe la caméra d'une épaule à
+## l'autre, pour regarder derrière un angle de mur. Elle ne traverse pas les murs : elle
 ## s'avance devant l'obstacle entre la tête de l'opérateur et elle.
 ##
 ## Les touches de la caméra (flèches, ZQSD) le dirigent : avant et arrière
@@ -75,6 +76,8 @@ const GROUP := &"first_person_view"
 var unit: Commando
 ## Vue à la troisième personne (sinon à la première).
 var third_person: bool = false
+## Épaule derrière laquelle se place la caméra : 1 droite, -1 gauche.
+var shoulder: float = 1.0
 ## Place courante de la caméra à la troisième personne (glisse vers celle
 ## de la posture).
 var _offset: Vector3 = THIRD_OFFSETS[SoldierModel.Posture.STANDING]
@@ -190,6 +193,13 @@ func _restore_labels() -> void:
 	_labels.clear()
 
 
+## Change d'épaule (`swap_shoulder`), à la troisième personne.
+func _unhandled_input(event: InputEvent) -> void:
+	if third_person and event.is_action_pressed(&"swap_shoulder"):
+		shoulder = -shoulder
+		get_viewport().set_input_as_handled()
+
+
 ## Glisser molette : regarder autour (sans consommer l'événement : un clic
 ## molette court ouvre toujours les menus).
 func _input(event: InputEvent) -> void:
@@ -283,6 +293,7 @@ func _place(delta: float = -1.0) -> void:
 		global_position = eyes
 		return
 	var goal: Vector3 = THIRD_OFFSETS.get(unit.posture, THIRD_OFFSETS[SoldierModel.Posture.STANDING])
+	goal.x *= shoulder
 	_offset = goal if delta < 0.0 else _offset.lerp(goal, 1.0 - exp(-THIRD_SMOOTHING * delta))
 	var wanted := eyes + Basis.from_euler(rotation) * _offset
 	# Un mur entre la tête et la caméra : la caméra s'avance devant lui.

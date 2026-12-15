@@ -3236,3 +3236,4 @@
 - La barre d'actions est masquée pendant ces vues, et revient en vue de dessus. Les touches des actions restent actives.
 - Pas de côté avec A et E (les touches qui tournent la caméra en vue de dessus). L'opérateur regarde toujours dans l'axe de la vue, même de côté ou à reculons.
 - Tir direct : un clic gauche avec le réticule sur un ennemi tire aussitôt, un coup par clic, à la cadence de l'arme (`Commando.shoot_now`, `SnapShotOrder`). Un clic gauche dans le vide ne désélectionne plus l'opérateur, ce qui fermait la vue.
+- 2 du pavé numérique (action `swap_shoulder`) : à la troisième personne, la caméra glisse d'une épaule à l'autre, pour regarder derrière un angle de mur.
