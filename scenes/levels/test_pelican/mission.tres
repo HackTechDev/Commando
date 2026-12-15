@@ -1,0 +1,29 @@
+[gd_resource type="Resource" script_class="MissionInfo" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/mission_objective.gd" id="1_obj"]
+[ext_resource type="Script" path="res://scripts/resources/mission_info.gd" id="2_info"]
+
+[sub_resource type="Resource" id="pelican_hold"]
+script = ExtResource("1_obj")
+id = "pelican_hold"
+text = "Ouvrir la porte-rampe au pupitre (cercle jaune) et monter dans la soute"
+
+[sub_resource type="Resource" id="pelican_machines"]
+script = ExtResource("1_obj")
+id = "pelican_machines"
+text = "Rejoindre la salle des machines, au pont inférieur"
+
+[sub_resource type="Resource" id="pelican_cockpit"]
+script = ExtResource("1_obj")
+id = "pelican_cockpit"
+text = "Monter au poste de pilotage, au pont supérieur"
+
+[resource]
+script = ExtResource("2_info")
+title = "Essai du Pélican"
+description = "Carte d'essai du Pélican, cargo à décollage vertical de 60 m, sans ennemis. La porte-rampe arrière s'ouvre au pupitre (cercle jaune). Pont inférieur : soute, salle des machines, infirmerie, atelier et armurerie. Pont supérieur, par les escaliers de la soute : passerelles, quatre cabines, salle commune et poste de pilotage. Vu du dessus, les cloisons sont coupées à hauteur de taille et le pont supérieur disparaît quand l'équipe est en bas. À visiter aussi à la première personne (1 du pavé numérique)."
+camo = "desert"
+time = "10:00"
+order = 32
+test = true
+objectives = Array[ExtResource("1_obj")]([SubResource("pelican_hold"), SubResource("pelican_machines"), SubResource("pelican_cockpit")])

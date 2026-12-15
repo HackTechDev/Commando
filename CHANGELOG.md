@@ -3240,3 +3240,11 @@
 - Indice de discrétion : quand un garde voit l'opérateur, le bord de l'écran se colore, du jaune (il commence à le repérer) au rouge (repéré). Une flèche près du réticule indique la direction de chaque garde qui le voit (`Enemy.exposure_of`).
 - À la première personne, l'arme et les mains de l'opérateur sont visibles (`FirstPersonWeapon`). C'est l'arme de son équipement, avec les couleurs de sa tenue. Elle recule au tir, se balance à la marche et s'abaisse quand il recharge, change d'arme ou la met à la bretelle.
 - Les cônes de vision au sol sont masqués pendant ces vues : le bord coloré les remplace. La détection des gardes ne change pas.
+
+## Pélican : cargo original et son intérieur
+
+- **`PelicanModel`** : cargo P-07 à décollage vertical, conception originale construite en code (60 m, bleu pétrole et orange, poste de pilotage décalé à tribord, quatre propulseurs carrés orientables par `thruster_tilt`, porte-rampe arrière).
+- **`PelicanInterior`** : deux ponts meublés. En bas, soute à double hauteur, salle des machines, infirmerie, atelier, armurerie ; en haut, passerelles, quatre cabines, salle commune avec cuisine, poste de pilotage vitré.
+- **`Pelican`** : collision, sols praticables, porte-rampe (`open_cargo` / `close_cargo`, zone à méta `pelican_action` = "cargo"), objectifs par zone (méta `pelican_objective`), caisses escaladables.
+- Vue de dessus : cloisons coupées à 1,1 m, pont supérieur caché quand l'équipe est en bas ; tout est en place dans les vues subjectives.
+- Carte **`test_pelican`** (ordre 32, sans ennemis) : trois objectifs, la soute, les machines et le poste de pilotage.
