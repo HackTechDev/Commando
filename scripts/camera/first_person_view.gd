@@ -7,7 +7,8 @@ extends Camera3D
 ## suspendue. L'une des deux touches passe d'une vue à l'autre, celle de la
 ## vue en cours y met fin.
 ##
-## Discrétion : les cônes de vision se lisent mal d'ici. Quand un garde voit
+## Discrétion : les cônes de vision, qui se lisent mal d'ici, sont masqués
+## (`VisionComponent`). Quand un garde voit
 ## l'opérateur, le bord de l'écran se colore, du jaune au rouge à mesure
 ## qu'il le repère, et une flèche près du réticule indique d'où.
 ##

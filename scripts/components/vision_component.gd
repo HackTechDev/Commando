@@ -10,7 +10,9 @@ extends Node3D
 ## l'ennemi a bougé ou tourné, si un obstacle a été déplacé
 ## (`EventBus.navigation_obstacle_moved`), ou au plus tard toutes les
 ## `REFRESH_INTERVAL` secondes (portes, objets détruits). Hors de l'écran, il
-## attend d'y revenir ; caméra très dézoomée, il a moins de segments.
+## attend d'y revenir ; caméra très dézoomée, il a moins de segments. En vue
+## subjective (`FirstPersonView`), il n'est pas dessiné ; la détection, elle,
+## ne change pas.
 
 enum Zone { NONE, NEAR, FAR }
 
@@ -38,6 +40,8 @@ var rebuild_count: int = 0
 
 var _mesh := ImmediateMesh.new()
 var _material := StandardMaterial3D.new()
+## Dessin du cône au sol.
+var _cone: MeshInstance3D
 var _built_transform := Transform3D()
 var _built_segments: int = 0
 var _dirty: bool = true
@@ -57,12 +61,18 @@ func _ready() -> void:
 	# Pas dans l'aperçu de la carte (`LevelPreview`).
 	instance.layers = LevelPreview.OVERLAY_LAYER
 	add_child(instance)
+	_cone = instance
 	EventBus.navigation_obstacle_moved.connect(invalidate)
 	EventBus.sight_blockers_changed.connect(invalidate)
 
 
 func _physics_process(delta: float) -> void:
 	_since_build += delta
+	_cone.visible = not OcclusionFader.first_person
+	if not _cone.visible:
+		# Recalculé au retour à la vue de dessus.
+		_dirty = true
+		return
 	var segments := _segments_for_view()
 	if not _needs_rebuild(segments):
 		return

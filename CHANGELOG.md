@@ -3239,3 +3239,4 @@
 - 2 du pavé numérique (action `swap_shoulder`) : à la troisième personne, la caméra glisse d'une épaule à l'autre, pour regarder derrière un angle de mur.
 - Indice de discrétion : quand un garde voit l'opérateur, le bord de l'écran se colore, du jaune (il commence à le repérer) au rouge (repéré). Une flèche près du réticule indique la direction de chaque garde qui le voit (`Enemy.exposure_of`).
 - À la première personne, l'arme et les mains de l'opérateur sont visibles (`FirstPersonWeapon`). C'est l'arme de son équipement, avec les couleurs de sa tenue. Elle recule au tir, se balance à la marche et s'abaisse quand il recharge, change d'arme ou la met à la bretelle.
+- Les cônes de vision au sol sont masqués pendant ces vues : le bord coloré les remplace. La détection des gardes ne change pas.
