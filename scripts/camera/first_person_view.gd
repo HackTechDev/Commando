@@ -7,6 +7,10 @@ extends Camera3D
 ## suspendue. L'une des deux touches passe d'une vue à l'autre, celle de la
 ## vue en cours y met fin.
 ##
+## Discrétion : les cônes de vision se lisent mal d'ici. Quand un garde voit
+## l'opérateur, le bord de l'écran se colore, du jaune au rouge à mesure
+## qu'il le repère, et une flèche près du réticule indique d'où.
+##
 ## À la troisième personne, `swap_shoulder` passe la caméra d'une épaule à
 ## l'autre, pour regarder derrière un angle de mur. Elle ne traverse pas les murs : elle
 ## s'avance devant l'obstacle entre la tête de l'opérateur et elle.
@@ -70,6 +74,18 @@ const RETICLE_ENEMY := Color(1.0, 0.25, 0.2, 0.95)
 const RETICLE_GAP := 5.0
 const RETICLE_ARM := 9.0
 
+## Discrétion : bord d'écran coloré quand un garde voit l'opérateur, de
+## `SEEN_COLOR` (il commence à le repérer) à `SPOTTED_COLOR` (repéré), et
+## flèches autour du réticule vers chaque garde.
+const SEEN_COLOR := Color(1.0, 0.75, 0.15)
+const SPOTTED_COLOR := Color(1.0, 0.12, 0.08)
+## Part de la hauteur d'écran prise par le bord, et opacités (dès qu'il est
+## vu, puis repéré).
+const EDGE_WIDTH := 0.16
+const EDGE_ALPHA := Vector2(0.25, 0.7)
+const EDGE_SMOOTHING := 8.0
+const MARKER_RADIUS := 70.0
+
 ## Groupe de la vue en cours (une au plus).
 const GROUP := &"first_person_view"
 
@@ -93,6 +109,11 @@ var _order_left: float = 0.0
 var _labels: Dictionary = {}
 var _reticle: Control
 var _on_enemy: bool = false
+## Exposition (0 : personne ne le voit, 1 : repéré), lissée pour l'affichage,
+## et gardes qui le voient : [angle par rapport à la vue, exposition].
+var exposure: float = 0.0
+var _edge: float = 0.0
+var _watchers: Array[Vector2] = []
 
 
 ## Passe en vue subjective sur `target` (à la troisième personne si
@@ -233,6 +254,7 @@ func _build_reticle() -> void:
 
 
 func _draw_reticle() -> void:
+	_draw_exposure()
 	var center := _reticle.size * 0.5
 	var color := RETICLE_ENEMY if _on_enemy else RETICLE_COLOR
 	for direction: Vector2 in [Vector2.LEFT, Vector2.RIGHT, Vector2.UP, Vector2.DOWN]:
@@ -240,6 +262,44 @@ func _draw_reticle() -> void:
 		_reticle.draw_line(from + Vector2.ONE, from + direction * RETICLE_ARM + Vector2.ONE, Color(0.0, 0.0, 0.0, 0.6), 2.0)
 		_reticle.draw_line(from, from + direction * RETICLE_ARM, color, 2.0)
 	_reticle.draw_circle(center, 1.5, color)
+
+
+## Bord d'écran et flèches vers les gardes qui voient l'opérateur.
+func _draw_exposure() -> void:
+	if _edge > 0.01:
+		var tint := SEEN_COLOR.lerp(SPOTTED_COLOR, _edge)
+		var edge := Color(tint, lerpf(EDGE_ALPHA.x, EDGE_ALPHA.y, _edge) * minf(_edge * 10.0, 1.0))
+		var clear := Color(tint, 0.0)
+		var size := _reticle.size
+		var width := size.y * EDGE_WIDTH
+		var outer: Array[Vector2] = [Vector2.ZERO, Vector2(size.x, 0.0), size, Vector2(0.0, size.y)]
+		var inner: Array[Vector2] = [Vector2(width, width), Vector2(size.x - width, width), size - Vector2(width, width), Vector2(width, size.y - width)]
+		for i in 4:
+			var j := (i + 1) % 4
+			_reticle.draw_polygon(PackedVector2Array([outer[i], outer[j], inner[j], inner[i]]), PackedColorArray([edge, edge, clear, clear]))
+	var center := _reticle.size * 0.5
+	for watcher in _watchers:
+		# Angle 0 : droit devant (en haut de l'écran).
+		var out := Vector2.UP.rotated(watcher.x)
+		var side := out.orthogonal() * 9.0
+		var base := center + out * MARKER_RADIUS
+		_reticle.draw_colored_polygon(PackedVector2Array([base + out * 14.0, base + side, base - side]),
+				Color(SEEN_COLOR.lerp(SPOTTED_COLOR, watcher.y), 0.9))
+
+
+## Relève les gardes qui voient l'opérateur.
+func _update_exposure(delta: float) -> void:
+	_watchers.clear()
+	exposure = 0.0
+	for node in get_tree().get_nodes_in_group(Enemy.ALL_GROUP):
+		var enemy := node as Enemy
+		var seen := enemy.exposure_of(unit) if enemy else 0.0
+		if seen <= 0.0:
+			continue
+		exposure = maxf(exposure, seen)
+		var to_enemy := enemy.global_position - unit.global_position
+		_watchers.append(Vector2(wrapf(yaw - atan2(-to_enemy.x, -to_enemy.z), -PI, PI), seen))
+	_edge = lerpf(_edge, exposure, 1.0 - exp(-EDGE_SMOOTHING * delta))
 
 
 ## Le réticule rougit sur un ennemi (le décor l'arrête).
@@ -283,6 +343,7 @@ func _process(delta: float) -> void:
 		# À l'arrêt : l'opérateur regarde où regarde la vue.
 		unit.rotation.y = yaw
 	_place(delta)
+	_update_exposure(delta)
 	_update_reticle()
 
 

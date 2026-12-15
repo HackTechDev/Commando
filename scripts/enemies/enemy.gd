@@ -669,6 +669,14 @@ func _on_died() -> void:
 	GameState.refresh_alert()
 
 
+## Part de détection (0 à 1) de `unit` par ce garde, s'il l'a sous les yeux
+## en ce moment ; 0 sinon.
+func exposure_of(unit: Unit) -> float:
+	if is_dead or blind or _target != unit or state == State.STUNNED or state == State.GRABBED:
+		return 0.0
+	return 1.0 if state == State.ALERT else detection
+
+
 func _update_detection(delta: float) -> void:
 	if blind:
 		_target = null
