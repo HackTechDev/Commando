@@ -3256,3 +3256,9 @@
 ## Première personne : arme relevée devant un mur
 
 - L'arme recule et se relève, canon vers le haut, quand un mur est à moins d'une longueur de canon : elle ne le traverse plus à l'écran (`FirstPersonWeapon`).
+
+## Vues subjectives : visée
+
+- Maintenir Ctrl (`view_aim`) resserre la vue (75° → 45°), ralentit la souris et remplace la course par la marche. À la première personne, l'arme monte dans l'axe du regard.
+- Fusils à lunette (fusil de précision, HK417, Hécate II) : vue à travers la lunette (14°), avec cercle noir, fils croisés et graduations.
+- La précision du tir ne change pas.

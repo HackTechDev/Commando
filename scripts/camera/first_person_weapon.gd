@@ -16,6 +16,8 @@ extends Node3D
 ## rangée.
 const REST := Vector3(0.15, -0.17, -0.42)
 const LOWERED := 0.45
+## En visée : l'arme monte dans l'axe du regard.
+const SIGHTED := Vector3(0.0, -0.16, -0.38)
 const SMOOTHING := 10.0
 ## Recul au tir (m) et relèvement du canon (radians), et retour au calme.
 const KICK_BACK := 0.06
@@ -36,6 +38,9 @@ const RIGHT_ELBOW := Vector3(0.16, -0.26, 0.34)
 const LEFT_ELBOW := Vector3(-0.26, -0.28, 0.2)
 
 var unit: Commando
+## En visée (`FirstPersonView`) ; cachée derrière la lunette.
+var raised_to_eye: bool = false
+var hidden_by_scope: bool = false
 
 var _model: SoldierModel
 var _holder: Node3D
@@ -48,6 +53,8 @@ var _steps: float = 0.0
 var _raised: float = 0.0
 ## Du repère de l'arme au bout du canon (m).
 var _length: float = 0.6
+## 0 : à la hanche, 1 : dans l'axe du regard.
+var _sighted: float = 0.0
 var _last_position: Vector3
 
 
@@ -72,8 +79,10 @@ func _process(delta: float) -> void:
 	if moved.length() < 1.0:
 		_steps += moved.length() * SWAY_RATE
 	_raised = lerpf(_raised, _wall_raise(), 1.0 - exp(-SMOOTHING * 1.5 * delta))
-	visible = _lowered < 0.98
-	position = REST + Vector3(sin(_steps) * SWAY, -absf(cos(_steps)) * SWAY - _lowered * LOWERED, _kick * KICK_BACK + _raised * WALL_PULL)
+	_sighted = lerpf(_sighted, 1.0 if raised_to_eye else 0.0, 1.0 - exp(-SMOOTHING * delta))
+	var sway := SWAY * (1.0 - _sighted * 0.7)
+	visible = _lowered < 0.98 and not hidden_by_scope
+	position = REST.lerp(SIGHTED, _sighted) + Vector3(sin(_steps) * sway, -absf(cos(_steps)) * sway - _lowered * LOWERED, _kick * KICK_BACK + _raised * WALL_PULL)
 	rotation.x = _kick * KICK_UP - _lowered * 0.6 + _raised * WALL_RAISE
 
 

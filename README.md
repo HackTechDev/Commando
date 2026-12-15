@@ -216,6 +216,7 @@ Le script copie les cartes choisies et les seules textures qu'elles utilisent (p
 | Rotation de la caméra | A / E (maintenir) |
 | Centrer sur l'unité | Origine |
 | Vue subjective (un seul opérateur sélectionné) ; flèches ou ZQSD : avancer, reculer, tourner ; A, E : pas de côté ; Maj : courir ; glisser molette : regarder autour ; les clics dans la scène visent le réticule, au centre ; clic gauche sur un ennemi : tirer | 1 du pavé numérique : à la 1re personne ; 3 du pavé : à la 3e personne (derrière l'épaule ; 2 du pavé : changer d'épaule) ; l'autre touche change de vue, la même revient en vue de dessus |
+| Vue subjective : viser (vue resserrée ; dans la lunette à la 1re personne avec le fusil de précision, le HK417 ou le Hécate II) ; la précision du tir ne change pas | maintenir Ctrl |
 | Passer la cinématique d'ouverture (« Convoi de nuit », « Nuit sans lune », « Base aérienne », « Centre de commandement », « Feux éteints », « Nid de frelons », « Station polaire », « Quartier sous la pluie », « Pont aérien », « Ligne de front », « Col silencieux », « Le Mantis », « La Tour », « Dernier vol » ; option « Cinématique d'ouverture » pour la désactiver) | Échap |
 | Passer le générique du lancement (option « Générique au lancement du jeu » pour le désactiver) | Échap, Entrée ou clic gauche |
 | Passer la cinématique de sortie, jouée en quittant le jeu (option « Cinématique en quittant le jeu » pour la désactiver) | Échap |

@@ -28,6 +28,11 @@ extends Camera3D
 ## ennemi, et un clic gauche tire alors aussitôt (`Commando.shoot_now`).
 ## L'interface et les menus du clic molette gardent le curseur.
 ##
+## Visée (`view_aim`, maintenue) : la vue se resserre, la souris ralentit et
+## l'opérateur ne court plus. Avec un fusil à lunette (`SCOPED`), à la
+## première personne, elle passe dans la lunette. C'est une aide à la vue :
+## la précision du tir ne change pas.
+##
 ## Les murs restent opaques : pendant la vue, rien ne devient transparent
 ## (`OcclusionFader.first_person`), et les indicatifs des opérateurs ne se
 ## voient plus à travers les murs (le sien est caché).
@@ -49,6 +54,16 @@ const PITCH_MIN := -70.0
 const PITCH_MAX := 60.0
 ## Regard à la souris : degrés par pixel de glisser.
 const MOUSE_SENSITIVITY := 0.25
+## Champ de vision (degrés) : normal, en visée, dans une lunette ; vitesse
+## du passage de l'un à l'autre.
+const FOV := 75.0
+const AIM_FOV := 45.0
+const SCOPE_FOV := 14.0
+const ZOOM_SMOOTHING := 12.0
+## Armes principales à lunette grossissante.
+const SCOPED: Array[StringName] = [&"dmr", &"hk417", &"hecate"]
+## Rayon de la lunette (part de la hauteur d'écran).
+const SCOPE_RADIUS := 0.44
 ## Troisième personne, selon la posture : caméra à droite, au-dessus et en
 ## arrière des yeux (m). Plus près accroupi, plus près et plus haut couché
 ## (on voit le sol devant lui).
@@ -117,6 +132,9 @@ var _on_enemy: bool = false
 var exposure: float = 0.0
 var _edge: float = 0.0
 var _watchers: Array[Vector2] = []
+## En visée ; dans la lunette.
+var aiming: bool = false
+var scoped: bool = false
 
 
 ## Passe en vue subjective sur `target` (à la troisième personne si
@@ -145,7 +163,7 @@ static func toggle(target: Commando, third: bool = false, tree: SceneTree = null
 func _ready() -> void:
 	add_to_group(GROUP)
 	OcclusionFader.first_person = true
-	fov = 75.0
+	fov = FOV
 	near = 0.05
 	far = 800.0
 	yaw = unit.rotation.y
@@ -247,8 +265,10 @@ func _input(event: InputEvent) -> void:
 
 ## Tourne la vue de `pixels` (glisser de la souris).
 func look(pixels: Vector2) -> void:
-	yaw -= deg_to_rad(pixels.x * MOUSE_SENSITIVITY)
-	pitch = clampf(pitch - deg_to_rad(pixels.y * MOUSE_SENSITIVITY), deg_to_rad(PITCH_MIN), deg_to_rad(PITCH_MAX))
+	# Vue resserrée : même déplacement à l'écran.
+	var degrees := MOUSE_SENSITIVITY * fov / FOV
+	yaw -= deg_to_rad(pixels.x * degrees)
+	pitch = clampf(pitch - deg_to_rad(pixels.y * degrees), deg_to_rad(PITCH_MIN), deg_to_rad(PITCH_MAX))
 
 
 ## Point visé à l'écran par les clics dans la scène : le réticule, au centre.
@@ -270,6 +290,8 @@ func _build_reticle() -> void:
 
 
 func _draw_reticle() -> void:
+	if scoped:
+		_draw_scope()
 	_draw_exposure()
 	var center := _reticle.size * 0.5
 	var color := RETICLE_ENEMY if _on_enemy else RETICLE_COLOR
@@ -278,6 +300,37 @@ func _draw_reticle() -> void:
 		_reticle.draw_line(from + Vector2.ONE, from + direction * RETICLE_ARM + Vector2.ONE, Color(0.0, 0.0, 0.0, 0.6), 2.0)
 		_reticle.draw_line(from, from + direction * RETICLE_ARM, color, 2.0)
 	_reticle.draw_circle(center, 1.5, color)
+
+
+## Lunette : tout est noir hors du cercle, fils croisés et graduations.
+func _draw_scope() -> void:
+	var center := _reticle.size * 0.5
+	var radius := _reticle.size.y * SCOPE_RADIUS
+	var outside := center.length() - radius + 4.0
+	_reticle.draw_arc(center, radius + outside * 0.5, 0.0, TAU, 96, Color.BLACK, outside)
+	_reticle.draw_arc(center, radius, 0.0, TAU, 96, Color(0.0, 0.0, 0.0, 0.5), 6.0, true)
+	var ink := Color(0.0, 0.0, 0.0, 0.85)
+	for direction: Vector2 in [Vector2.LEFT, Vector2.RIGHT, Vector2.UP, Vector2.DOWN]:
+		_reticle.draw_line(center + direction * radius * 0.5, center + direction * radius, ink, 5.0)
+		_reticle.draw_line(center + direction * 18.0, center + direction * radius * 0.5, ink, 1.5)
+		for n in range(1, 5):
+			var mark := center + direction * radius * 0.1 * n
+			_reticle.draw_line(mark - direction.orthogonal() * 4.0, mark + direction.orthogonal() * 4.0, ink, 1.5)
+
+
+## Arme principale à lunette, en main.
+func _has_scope() -> bool:
+	return unit.profile != null and unit.profile.primary in SCOPED and not unit.using_secondary and unit._model.is_weapon_ready()
+
+
+func _update_aim(delta: float) -> void:
+	aiming = Input.is_action_pressed(&"view_aim")
+	var through := aiming and not third_person and _has_scope() and not unit.is_reloading()
+	fov = lerpf(fov, SCOPE_FOV if through else (AIM_FOV if aiming else FOV), 1.0 - exp(-ZOOM_SMOOTHING * delta))
+	# Le cercle de la lunette n'apparaît qu'une fois la vue resserrée.
+	scoped = through and fov < AIM_FOV
+	_weapon.raised_to_eye = aiming
+	_weapon.hidden_by_scope = scoped
 
 
 ## Bord d'écran et flèches vers les gardes qui voient l'opérateur.
@@ -334,7 +387,8 @@ func _process(delta: float) -> void:
 	if not is_instance_valid(unit) or unit.is_dead or SelectionManager.selected != [unit]:
 		leave()
 		return
-	yaw += Input.get_axis(&"camera_right", &"camera_left") * deg_to_rad(TURN_SPEED) * delta
+	_update_aim(delta)
+	yaw += Input.get_axis(&"camera_right", &"camera_left") * deg_to_rad(TURN_SPEED) * fov / FOV * delta
 	# Avant, arrière, et pas de côté (touches de rotation de la caméra).
 	var walk := Vector3(Input.get_axis(&"camera_rotate_left", &"camera_rotate_right"), 0.0,
 			Input.get_axis(&"camera_forward", &"camera_back")).limit_length()
@@ -347,7 +401,7 @@ func _process(delta: float) -> void:
 		if _order_left <= 0.0:
 			_order_left = ORDER_INTERVAL
 			var direction := Basis(Vector3.UP, yaw) * walk.normalized()
-			unit.move_to(unit.global_position + direction * STEP, Input.is_action_pressed(&"action_variant"))
+			unit.move_to(unit.global_position + direction * STEP, Input.is_action_pressed(&"action_variant") and not aiming)
 			_walking = true
 		# Il garde les yeux dans l'axe de la vue, même de côté ou à reculons.
 		unit.rotation.y = yaw
