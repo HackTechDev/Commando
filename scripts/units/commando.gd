@@ -302,6 +302,9 @@ const STAMINA_CARRY_TIME := 45.0
 const STAMINA_RECOVER_TIME := 20.0
 const STAMINA_RESUME := 0.35
 var _fire_cooldown: float = 0.0
+## Image physique à partir de laquelle un nouveau tir direct est permis
+## (cadence de l'arme, `SnapShotOrder`).
+var snap_ready_frame: int = 0
 var _reload_left: float = 0.0
 ## Ordre en cours et geste en cours (null : aucun).
 var _order: CommandoAction
@@ -915,6 +918,30 @@ func attack(enemy: Enemy, run: bool) -> void:
 		return
 	weapon_slung = false
 	_set_order(AttackOrder.new(self, enemy, run))
+
+
+## Tir direct d'un coup sur `enemy`, sans temps de visée (vue subjective).
+## Renvoie faux si l'opérateur ne peut pas tirer.
+func shoot_now(enemy: Enemy) -> bool:
+	if is_dead or _hopping or enemy == null or enemy.is_dead:
+		return false
+	# Le coup précédent n'est pas encore parti.
+	if _order is SnapShotOrder:
+		return true
+	if carried_body:
+		flash_message(CARRY_BUSY)
+		return false
+	if not _ready_to_fire():
+		flash_hint(Hint.NO_AMMO)
+		return false
+	weapon_slung = false
+	_set_order(SnapShotOrder.new(self, enemy))
+	return true
+
+
+## Vrai tant qu'un tir direct n'est pas parti.
+func is_snap_shooting() -> bool:
+	return _order is SnapShotOrder
 
 
 ## Ordonne de grimper sur `target`. Renvoie faux si c'est impossible

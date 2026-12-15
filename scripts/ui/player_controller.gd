@@ -678,7 +678,10 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	if event is InputEventMouseButton:
 		var button := event as InputEventMouseButton
-		if event.is_action_pressed(&"select"):
+		if event.is_action_pressed(&"select") and not SelectionManager.planning \
+				and get_tree().get_first_node_in_group(&"first_person_view"):
+			_view_click(button.position)
+		elif event.is_action_pressed(&"select"):
 			_dragging = true
 			_drag_start = button.position
 			_drag_end = button.position
@@ -918,6 +921,21 @@ func _finish_selection() -> void:
 	if picked.is_empty() and additive:
 		return
 	SelectionManager.select(picked, additive)
+
+
+## Clic gauche en vue subjective, au réticule : tire aussitôt sur un ennemi,
+## sélectionne un autre opérateur (ce qui ferme la vue), et rien sinon.
+func _view_click(screen_position: Vector2) -> void:
+	var unit := SelectionManager.selected[0] if SelectionManager.selected.size() == 1 else null
+	if unit == null:
+		return
+	# Le décor arrête le regard.
+	var target: Object = _raycast(screen_position, MASK_ENEMIES | MASK_COMMANDOS | MASK_GROUND).get("collider")
+	if target is Enemy:
+		SelectionManager.cancel_chains(SelectionManager.selected)
+		unit.shoot_now(target as Enemy)
+	elif target is Commando and target != unit:
+		SelectionManager.select([target] as Array[Commando], false)
 
 
 func _select_by_index(index: int) -> void:

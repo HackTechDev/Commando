@@ -19,7 +19,8 @@ extends Camera3D
 ##
 ## Réticule au centre de l'écran : les clics dans la scène (ordres, actions)
 ## visent le réticule, pas le curseur (`aim_point`) ; il rougit sur un
-## ennemi. L'interface et les menus du clic molette gardent le curseur.
+## ennemi, et un clic gauche tire alors aussitôt (`Commando.shoot_now`).
+## L'interface et les menus du clic molette gardent le curseur.
 ##
 ## Les murs restent opaques : pendant la vue, rien ne devient transparent
 ## (`OcclusionFader.first_person`), et les indicatifs des opérateurs ne se
@@ -252,7 +253,11 @@ func _process(delta: float) -> void:
 	var walk := Vector3(Input.get_axis(&"camera_rotate_left", &"camera_rotate_right"), 0.0,
 			Input.get_axis(&"camera_forward", &"camera_back")).limit_length()
 	_order_left -= delta
-	if not walk.is_zero_approx():
+	if unit.is_snap_shooting():
+		# Tir direct : la marche reprend une fois le coup parti.
+		_walking = false
+		_order_left = 0.0
+	elif not walk.is_zero_approx():
 		if _order_left <= 0.0:
 			_order_left = ORDER_INTERVAL
 			var direction := Basis(Vector3.UP, yaw) * walk.normalized()
