@@ -2,7 +2,7 @@ class_name FirstPersonView
 extends Camera3D
 ## Vue subjective d'un opérateur, avec un seul opérateur sélectionné : à la
 ## première personne (`first_person_view`, la caméra à hauteur de ses yeux,
-## son corps caché) ou à la troisième (`third_person_view`, la caméra
+## son corps caché, ses mains et son arme visibles : `FirstPersonWeapon`) ou à la troisième (`third_person_view`, la caméra
 ## derrière son épaule, `third_person`). La caméra isométrique est
 ## suspendue. L'une des deux touches passe d'une vue à l'autre, celle de la
 ## vue en cours y met fin.
@@ -108,6 +108,8 @@ var _order_left: float = 0.0
 ## Indicatifs des opérateurs modifiés : étiquette → [visible, no_depth_test].
 var _labels: Dictionary = {}
 var _reticle: Control
+## Arme et mains, à la première personne.
+var _weapon: FirstPersonWeapon
 var _on_enemy: bool = false
 ## Exposition (0 : personne ne le voit, 1 : repéré), lissée pour l'affichage,
 ## et gardes qui le voient : [angle par rapport à la vue, exposition].
@@ -153,6 +155,10 @@ func _ready() -> void:
 		_rig.set_process_unhandled_input(false)
 	# Son propre corps cacherait la vue.
 	_model = unit.get_node_or_null(^"SoldierModel") as Node3D
+	_weapon = FirstPersonWeapon.new()
+	_weapon.name = "Weapon"
+	_weapon.unit = unit
+	add_child(_weapon)
 	set_third_person(third_person)
 	_set_labels()
 	_build_reticle()
@@ -165,6 +171,15 @@ func set_third_person(third: bool) -> void:
 	third_person = third
 	if is_instance_valid(_model):
 		_model.visible = third
+	_show_weapon()
+
+
+## L'arme devant la caméra : à la première personne seulement.
+func _show_weapon() -> void:
+	if _weapon:
+		_weapon.process_mode = Node.PROCESS_MODE_DISABLED if third_person else Node.PROCESS_MODE_INHERIT
+		if third_person:
+			_weapon.visible = false
 
 
 ## Retour à la vue isométrique, centrée sur l'opérateur.

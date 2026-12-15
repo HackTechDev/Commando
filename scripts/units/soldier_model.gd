@@ -1165,6 +1165,22 @@ func _conceal_primary() -> void:
 		_rifle.visible = is_armed and _sling < 0.98
 
 
+## Arme tenue en main (principale ou de poing), ou null : copiée par la vue
+## à la première personne.
+func held_weapon() -> Node3D:
+	return _rifle if is_armed else null
+
+
+## Prises de la main gauche et de la main droite, dans le repère de l'arme.
+func weapon_grips() -> Array[Vector3]:
+	return [_left_grip, RIGHT_GRIP]
+
+
+## Matériaux de la manche et du gant.
+func arm_materials() -> Array[Material]:
+	return [_m_uniform, _m_glove]
+
+
 ## Vrai si les mains sont libres (arme à la bretelle, ou pas d'arme).
 func is_weapon_slung() -> bool:
 	return not is_armed or _sling >= 1.0
