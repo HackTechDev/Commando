@@ -3231,3 +3231,6 @@
 - La caméra se rapproche selon la posture : 4 m debout, 3 m accroupi, 2,2 m couché (et un peu plus haut, pour voir le sol devant lui).
 - Elle glisse d'une place à l'autre au changement de posture.
 
+## Vues à la première et à la troisième personne : améliorations
+
+- La barre d'actions est masquée pendant ces vues, et revient en vue de dessus. Les touches des actions restent actives.

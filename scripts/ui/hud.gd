@@ -200,6 +200,9 @@ func _update_operation_clock() -> void:
 
 func _process(_delta: float) -> void:
 	_update_operation_clock()
+	# Vue à la première ou à la troisième personne : écran dégagé (les touches
+	# des actions restent actives).
+	_action_bar.visible = get_tree().get_first_node_in_group(&"first_person_view") == null
 
 
 ## Recommence la mission : la scène du niveau est rechargée.
