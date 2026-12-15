@@ -3296,3 +3296,9 @@
 - **Évasion du Pélican** (`extraction`) : depuis la place du pilote, 20 s de préchauffage (bruit des réacteurs, relève de trois soldats), puis la rampe se ferme, l'appareil décolle et quitte la carte. S'il manque quelqu'un ou un objectif, l'opérateur le dit.
 - Vue de dessus : les ennemis du pont supérieur sont cachés avec lui.
 - Sauvegarde rapide : rampe et préchauffage du Pélican enregistrés.
+
+## Pélican : nouvelle silhouette
+
+- **Extérieur entièrement redessiné** (`PelicanModel`) : corps rond et ventru, tête à verrière panoramique, long bec orange, grandes ailes en « M », queue en éventail de plumes, pattes palmées.
+- Quatre propulseurs ronds à aubes : deux gros au bout des ailes, deux plus petits à l'arrière. Ils basculent toujours entre le vol vertical et la croisière.
+- Collisions de la coque refaites pour suivre la nouvelle forme ; intérieur, rampe, vol et mission inchangés.

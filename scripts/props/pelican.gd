@@ -193,21 +193,35 @@ func _build_collision() -> void:
 	for slope in interior.slopes:
 		var shape := _add_box(self, AABB(-(slope[1] as Vector3) * 0.5, slope[1]))
 		shape.transform = Transform3D(Basis(Vector3.RIGHT, slope[2]), slope[0])
-	var half := PelicanModel.HALF
 	var front := PelicanModel.FRONT
-	var back := PelicanModel.BACK
-	# Ventre, dos, nez, poste de pilotage (dessous et dessus).
-	_add_box(self, AABB(Vector3(-half, PelicanModel.BOTTOM, front), Vector3(half * 2.0, 0.65, back - front)))
-	_add_box(self, AABB(Vector3(-half, PelicanInterior.CEILING + 0.05, front), Vector3(half * 2.0, 1.1, back - front)))
-	_add_box(self, AABB(Vector3(-6.8, 2.2, front - 5.6), Vector3(13.6, 4.4, 5.5)))
-	_add_box(self, AABB(Vector3(1.4, 11.1, front - 5.4), Vector3(6.6, 0.4, 5.4)))
+	var length := PelicanModel.BACK - front
+	# Ventre, dos, flancs.
+	_add_box(self, AABB(Vector3(-8.0, PelicanModel.BOTTOM, front), Vector3(16.0, 2.15 - PelicanModel.BOTTOM, length)))
+	_add_box(self, AABB(Vector3(-7.8, PelicanInterior.CEILING + 0.05, front), Vector3(15.6, 1.9, length)))
+	# Tête (dessous, bâbord, au-dessus du poste), bec, queue.
+	_add_box(self, AABB(Vector3(-7.4, 2.2, -36.5), Vector3(14.8, 4.4, 8.4)))
+	_add_box(self, AABB(Vector3(-7.4, 6.6, -35.0), Vector3(8.6, 4.4, 6.9)))
+	_add_box(self, AABB(Vector3(1.4, 11.1, -33.4), Vector3(6.0, 0.8, 5.4)))
+	_add_box(self, AABB(Vector3(-2.2, 3.0, -51.0), Vector3(4.4, 4.2, 14.5)))
+	_add_box(self, AABB(Vector3(-5.5, 9.6, 26.0), Vector3(11.0, 3.6, 8.0)))
+	_add_box(self, AABB(Vector3(-4.5, 12.0, 34.0), Vector3(9.0, 1.2, 11.0)))
 	for side: float in [-1.0, 1.0]:
-		for z in PelicanModel.THRUSTER_Z:
-			var size := PelicanModel.THRUSTER_SIZE
-			_add_box(self, AABB(Vector3(side * PelicanModel.THRUSTER_X, PelicanModel.THRUSTER_Y, z) - size * 0.5, size))
-			_add_box(self, AABB(Vector3(minf(side * half, side * 11.0), PelicanModel.THRUSTER_Y - 0.8, z - 1.6), Vector3(2.4, 1.6, 3.2)))
+		_add_box(self, _mirrored(side, Vector2(7.75, 9.2), Vector2(2.0, 11.0), Vector2(front, PelicanModel.BACK)))
+		# Hanche, à côté de la rampe.
+		_add_box(self, _mirrored(side, Vector2(5.3, 8.8), Vector2(1.6, 10.0), Vector2(PelicanModel.BACK, 31.0)))
+		_add_box(self, _mirrored(side, Vector2(9.0, 16.0), Vector2(12.0, 15.4), Vector2(-17.0, 7.0)))
+		_add_box(self, _mirrored(side, Vector2(16.0, 24.0), Vector2(10.2, 14.8), Vector2(-14.0, 3.5)))
+		_add_box(self, _mirrored(side, Vector2(9.0, 13.5), Vector2(8.9, 10.8), Vector2(13.0, 21.6)))
+		for at in PelicanModel.THRUSTERS:
+			var r: float = at[3]
+			_add_box(self, _mirrored(side, Vector2(at[0] - r, at[0] + r), Vector2(at[1] - at[4] * 0.55, at[1] + at[4] * 0.5), Vector2(at[2] - r, at[2] + r)))
 		for leg in PelicanModel.LEGS:
-			_add_box(self, AABB(Vector3(side * leg.x - 1.1, 0.0, leg.y - 1.7), Vector3(2.2, 2.0, 3.4)))
+			_add_box(self, _mirrored(side, Vector2(leg.x - 1.5, leg.x + 1.5), Vector2(0.0, 2.0), Vector2(leg.y - 2.3, leg.y + 1.3)))
+
+
+## Boîte du côté `side`, de |x|, y et z donnés par leurs bornes.
+static func _mirrored(side: float, x: Vector2, y: Vector2, z: Vector2) -> AABB:
+	return AABB(Vector3(x.x if side > 0.0 else -x.y, y.x, z.x), Vector3(x.y - x.x, y.y - y.x, z.y - z.x))
 
 
 func _build_floors() -> void:
