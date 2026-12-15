@@ -71,6 +71,11 @@ const ACTION_MISSILE := &"missile"
 ## Tir désigné à la 12,7 : puis clic gauche sur un ennemi ou un objet.
 const ACTION_DESIGNATE := &"designate"
 
+## Vue subjective : portée de la touche d'action (m), écart toléré autour
+## d'un objet visé et hauteur au-dessus d'un corps.
+const VIEW_REACH := 5.0
+const VIEW_PICK_RADIUS := 0.7
+const VIEW_BODY_HEIGHT := 1.0
 const DRAG_THRESHOLD := 6.0
 const RAY_LENGTH := 500.0
 const MASK_GROUND := 0b011
@@ -319,6 +324,10 @@ func _process(delta: float) -> void:
 		return
 	_cursor_left = CURSOR_INTERVAL
 	var viewport := get_viewport()
+	var view := get_tree().get_first_node_in_group(&"first_person_view")
+	if view:
+		# Vue subjective : ce que fera la touche d'action, sous le réticule.
+		view.set(&"action_label", view_action().get("label", ""))
 	# Au-dessus de l'interface (boutons, portraits) : curseur normal.
 	if viewport.gui_get_hovered_control() != null:
 		Roof.hovered = null
@@ -777,6 +786,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		SelectionManager.stop()
 	elif event.is_action_pressed(&"camera_focus"):
 		_focus_camera()
+	elif event.is_action_pressed(&"view_action") and get_tree().get_first_node_in_group(&"first_person_view"):
+		use_view_action()
 	elif event.is_action_pressed(&"first_person_view") or event.is_action_pressed(&"third_person_view"):
 		# Un seul opérateur sélectionné : vue à la première ou à la troisième
 		# personne ; l'autre touche change de vue, la même en sort.
@@ -936,6 +947,93 @@ func _view_click(screen_position: Vector2) -> void:
 		unit.shoot_now(target as Enemy)
 	elif target is Commando and target != unit:
 		SelectionManager.select([target] as Array[Commando], false)
+
+
+## Vue subjective : action de la touche `view_action` sur ce que vise le
+## réticule, à `VIEW_REACH` au plus de l'opérateur. Renvoie son libellé
+## (`label`) et l'ordre à donner (`call`), ou un dictionnaire vide.
+func view_action() -> Dictionary:
+	var unit := SelectionManager.selected[0] if SelectionManager.selected.size() == 1 else null
+	if unit == null or unit.is_dead or unit.riding or unit.airborne_in or unit.hostage:
+		return {}
+	if unit.carried_body:
+		return {"label": "Déposer le corps", "call": SelectionManager.drop_bodies}
+	var center := get_viewport().get_visible_rect().size * 0.5
+	var hit := _raycast(center, MASK_ENEMIES | MASK_GROUND | Door.DOOR_LAYER)
+	if hit.is_empty():
+		return {}
+	var point: Vector3 = hit["position"]
+	if point.distance_to(unit.global_position) > VIEW_REACH:
+		return {}
+	var enemy := hit["collider"] as Enemy
+	if enemy and not enemy.is_body():
+		return {"label": "Assommer", "call": SelectionManager.order_melee.bind(enemy, Commando.MeleeKind.KNOCKOUT)} if enemy.captor == null else {}
+	var body := enemy if enemy else body_at(get_tree(), point)
+	if body and absf(body.body_center().y - point.y) < VIEW_BODY_HEIGHT:
+		if Enemy.can_be_tied(body):
+			return {"label": "Ligoter", "call": SelectionManager.order_melee.bind(body, Commando.MeleeKind.TIE)}
+		return {"label": "Porter le corps", "call": SelectionManager.order_carry.bind(body)}
+	# Mêmes cibles que le clic droit, dans le même ordre.
+	var same_as_click := func() -> bool:
+		_order(center, false)
+		return true
+	var barrier := barrier_at(center)
+	if barrier:
+		return {"label": "Lever la barrière" if barrier.is_closed() else "Baisser la barrière", "call": same_as_click}
+	if _mine_at(center):
+		return {"label": "Désamorcer la mine", "call": same_as_click}
+	var door := door_at(center)
+	if door:
+		var label := "Fermer la porte" if door.is_open else ("Crocheter la porte" if door.is_locked else "Ouvrir la porte")
+		return {"label": label, "call": same_as_click}
+	if hit["collider"] is Sabre:
+		return {"label": "Monter à bord", "call": same_as_click}
+	if hit["collider"] is Tiltrotor:
+		return {"label": "Embarquer", "call": same_as_click}
+	var pickup := _pickup_near(point)
+	if pickup:
+		return {"label": "Ramasser", "call": unit.move_to.bind(pickup.global_position, false)}
+	var ladder := _ladder_near(point)
+	if ladder:
+		# Au pied, il monte ; en haut, il descend.
+		var ends := ladder.link_ends()[0]
+		var below := unit.global_position.y < ladder.to_global(ends[1]).y - 1.0
+		return {"label": "Monter à l'échelle" if below else "Descendre l'échelle", "call": unit.move_to.bind(ladder.to_global(ends[1] if below else ends[0]), false)}
+	var climbable := _climbable_at(hit)
+	if climbable and climbable != unit.perched_on:
+		return {"label": "Grimper", "call": same_as_click}
+	return {}
+
+
+## Exécute l'action proposée au réticule (touche `view_action`).
+func use_view_action() -> void:
+	var action := view_action()
+	if action.is_empty():
+		_feedback(false)
+		return
+	SelectionManager.cancel_chains(SelectionManager.selected)
+	# Un ordre sans réponse (déplacement) est accepté.
+	_feedback((action["call"] as Callable).call() != false)
+
+
+## Ravitaillement ou couteau à ramasser près de `point`, ou null.
+func _pickup_near(point: Vector3) -> Node3D:
+	for group: StringName in [SupplyPickup.GROUP, &"knife_pickups"]:
+		for node in get_tree().get_nodes_in_group(group):
+			var item := node as Node3D
+			if item and item.visible and item.global_position.distance_to(point) < VIEW_PICK_RADIUS:
+				return item
+	return null
+
+
+## Échelle dont `point` touche les barreaux ou le mur derrière, ou null.
+func _ladder_near(point: Vector3) -> Ladder:
+	for node in get_tree().get_nodes_in_group(Ladder.GROUP):
+		var ladder := node as Ladder
+		var at := ladder.to_local(point)
+		if absf(at.x) < VIEW_PICK_RADIUS and absf(at.z) < VIEW_PICK_RADIUS and at.y > -0.3 and at.y < ladder.height + Ladder.OVERHANG:
+			return ladder
+	return null
 
 
 func _select_by_index(index: int) -> void:

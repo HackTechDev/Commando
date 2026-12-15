@@ -16,6 +16,7 @@ extends Node3D
 ## Distance du point de départ, au sol, à la face du mur.
 @export var foot_distance: float = 0.7
 
+const GROUP := &"ladders"
 const WIDTH := 0.46
 const RAIL := 0.045
 const RUNG_SPACING := 0.3
@@ -26,6 +27,8 @@ var link: TraversalLink
 
 
 func _ready() -> void:
+	if not Engine.is_editor_hint():
+		add_to_group(GROUP)
 	_rebuild()
 
 

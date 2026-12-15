@@ -37,6 +37,10 @@ extends Camera3D
 ## première personne, elle passe dans la lunette. C'est une aide à la vue :
 ## la précision du tir ne change pas.
 ##
+## Touche d'action (`view_action`) : ouvre, ramasse, assomme, grimpe… selon
+## ce que vise le réticule ; `PlayerController.view_action` choisit l'action
+## et en donne le nom, écrit sous le réticule (`action_label`).
+##
 ## Les murs restent opaques : pendant la vue, rien ne devient transparent
 ## (`OcclusionFader.first_person`), et les indicatifs des opérateurs ne se
 ## voient plus à travers les murs (le sien est caché).
@@ -93,6 +97,7 @@ const RETICLE_ENEMY := Color(1.0, 0.25, 0.2, 0.95)
 ## Branches du réticule : écart au centre et longueur (pixels).
 const RETICLE_GAP := 5.0
 const RETICLE_ARM := 9.0
+const TEXT_SIZE := 18
 
 ## Discrétion : bord d'écran coloré quand un garde voit l'opérateur, de
 ## `SEEN_COLOR` (il commence à le repérer) à `SPOTTED_COLOR` (repéré), et
@@ -139,6 +144,8 @@ var _watchers: Array[Vector2] = []
 ## En visée ; dans la lunette.
 var aiming: bool = false
 var scoped: bool = false
+## Action proposée au réticule (vide : aucune).
+var action_label: String = ""
 var _captured: bool = false
 
 
@@ -326,6 +333,17 @@ func _draw_reticle() -> void:
 		_reticle.draw_line(from + Vector2.ONE, from + direction * RETICLE_ARM + Vector2.ONE, Color(0.0, 0.0, 0.0, 0.6), 2.0)
 		_reticle.draw_line(from, from + direction * RETICLE_ARM, color, 2.0)
 	_reticle.draw_circle(center, 1.5, color)
+	if action_label != "":
+		_draw_text("[%s] %s" % [KeyNames.label(&"view_action"), action_label], center + Vector2(0.0, 48.0), Color.WHITE)
+
+
+## Texte centré sur `at`, bordé de noir.
+func _draw_text(text: String, at: Vector2, color: Color) -> void:
+	var font := _reticle.get_theme_default_font()
+	var width := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1.0, TEXT_SIZE).x
+	var from := at - Vector2(width * 0.5, 0.0)
+	_reticle.draw_string_outline(font, from, text, HORIZONTAL_ALIGNMENT_LEFT, -1.0, TEXT_SIZE, 6, Color(0.0, 0.0, 0.0, 0.8))
+	_reticle.draw_string(font, from, text, HORIZONTAL_ALIGNMENT_LEFT, -1.0, TEXT_SIZE, color)
 
 
 ## Lunette : tout est noir hors du cercle, fils croisés et graduations.
