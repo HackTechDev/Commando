@@ -3464,3 +3464,7 @@
 
 - Avec un équipage, tout le robot s'estompe (coque, tête, pattes, portes, rampes), plus seulement ce qui cache un opérateur ; la cabine reste nette. [O] (`toggle_aircraft_hull`) le rend opaque, puis à nouveau transparent.
 - En vue subjective, l'opérateur à bord se lève et marche dans la cabine (1,6 m/s, 3 m/s avec la touche de variante), sans quitter le plancher ; il se rassied à sa place en quittant la vue (`Wardog.cabin_step`).
+
+## Wardog : seul le corps s'estompe
+
+- Avec un équipage, seul le corps s'estompe (torse, bassin, portes) ; pattes, tête, tourelle et missiles restent opaques (`WardogModel.hull_meshes`).

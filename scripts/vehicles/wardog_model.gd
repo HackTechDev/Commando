@@ -273,6 +273,17 @@ func _pose_hatches() -> void:
 			(panels[k] as Node3D).rotation.z = side * lerpf(PI, 0.0, opened)
 
 
+## Maillages du corps (torse et bassin, ouvertures, portes), que l'on
+## estompe sur l'équipage ; ni pattes, ni tête, ni armes.
+func hull_meshes() -> Array[MeshInstance3D]:
+	var meshes: Array[MeshInstance3D] = []
+	for node: Node3D in [hull, body] + _doors:
+		for child in node.get_children():
+			if child is MeshInstance3D and child.name in ["Torso", "Openings", "Door"]:
+				meshes.append(child)
+	return meshes
+
+
 ## Chemin de la rampe du flanc `side` (monde) : bout au sol, charnière du
 ## seuil, intérieur du torse.
 func ramp_points(side: float) -> Array[Vector3]:
