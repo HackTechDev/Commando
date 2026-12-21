@@ -3386,3 +3386,4 @@
 - « Vol rapide » : le Stingray traverse la carte jusqu'au point cliqué (36 m/s).
 - Effets : nacelles qui piquent avec la vitesse, flammes et lueur des tuyères selon la poussée, feux rouges clignotants, éclats blancs au bout des ailes, projecteurs d'atterrissage près du sol (tous éteints en vol tous feux éteints), en plus de la poussière et du son.
 - Carte d'essai : cercle bleu qui lance un tour à vide, vu du sol ; campagne autour de l'aire ; objectif « Faire un tour de piste » (`tour_objective`).
+- Correction : le feu blanc de l'aileron arrière gauche ne se décolle plus en vol (il suivait la bascule d'une nacelle).

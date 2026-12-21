@@ -642,7 +642,10 @@ func _build_lights() -> void:
 		# Feu de position, sur la nacelle (il bascule avec elle).
 		_box(&"green" if side > 0.0 else &"red", _pod(0.2, POD_HALF, 0.0) * m, Vector3(0.1, 0.1, 0.22))
 		_pivot_lights.append(_commit("Lights", _pods[0 if side > 0.0 else 1]))
-		_box(&"white", Vector3(5.35, 6.27, 7.8) * m, Vector3(0.12, 0.08, 0.3))
+	# Bouts de l'empennage : après la boucle, sinon la pièce d'une nacelle
+	# (`_commit`) les emporterait quand elle bascule.
+	for side: float in [-1.0, 1.0]:
+		_box(&"white", Vector3(side * 5.35, 6.25, 7.8), Vector3(0.12, 0.08, 0.3))
 	_lights = _commit("Lights")
 	_build_effects()
 	ir_strobe = MeshInstance3D.new()
