@@ -28,6 +28,7 @@ godot --path . scenes/levels/prometheus_raid/prometheus_raid.tscn  # pont du Pro
 godot --path . scenes/levels/test_mantis/test_mantis.tscn  # essai du Mantis, sans ennemis (Sabre, hexapode, décollage)
 godot --path . scenes/levels/test_osprey/test_osprey.tscn  # essai du CV-22B Osprey, sans ennemis (stationnaire, rappel, arrivée, décollage)
 godot --path . scenes/levels/test_dap/test_dap.tscn  # essai du MH-60L DAP (canonnière), sans ennemis (stationnaire, rappel, arrivée, décollage)
+godot --path . scenes/levels/test_stingray/test_stingray.tscn  # essai du KA-50 Stingray (drone de transport armé, six places), sans ennemis (stationnaire, tourelle ventrale, rappel, arrivée, décollage)
 godot --path . scenes/levels/test_mrap/test_mrap.tscn  # essai du MRAP (Cougar 6×6), sans ennemis (embarquement, conduite entre des murs, tourelle)
 godot --path . scenes/levels/test_hovercraft/test_hovercraft.tscn  # essai de l'aéroglisseur, sans ennemis (dune, falaise, haut-fond, hérissons, rampe, pont, passerelle, pilotage, MRAP et hélicoptère à bord)
 godot --path . scenes/levels/test_sky_master/test_sky_master.tscn  # essai du Sky Master (avion de transport super-lourd), sans ennemis (soute ouverte au pupitre et praticable à pied, passage sous le ventre, tour de piste)

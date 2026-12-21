@@ -3366,3 +3366,11 @@
 ## Réglages après une partie
 
 - Changer un réglage dans la page « Configuration » après avoir joué une carte n'écrit plus d'erreur : le panneau d'options du niveau quitté restait abonné aux réglages (`OptionsPanel`).
+
+## KA-50 Stingray : drone de transport armé, six places
+
+- Quatrième cellule du convertible (`Tiltrotor.Airframe.STINGRAY`, `StingrayModel`), construite en code d'après les images de `CommandoAsset/vehicles/stingray` : nez en plaque hexagonale, deux nacelles à soufflante carénée, empennage en V, quatre paniers hexagonaux de sept roquettes et un panier rond, boule optronique, patins. Environ 15 m de long et 12 m de large.
+- Pour emporter six opérateurs, le fuselage est élargi et rehaussé, avec une soute (deux rangs de trois sièges) et une rampe sous la queue. Pas de pilote : c'est un drone.
+- Il garde tout le jeu du convertible : stationnaire, déplacement, rappel, treuil, extraction, insertion, deux passes d'appui feu. La double Gatling sous le nez se sert depuis le pupitre de la soute (« Tourelle ventrale »).
+- Rebords de rampe (`TiltrotorModel.ramp_rail`) : la navigation contourne le bout de la rampe au lieu d'en couper le flanc. Seul le Stingray en a.
+- Carte d'essai `test_stingray`, sans ennemis : six opérateurs, un Stingray posé, un second à appeler par radio. Entrée « KA-50 Stingray (6 places) » dans la palette de l'éditeur.

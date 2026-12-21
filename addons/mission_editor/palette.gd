@@ -104,6 +104,7 @@ static func entries() -> Array[Dictionary]:
 		{"id": "tiltrotor", "label": "Convertible d'extraction", "category": "Extraction et véhicules", "parent": "NavigationRegion3D", "tool": "point"},
 		{"id": "osprey", "label": "CV-22B Osprey d'extraction", "category": "Extraction et véhicules", "parent": "NavigationRegion3D", "tool": "point"},
 		{"id": "dap", "label": "MH-60L DAP canonnière", "category": "Extraction et véhicules", "parent": "NavigationRegion3D", "tool": "point"},
+		{"id": "stingray", "label": "KA-50 Stingray (6 places)", "category": "Extraction et véhicules", "parent": "NavigationRegion3D", "tool": "point"},
 		{"id": "sabre", "label": "Sabre", "category": "Extraction et véhicules", "parent": "NavigationRegion3D", "tool": "point"},
 		{"id": "hexapod", "label": "Hexapode", "category": "Extraction et véhicules", "parent": "NavigationRegion3D", "tool": "point"},
 		{"id": "mrap", "label": "MRAP (Cougar 6×6)", "category": "Extraction et véhicules", "parent": "NavigationRegion3D", "tool": "point"},
@@ -420,6 +421,14 @@ static func make(id: String, at: Vector3, facing: float, to: Vector3, scene_root
 			dap.set("extraction", true)
 			dap.set("insertion", true)
 			nodes.append(dap)
+		"stingray":
+			var stingray := _scripted("StaticBody3D", "res://scripts/props/tiltrotor.gd", "Stingray")
+			stingray.set("airframe", Tiltrotor.Airframe.STINGRAY)
+			stingray.set("tail_number", "01")
+			stingray.set("objective_id", &"extracted")
+			stingray.set("extraction", true)
+			stingray.set("insertion", true)
+			nodes.append(stingray)
 		"sabre":
 			nodes.append(_scripted("StaticBody3D", "res://scripts/props/sabre.gd", "Sabre"))
 		"hexapod":

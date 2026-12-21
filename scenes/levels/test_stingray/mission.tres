@@ -1,0 +1,29 @@
+[gd_resource type="Resource" script_class="MissionInfo" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/mission_objective.gd" id="1_obj"]
+[ext_resource type="Script" path="res://scripts/resources/mission_info.gd" id="2_info"]
+
+[sub_resource type="Resource" id="stingray_hover"]
+script = ExtResource("1_obj")
+id = "stingray_hover"
+text = "Monter en vol stationnaire avec le Stingray"
+
+[sub_resource type="Resource" id="stingray_rappel"]
+script = ExtResource("1_obj")
+id = "stingray_rappel"
+text = "Descendre un opérateur en rappel depuis la rampe"
+
+[sub_resource type="Resource" id="stingray_away"]
+script = ExtResource("1_obj")
+id = "stingray_away"
+text = "Repartir avec toute l'équipe : décoller avec le premier Stingray, ou appeler le second et embarquer"
+
+[resource]
+script = ExtResource("2_info")
+title = "Essai du Stingray"
+description = "Carte d'essai du KA-50 Stingray, drone de transport armé à deux soufflantes carénées, qui emporte une équipe de six. Sans ennemis. Un Stingray est posé à l'ouest, rampe abaissée sous la queue : montez à six dans la soute (clic droit sur l'appareil), puis clic milieu sur un opérateur à bord : « Monter », « Déplacer », « Descendre en rappel », « Atterrir », ou « Tourelle ventrale » pour servir la double Gatling depuis le pupitre de la soute. « Piloter » décolle pour de bon. Le second Stingray s'appelle par radio et se pose à l'est ; il repart quand toute l'équipe est à bord et les autres objectifs remplis."
+camo = "desert"
+time = "10:00"
+order = 34
+test = true
+objectives = Array[ExtResource("1_obj")]([SubResource("stingray_hover"), SubResource("stingray_rappel"), SubResource("stingray_away")])

@@ -187,6 +187,7 @@ Pour l'exemple : un pick-up qui arrive par la route quand l'équipe franchit le 
 - **Convertible d'extraction** : remplit `extracted` quand l'équipe est à bord. Il sert aussi à l'insertion. Dans l'inspecteur : `documents_objective` pour rapporter des documents à bord, `livery`, `tail_number`, et `airframe` (quadrirotor ou Osprey).
 - **CV-22B Osprey d'extraction** : le même convertible, cellule Osprey (`airframe`), gris des forces spéciales. 17,5 m de long, 25,8 m d'envergure rotors compris : gardez libres 13 m de chaque côté de son axe et 10 m derrière la queue (rampe). Le Sabre n'entre pas dans sa soute. `stowed` le range en décor (pont d'un navire, parking) : aile tournée sur le fuselage, nacelles couchées, pales repliées ; il tient dans 6 m de large sur 19 m de long, et ne décolle qu'une fois déplié par un opérateur à bord (« Déplier l'appareil », 14 s : gardez alors 13 m libres de chaque côté).
 - **MH-60L DAP canonnière** : le même convertible, cellule Black Hawk armé (`airframe`), noir des forces spéciales. 19,8 m de long rotors compris, rotor de 16,4 m : gardez libres 9 m autour de l'axe du rotor et 11 m derrière. On entre par la porte droite ; la soute est basse (on s'y accroupit) ; le Sabre n'y entre pas.
+- **KA-50 Stingray (6 places)** : le même convertible, cellule Stingray (`airframe`), drone de transport armé. 15 m de long, 12 m de large ; on y monte par la rampe arrière : gardez le terrain libre derrière la queue.
 - **Sabre** : véhicule de l'équipe. Son cercle orange montre la portée du bruit de son moteur.
 
 Revenez à la section **Informations** : les trois objectifs de l'exemple sont maintenant verts, avec leur cible.
@@ -284,6 +285,7 @@ Les textures externes s'affichent dans l'éditeur mais ne sont jamais enregistr�
 | | Convertible d'extraction | 1 clic | `NavigationRegion3D` | `extracted`, insertion. |
 | | CV-22B Osprey d'extraction | 1 clic | `NavigationRegion3D` | Convertible, cellule Osprey (`airframe`) : `extracted`, insertion. |
 | | MH-60L DAP canonnière | 1 clic | `NavigationRegion3D` | Convertible, cellule DAP (`airframe`) : `extracted`, insertion. |
+| | KA-50 Stingray (6 places) | 1 clic | `NavigationRegion3D` | Convertible, cellule Stingray (`airframe`) : `extracted`, insertion. |
 | | Sabre | 1 clic | `NavigationRegion3D` | |
 | | Hexapode | 1 clic | `NavigationRegion3D` | Marcheur ; `arrival_objective` comme le Sabre. |
 | | MRAP (Cougar 6×6) | 1 clic | `NavigationRegion3D` | Véhicule blindé à six roues, 7,5 m de long, avant vers -Z. Dix places (conducteur, tireur, chef de bord, sept passagers sur les banquettes), équipage enfermé (seul le tireur dépasse de la tourelle) ; on monte et descend par la porte arrière. Plus lent que le Sabre, blindé (structure 900), coque en V qui encaisse mieux les explosions. `arrival_objective` comme le Sabre. Ni plateau, ni missile, ni transport aérien. |

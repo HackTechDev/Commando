@@ -332,8 +332,9 @@ const STROBE_FLASH := 0.12
 
 ## Cellule : quadrirotor fictif, Bell-Boeing CV-22B Osprey (birotor des
 ## forces spéciales, `OspreyModel`) ou hélicoptère canonnière MH-60L DAP
-## (`DapModel`), à l'échelle réelle.
-enum Airframe { QUAD, OSPREY, DAP }
+## (`DapModel`), à l'échelle réelle ; ou drone de transport armé KA-50
+## Stingray (`StingrayModel`), six places, sans pilote.
+enum Airframe { QUAD, OSPREY, DAP, STINGRAY }
 
 @export var airframe: Airframe = Airframe.QUAD:
 	set(value):
@@ -475,6 +476,7 @@ var _rappelling: int = 0
 var _winching: int = 0
 var _winch_requests: Dictionary = {}
 var _ramp_shape: CollisionShape3D
+var _ramp_rails: Array[CollisionShape3D] = []
 ## Passagers pendant le vol : unité (opérateur ou VIP) -> position dans le
 ## repère de l'appareil.
 var _passengers: Dictionary = {}
@@ -602,6 +604,18 @@ func _ready() -> void:
 	_ramp_shape.shape = slab
 	floor_body.add_child(_ramp_shape)
 	_ramp_shape.transform = _ramp_transform(false)
+	# Rebords de la rampe, qui la suivent (`_place_rails`) : la navigation
+	# contourne son bout au lieu d'en couper le flanc.
+	if model.ramp_rail > 0.0:
+		for side: float in [-1.0, 1.0]:
+			var rail := CollisionShape3D.new()
+			rail.name = "RampRail%s" % ("Right" if side > 0.0 else "Left")
+			var bar := BoxShape3D.new()
+			bar.size = Vector3(0.1, model.ramp_rail, model.ramp_length() - 0.25) * frame_scale
+			rail.shape = bar
+			floor_body.add_child(rail)
+			_ramp_rails.append(rail)
+		_place_rails()
 	if model.realistic_flight:
 		_build_downwash()
 	# Son des rotors pour toutes les cellules, vol réaliste ou non.
@@ -650,6 +664,8 @@ func _make_model() -> void:
 			model = OspreyModel.new()
 		Airframe.DAP:
 			model = DapModel.new()
+		Airframe.STINGRAY:
+			model = StingrayModel.new()
 		_:
 			model = TiltrotorModel.new()
 	model.name = "Model"
@@ -663,6 +679,13 @@ func _make_model() -> void:
 	frame_scale = model.game_scale
 	add_child(model)
 	model.scale = Vector3.ONE * frame_scale
+
+
+## Rebords de part et d'autre de la rampe, posés sur sa forme.
+func _place_rails() -> void:
+	for index in _ramp_rails.size():
+		var side := -1.0 if index == 0 else 1.0
+		_ramp_rails[index].transform = _ramp_shape.transform * Transform3D(Basis.IDENTITY, Vector3(side * (model.ramp_half_width + 0.05), model.ramp_rail * 0.5, -0.12) * frame_scale)
 
 
 ## Forme de la rampe (repère local), relevée ou abaissée, autour de sa
@@ -797,6 +820,7 @@ func _apply_ramp(closed: bool, animate: bool) -> void:
 		_rope = null
 	model.set_ramp_closed(closed, _ramp_time() if animate else 0.0)
 	_ramp_shape.transform = model.attitude() * _ramp_transform(closed)
+	_place_rails()
 	EventBus.navigation_obstacle_moved.emit()
 	EventBus.sight_blockers_changed.emit()
 
@@ -3648,3 +3672,4 @@ func _tilt_shapes() -> void:
 			shape.transform = attitude * (_shape_base[shape] as Transform3D)
 	if _ramp_shape:
 		_ramp_shape.transform = attitude * _ramp_transform(is_ramp_closed)
+		_place_rails()

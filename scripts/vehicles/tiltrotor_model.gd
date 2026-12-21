@@ -101,6 +101,8 @@ var cabin_half_width: float = CABIN_HALF_WIDTH
 var cabin_ceiling: float = CABIN_CEILING
 var ramp_end: float = RAMP_END
 var ramp_half_width: float = RAMP_HALF_WIDTH
+## Hauteur des rebords de la rampe (m ; 0 : aucun).
+var ramp_rail: float = 0.0
 var ramp_open_angle: float = RAMP_OPEN_ANGLE
 var ramp_closed_angle: float = RAMP_CLOSED_ANGLE
 var ramp_closed_length: float = RAMP_CLOSED_LENGTH
