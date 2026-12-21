@@ -554,14 +554,20 @@ func _pose_body(delta: float) -> void:
 		sway = sin(t * PI) * sway_width * (1.0 if _swinging_group == 0 else -1.0)
 	var forward_speed := (-global_basis.z).dot(_velocity)
 	var height := lerpf(rest_height + bob, wreck_height, _drop) + ground * 0.6
-	var goal_position := Vector3(sway, height, 0.0)
+	var extra := _pose_extra()
+	var goal_position := Vector3(sway, height + extra.y, 0.0)
 	var goal_rotation := Vector3(
-		atan2(front - rear, pitch_span) - clampf(forward_speed, -3.0, 3.0) * 0.012,
+		atan2(front - rear, pitch_span) - clampf(forward_speed, -3.0, 3.0) * 0.012 + extra.x,
 		0.0,
-		atan2(right - left, roll_span) - _turn_rate * 0.02 + _drop * 0.12)
+		atan2(right - left, roll_span) - _turn_rate * 0.02 + _drop * 0.12 + extra.z)
 	var k := minf(1.0, delta * 7.0)
 	body.position = body.position.lerp(goal_position, k)
 	body.rotation = body.rotation.lerp(goal_rotation, k)
+
+
+## Pose ajoutée par un modèle dérivé : tangage (x), hauteur (y), roulis (z).
+func _pose_extra() -> Vector3:
+	return Vector3.ZERO
 
 
 ## Cinématique inverse de chaque patte : la hanche s'oriente vers le pied,

@@ -394,10 +394,10 @@ func dismount_vip(vip: Vip) -> bool:
 	return true
 
 
-## Ne repart que rampes repliées et relevé ; en attendant, il garde son
+## Ne repart que rampes repliées et relevé (assis : il se lève d'abord) ; en attendant, il garde son
 ## équipage.
 func _drive(delta: float) -> void:
-	if not _climbers.is_empty() or not _dog().is_hatch_closed():
+	if not _climbers.is_empty() or not _dog().is_ready_to_walk():
 		_carry_crew()
 		return
 	super(delta)
@@ -417,6 +417,8 @@ func _physics_process(delta: float) -> void:
 			running = false
 		walk_speed = RUN_SPEED if running else DOG_SPEED
 		_dog().hatch_goal = not _climbers.is_empty() or (not is_driving and not _boarders.is_empty())
+		_dog().wants_walk = is_driving
+		_dog().bounding = running and is_driving
 	super(delta)
 	if not Engine.is_editor_hint():
 		_dog().show_missiles(missiles)

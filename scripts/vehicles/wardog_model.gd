@@ -33,6 +33,14 @@ extends HexapodModel
 ## accordéon bascule et se déplie panneau par panneau jusqu'au sol
 ## (`ramp_points`) ; l'inverse pour repartir (`HATCH_STAGES`).
 ##
+## Allures et attitudes de chien : le dos ondule au trot ; en course
+## (`bounding`), il galope, pattes avant ensemble puis pattes arrière
+## (`BOUND`), nez en l'air puis en bas ; il penche dans les virages
+## (`LEAN`) ; à l'arrêt, la tête flaire de droite et de gauche, nez au sol par
+## moments ; au bout de `SIT_AFTER` s sans bouger, il s'assoit sur son
+## arrière-train (pattes arrière sous lui, jarrets à plat), et se relève dès
+## qu'on veut le faire marcher (`wants_walk`, `is_ready_to_walk`).
+##
 ## Repère : l'avant vers -Z, posé au sol (y = 0) ; environ 23 m du nez de la
 ## tête à la croupe, 9 m de large aux épaulières, 16 m au sommet de la tête.
 
@@ -54,6 +62,21 @@ const DOG_FEET: Array[Vector3] = [
 ]
 ## Trot : diagonales.
 const DIAGONALS: Array[Array] = [[0, 3], [1, 2]]
+## Galop bondissant : les deux pattes avant, puis les deux arrière.
+const BOUND: Array[Array] = [[0, 1], [2, 3]]
+## Ondulation du dos au trot, tangage du galop (rad), roulis dans les
+## virages (par rad/s de pivot, à pleine vitesse).
+const TROT_PITCH := 0.025
+const BOUND_PITCH := 0.09
+const LEAN := 0.2
+## Assis : après combien de secondes immobile, en combien de secondes ;
+## torse cabré et descendu, pattes arrière glissées sous lui, jarrets à plat.
+const SIT_AFTER := 8.0
+const SIT_TIME := 1.4
+const SIT_PITCH := 0.3
+const SIT_DROP := 0.3
+const SIT_SHIFT: Array[float] = [0.0, 0.0, -1.0, -1.0]
+const SIT_HOCK_TILT := 1.45
 ## Segments : bras et avant-bras, cuisse et jambe ; dernier segment (paturon
 ## devant, canon du jarret derrière), sa longueur et son inclinaison vers
 ## l'arrière (rad) ; hauteur de la cheville au-dessus du sol. Pattes presque
@@ -135,6 +158,15 @@ var _hatch: float = 0.0
 ## (repère du modèle).
 var _crouch: float = 0.0
 var _crouch_from: Array[Vector3] = []
+## Le véhicule veut marcher (il se relève) ; il court (galop).
+var wants_walk: bool = false
+var bounding: bool = false
+## Assis (0 à 1), temps immobile ; tête : cible du flair et temps restant.
+var _sit: float = 0.0
+var _idle_time: float = 0.0
+var _sniff := Vector2.ZERO
+var _sniff_left: float = 0.0
+var _clock: float = 0.0
 ## Par flanc (gauche, droit) : porte, panneaux de rampe.
 var _doors: Array[Node3D] = []
 var _ramps: Array[Array] = []
@@ -194,17 +226,68 @@ func show_missiles(count: int) -> void:
 func _animate(delta: float) -> void:
 	if head == null:
 		return
+	_clock += delta
 	var total := _hatch_total()
-	_hatch = move_toward(_hatch, total if hatch_goal else 0.0, delta)
+	# Assis : il se relève avant d'ouvrir.
+	if not (hatch_goal and _sit > 0.0):
+		_hatch = move_toward(_hatch, total if hatch_goal else 0.0, delta)
 	_crouch = smoothstep(0.0, 1.0, _stage(0))
 	rest_height = lerpf(BODY_Y, CROUCH_Y, _crouch)
+	var speed := _velocity.length()
+	var still := speed < 0.2 and absf(_turn_rate) < 0.05 and not wants_walk and not hatch_goal and _hatch <= 0.0
+	_idle_time = _idle_time + delta if still else 0.0
+	_sit = move_toward(_sit, 1.0 if _idle_time > SIT_AFTER else 0.0, delta / SIT_TIME)
 	_place_crouched_feet()
 	_pose_hatches()
+	# Galop en course : on change d'allure entre deux foulées.
+	var gait: Array[Array] = BOUND if bounding else DIAGONALS
+	if gait_groups != gait and _swinging_group < 0:
+		gait_groups = gait
+	bob_height = 0.12 if gait_groups == BOUND else 0.05
+	_move_head(delta, speed)
+
+
+## Tête : balaie avec un équipage (radar) ; en marche, un peu basse dans
+## l'axe ; à l'arrêt, elle flaire (cibles tirées au hasard, petits coups de
+## nez quand elle est basse).
+func _move_head(delta: float, speed: float) -> void:
+	var goal := Vector2.ZERO
 	if radar_on:
 		_scan += delta * SCAN_SPEED
-		head.rotation.y = lerpf(head.rotation.y, sin(_scan) * SCAN_ANGLE, minf(1.0, delta * 4.0))
+		goal = Vector2(sin(_scan) * SCAN_ANGLE, -0.04)
+	elif speed > 0.3 or wants_walk:
+		goal = Vector2(0.0, -0.1)
 	else:
-		head.rotation.y = lerpf(head.rotation.y, 0.0, minf(1.0, delta * 3.0))
+		_sniff_left -= delta
+		if _sniff_left <= 0.0:
+			_sniff_left = randf_range(1.5, 4.0)
+			_sniff = Vector2(randf_range(-0.45, 0.45), randf_range(-0.42, 0.12))
+		goal = _sniff
+		if goal.y < -0.25:
+			goal.y += sin(_clock * 9.0) * 0.03
+	head.rotation.y = lerpf(head.rotation.y, goal.x, minf(1.0, delta * 2.5))
+	head.rotation.x = lerpf(head.rotation.x, goal.y, minf(1.0, delta * 2.5))
+
+
+## Tangage, hauteur et roulis ajoutés : assis, ondulation du trot, galop,
+## penché dans les virages.
+func _pose_extra() -> Vector3:
+	var pitch := SIT_PITCH * _sit
+	var height := -SIT_DROP * _sit
+	if _swinging_group >= 0:
+		var wave := sin(_swing[gait_groups[_swinging_group][0]] * PI)
+		if gait_groups == BOUND:
+			# Les pattes avant décollent : nez en l'air ; les arrière : en bas.
+			pitch += wave * BOUND_PITCH * (1.0 if 0 in gait_groups[_swinging_group] else -1.0)
+		else:
+			pitch += wave * TROT_PITCH * (1.0 if _swinging_group == 0 else -1.0)
+	var roll := _turn_rate * LEAN * clampf(_velocity.length() / 8.0, 0.0, 1.0)
+	return Vector3(pitch, height, roll)
+
+
+## Debout, portes fermées : il peut marcher.
+func is_ready_to_walk() -> bool:
+	return _hatch <= 0.0 and _sit <= 0.0
 
 
 # --- Portes et rampes ---------------------------------------------------------------
@@ -236,7 +319,8 @@ func is_hatch_closed() -> bool:
 
 ## Pieds glissés vers leur place baissée, puis rendus à leur place debout.
 func _place_crouched_feet() -> void:
-	hold_feet = _crouch > 0.0
+	var weight := maxf(_crouch, _sit)
+	hold_feet = weight > 0.0
 	if not hold_feet or not is_inside_tree():
 		_crouch_from.clear()
 		return
@@ -245,8 +329,9 @@ func _place_crouched_feet() -> void:
 			_crouch_from.append(to_local(foot))
 	for i in _feet.size():
 		var start := _crouch_from[i]
-		var goal := DOG_FEET[i] + Vector3(0.0, 0.0, CROUCH_SHIFT[i])
-		var local := start.lerp(Vector3(goal.x, start.y, goal.z), _crouch)
+		var shift := (CROUCH_SHIFT[i] * _crouch + SIT_SHIFT[i] * _sit) / weight
+		var goal := DOG_FEET[i] + Vector3(0.0, 0.0, shift)
+		var local := start.lerp(Vector3(goal.x, start.y, goal.z), weight)
 		_feet[i] = to_global(local)
 
 
@@ -793,7 +878,7 @@ func _solve_legs() -> void:
 		var upper_length := ARM if front else THIGH
 		var lower_length := FOREARM if front else SHIN
 		var last_length := PASTERN if front else HOCK
-		var tilt := lerpf(PASTERN_TILT, CROUCH_PASTERN_TILT, _crouch) if front else lerpf(HOCK_TILT, CROUCH_HOCK_TILT, _crouch)
+		var tilt := lerpf(PASTERN_TILT, CROUCH_PASTERN_TILT, _crouch) if front else lerpf(lerpf(HOCK_TILT, CROUCH_HOCK_TILT, _crouch), SIT_HOCK_TILT, _sit)
 		var ankle_world := _feet[i] + basis * Vector3(0.0, PAW_HEIGHT, 0.0)
 		var joint_world := ankle_world + basis * (Vector3(0.0, cos(tilt), sin(tilt)) * last_length)
 		var to_local := func(point: Vector3) -> Vector3: return (body.to_local(point) if is_inside_tree() else point - body.position) - DOG_HIPS[i]
