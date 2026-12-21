@@ -116,7 +116,8 @@ func _build() -> void:
 	look.button_pressed = Settings.free_look()
 	look.toggled.connect(func(on: bool) -> void: Settings.set_value("gameplay", "free_look", on))
 	# La touche change aussi le réglage en jeu.
-	Settings.changed.connect(func() -> void: look.set_pressed_no_signal(Settings.free_look()))
+	# (Une méthode, pas une lambda : l'abonnement disparaît avec le panneau.)
+	Settings.changed.connect(_show_free_look)
 	column.add_child(look)
 	var parry := CheckBox.new()
 	parry.name = "AutoParry"
@@ -167,3 +168,9 @@ func _build() -> void:
 	close_button.text = "Retour"
 	close_button.pressed.connect(close)
 	column.add_child(close_button)
+
+
+func _show_free_look() -> void:
+	var look := find_child("FreeLook", true, false) as CheckBox
+	if look:
+		look.set_pressed_no_signal(Settings.free_look())

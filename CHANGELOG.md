@@ -3362,3 +3362,7 @@
 ## Configuration : vue la plus rasante
 
 - Page « Configuration », rubrique « CARTE » : barre « Vue la plus rasante », de 10° à 35° au-dessus du sol (20° au départ). C'est la limite de la touche F (`Settings.low_angle`).
+
+## Réglages après une partie
+
+- Changer un réglage dans la page « Configuration » après avoir joué une carte n'écrit plus d'erreur : le panneau d'options du niveau quitté restait abonné aux réglages (`OptionsPanel`).
