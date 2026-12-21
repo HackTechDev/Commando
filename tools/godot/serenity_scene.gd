@@ -5,7 +5,8 @@ extends SceneTree
 ##
 ## - `Model` : les pièces, orientées (avant vers -Z), posées au sol, centrées
 ##   et peintes (matériaux partagés, nommés, modifiables dans l'éditeur) ;
-## - `Body/Hull` : la collision, creusée à l'emplacement de la soute.
+## - `Body/Hull` : la collision, creusée à l'emplacement des salles
+##   (`SerenityInterior.ROOMS`).
 ##
 ## À relancer après une nouvelle conversion du `.blend` (les retouches faites
 ## à la scène dans l'éditeur sont alors perdues). Usage :
@@ -34,10 +35,15 @@ var _materials := {}
 ## Script `Serenity`, chargé à l'exécution : compilé avec celui-ci, il ne
 ## trouverait pas encore les autoloads.
 var _ship: GDScript
+var _rooms: Array[AABB] = []
 
 
 func _initialize() -> void:
 	_ship = load("res://scripts/props/serenity.gd")
+	_rooms.assign(load("res://scripts/vehicles/serenity_interior.gd").ROOMS)
+	# Marge : rien de la coque ne doit affleurer dans une salle.
+	for i in _rooms.size():
+		_rooms[i] = _rooms[i].grow(0.4)
 	quit(0 if _convert(AssetPaths.models_dir()) else 1)
 
 
@@ -78,6 +84,21 @@ func _convert(dir: String) -> bool:
 	return true
 
 
+## Vrai si le triangle passe dans une salle (échantillonné tous les 1/24).
+func _crosses(a: Vector3, b: Vector3, c: Vector3) -> bool:
+	if _ship.BAY_CUT.has_point((a + b + c) / 3.0):
+		return true
+	var box := AABB(a, Vector3.ZERO).expand(b).expand(c)
+	for room: AABB in _rooms:
+		if not room.intersects(box.grow(0.01)):
+			continue
+		for i in 25:
+			for j in 25 - i:
+				if room.has_point(a + (b - a) * (i / 24.0) + (c - a) * (j / 24.0)):
+					return true
+	return false
+
+
 func _load_glb(path: String) -> Node3D:
 	var document := GLTFDocument.new()
 	var state := GLTFState.new()
@@ -112,7 +133,8 @@ func _material(paint: Array) -> StandardMaterial3D:
 
 
 ## Collision : toutes les faces des maillages de `hull`, en une forme concave,
-## sauf celles de la soute (ses parois sont des boîtes, `Serenity`).
+## sauf celles qui traversent la soute ou une salle (leurs parois sont des
+## boîtes, `Serenity`).
 func _hull_shape(hull: Node3D) -> CollisionShape3D:
 	var faces := PackedVector3Array()
 	for node in hull.find_children("*", "MeshInstance3D", true, false):
@@ -125,7 +147,7 @@ func _hull_shape(hull: Node3D) -> CollisionShape3D:
 			var a := xform * points[i]
 			var b := xform * points[i + 1]
 			var c := xform * points[i + 2]
-			if not _ship.BAY_CUT.has_point((a + b + c) / 3.0):
+			if not _crosses(a, b, c):
 				faces.append_array([a, b, c])
 	var shape := ConcavePolygonShape3D.new()
 	shape.backface_collision = true

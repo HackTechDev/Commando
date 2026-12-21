@@ -162,14 +162,23 @@ func _apply_zoom_limit() -> void:
 	_target_size = clampf(_target_size, min_size, max_size)
 
 
+## Hauteur (m) à partir de laquelle `focus_on` en tient compte.
+const HIGH_FOCUS := 4.0
+
+
 ## Fixe le zoom (taille orthographique), borné.
 func set_zoom(size: float) -> void:
 	_target_size = clampf(size, min_size, max_size)
 
 
-## Centre la caméra sur un point du monde.
+## Centre la caméra sur un point du monde. En hauteur (pont d'un vaisseau), le
+## pivot, au sol, recule pour garder le point au centre de la vue plongeante.
 func focus_on(world_position: Vector3) -> void:
 	_target_position = Vector3(world_position.x, 0.0, world_position.z)
+	if world_position.y > HIGH_FOCUS:
+		var back := basis.z
+		back.y = 0.0
+		_target_position -= back.normalized() * world_position.y / tan(deg_to_rad(absf(pitch_degrees)))
 	_clamp_target()
 
 

@@ -3321,3 +3321,16 @@
 ## Unités coincées dans une embrasure
 
 - Une unité qui coupait trop court un coin de son chemin pouvait buter de face sur un montant de porte ou un bout de rampe, et y rester. Elle revient maintenant au coin, puis repart (`PathWalker`, opérateurs et ennemis).
+
+## Serenity : intérieur complet
+
+- Le vaisseau d'essai se visite à pied sur trois ponts, d'après les plans et images de référence (`SerenityInterior`) :
+  - en bas, la soute (passerelles, pont transversal, grand disque au fond), le salon des passagers, l'infirmerie et six chambres ;
+  - au milieu, cinq cabines d'équipage, toutes différentes, et les douches ;
+  - en haut, le poste de pilotage, le couloir avant, le réfectoire avec cuisine et salon sous la verrière, le couloir arrière et la salle des machines.
+- Les ponts sont reliés par des escaliers praticables dans les deux sens : soute, passerelles, équipage, couloir avant et pilotage à l'avant ; trois volées à l'arrière.
+- Vue de dessus : les ponts au-dessus de l'opérateur sélectionné sont cachés, clics compris. En vue subjective à bord, la coque ne traverse plus les salles.
+- La caméra se centre correctement sur un opérateur en hauteur (`CameraRig.focus_on`).
+- Carte `test_serenity` : trois objectifs de plus (pilotage, machines, infirmerie).
+- `tools/godot/serenity_scene.gd` creuse la collision autour de toutes les salles ; `serenity.scn` est à refaire avec lui.
+- Les outils d'aménagement du Pélican sont partagés avec le Serenity (`ShipInterior`) ; le Pélican est inchangé.

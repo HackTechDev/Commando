@@ -22,6 +22,7 @@ ssao_enabled = true
 resource_local_to_scene = true
 geometry_parsed_geometry_type = 1
 geometry_collision_mask = 3
+sample_partition_type = 2
 agent_height = 1.75
 agent_radius = 0.5
 
@@ -116,6 +117,27 @@ script = ExtResource("zone")
 size = Vector2(8, 8)
 event = NodePath("../NavigationRegion3D/Serenity")
 metadata/serenity_objective = "serenity_bay"
+
+[node name="Helm" type="Area3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 31, -66)
+script = ExtResource("zone")
+size = Vector2(13, 12)
+event = NodePath("../NavigationRegion3D/Serenity")
+metadata/serenity_objective = "serenity_helm"
+
+[node name="Engine" type="Area3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 26.4, 52)
+script = ExtResource("zone")
+size = Vector2(18, 15)
+event = NodePath("../NavigationRegion3D/Serenity")
+metadata/serenity_objective = "serenity_engine"
+
+[node name="Infirmary" type="Area3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 7.2, 5.6, 30.8)
+script = ExtResource("zone")
+size = Vector2(7, 13)
+event = NodePath("../NavigationRegion3D/Serenity")
+metadata/serenity_objective = "serenity_infirmary"
 
 [node name="Decor" type="Node3D" parent="."]
 

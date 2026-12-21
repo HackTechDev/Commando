@@ -13,12 +13,27 @@ script = ExtResource("1_obj")
 id = "serenity_bay"
 text = "Ouvrir la soute au pupitre (petit cercle jaune) et y monter par la rampe"
 
+[sub_resource type="Resource" id="serenity_helm"]
+script = ExtResource("1_obj")
+id = "serenity_helm"
+text = "Monter au poste de pilotage par les escaliers de l'avant (soute, passerelles, quartiers de l'équipage, couloir)"
+
+[sub_resource type="Resource" id="serenity_engine"]
+script = ExtResource("1_obj")
+id = "serenity_engine"
+text = "Rejoindre la salle des machines, derrière le réfectoire"
+
+[sub_resource type="Resource" id="serenity_infirmary"]
+script = ExtResource("1_obj")
+id = "serenity_infirmary"
+text = "Redescendre à l'infirmerie par l'escalier arrière"
+
 [resource]
 script = ExtResource("2_info")
 title = "Essai du Serenity"
-description = "Carte d'essai du Serenity, cargo de classe Firefly, sans ennemis. Le modèle vient d'un fichier Blender converti en glTF (tools/blender/resize_model.py) et lu à la volée depuis ../CommandoAsset/vehicles/serenity ; s'il manque, un pavé gris le remplace. Le vaisseau, 164 m de long (le double de celui de la série, pour une soute à l'échelle des opérateurs), est posé au milieu de l'aire, nez au nord. Sa soute est aménagée : caisses, passerelle en U à 8 m de haut, escaliers de chaque côté. Sa coque est solide (collision tirée d'une version simplifiée du modèle) : on passe sous les ailes et autour des moteurs, pas à travers. L'équipe attend devant le nez. Le petit cercle jaune, à gauche du nez, est le pupitre de la soute : il abaisse la porte avant en rampe (ou la relève). Montez dans la soute, puis rejoignez le grand cercle jaune, derrière le vaisseau."
+description = "Carte d'essai du Serenity, cargo de classe Firefly, sans ennemis. Le modèle vient d'un fichier Blender converti en scène Godot (tools/godot/serenity_scene.gd) et lu depuis ../CommandoAsset/vehicles/serenity ; s'il manque, un pavé gris le remplace. Le vaisseau, 164 m de long, est posé au milieu de l'aire, nez au nord. L'intérieur se visite à pied, sur trois ponts reliés par des escaliers. En bas : la soute, le salon, l'infirmerie et six chambres. Au milieu : les passerelles et les cabines de l'équipage. En haut : le poste de pilotage, le couloir avant, le réfectoire et la salle des machines. Sa coque est solide (collision tirée d'une version simplifiée du modèle) : on passe sous les ailes et autour des moteurs, pas à travers. L'équipe attend devant le nez. Le petit cercle jaune, à gauche du nez, est le pupitre de la soute : il abaisse la porte avant en rampe (ou la relève). Visitez le vaisseau, puis ressortez et rejoignez le grand cercle jaune, derrière le vaisseau."
 camo = "desert"
 time = "10:00"
 order = 33
 test = true
-objectives = Array[ExtResource("1_obj")]([SubResource("serenity_bay"), SubResource("serenity_round")])
+objectives = Array[ExtResource("1_obj")]([SubResource("serenity_bay"), SubResource("serenity_helm"), SubResource("serenity_engine"), SubResource("serenity_infirmary"), SubResource("serenity_round")])

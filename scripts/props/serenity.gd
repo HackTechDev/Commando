@@ -9,14 +9,18 @@ extends StaticBody3D
 ## version très simplifiée (`Body/Hull`, couche des occultants) : on passe sous
 ## les ailes et entre les pieds, pas à travers la coque.
 ##
-## Soute praticable : le corps principal (plancher à `BAY_FLOOR`, de
-## `BAY_FRONT` à `BAY_BACK`) est creusé dans la collision et fermé par des
-## parois simples. La porte avant inclinée, sous le cou, s'abaisse en rampe
-## jusqu'au sol (`cargo_open`, pupitre `TriggerZone` à méta
-## `serenity_action` = "cargo") ; la rampe n'est praticable qu'une fois au
-## sol. Vu du dessus, la coque s'estompe quand elle cache un opérateur
+## Intérieur praticable (`SerenityInterior`) : soute, infirmerie, chambres,
+## quartiers de l'équipage, réfectoire, machines et poste de pilotage, reliés
+## par des escaliers. La porte avant inclinée, sous le cou, s'abaisse en rampe
+## jusqu'au sol (`cargo_open`, pupitre `TriggerZone` à méta `serenity_action`
+## = "cargo") ; la rampe n'est praticable qu'une fois au sol.
+##
+## Vu du dessus, la coque s'estompe quand elle cache un opérateur
 ## (`OcclusionFader`), presque entièrement s'il est à bord (`ABOARD_FADE`) ;
-## l'aménagement de la soute (nœud `Interior`) reste net.
+## les hauts de cloisons sont retirés, et les ponts plus hauts que l'équipe
+## sélectionnée sont cachés (`_update_cutaway`), clics compris. En vue
+## subjective à bord, la coque ne fait plus que son ombre : ses pièces
+## internes traverseraient les salles, et les baies restent dégagées.
 ##
 ## Fichier manquant : un pavé gris marqué « Modèle manquant » le remplace
 ## (collision comprise).
@@ -26,23 +30,13 @@ const LAYER_OCCLUDERS := 1 << 1
 const SCENE_FILE := "serenity/serenity.scn"
 ## Teinte de la rampe, celle de la coque.
 const HULL_COLOR := Color(0.53, 0.5, 0.45)
-## Soute (repère du nœud, mètres) : plancher, demi-largeur praticable,
-## avant (porte), fond et plafond.
-const BAY_FLOOR := 5.6
-const BAY_HALF := 12.8
-const BAY_FRONT := -15.6
-const BAY_BACK := 22.0
-const BAY_TOP := 32.0
-const WALL := 0.8
 ## Porte-rampe : charnière basse, demi-largeur, longueur, épaisseur, et
 ## pièce du modèle qu'elle remplace une fois en mouvement.
-const HINGE := Vector3(0.0, BAY_FLOOR, BAY_FRONT)
-const RAMP_HALF := 7.2
+const HINGE := Vector3(0.0, SerenityInterior.HOLD, SerenityInterior.FRONT)
+const RAMP_HALF := SerenityInterior.DOOR_HALF
 const RAMP_LENGTH := 9.5
 const RAMP_THICK := 0.4
 const DOOR_PART := "BodyCargoBayDoors"
-## Haut de l'ouverture de la porte.
-const DOOR_TOP := 13.8
 ## Inclinaison de la porte fermée (le haut penché vers l'avant).
 const DOOR_ANGLE := deg_to_rad(59.7)
 ## Collision du modèle retirée autour de la soute (remplacée par les parois).
@@ -50,16 +44,10 @@ const BAY_CUT := AABB(Vector3(-18.0, 2.0, -21.0), Vector3(36.0, 36.0, 46.0))
 const OPEN_TIME := 7.0
 ## Opacité retirée à la coque quand un opérateur est à bord.
 const ABOARD_FADE := 0.95
-## Aménagement : passerelle en U (côtés et fond) à `CATWALK_HEIGHT` au-dessus
-## du plancher, large de `CATWALK_WIDTH`, garde-corps de `RAIL_HEIGHT` ; un
-## escalier de chaque côté, de `STAIR_FOOT` (z, au plancher) jusqu'à la
-## passerelle du fond.
-const CATWALK_HEIGHT := 8.0
-const CATWALK_WIDTH := 3.0
-const CATWALK_THICK := 0.3
-const RAIL_HEIGHT := 1.1
-const STAIR_WIDTH := 2.6
-const STAIR_FOOT := 5.0
+## Ponts cachés un à un en vue de dessus, du plus haut au plus bas, et hauteur
+## (repère du nœud) à partir de laquelle un opérateur les fait apparaître.
+const DECKS := {"Upper": SerenityInterior.TOP - 1.6, "Mid": SerenityInterior.MID - 0.6, "Aft": -INF}
+const CHECK_INTERVAL := 0.1
 ## Piles de caisses (repère du nœud, au plancher) : coin, colonnes (x) ×
 ## rangées (z) × étages.
 const CRATE_STACKS: Array[Array] = [
@@ -94,9 +82,11 @@ var _door_part: MeshInstance3D
 var _ramp_floor: StaticBody3D
 var _door_plug: StaticBody3D
 var _tween: Tween
-## Aménagement de la soute (plancher, passerelles, rampe, éclairage) : jamais
-## estompé.
-var _interior: Node3D
+## Aménagement, jamais estompé ; sols de chaque pont.
+var _interior: SerenityInterior
+var _floors := {}
+var _check_left := 0.0
+var _hull_shown := true
 
 
 func _ready() -> void:
@@ -120,7 +110,7 @@ func _ready() -> void:
 		add_child(part)
 	scene.free()
 	bounds = mesh_bounds(model)
-	_build_bay()
+	_build_interior()
 	_pose_ramp()
 	_apply_door(cargo_open >= 1.0)
 
@@ -167,7 +157,7 @@ static func relative(node: Node3D, root: Node3D) -> Transform3D:
 	return xform
 
 
-func _add_box(box: AABB) -> void:
+func _add_box(box: AABB) -> CollisionShape3D:
 	var shape := BoxShape3D.new()
 	shape.size = box.size
 	var collision := CollisionShape3D.new()
@@ -175,13 +165,17 @@ func _add_box(box: AABB) -> void:
 	collision.shape = shape
 	collision.position = box.get_center()
 	add_child(collision)
+	return collision
 
 
-# --- Soute ------------------------------------------------------------------
+# --- Aménagement ------------------------------------------------------------
 
-## Vrai si `at` (repère du nœud) est dans la soute.
-static func in_bay(at: Vector3) -> bool:
-	return absf(at.x) <= BAY_HALF and at.z >= BAY_FRONT and at.z <= BAY_BACK and at.y >= BAY_FLOOR - 0.5
+## Vrai si `at` (repère du nœud) est à bord.
+static func is_aboard(at: Vector3) -> bool:
+	for room in SerenityInterior.ROOMS:
+		if room.grow(0.6).has_point(at):
+			return true
+	return false
 
 
 ## Bout de la rampe au sol (z).
@@ -189,115 +183,29 @@ static func ramp_foot() -> float:
 	return HINGE.z - sqrt(RAMP_LENGTH * RAMP_LENGTH - HINGE.y * HINGE.y)
 
 
-## Plancher, parois, plafond, rampe et bouchon de porte, éclairage.
-func _build_bay() -> void:
-	_interior = Node3D.new()
+func _build_interior() -> void:
+	_interior = SerenityInterior.new()
 	_interior.name = "Interior"
 	_interior.set_meta(OcclusionFader.KEEP_META, true)
 	add_child(_interior)
-	var outer := BAY_HALF + WALL
-	var height := BAY_TOP - BAY_FLOOR
-	# Parois (couche des occultants, sur le corps du vaisseau).
-	for box: AABB in [
-		AABB(Vector3(-outer, BAY_FLOOR, BAY_FRONT - WALL), Vector3(WALL, height, BAY_BACK - BAY_FRONT + WALL * 2.0)),
-		AABB(Vector3(BAY_HALF, BAY_FLOOR, BAY_FRONT - WALL), Vector3(WALL, height, BAY_BACK - BAY_FRONT + WALL * 2.0)),
-		AABB(Vector3(-outer, BAY_FLOOR, BAY_BACK), Vector3(outer * 2.0, height, WALL)),
-		AABB(Vector3(-outer, BAY_FLOOR, BAY_FRONT - WALL), Vector3(outer - RAMP_HALF, height, WALL)),
-		AABB(Vector3(RAMP_HALF, BAY_FLOOR, BAY_FRONT - WALL), Vector3(outer - RAMP_HALF, height, WALL)),
-		AABB(Vector3(-RAMP_HALF, DOOR_TOP, BAY_FRONT - WALL), Vector3(RAMP_HALF * 2.0, BAY_TOP - DOOR_TOP, WALL)),
-		AABB(Vector3(-outer, BAY_TOP, BAY_FRONT - WALL), Vector3(outer * 2.0, WALL, BAY_BACK - BAY_FRONT + WALL * 2.0)),
-	]:
+	_interior.build()
+	for box in _interior.solids:
 		_add_box(box)
-	var faces := PackedVector3Array()
-	_floor_quad(faces, Vector3(-BAY_HALF, BAY_FLOOR, BAY_FRONT), Vector3(BAY_HALF, BAY_FLOOR, BAY_FRONT), Vector3(BAY_HALF, BAY_FLOOR, BAY_BACK), Vector3(-BAY_HALF, BAY_FLOOR, BAY_BACK))
-	_floor_body("BayFloor", faces)
-	var ramp := PackedVector3Array()
-	var foot := ramp_foot()
-	_floor_quad(ramp, Vector3(-RAMP_HALF, 0.0, foot), Vector3(RAMP_HALF, 0.0, foot), Vector3(RAMP_HALF, BAY_FLOOR, BAY_FRONT), Vector3(-RAMP_HALF, BAY_FLOOR, BAY_FRONT))
-	_ramp_floor = _floor_body("RampFloor", ramp)
-	_door_plug = StaticBody3D.new()
-	_door_plug.name = "DoorPlug"
-	_door_plug.collision_mask = 0
-	add_child(_door_plug)
-	var plug := CollisionShape3D.new()
-	var plug_box := BoxShape3D.new()
-	plug_box.size = Vector3(RAMP_HALF * 2.0, DOOR_TOP - BAY_FLOOR, WALL)
-	plug.shape = plug_box
-	plug.position = Vector3(0.0, (BAY_FLOOR + DOOR_TOP) * 0.5, BAY_FRONT - WALL * 0.5)
-	_door_plug.add_child(plug)
-	# Intérieur : plancher sombre et éclairage chaud.
-	var deck := MeshInstance3D.new()
-	deck.name = "BayDeck"
-	var deck_mesh := BoxMesh.new()
-	deck_mesh.size = Vector3(BAY_HALF * 2.0, 0.1, BAY_BACK - BAY_FRONT)
-	deck_mesh.material = make_material(Color(0.24, 0.23, 0.21), 0.8, 0.4)
-	deck.mesh = deck_mesh
-	deck.position = Vector3(0.0, BAY_FLOOR - 0.05, (BAY_FRONT + BAY_BACK) * 0.5)
-	_interior.add_child(deck)
-	var lamp := OmniLight3D.new()
-	lamp.name = "BayLight"
-	lamp.light_color = Color(1.0, 0.85, 0.65)
-	lamp.light_energy = 1.4
-	lamp.omni_range = 24.0
-	lamp.position = Vector3(0.0, BAY_FLOOR + 6.0, (BAY_FRONT + BAY_BACK) * 0.5)
-	_interior.add_child(lamp)
-	_furnish()
-	# Rampe : pivot à la charnière, plateau le long de -Z.
-	_ramp = Node3D.new()
-	_ramp.name = "Ramp"
-	_ramp.position = HINGE
-	_interior.add_child(_ramp)
-	var plate := MeshInstance3D.new()
-	var plate_mesh := BoxMesh.new()
-	plate_mesh.size = Vector3(RAMP_HALF * 2.0, RAMP_THICK, RAMP_LENGTH)
-	plate_mesh.material = make_material(HULL_COLOR, 0.75, 0.3)
-	plate.mesh = plate_mesh
-	plate.position = Vector3(0.0, -RAMP_THICK * 0.5, -RAMP_LENGTH * 0.5)
-	_ramp.add_child(plate)
-
-
-## Passerelle en U, escaliers, garde-corps, caisses et plafonniers, d'après
-## les plans de la soute du vaisseau de la série.
-func _furnish() -> void:
-	var deck := BAY_FLOOR + CATWALK_HEIGHT
-	var inner := BAY_HALF - CATWALK_WIDTH
-	var back := BAY_BACK - CATWALK_WIDTH
-	var metal := make_material(Color(0.2, 0.2, 0.19), 0.6, 0.6)
-	var rail := make_material(Color(0.75, 0.6, 0.2), 0.5, 0.5)
-	# Passerelles : sol praticable (couche 1) et plateau visible.
-	var faces := PackedVector3Array()
-	for side: float in [-1.0, 1.0]:
-		_floor_quad(faces, Vector3(side * inner, deck, BAY_FRONT), Vector3(side * BAY_HALF, deck, BAY_FRONT), Vector3(side * BAY_HALF, deck, back), Vector3(side * inner, deck, back))
-		_slab(Vector3(side * (inner + BAY_HALF) * 0.5, deck, (BAY_FRONT + back) * 0.5), Vector3(CATWALK_WIDTH, CATWALK_THICK, back - BAY_FRONT), metal)
-	_floor_quad(faces, Vector3(-BAY_HALF, deck, back), Vector3(BAY_HALF, deck, back), Vector3(BAY_HALF, deck, BAY_BACK), Vector3(-BAY_HALF, deck, BAY_BACK))
-	_slab(Vector3(0.0, deck, (back + BAY_BACK) * 0.5), Vector3(BAY_HALF * 2.0, CATWALK_THICK, CATWALK_WIDTH), metal)
-	# Escaliers : du plancher (z = STAIR_FOOT) au bord de la passerelle du
-	# fond, le long de la passerelle latérale.
-	var stair_in := inner - STAIR_WIDTH
-	var run := back - STAIR_FOOT
-	var slope := sqrt(run * run + CATWALK_HEIGHT * CATWALK_HEIGHT)
-	var tilt := atan2(CATWALK_HEIGHT, run)
-	var middle_y := (BAY_FLOOR + deck) * 0.5
-	var middle_z := (STAIR_FOOT + back) * 0.5
-	for side: float in [-1.0, 1.0]:
-		_floor_quad(faces, Vector3(side * stair_in, BAY_FLOOR, STAIR_FOOT), Vector3(side * inner, BAY_FLOOR, STAIR_FOOT), Vector3(side * inner, deck, back), Vector3(side * stair_in, deck, back))
-		var flight := MeshInstance3D.new()
-		var flight_mesh := BoxMesh.new()
-		flight_mesh.size = Vector3(STAIR_WIDTH, CATWALK_THICK, slope)
-		flight_mesh.material = metal
-		flight.mesh = flight_mesh
-		flight.position = Vector3(side * (stair_in + inner) * 0.5, middle_y - CATWALK_THICK * 0.5, middle_z)
-		# Montée vers +Z : rotation négative autour de X.
-		flight.rotation.x = -tilt
-		_interior.add_child(flight)
-		# Garde-corps de l'escalier, côté vide.
-		_rail_box(Vector3(side * stair_in, middle_y + RAIL_HEIGHT * 0.5, middle_z), Vector3(0.1, RAIL_HEIGHT, slope), rail, -tilt)
-	_floor_body("Catwalks", faces)
-	# Garde-corps des passerelles, côté vide (ouvert au débouché des escaliers).
-	for side: float in [-1.0, 1.0]:
-		_rail(Vector3(side * inner, deck, BAY_FRONT), Vector3(side * inner, deck, back), rail)
-	_rail(Vector3(-stair_in, deck, back), Vector3(stair_in, deck, back), rail)
-	# Caisses.
+	for slope: Array in _interior.slopes:
+		var rail := _add_box(AABB((slope[1] as Vector3) * -0.5, slope[1]))
+		rail.transform = Transform3D(Basis(Vector3.RIGHT, slope[2]), slope[0])
+	for turn in _interior.turns:
+		var obstacle := NavigationObstacle3D.new()
+		obstacle.avoidance_enabled = false
+		obstacle.affect_navigation_mesh = true
+		obstacle.vertices = PackedVector3Array([Vector3(-0.3, 0, -0.3), Vector3(0.3, 0, -0.3), Vector3(0.3, 0, 0.4), Vector3(-0.3, 0, 0.4)])
+		obstacle.height = 1.0
+		obstacle.position = turn - Vector3.UP * 0.5
+		add_child(obstacle)
+	for deck: String in _interior.floors:
+		_floors[deck] = _floor_body(deck + "Floor", _interior.floors[deck])
+	_build_ramp()
+	_build_lights()
 	for stack: Array in CRATE_STACKS:
 		var corner: Vector3 = stack[0]
 		var count: Vector3i = stack[1]
@@ -305,64 +213,145 @@ func _furnish() -> void:
 			for z in count.y:
 				for y in count.z:
 					var crate := CRATE_SCENE.instantiate() as Node3D
-					crate.position = Vector3(corner.x + x * CRATE_SIZE, BAY_FLOOR + y * CRATE_SIZE, corner.z + z * CRATE_SIZE)
+					crate.position = Vector3(corner.x + x * CRATE_SIZE, HINGE.y + y * CRATE_SIZE, corner.z + z * CRATE_SIZE)
+					crate.set_meta(OcclusionFader.KEEP_META, true)
 					add_child(crate)
-	# Plafonniers.
-	for z: float in [BAY_FRONT + 8.0, (BAY_FRONT + BAY_BACK) * 0.5, BAY_BACK - 8.0]:
-		var lamp := OmniLight3D.new()
-		lamp.light_color = Color(1.0, 0.85, 0.65)
-		lamp.light_energy = 1.2
-		lamp.omni_range = 18.0
-		lamp.position = Vector3(0.0, deck + 4.0, z)
-		_interior.add_child(lamp)
 
 
-## Plateau visible, `center` au niveau de sa face supérieure.
-func _slab(center: Vector3, size: Vector3, material: Material) -> void:
-	var slab := MeshInstance3D.new()
-	var box := BoxMesh.new()
-	box.size = size
-	box.material = material
-	slab.mesh = box
-	slab.position = center - Vector3(0.0, size.y * 0.5, 0.0)
-	_interior.add_child(slab)
+## Rampe : sol praticable une fois abaissée, bouchon de porte, plateau animé
+## (pivot à la charnière, le long de -Z).
+func _build_ramp() -> void:
+	var ramp := PackedVector3Array()
+	var foot := ramp_foot()
+	_floor_quad(ramp, Vector3(-RAMP_HALF, 0.0, foot), Vector3(RAMP_HALF, 0.0, foot), Vector3(RAMP_HALF, HINGE.y, HINGE.z), Vector3(-RAMP_HALF, HINGE.y, HINGE.z))
+	_ramp_floor = _floor_body("RampFloor", ramp)
+	_door_plug = StaticBody3D.new()
+	_door_plug.name = "DoorPlug"
+	_door_plug.collision_mask = 0
+	add_child(_door_plug)
+	var plug := CollisionShape3D.new()
+	var plug_box := BoxShape3D.new()
+	plug_box.size = Vector3(RAMP_HALF * 2.0, SerenityInterior.DOOR_TOP - HINGE.y, 0.8)
+	plug.shape = plug_box
+	plug.position = Vector3(0.0, (HINGE.y + SerenityInterior.DOOR_TOP) * 0.5, HINGE.z - 0.4)
+	_door_plug.add_child(plug)
+	_ramp = Node3D.new()
+	_ramp.name = "Ramp"
+	_ramp.position = HINGE
+	_interior.add_child(_ramp)
+	var hull := make_material(HULL_COLOR, 0.75, 0.3)
+	var steel := make_material(Color(0.2, 0.21, 0.21), 0.6, 0.6)
+	_plate(Vector3(0.0, -RAMP_THICK * 0.5, -RAMP_LENGTH * 0.5), Vector3(RAMP_HALF * 2.0, RAMP_THICK, RAMP_LENGTH), hull)
+	for n in 14:
+		_plate(Vector3(0.0, 0.02, -0.5 - n * 0.65), Vector3(RAMP_HALF * 2.0 - 1.2, 0.04, 0.1), steel)
 
 
-## Garde-corps droit de `a` à `b` (au niveau du sol) : barre visible et
-## paroi de collision (couche des occultants) qui borde la navigation.
-func _rail(a: Vector3, b: Vector3, material: Material) -> void:
-	var size := (b - a).abs() + Vector3(0.1, 0.0, 0.1)
-	_rail_box((a + b) * 0.5 + Vector3(0.0, RAIL_HEIGHT * 0.5, 0.0), Vector3(size.x, RAIL_HEIGHT, size.z), material, 0.0)
+func _plate(at: Vector3, size: Vector3, material: Material) -> void:
+	var plate := MeshInstance3D.new()
+	var mesh := BoxMesh.new()
+	mesh.size = size
+	mesh.material = material
+	plate.mesh = mesh
+	plate.position = at
+	_ramp.add_child(plate)
 
 
-## Boîte de garde-corps (centre, taille, inclinaison autour de X) : barre
-## visible en haut, collision pleine.
-func _rail_box(center: Vector3, size: Vector3, material: Material, tilt: float) -> void:
-	var basis := Basis(Vector3.RIGHT, tilt)
-	var bar := MeshInstance3D.new()
-	var bar_mesh := BoxMesh.new()
-	bar_mesh.size = Vector3(size.x, 0.08, size.z)
-	bar_mesh.material = material
-	bar.mesh = bar_mesh
-	bar.transform = Transform3D(basis, center + basis * Vector3(0.0, size.y * 0.5, 0.0))
-	_interior.add_child(bar)
-	var shape := CollisionShape3D.new()
-	var box := BoxShape3D.new()
-	box.size = size
-	shape.shape = box
-	shape.transform = Transform3D(basis, center)
-	add_child(shape)
+## Éclairage (sans ombres), éteint avec son pont : [position, portée, énergie,
+## couleur].
+func _build_lights() -> void:
+	var warm := Color(1.0, 0.84, 0.62)
+	var cold := Color(0.65, 0.82, 1.0)
+	var low := SerenityInterior.HOLD + 3.2
+	var mid := SerenityInterior.MID + 3.4
+	var top := SerenityInterior.TOP + 3.2
+	var helm := SerenityInterior.BRIDGE + 3.2
+	var lamps := {
+		"Lower": [
+			[Vector3(0, 12.0, -9.0), 20.0, 2.4, warm], [Vector3(0, 12.0, 4.0), 20.0, 2.4, warm], [Vector3(0, 12.0, 16.0), 20.0, 2.4, warm], [Vector3(0, 21.0, 3.0), 22.0, 1.8, cold],
+		],
+		"Aft": [
+			[Vector3(-1.2, low, 27.0), 9.0, 1.1, warm], [Vector3(-1.2, low, 36.0), 9.0, 1.1, warm], [Vector3(7.2, low, 30.8), 9.0, 1.5, Color(0.85, 0.95, 1.0)],
+			[Vector3(-8.2, 12.0, 33.0), 12.0, 0.9, warm], [Vector3(-8.2, 23.0, 33.0), 12.0, 0.9, warm],
+			[Vector3(-6.3, low, 46.0), 9.0, 0.9, warm], [Vector3(6.3, low, 46.0), 9.0, 0.9, warm], [Vector3(-6.3, low, 54.0), 9.0, 0.9, warm], [Vector3(6.3, low, 54.0), 9.0, 0.9, warm],
+		],
+		"Mid": [
+			[Vector3(-4.8, mid, -19.0), 8.0, 1.1, warm], [Vector3(4.8, mid, -19.0), 8.0, 1.1, warm], [Vector3(-4.8, mid, -25.8), 8.0, 1.1, warm], [Vector3(4.8, mid, -25.8), 8.0, 1.1, warm],
+			[Vector3(-4.8, mid, -32.6), 8.0, 1.1, warm], [Vector3(4.8, mid, -32.6), 8.0, 1.1, cold], [Vector3(0, 24.5, -40.0), 7.0, 0.8, cold],
+		],
+		"Upper": [
+			[Vector3(0, top, -45.0), 9.0, 1.1, cold], [Vector3(0, top, -33.0), 9.0, 1.1, cold], [Vector3(0, top, -21.0), 9.0, 1.1, cold],
+			[Vector3(-1.0, top, -1.0), 13.0, 1.5, warm], [Vector3(7.0, top, -6.0), 9.0, 0.9, warm], [Vector3(-5.0, top, 14.0), 13.0, 1.4, warm], [Vector3(6.0, top, 13.0), 10.0, 0.9, warm],
+			[Vector3(0, top, 28.0), 10.0, 1.0, warm], [Vector3(-2.0, top, 40.0), 10.0, 1.0, warm],
+			[Vector3(0, top + 1.6, 47.0), 13.0, 1.7, Color(1.0, 0.72, 0.55)], [Vector3(-6.0, top, 54.0), 11.0, 1.3, Color(1.0, 0.75, 0.6)], [Vector3(6.0, top, 54.0), 11.0, 1.3, Color(1.0, 0.75, 0.6)],
+			[Vector3(0, helm, -62.0), 10.0, 1.1, cold], [Vector3(0, helm, -71.0), 9.0, 0.8, cold],
+		],
+	}
+	for deck: String in lamps:
+		for light: Array in lamps[deck]:
+			var lamp := OmniLight3D.new()
+			lamp.position = light[0]
+			lamp.omni_range = light[1]
+			lamp.light_energy = light[2]
+			lamp.light_color = light[3]
+			_interior.get_node(deck).add_child(lamp)
+
+
+## Opérateurs vivants à bord.
+func passengers() -> Array[Commando]:
+	var found: Array[Commando] = []
+	for node in get_tree().get_nodes_in_group(&"commandos"):
+		var unit := node as Commando
+		if unit and not unit.is_dead and is_aboard(to_local(unit.global_position)):
+			found.append(unit)
+	return found
 
 
 ## Estompage de la coque (`OcclusionFader`) : presque entière si un
 ## opérateur est à bord, comme les autres décors sinon.
 func occlusion_fade() -> float:
-	for node in get_tree().get_nodes_in_group(&"commandos"):
-		var unit := node as Node3D
-		if unit and in_bay(to_local(unit.global_position)):
-			return ABOARD_FADE
-	return OcclusionFader.FADE
+	return ABOARD_FADE if not passengers().is_empty() else OcclusionFader.FADE
 
+
+func _process(delta: float) -> void:
+	if Engine.is_editor_hint() or _interior == null:
+		return
+	_check_left -= delta
+	if _check_left <= 0.0:
+		_check_left = CHECK_INTERVAL
+		_update_cutaway()
+
+
+## Coupe des ponts en vue de dessus : on ne voit que jusqu'au pont du plus
+## haut des opérateurs sélectionnés à bord.
+func _update_cutaway() -> void:
+	var aboard := passengers()
+	var cut := not aboard.is_empty() and not OcclusionFader.first_person
+	var chosen := aboard.filter(func(unit: Commando) -> bool: return unit in SelectionManager.selected)
+	_show_hull(not OcclusionFader.first_person or chosen.is_empty())
+	var height := -INF
+	for unit: Commando in (aboard if chosen.is_empty() else chosen):
+		height = maxf(height, to_local(unit.global_position).y)
+	for tops: String in ["Lower", "Aft", "Mid", "Upper"]:
+		(_interior.get_node(tops + "Tops") as Node3D).visible = not cut and (tops == "Lower" or not aboard.is_empty())
+	for deck: String in DECKS:
+		var shown: bool = not cut or height > DECKS[deck]
+		# Personne à bord : seule la soute se voit, par la rampe ; les autres
+		# salles affleurent la coque.
+		(_interior.get_node(deck) as Node3D).visible = shown and not aboard.is_empty()
+		# Pont caché : les clics le traversent.
+		(_floors[deck] as StaticBody3D).set_meta(OcclusionFader.FADED_META, not shown)
+
+
+func _show_hull(shown: bool) -> void:
+	if shown == _hull_shown:
+		return
+	_hull_shown = shown
+	for node in model.find_children("*", "GeometryInstance3D", true, false):
+		(node as GeometryInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if shown else GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
+	_pose_ramp()
+
+
+# --- Porte-rampe ------------------------------------------------------------
 
 ## Pose la rampe selon `cargo_open` ; la porte du modèle ne s'affiche que
 ## fermée.
@@ -371,7 +360,7 @@ func _pose_ramp() -> void:
 		return
 	var down := -asin(HINGE.y / RAMP_LENGTH)
 	_ramp.rotation.x = lerpf(DOOR_ANGLE, down, ease(cargo_open, -2.0))
-	_ramp.visible = cargo_open > 0.0 or _door_part == null
+	_ramp.visible = cargo_open > 0.0 or _door_part == null or not _hull_shown
 	if _door_part:
 		_door_part.visible = cargo_open <= 0.0
 
