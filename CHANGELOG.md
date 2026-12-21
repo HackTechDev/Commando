@@ -3407,3 +3407,8 @@
 - README : menus du Stingray, sélection de 1 à 6, durée de la suite de tests, variable `COMMANDO_MODELS` pour le jeu exporté ; les rubriques « Campagne » et « Éditeur de mission » étaient mélangées.
 - `KEYBOARD_ACTION.md` : inventaire des touches refait d'après l'InputMap (toutes les lettres sont prises).
 - `MISSION_EDITOR.md`, `CAHIER_DES_CHARGES.md`, `DECISIONS.md`, `CLAUDE.md` : Stingray, inclinaison de la caméra, renvois.
+
+## Astuces : touche F4 et choix retenu
+
+- F4 masque ou affiche la fenêtre d'astuce (didacticiel, carte du Serenity) ; la touche est rappelée sur les boutons et se règle dans les options.
+- Carte du Serenity : astuce masquée, elle reste fermée aux parties suivantes ; la rouvrir annule ce choix. Passer sur le « ? » jaune l'affiche toujours. Le didacticiel, lui, l'ouvre toujours (`TutorialStation.remember_as`).

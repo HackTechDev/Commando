@@ -215,6 +215,7 @@ Le reste est automatique : décollage, tour, atterrissage.
 Un Stingray garé dans la soute suit le vaisseau."
 size = Vector2(4, 4)
 show_at_start = true
+remember_as = &"serenity_flight"
 
 [node name="Decor" type="Node3D" parent="."]
 

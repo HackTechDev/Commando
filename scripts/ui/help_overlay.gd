@@ -77,6 +77,7 @@ const SECTIONS: Array = [
 		[[&"ui_cancel"], "Menu pause (reprendre, recommencer, options…)"],
 		[[&"toggle_objectives"], "Journal des objectifs"],
 		[[&"toggle_minimap"], "Minicarte (clic : centrer la caméra)"],
+		[[&"toggle_tip"], "Astuce : masquer / afficher (didacticiel, cartes qui en ont une)"],
 		[[&"toggle_aircraft_hull"], "Appareil avec des opérateurs à bord (DAP, Osprey…) : coque opaque, puis à nouveau transparente ; Viper occupé : caisse découpée autour des occupants, puis refermée (désigner les opérateurs à bord)"],
 		[[&"toggle_nvg"], "Jumelles (vue verte), puis vue thermique (lunette thermique), puis rien"],
 	]],

@@ -52,6 +52,9 @@ const SIGN_HEIGHT := 3.2
 @export_enum("Toutes:-1", "Debout:0", "Accroupi:1", "Couché:2") var goal_posture: int = -1
 ## Astuce affichée dès le début du niveau.
 @export var show_at_start: bool = false
+## Nom sous lequel retenir que le joueur a masqué l'astuce : elle reste alors
+## fermée au début des parties suivantes ("" : elle s'ouvre toujours).
+@export var remember_as: StringName = &""
 
 var is_done: bool = false
 var _down: Dictionary = {}
@@ -93,7 +96,7 @@ func _ready() -> void:
 	if goal == Goal.REACH or goal == Goal.FINISH or not goal_points.is_empty():
 		_build_goal_marker()
 	if show_at_start:
-		_show_tip.call_deferred()
+		_show_first_tip.call_deferred()
 	# Une cible assommée peut se relever avant la vérification suivante.
 	for path in targets:
 		var enemy := get_node_or_null(path) as Enemy
@@ -169,12 +172,22 @@ static func all_in(tree: SceneTree) -> Array[TutorialStation]:
 	return stations
 
 
+## Astuce du début : fermée si le joueur l'a masquée une autre fois (le bouton
+## « ? » reste).
+func _show_first_tip() -> void:
+	var hidden := remember_as != &"" and Settings.tip_hidden(remember_as)
+	_show_tip()
+	var panel := TutorialPanel.instance(get_tree())
+	if hidden and panel:
+		panel.hide_tip(false)
+
+
 func _show_tip() -> void:
 	var panel := TutorialPanel.instance(get_tree())
 	if panel == null:
 		return
 	var total := TutorialStation.all_in(get_tree()).size()
-	panel.show_tip(title, text, "%d / %d" % [step, total] if step > 0 else "")
+	panel.show_tip(title, text, "%d / %d" % [step, total] if step > 0 else "", remember_as)
 
 
 func _on_body_entered(body: Node3D) -> void:

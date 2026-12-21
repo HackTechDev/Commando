@@ -252,6 +252,7 @@ Le script copie les cartes choisies et les seules textures qu'elles utilisent (p
 | Étage affiché (cartes à bâtiments) | Page suiv. (descendre), Page préc. (monter ; au-dessus du dernier étage, tout s'affiche) |
 | Aide (toutes les commandes, jeu en pause) | F1 (Échap ou clic pour fermer) |
 | Journal des objectifs / minicarte | F2 / F3 (clic sur la minicarte : centrer la caméra) |
+| Masquer / afficher l'astuce (didacticiel, carte du Serenity ; sur cette dernière, le choix est retenu d'une partie à l'autre) | F4 (ou × et « ? Astuce ») |
 | Opérateurs à bord d'un appareil (DAP, Osprey, convertible) : la coque s'estompe pour les désigner ; la rendre opaque, puis à nouveau transparente | O |
 | Opérateurs à bord du Viper : découper la caisse au-dessus et autour de chacun (on le voit à sa place ; clic gauche pour le sélectionner, clic milieu pour son menu de bord), puis la refermer | O |
 | Abaisser ou relever les jumelles de vision nocturne : vue verte (abaissées d'office la nuit) | ² (à gauche de 1) |

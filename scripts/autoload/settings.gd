@@ -144,6 +144,17 @@ func intro_cinematic() -> bool:
 	return value("gameplay", "intro_cinematic", true)
 
 
+## Astuce `id` masquée par le joueur (`TutorialPanel`) : elle ne s'ouvre plus
+## d'elle-même au début de la carte.
+func tip_hidden(id: StringName) -> bool:
+	return value("tips", String(id), false)
+
+
+func set_tip_hidden(id: StringName, hidden: bool) -> void:
+	if tip_hidden(id) != hidden:
+		set_value("tips", String(id), hidden)
+
+
 ## Applique volumes, mode d'affichage, parade automatique et touches.
 func apply() -> void:
 	Commando.auto_parry = auto_parry()
