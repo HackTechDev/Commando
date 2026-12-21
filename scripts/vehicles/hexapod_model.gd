@@ -101,6 +101,8 @@ var land_ahead: float = 0.0
 ## Longueur d'une foulée au plus (m, monde) : en marche rapide, les pas
 ## s'accélèrent pour que les pattes suivent (0 : pas de limite).
 var max_stride: float = 0.0
+## Pieds tenus par une posture (le Wardog baissé) : pas de foulée.
+var hold_feet: bool = false
 
 ## Caisse (elle porte la cabine, la gatling et le radar).
 var body: Node3D
@@ -461,6 +463,8 @@ func _ground(point: Vector3) -> Vector3:
 ## a pris le plus de retard (au-delà du seuil) se lève, et ses pieds filent
 ## vers leur prochaine place ; les autres restent plantés.
 func _update_gait(delta: float) -> void:
+	if hold_feet:
+		return
 	var speed := _velocity.length() + absf(_turn_rate) * 1.5
 	if _swinging_group >= 0:
 		# Il accélère pendant la foulée : elle se raccourcit.

@@ -29,7 +29,7 @@ extends Hexapod
 ##   part le premier, chacun disparaît de son rail ;
 ## - son gabarit : 23 m de long, 9 m de large aux épaulières ; on passe à pied
 ##   sous son ventre (à plus de 6 m du sol, debout), mais il lui faut de larges
-##   passages ; rampes dépliées, 13 m de chaque côté.
+##   passages ; rampes dépliées, 14,6 m de chaque côté.
 
 const DOG_SPEED := 8.0
 const DOG_TURN := 0.5
@@ -45,7 +45,7 @@ const DOG_GUN_PAUSE := 1.0
 const DOG_GUN_SPREAD := 0.03
 const DOG_GUN_NOISE := 55.0
 ## Pied des rampes, de chaque côté (repère du véhicule, m).
-const RAMP_FOOT := Vector3(13.0, 0.0, 0.0)
+const RAMP_FOOT := Vector3(14.6, 0.0, 0.0)
 ## Montée et descente des rampes (m/s) ; distance au pied d'où l'on monte.
 const CLIMB_SPEED := 2.2
 ## Opacité retirée à la coque qui cache l'équipage.

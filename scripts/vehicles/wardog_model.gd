@@ -28,7 +28,7 @@ extends HexapodModel
 ## allongerait le torse seul (nœud `Hull`) ; il vaut 1 pour rester fidèle.
 ##
 ## Montée à bord (`hatch_goal`) : il se baisse (le torse descend à
-## `CROUCH_Y`, ventre à deux mètres et demi du sol, pattes repliées), la
+## `CROUCH_Y`, ventre à trois mètres et demi du sol, pattes repliées), la
 ## porte de chaque flanc s'abat vers le bas, puis la rampe repliée en
 ## accordéon bascule et se déplie panneau par panneau jusqu'au sol
 ## (`ramp_points`) ; l'inverse pour repartir (`HATCH_STAGES`).
@@ -89,8 +89,14 @@ const MISSILE_NOSE := -2.35
 const MISSILE_RADIUS := 0.17
 const MISSILE_LENGTH := 3.1
 ## Balayage de la tête : amplitude (rad) et vitesse (rad/s).
-## Posture baissée : hauteur du torse.
-const CROUCH_Y := 1.2
+## Posture baissée : hauteur du torse ; les pieds glissent (avant : un peu
+## en arrière, coudes repliés vers l'arrière ; arrière : sous le ventre,
+## genoux en avant) et les métacarpes et jarrets se couchent, pour que le
+## haut des pattes reste au-dessus du bas.
+const CROUCH_Y := 1.35
+const CROUCH_SHIFT: Array[float] = [0.17, 0.17, -0.91, -0.91]
+const CROUCH_PASTERN_TILT := 1.2
+const CROUCH_HOCK_TILT := 1.3
 ## Portes des flancs (repère du torse) : seuil, hauteur, demi-longueur,
 ## surface extérieure ; la charnière est au seuil.
 const DOOR_Z := 0.0
@@ -100,13 +106,13 @@ const DOOR_HALF := 0.3
 const DOOR_X := 0.535
 ## Rampe : panneaux repliés en accordéon, charnière au seuil.
 const RAMP_X := 0.5
-const RAMP_PANELS := 5
+const RAMP_PANELS := 6
 const RAMP_PANEL := 0.42
 const RAMP_HALF := 0.25
 const RAMP_THICK := 0.02
 ## Durées (s) : se baisser, ouvrir les portes, basculer les rampes, les
 ## déplier.
-const HATCH_STAGES: Array[float] = [2.0, 0.8, 1.0, 1.6]
+const HATCH_STAGES: Array[float] = [2.0, 0.8, 1.0, 2.0]
 
 const SCAN_ANGLE := 0.45
 const SCAN_SPEED := 0.9
@@ -125,6 +131,10 @@ var _scan: float = 0.0
 var hatch_goal: bool = false
 ## Avancée de l'ouverture (s, de 0 à la somme de `HATCH_STAGES`).
 var _hatch: float = 0.0
+## Avancée de la posture baissée (0 à 1), pieds au moment de s'y mettre
+## (repère du modèle).
+var _crouch: float = 0.0
+var _crouch_from: Array[Vector3] = []
 ## Par flanc (gauche, droit) : porte, panneaux de rampe.
 var _doors: Array[Node3D] = []
 var _ramps: Array[Array] = []
@@ -186,7 +196,9 @@ func _animate(delta: float) -> void:
 		return
 	var total := _hatch_total()
 	_hatch = move_toward(_hatch, total if hatch_goal else 0.0, delta)
-	rest_height = lerpf(BODY_Y, CROUCH_Y, smoothstep(0.0, 1.0, _stage(0)))
+	_crouch = smoothstep(0.0, 1.0, _stage(0))
+	rest_height = lerpf(BODY_Y, CROUCH_Y, _crouch)
+	_place_crouched_feet()
 	_pose_hatches()
 	if radar_on:
 		_scan += delta * SCAN_SPEED
@@ -220,6 +232,22 @@ func is_hatch_open() -> bool:
 ## Debout, portes fermées.
 func is_hatch_closed() -> bool:
 	return _hatch <= 0.0
+
+
+## Pieds glissés vers leur place baissée, puis rendus à leur place debout.
+func _place_crouched_feet() -> void:
+	hold_feet = _crouch > 0.0
+	if not hold_feet or not is_inside_tree():
+		_crouch_from.clear()
+		return
+	if _crouch_from.is_empty():
+		for foot in _feet:
+			_crouch_from.append(to_local(foot))
+	for i in _feet.size():
+		var start := _crouch_from[i]
+		var goal := DOG_FEET[i] + Vector3(0.0, 0.0, CROUCH_SHIFT[i])
+		var local := start.lerp(Vector3(goal.x, start.y, goal.z), _crouch)
+		_feet[i] = to_global(local)
 
 
 func _pose_hatches() -> void:
@@ -754,7 +782,7 @@ func _solve_legs() -> void:
 		var upper_length := ARM if front else THIGH
 		var lower_length := FOREARM if front else SHIN
 		var last_length := PASTERN if front else HOCK
-		var tilt := PASTERN_TILT if front else HOCK_TILT
+		var tilt := lerpf(PASTERN_TILT, CROUCH_PASTERN_TILT, _crouch) if front else lerpf(HOCK_TILT, CROUCH_HOCK_TILT, _crouch)
 		var ankle_world := _feet[i] + basis * Vector3(0.0, PAW_HEIGHT, 0.0)
 		var joint_world := ankle_world + basis * (Vector3(0.0, cos(tilt), sin(tilt)) * last_length)
 		var to_local := func(point: Vector3) -> Vector3: return (body.to_local(point) if is_inside_tree() else point - body.position) - DOG_HIPS[i]

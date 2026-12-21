@@ -3454,3 +3454,8 @@
 - Cabine dans le torse, au niveau du seuil des portes : poste de pilotage au poitrail (siège, pupitre, trois écrans des caméras de la tête, manches), cloison basse, poste du tireur sous la tourelle (siège, colonne du périscope, poignées, écran), sas balisé entre les deux portes, banquettes des passagers face à face, râteliers contre la croupe.
 - À bord, les opérateurs sont assis et visibles à leur place (comme dans le Viper) ; les places suivent le torse quand il se baisse ou se balance. Ils marchent de la rampe jusqu'à leur siège, et de leur siège à la rampe pour descendre.
 - Vu du dessus, la coque s'estompe sur l'équipage (`Wardog.ABOARD_FADE`) ; la cabine reste nette (méta `occlusion_keep`), sans ombre.
+
+## Wardog : pattes repliées sans se croiser
+
+- Baissé, le haut des pattes ne descend plus sous le bas : les pieds glissent (avant un peu en arrière, coudes repliés vers l'arrière ; arrière sous le ventre, genoux en avant), métacarpes et jarrets se couchent, et le torse descend un peu moins (ventre à 3,5 m). Pas de foulée tant qu'il est baissé (`HexapodModel.hold_feet`).
+- Rampe à six panneaux (13 m) pour garder une pente douce ; pied de rampe à 14,6 m du flanc.
