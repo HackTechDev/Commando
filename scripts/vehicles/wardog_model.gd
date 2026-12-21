@@ -67,12 +67,19 @@ const PASTERN_TILT := 0.52
 const HOCK := 0.4
 const HOCK_TILT := 0.5
 const PAW_HEIGHT := 0.2
-## Places de l'équipage, dans le torse : pilote, tireur, deux passagers.
+## Plancher de la cabine (repère du torse), au niveau du seuil des portes.
+const FLOOR_Y := -0.15
+## Places de l'équipage, au plancher (repère du torse) : pilote au poitrail,
+## tireur sous la tourelle, deux passagers à l'arrière face à face ; leur
+## cap (0 : vers l'avant).
 const DOG_SEATS: Array[Vector3] = [
-	Vector3(-0.22, 1.9, -0.9 * STRETCH), Vector3(0.22, 1.9, -0.9 * STRETCH),
-	Vector3(-0.22, 1.9, 0.0), Vector3(0.22, 1.9, 0.0),
-	Vector3(0.22, 1.9, 0.0),
+	Vector3(0.0, FLOOR_Y, -1.28), Vector3(0.0, FLOOR_Y, -0.62),
+	Vector3(-0.3, FLOOR_Y, 0.55), Vector3(0.3, FLOOR_Y, 0.55),
+	Vector3(0.3, FLOOR_Y, 0.55),
 ]
+const DOG_SEAT_YAWS: Array[float] = [0.0, 0.0, -PI * 0.5, PI * 0.5, PI * 0.5]
+## Assise d'un siège (0,45 m une fois agrandi).
+const SEAT_HEIGHT := 0.45 / SIZE
 ## Bouche de l'arme de la tourelle (repère de `gun_pivot`).
 const LAUNCHER_MUZZLE := Vector3(0.0, 0.67, -0.85)
 ## Missiles : flanc (x), hauteur et nez (repère du torse), rayon, longueur.
@@ -151,11 +158,13 @@ func _ready() -> void:
 	_rest_pose()
 
 
-## Places dans le repère du véhicule (agrandies).
+## Places dans le repère du véhicule : elles suivent le torse (posture
+## baissée, balancement).
 func seat_spots() -> Array[Vector3]:
 	var spots: Array[Vector3] = []
+	var frame := transform * (body.transform if body else Transform3D(Basis(), Vector3.UP * BODY_Y))
 	for seat in DOG_SEATS:
-		spots.append(seat * SIZE)
+		spots.append(frame * seat)
 	return spots
 
 
@@ -289,6 +298,74 @@ func _build_hatches() -> void:
 	_pose_hatches()
 
 
+# --- Intérieur ------------------------------------------------------------------------
+
+## Cabine dans le torse (`Interior`, jamais estompée : méta
+## `OcclusionFader.KEEP_META`) : plancher, poste de pilotage au poitrail
+## (siège, pupitre, écrans des caméras de la tête), poste du tireur sous la
+## tourelle (siège, périscope, poignées), sas entre les portes, banquettes
+## des passagers face à face, râteliers contre la croupe.
+func _build_interior() -> void:
+	var interior := Node3D.new()
+	interior.name = "Interior"
+	interior.set_meta(&"occlusion_keep", true)
+	body.add_child(interior)
+	var f := FLOOR_Y
+	# Plancher, et bandes du sas entre les portes.
+	_box(&"floor", Vector3(0.0, f - 0.01, -0.45), Vector3(0.8, 0.02, 2.3))
+	for z: float in [-DOOR_HALF, DOOR_HALF]:
+		for k in 8:
+			_box(&"stripe" if k % 2 == 0 else &"dark", Vector3(-0.35 + k * 0.1, f + 0.001, z), Vector3(0.1, 0.002, 0.03))
+	for k in 6:
+		_box(&"seam", Vector3(0.0, f + 0.001, -1.5 + k * 0.4), Vector3(0.7, 0.002, 0.008))
+	# Poste de pilotage : siège, pupitre en arc, écrans, manches.
+	_chair(DOG_SEATS[0], 0.0)
+	_box(&"panel", Vector3(0.0, f + 0.1, -1.55), Vector3(0.5, 0.2, 0.1))
+	_box(&"dark", Vector3(0.0, f + 0.205, -1.52), Vector3(0.48, 0.01, 0.14))
+	for k in 3:
+		var x := (k - 1) * 0.15
+		_box(&"dark", Vector3(x, f + 0.28, -1.6 + absf(x) * 0.3), Vector3(0.13, 0.11, 0.01))
+		_box(&"screen", Vector3(x, f + 0.28, -1.594 + absf(x) * 0.3), Vector3(0.11, 0.09, 0.002))
+	for k in 5:
+		_box(&"amber" if k % 2 == 0 else &"screen", Vector3(-0.16 + k * 0.08, f + 0.211, -1.53), Vector3(0.02, 0.002, 0.015))
+	for side: float in [-1.0, 1.0]:
+		_box(&"dark", Vector3(side * 0.09, f + 0.12, -1.38), Vector3(0.015, 0.08, 0.015))
+		_box(&"panel", Vector3(side * 0.15, f + 0.07, -1.28), Vector3(0.04, 0.06, 0.16))
+	# Cloison basse derrière le pilote.
+	_box(&"panel", Vector3(-0.27, f + 0.08, -1.05), Vector3(0.3, 0.16, 0.02))
+	_box(&"panel", Vector3(0.27, f + 0.08, -1.05), Vector3(0.3, 0.16, 0.02))
+	# Poste du tireur : siège, colonne du périscope, poignées, écran.
+	_chair(DOG_SEATS[1], 0.0)
+	_box(&"dark", Vector3(0.0, f + 0.32, -0.76), Vector3(0.06, 0.5, 0.06))
+	_box(&"metal", Vector3(0.0, f + 0.3, -0.73), Vector3(0.12, 0.05, 0.04))
+	for side: float in [-1.0, 1.0]:
+		_box(&"dark", Vector3(side * 0.08, f + 0.27, -0.72), Vector3(0.015, 0.05, 0.015))
+	_box(&"screen", Vector3(0.0, f + 0.3, -0.709), Vector3(0.07, 0.03, 0.002))
+	# Banquettes des passagers, dossier contre le flanc.
+	for side: float in [-1.0, 1.0]:
+		_box(&"panel", Vector3(side * 0.37, f + SEAT_HEIGHT * 0.5, 0.58), Vector3(0.1, SEAT_HEIGHT, 0.36))
+		_box(&"cloth", Vector3(side * 0.37, f + SEAT_HEIGHT + 0.006, 0.58), Vector3(0.1, 0.012, 0.34))
+		_box(&"cloth", Vector3(side * 0.43, f + SEAT_HEIGHT + 0.08, 0.58), Vector3(0.02, 0.14, 0.34))
+		for k in 2:
+			_box(&"stripe", Vector3(side * 0.42, f + SEAT_HEIGHT + 0.05, 0.47 + k * 0.22), Vector3(0.012, 0.1, 0.012))
+	# Râteliers et casiers contre la croupe, plafonniers.
+	_box(&"panel", Vector3(0.0, f + 0.2, 0.8), Vector3(0.7, 0.4, 0.06))
+	for k in 5:
+		_box(&"dark", Vector3(-0.24 + k * 0.12, f + 0.22, 0.765), Vector3(0.02, 0.3, 0.012))
+		_box(&"metal", Vector3(-0.24 + k * 0.12, f + 0.3, 0.76), Vector3(0.03, 0.12, 0.015))
+	# Coque estompée : la cabine ne fait pas d'ombre à sa place.
+	_commit("Cabin", interior).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+
+
+## Siège au plancher `at`, tourné de `yaw` (0 : vers l'avant).
+func _chair(at: Vector3, yaw: float) -> void:
+	var turn := Basis(Vector3.UP, yaw)
+	var h := SEAT_HEIGHT
+	_box(&"metal", at + turn * Vector3(0.0, h * 0.5, 0.01), turn * Vector3(0.03, h, 0.03))
+	_box(&"cloth", at + turn * Vector3(0.0, h + 0.008, 0.0), Vector3(0.12, 0.016, 0.11))
+	_box(&"cloth", at + turn * Vector3(0.0, h + 0.1, 0.06), Vector3(0.12, 0.18, 0.02))
+
+
 # --- Construction ------------------------------------------------------------------
 
 func _make_dog_materials() -> void:
@@ -302,6 +379,10 @@ func _make_dog_materials() -> void:
 	_materials[&"stripe"] = _plain(Color(0.93, 0.76, 0.08), 0.55, 0.1)
 	_materials[&"red"] = _glow(Color(0.95, 0.1, 0.05))
 	_materials[&"lamp"] = _glow(Color(1.0, 0.93, 0.78))
+	_materials[&"screen"] = _glow(Color(0.25, 0.8, 0.95))
+	_materials[&"amber"] = _glow(Color(1.0, 0.6, 0.15))
+	_materials[&"cloth"] = _plain(Color(0.2, 0.22, 0.16), 0.95, 0.0)
+	_materials[&"floor"] = _plain(Color(0.22, 0.23, 0.22), 0.7, 0.5)
 	var glass := _plain(Color(0.3, 0.32, 0.3, 0.6), 0.05, 0.6)
 	glass.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	_materials[&"glass"] = glass
@@ -329,6 +410,7 @@ func _build_dog() -> void:
 	for i in DOG_HIPS.size():
 		_build_dog_leg(i)
 	_build_hatches()
+	_build_interior()
 
 
 ## Torse (profil relevé sur la vue de côté) : poitrail haut et profond, dos

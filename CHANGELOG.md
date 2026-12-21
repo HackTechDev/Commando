@@ -3448,3 +3448,9 @@
 - Pour monter, il se baisse (torse descendu, pattes repliées, ventre à deux mètres et demi du sol sans le toucher), la porte de chaque flanc s'abat vers le bas, puis la rampe repliée en accordéon bascule et se déplie panneau par panneau jusqu'au sol (environ 5 s).
 - Chacun va au pied de la rampe la plus proche et monte à pied jusqu'à sa place ; une fois tout le monde à bord, il replie les rampes, ferme et se relève. Pour descendre : la rampe du côté de sa place. Il ne repart qu'une fois relevé ; ses collisions de torse descendent avec lui.
 - `WardogModel.hatch_goal`, `is_hatch_open()`, `ramp_points()` ; `Wardog._climbers`.
+
+## Wardog : la cabine
+
+- Cabine dans le torse, au niveau du seuil des portes : poste de pilotage au poitrail (siège, pupitre, trois écrans des caméras de la tête, manches), cloison basse, poste du tireur sous la tourelle (siège, colonne du périscope, poignées, écran), sas balisé entre les deux portes, banquettes des passagers face à face, râteliers contre la croupe.
+- À bord, les opérateurs sont assis et visibles à leur place (comme dans le Viper) ; les places suivent le torse quand il se baisse ou se balance. Ils marchent de la rampe jusqu'à leur siège, et de leur siège à la rampe pour descendre.
+- Vu du dessus, la coque s'estompe sur l'équipage (`Wardog.ABOARD_FADE`) ; la cabine reste nette (méta `occlusion_keep`), sans ombre.

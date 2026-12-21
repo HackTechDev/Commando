@@ -11,6 +11,10 @@ extends Hexapod
 ## se relève une fois tout le monde à bord. Pour descendre, de même : on
 ## sort par la rampe du côté de sa place. Il ne repart que rampes repliées.
 ##
+## À bord, chacun est assis et visible à sa place dans la cabine du torse
+## (`WardogModel._build_interior`) ; vue de dessus, la coque s'estompe
+## (`ABOARD_FADE`) et laisse voir l'aménagement.
+##
 ## Reprend de l'`Hexapod` la marche au clic
 ## droit au sol (pieds plantés, pivot sur place, marche arrière), l'équipage
 ## enfermé et protégé, le radar (ici la tête de capteurs, qui balaie), le
@@ -44,6 +48,8 @@ const DOG_GUN_NOISE := 55.0
 const RAMP_FOOT := Vector3(13.0, 0.0, 0.0)
 ## Montée et descente des rampes (m/s) ; distance au pied d'où l'on monte.
 const CLIMB_SPEED := 2.2
+## Opacité retirée à la coque qui cache l'équipage.
+const ABOARD_FADE := 0.82
 const RAMP_REACH := 1.8
 ## Agrandissement et allongement du modèle (`WardogModel`).
 const S := WardogModel.SIZE
@@ -158,11 +164,26 @@ func _update_boarders() -> void:
 			_start_climb(unit, _side_of(unit.global_position), true)
 
 
-func _start_climb(unit: Commando, side: float, up: bool) -> void:
+## Place libre que personne ne gagne déjà par la rampe.
+func _free_climb_seat() -> int:
+	for index in _seat_order():
+		if seats[index] != null or vip_seats[index] != null:
+			continue
+		var taken := false
+		for climb: Dictionary in _climbers.values():
+			taken = taken or (climb["up"] and climb["seat"] == index)
+		if not taken:
+			return index
+	return -1
+
+
+func _start_climb(unit: Commando, side: float, up: bool, index: int = -1) -> void:
 	unit.stop()
 	unit.riding = self
-	unit.posture = SoldierModel.Posture.STANDING
-	_climbers[unit] = {"side": side, "up": up, "at": 0.0, "from": unit.global_position}
+	unit.add_collision_exception_with(self)
+	if up:
+		unit.posture = SoldierModel.Posture.STANDING
+	_climbers[unit] = {"side": side, "up": up, "at": 0.0, "from": unit.global_position, "seat": _free_climb_seat() if up else index}
 
 
 ## Descend par la rampe du côté de sa place, une fois la rampe au sol.
@@ -173,18 +194,17 @@ func dismount(unit: Commando) -> bool:
 	seats[index] = null
 	if index == GUNNER_SEAT:
 		set_gun_firing(false)
-	_start_climb(unit, -1.0 if WardogModel.DOG_SEATS[index].x < 0.0 else 1.0, false)
-	unit.global_position = _seat_point(index)
-	unit.visible = false
+	_start_climb(unit, -1.0 if WardogModel.DOG_SEATS[index].x < 0.0 else 1.0, false, index)
 	return true
 
 
 ## Chemin d'un opérateur sur la rampe (monde), dans son sens de marche.
 func _climb_path(climb: Dictionary) -> Array[Vector3]:
 	var points := _dog().ramp_points(climb["side"])
+	var seat_point: Vector3 = _seat_point(climb["seat"]) if climb["seat"] >= 0 else points[2]
 	if climb["up"]:
-		return [climb["from"], points[0], points[1], points[2]] as Array[Vector3]
-	return [points[2], points[1], points[0], _ramp_foot(climb["side"])] as Array[Vector3]
+		return [climb["from"], points[0], points[1], points[2], seat_point] as Array[Vector3]
+	return [seat_point, points[2], points[1], points[0], _ramp_foot(climb["side"])] as Array[Vector3]
 
 
 func _update_climbers(delta: float) -> void:
@@ -200,11 +220,13 @@ func _update_climbers(delta: float) -> void:
 			continue
 		unit.velocity = Vector3.ZERO
 		var path := _climb_path(climb)
-		# Descente : il attend à sa place que la rampe soit au sol.
+		# Descente : il attend assis à sa place que la rampe soit au sol.
 		if not open:
 			unit.global_position = path[0]
 			continue
-		unit.visible = true
+		if unit.seated:
+			unit.seated = false
+			unit.posture = SoldierModel.Posture.STANDING
 		climb["at"] = float(climb["at"]) + CLIMB_SPEED * delta
 		var left: float = climb["at"]
 		var done := true
@@ -222,13 +244,60 @@ func _update_climbers(delta: float) -> void:
 			continue
 		_climbers.erase(unit)
 		unit.riding = null
-		if climb["up"] and seat(unit):
+		var index: int = climb["seat"]
+		if climb["up"] and (seat(unit, index) if index >= 0 and seats[index] == null and vip_seats[index] == null else seat(unit)):
 			continue
+		unit.remove_collision_exception_with(self)
 		_boarders.erase(unit)
 		# Arrivé en bas (ou plus de place en haut) : debout au pied.
 		unit.global_position = _ramp_foot(climb["side"])
 		unit.visible = true
 		unit.posture = SoldierModel.Posture.STANDING
+
+
+## Assis à sa place, visible dans la cabine.
+func _place(unit: Commando, index: int) -> void:
+	unit.add_collision_exception_with(self)
+	unit.posture = SoldierModel.Posture.CROUCHED
+	unit.seated = true
+	unit.visible = true
+	_hold(unit, index)
+
+
+func _place_vip(vip: Vip, index: int) -> void:
+	vip.add_collision_exception_with(self)
+	vip.posture = SoldierModel.Posture.CROUCHED
+	vip.seated = true
+	vip.visible = true
+	_hold(vip, index)
+
+
+func _hold(unit: Unit, index: int) -> void:
+	unit.velocity = Vector3.ZERO
+	unit.global_position = _seat_point(index)
+	unit.global_rotation = Vector3(0.0, global_rotation.y + WardogModel.DOG_SEAT_YAWS[index], 0.0)
+
+
+## L'équipage suit le torse, à l'arrêt comme en marche.
+func _carry_crew() -> void:
+	for index in seats.size():
+		if seats[index] and is_instance_valid(seats[index]) and not seats[index].is_dead:
+			_hold(seats[index], index)
+		if vip_seats[index] and is_instance_valid(vip_seats[index]):
+			_hold(vip_seats[index], index)
+
+
+func dismount_vip(vip: Vip) -> bool:
+	if not super(vip):
+		return false
+	vip.seated = false
+	vip.remove_collision_exception_with(self)
+	return true
+
+
+## Coque estompée sur l'équipage assis dans la cabine.
+func occlusion_fade() -> float:
+	return ABOARD_FADE if not crew().is_empty() else OcclusionFader.FADE
 
 
 ## Ne repart que rampes repliées et relevé ; en attendant, il garde son
@@ -258,6 +327,7 @@ func _physics_process(delta: float) -> void:
 	if not Engine.is_editor_hint():
 		_dog().show_missiles(missiles)
 		_update_climbers(delta)
+		_carry_crew()
 		# Les collisions du torse suivent sa hauteur.
 		var drop := (_dog().body.position.y - WardogModel.BODY_Y) * S
 		for index in _hull_shapes.size():
