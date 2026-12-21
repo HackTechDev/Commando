@@ -136,8 +136,6 @@ func _ready() -> void:
 			var y := GRIP * 0.5 + k * 4.0
 			grip.draw_line(Vector2(grip.size.x * 0.5 - 18.0, y), Vector2(grip.size.x * 0.5 + 18.0, y), Color(0.6, 0.7, 0.8, 0.8), 2.0))
 	layout.add_child(grip)
-	_spot = Settings.value("tips", "window_spot", Vector2.INF)
-	_text_height = Settings.value("tips", "window_height", 0.0)
 	# Le texte prend sa hauteur une fois mis en page.
 	_body.minimum_size_changed.connect(_place)
 	get_parent_control().resized.connect(_place)
@@ -151,12 +149,16 @@ func _ready() -> void:
 	get_parent().add_child.call_deferred(_reopen)
 	_reopen.visible = false
 	visible = false
-	_show_key()
-	Settings.changed.connect(_show_key)
+	_read_settings()
+	Settings.changed.connect(_read_settings)
 
 
-## Touche affichée sur les deux boutons (elle se règle dans les options).
-func _show_key() -> void:
+## Place et hauteur retenues ; touche affichée sur les deux boutons (elle se
+## règle dans les options).
+func _read_settings() -> void:
+	_spot = Settings.value(HudMover.SECTION, "tip_spot", Vector2.INF)
+	_text_height = Settings.value(HudMover.SECTION, "tip_height", 0.0)
+	_place()
 	var key := KeyNames.label(&"toggle_tip")
 	_close.text = "%s  ×" % key
 	_close.tooltip_text = "Masquer l'astuce (%s)" % key
@@ -282,5 +284,8 @@ func _on_grip_input(event: InputEvent) -> void:
 
 
 func _remember_place() -> void:
-	Settings.set_value("tips", "window_spot", _spot)
-	Settings.set_value("tips", "window_height", _text_height)
+	# Chaque réglage enregistré fait relire les deux.
+	var spot := _spot
+	var height := _text_height
+	Settings.set_value(HudMover.SECTION, "tip_spot", spot)
+	Settings.set_value(HudMover.SECTION, "tip_height", height)

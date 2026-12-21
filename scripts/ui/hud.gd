@@ -53,6 +53,7 @@ var options: OptionsPanel
 ## Date et heure de l'opération, et chronomètre (en haut à droite, avant
 ## l'alerte).
 var operation_label: Label
+var squad_mover: HudMover
 
 
 func _ready() -> void:
@@ -63,10 +64,15 @@ func _ready() -> void:
 		if node is Commando:
 			units.append(node as Commando)
 	units.sort_custom(func(a: Commando, b: Commando) -> bool: return a.unit_index < b.unit_index)
+	# Cartouches des opérateurs et barre des commandes : déplaçables.
+	squad_mover = HudMover.attach(_portraits, "squad")
+	add_child(squad_mover)
+	add_child(HudMover.attach(_action_bar, "commands"))
 	for unit in units:
 		var portrait := PORTRAIT_SCENE.instantiate() as UnitPortrait
 		_portraits.add_child(portrait)
 		portrait.setup(unit)
+		portrait.mover = squad_mover
 		unit.posture_changed.connect(func(_posture: SoldierModel.Posture) -> void: _refresh_actions())
 		unit.sling_changed.connect(func(_slung: bool) -> void: _refresh_actions())
 		unit.weapon_changed.connect(func(_secondary: bool) -> void: _refresh_actions())

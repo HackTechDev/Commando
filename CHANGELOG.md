@@ -3413,3 +3413,9 @@
 - F4 masque ou affiche la fenêtre d'astuce (didacticiel, carte du Serenity) ; la touche est rappelée sur les boutons et se règle dans les options.
 - Carte du Serenity : astuce masquée, elle reste fermée aux parties suivantes ; la rouvrir annule ce choix. Passer sur le « ? » jaune l'affiche toujours. Le didacticiel, lui, l'ouvre toujours (`TutorialStation.remember_as`).
 - La fenêtre d'astuce se déplace par son titre et se redimensionne en hauteur par la poignée du bas ; une barre de défilement apparaît si le texte ne tient pas. Place et hauteur sont retenues, pour toutes les cartes ; un double clic sur le titre rend celles d'origine.
+
+## Interface déplaçable
+
+- Les cartouches des opérateurs (ensemble) et la barre des commandes se déplacent en les glissant ; leur place est retenue et elles restent en entier à l'écran (`HudMover`).
+- Un clic simple agit comme avant ; un glissement ne sélectionne personne et ne déclenche aucune commande. Un opérateur est donc sélectionné quand on relâche le bouton de la souris, et non à l'appui.
+- Options : « Remettre l'interface en place » (cartouches, commandes, fenêtre d'astuce).

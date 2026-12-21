@@ -163,6 +163,12 @@ func _build() -> void:
 	keys_button.pressed.connect(keys_panel.open)
 	keys_panel.closed.connect(func() -> void: keys_button.grab_focus())
 	column.add_child(keys_button)
+	var layout_button := Button.new()
+	layout_button.name = "ResetLayout"
+	layout_button.text = "Remettre l'interface en place"
+	layout_button.tooltip_text = "Opérateurs, commandes et fenêtre d'astuce reviennent à leur place d'origine"
+	layout_button.pressed.connect(func() -> void: Settings.clear_section(HudMover.SECTION))
+	column.add_child(layout_button)
 	var close_button := Button.new()
 	close_button.name = "Close"
 	close_button.text = "Retour"

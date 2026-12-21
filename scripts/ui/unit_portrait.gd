@@ -1,7 +1,8 @@
 class_name UnitPortrait
 extends PanelContainer
 ## Portrait d'un opérateur dans le HUD : vie, posture, munitions, sélection.
-## Clic : sélectionner (Maj : ajouter). Double clic : centrer la caméra.
+## Clic : sélectionner (Maj : ajouter). Double clic : centrer la caméra. Glisser :
+## déplacer tous les portraits (`HudMover`), sans changer la sélection.
 
 const POSTURE_NAMES: Dictionary = {
 	SoldierModel.Posture.STANDING: "Debout",
@@ -14,7 +15,10 @@ const POSTURE_NAMES: Dictionary = {
 @export var healthy_color := Color(0.35, 0.8, 0.4)
 @export var wounded_color := Color(0.9, 0.25, 0.2)
 
+## Déplacement du bloc des portraits (posé par le HUD).
+var mover: HudMover
 var _unit: Commando
+var _double: bool = false
 var _style: StyleBoxFlat
 var _fill: StyleBoxFlat
 
@@ -127,13 +131,17 @@ func _build_face(unit: Commando) -> void:
 
 func _gui_input(event: InputEvent) -> void:
 	var button := event as InputEventMouseButton
-	if button == null or not button.pressed or button.button_index != MOUSE_BUTTON_LEFT:
+	if button == null or button.button_index != MOUSE_BUTTON_LEFT:
 		return
 	accept_event()
-	if _unit.is_dead or _unit.is_evacuated:
+	# Au relâchement : on sait alors si c'était un clic ou un déplacement.
+	if button.pressed:
+		_double = button.double_click
+		return
+	if _unit.is_dead or _unit.is_evacuated or (mover and mover.dragged):
 		return
 	SelectionManager.select([_unit] as Array[Commando], Input.is_action_pressed(&"select_additive"))
-	if button.double_click:
+	if _double:
 		var rig := get_viewport().get_camera_3d().get_parent() as CameraRig
 		if rig:
 			rig.focus_on(_unit.global_position)

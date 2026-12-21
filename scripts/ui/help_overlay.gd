@@ -89,6 +89,7 @@ const SECTIONS: Array = [
 		[[&"camera_tilt_up", &"camera_tilt_down"], "Monter / descendre la caméra (maintenir)"],
 		[[&"camera_focus"], "Centrer sur la sélection"],
 		[[&"view_level_down", &"view_level_up"], "Étage affiché : descendre / monter"],
+		[["Glisser les opérateurs, les commandes ou le titre de l'astuce"], "Les déplacer (Options : les remettre en place)"],
 		[[&"toggle_help"], "Afficher / masquer cette aide"],
 	]],
 ]
