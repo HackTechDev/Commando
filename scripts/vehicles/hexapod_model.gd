@@ -139,6 +139,12 @@ func gun_muzzle() -> Vector3:
 	return GATLING_MUZZLE
 
 
+## Hauteur de la caisse au repos, dans le repère du véhicule (le modèle peut
+## être agrandi : `WardogModel`).
+func ride_height() -> float:
+	return rest_height * scale.y
+
+
 # --- Interface de `SabreModel` (sans objet ici) ------------------------------------
 
 func roll(_distance: float) -> void:

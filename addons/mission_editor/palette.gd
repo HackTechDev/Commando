@@ -107,7 +107,7 @@ static func entries() -> Array[Dictionary]:
 		{"id": "stingray", "label": "KA-50 Stingray (6 places)", "category": "Extraction et véhicules", "parent": "NavigationRegion3D", "tool": "point"},
 		{"id": "sabre", "label": "Sabre", "category": "Extraction et véhicules", "parent": "NavigationRegion3D", "tool": "point"},
 		{"id": "hexapod", "label": "Hexapode", "category": "Extraction et véhicules", "parent": "NavigationRegion3D", "tool": "point"},
-		{"id": "wardog", "label": "Wardog (robot quadrupède, 3 places)", "category": "Extraction et véhicules", "parent": "NavigationRegion3D", "tool": "point"},
+		{"id": "wardog", "label": "Wardog (robot quadrupède géant, 4 places)", "category": "Extraction et véhicules", "parent": "NavigationRegion3D", "tool": "point"},
 		{"id": "mrap", "label": "MRAP (Cougar 6×6)", "category": "Extraction et véhicules", "parent": "NavigationRegion3D", "tool": "point"},
 		{"id": "viper", "label": "Viper sable (blindé à coupole)", "category": "Extraction et véhicules", "parent": "NavigationRegion3D", "tool": "point"},
 		{"id": "viper_olive", "label": "Viper olive (blindé à coupole)", "category": "Extraction et véhicules", "parent": "NavigationRegion3D", "tool": "point"},

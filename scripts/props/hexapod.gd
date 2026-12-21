@@ -380,7 +380,7 @@ static func radar_echo(parent: Node, at: Vector3) -> void:
 ## voit (de plus loin qu'un homme, `SIGHT_FACTOR`), la nuit seulement de
 ## près tous feux éteints.
 func sight_zone(_zone: VisionComponent.Zone, vision: VisionComponent) -> VisionComponent.Zone:
-	var center := global_position + Vector3.UP * (_hexa().rest_height + 0.3)
+	var center := global_position + Vector3.UP * (_hexa().ride_height() + 0.3)
 	var local := vision.to_local(center)
 	var flat := Vector2(local.x, local.z)
 	var far := vision.config.far_range * SIGHT_FACTOR
@@ -403,7 +403,7 @@ func take_shot(damage: float, at: Vector3, _from: Vector3) -> void:
 	if is_wrecked:
 		return
 	var local := to_local(at)
-	if local.y < _hexa().rest_height - 0.45 and GameRng.chance(self, LEG_CHANCE):
+	if local.y < _hexa().ride_height() - 0.45 and GameRng.chance(self, LEG_CHANCE):
 		_puncture()
 	if local.z > 0.6:
 		_hit_engine(damage * ARMOR)
@@ -417,7 +417,7 @@ func shields_rider(damage: float, from: Vector3) -> bool:
 	var toward := to_local(from)
 	toward.y = 0.0
 	toward = toward.normalized() if toward.length() > 0.1 else Vector3.FORWARD
-	var at := Vector3(toward.x * HALF, _hexa().rest_height + GameRng.of(self).randf_range(-0.2, 0.6), clampf(toward.z * 1.3, -1.3, 1.4))
+	var at := Vector3(toward.x * HALF, _hexa().ride_height() + GameRng.of(self).randf_range(-0.2, 0.6), clampf(toward.z * 1.3, -1.3, 1.4))
 	take_shot(damage, to_global(at), from)
 	return true
 
@@ -425,7 +425,7 @@ func shields_rider(damage: float, from: Vector3) -> bool:
 func blast(at: Vector3, radius: float) -> void:
 	if is_wrecked:
 		return
-	var distance := maxf(at.distance_to(global_position + Vector3.UP * _hexa().rest_height) - 1.8, 0.0)
+	var distance := maxf(at.distance_to(global_position + Vector3.UP * _hexa().ride_height()) - 1.8, 0.0)
 	if distance > radius:
 		return
 	var share := 1.0 - distance / radius

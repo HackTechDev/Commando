@@ -21,20 +21,29 @@ extends HexapodModel
 ## Avec un équipage, la tête balaie de gauche à droite (radar du `Hexapod`).
 ## Un missile tiré disparaît de son rail (`show_missiles`).
 ##
-## Repère : l'avant vers -Z, posé au sol (y = 0) ; 5,5 m de long du nez de
-## la tête à la croupe, 1,9 m de large aux missiles, 3,3 m au sommet de la
+## Taille : le torse a celle du fuselage du Convertible (environ 20 m de
+## long, 4,2 m de large, 3,5 m de haut) et contient les quatre places. Le
+## robot est construit à petite échelle puis agrandi (`SIZE`, toutes les
+## mesures ci-dessous sont avant agrandissement) ; le torse, ses missiles et
+## son cadre sont en plus allongés (`STRETCH`, nœud `Hull`).
+##
+## Repère : l'avant vers -Z, posé au sol (y = 0) ; environ 24 m du nez de la
+## tête à la croupe, 6,7 m de large aux missiles, 11 m au sommet de la
 ## tourelle.
 
+## Agrandissement du modèle, allongement du torse.
+const SIZE := 3.4
+const STRETCH := 1.47
 ## Hauteur de l'axe du torse au repos.
 const BODY_Y := 2.0
 ## Épaules et hanches (repère du torse) ; pieds au repos (repère du modèle).
 const DOG_HIPS: Array[Vector3] = [
-	Vector3(-0.6, -0.2, -1.4), Vector3(0.6, -0.2, -1.4),
-	Vector3(-0.6, -0.1, 1.45), Vector3(0.6, -0.1, 1.45),
+	Vector3(-0.6, -0.2, -1.4 * STRETCH), Vector3(0.6, -0.2, -1.4 * STRETCH),
+	Vector3(-0.6, -0.1, 1.45 * STRETCH), Vector3(0.6, -0.1, 1.45 * STRETCH),
 ]
 const DOG_FEET: Array[Vector3] = [
-	Vector3(-0.68, 0.0, -1.9), Vector3(0.68, 0.0, -1.9),
-	Vector3(-0.68, 0.0, 2.0), Vector3(0.68, 0.0, 2.0),
+	Vector3(-0.68, 0.0, -1.4 * STRETCH - 0.5), Vector3(0.68, 0.0, -1.4 * STRETCH - 0.5),
+	Vector3(-0.68, 0.0, 1.45 * STRETCH + 0.55), Vector3(0.68, 0.0, 1.45 * STRETCH + 0.55),
 ]
 ## Trot : diagonales.
 const DIAGONALS: Array[Array] = [[0, 3], [1, 2]]
@@ -50,10 +59,11 @@ const PASTERN_TILT := 0.17
 const HOCK := 0.6
 const HOCK_TILT := 0.35
 const PAW_HEIGHT := 0.14
-## Places de l'équipage, dans le torse : pilote, tireur, passager.
+## Places de l'équipage, dans le torse : pilote, tireur, deux passagers.
 const DOG_SEATS: Array[Vector3] = [
-	Vector3(0.0, 1.95, -1.0), Vector3(0.0, 1.95, 0.0), Vector3(0.0, 1.95, 0.9),
-	Vector3(0.0, 1.95, 0.9), Vector3(0.0, 1.95, 0.9),
+	Vector3(-0.25, 1.95, -0.6 * STRETCH), Vector3(0.25, 1.95, -0.6 * STRETCH),
+	Vector3(-0.25, 1.95, 0.7 * STRETCH), Vector3(0.25, 1.95, 0.7 * STRETCH),
+	Vector3(0.25, 1.95, 0.7 * STRETCH),
 ]
 ## Bouche de l'arme de la tourelle (repère de `gun_pivot`).
 const LAUNCHER_MUZZLE := Vector3(0.0, 0.67, -0.85)
@@ -67,7 +77,9 @@ const MISSILE_LENGTH := 3.1
 const SCAN_ANGLE := 0.45
 const SCAN_SPEED := 0.9
 
-## Tête (elle balaie), missiles (gauche, droite).
+## Torse allongé (il porte le cadre, les rails et les missiles), tête (elle
+## balaie), missiles (gauche, droite).
+var hull: Node3D
 var head: Node3D
 var missile_nodes: Array[Node3D] = []
 
@@ -78,17 +90,19 @@ var _scan: float = 0.0
 
 
 func _ready() -> void:
+	scale = Vector3.ONE * SIZE
 	rest_feet = DOG_FEET
 	gait_groups = DIAGONALS
 	rest_height = BODY_Y
-	step_trigger = 0.34
-	lead = 0.4
-	swing_slow = 0.42
-	swing_fast = 0.24
-	lift = 0.26
+	# Foulée (m, monde) à l'échelle du robot.
+	step_trigger = 0.34 * SIZE
+	lead = 0.45
+	swing_slow = 0.75
+	swing_fast = 0.45
+	lift = 0.26 * SIZE
 	bob_height = 0.05
 	sway_width = 0.0
-	pitch_span = 3.9
+	pitch_span = DOG_FEET[2].z - DOG_FEET[0].z
 	roll_span = 1.36
 	wreck_height = 0.85
 	# Le radar (la tête qui balaie) attend un équipage.
@@ -98,8 +112,12 @@ func _ready() -> void:
 	_rest_pose()
 
 
+## Places dans le repère du véhicule (agrandies).
 func seat_spots() -> Array[Vector3]:
-	return DOG_SEATS
+	var spots: Array[Vector3] = []
+	for seat in DOG_SEATS:
+		spots.append(seat * SIZE)
+	return spots
 
 
 func gun_muzzle() -> Vector3:
@@ -149,10 +167,14 @@ func _build_dog() -> void:
 	body.name = "Body"
 	body.position = Vector3(0.0, BODY_Y, 0.0)
 	add_child(body)
+	hull = Node3D.new()
+	hull.name = "Hull"
+	hull.scale = Vector3(1.0, 1.0, STRETCH)
+	body.add_child(hull)
 	_build_torso()
 	_build_back()
 	_build_neck()
-	_commit("Torso", body)
+	_commit("Torso", hull)
 	_build_head()
 	_build_launcher()
 	for side: float in [-1.0, 1.0]:
@@ -250,7 +272,7 @@ func _build_neck() -> void:
 func _build_head() -> void:
 	head = Node3D.new()
 	head.name = "Head"
-	head.position = Vector3(0.0, 0.92, -2.05)
+	head.position = Vector3(0.0, 0.92, -2.05 * STRETCH)
 	body.add_child(head)
 	var sections: Array[Array] = [
 		[0.38, 0.2, -0.16, 0.22, 0.08, 0.06],
@@ -287,12 +309,13 @@ func _build_head() -> void:
 ## latéraux, couronne dentée, caisson chanfreiné à poignées et loquets,
 ## embrasure et canon courts à l'avant.
 func _build_launcher() -> void:
-	_cylinder(&"dark", Vector3(0.0, 0.45, -0.25), Vector3(0.0, 0.64, -0.25), 0.22, 14)
-	_cylinder(&"metal", Vector3(0.0, 0.62, -0.25), Vector3(0.0, 0.66, -0.25), 0.26, 14)
+	var ring_z := -0.25 * STRETCH
+	_cylinder(&"dark", Vector3(0.0, 0.45, ring_z), Vector3(0.0, 0.64, ring_z), 0.22, 14)
+	_cylinder(&"metal", Vector3(0.0, 0.62, ring_z), Vector3(0.0, 0.66, ring_z), 0.26, 14)
 	_commit("LauncherRing", body)
 	gun_pivot = Node3D.new()
 	gun_pivot.name = "GunPivot"
-	gun_pivot.position = Vector3(0.0, 0.64, -0.25)
+	gun_pivot.position = Vector3(0.0, 0.64, ring_z)
 	body.add_child(gun_pivot)
 	_box(&"dark", Vector3(0.0, 0.2, 0.12), Vector3(0.18, 0.4, 0.18))
 	for side: float in [-1.0, 1.0]:
@@ -326,11 +349,11 @@ func _build_launcher() -> void:
 func _build_missile(side: float) -> void:
 	_box(&"metal", Vector3(side * 0.68, MISSILE_Y, -0.75), Vector3(0.12, 0.08, 2.0))
 	_box(&"dark", Vector3(side * 0.66, MISSILE_Y - 0.06, -0.75), Vector3(0.1, 0.05, 1.6))
-	_commit("Rail%s" % ("L" if side < 0.0 else "R"), body)
+	_commit("Rail%s" % ("L" if side < 0.0 else "R"), hull)
 	var missile := Node3D.new()
 	missile.name = "Missile%s" % ("L" if side < 0.0 else "R")
 	missile.position = Vector3(side * MISSILE_X, MISSILE_Y, MISSILE_NOSE)
-	body.add_child(missile)
+	hull.add_child(missile)
 	var r := MISSILE_RADIUS
 	var tail := MISSILE_LENGTH
 	_cylinder(&"missile", Vector3(0.0, 0.0, 0.2), Vector3(0.0, 0.0, tail), r, 14)
@@ -469,7 +492,7 @@ func _solve_legs() -> void:
 		var lower_length := FOREARM if front else SHIN
 		var last_length := PASTERN if front else HOCK
 		var tilt := PASTERN_TILT if front else HOCK_TILT
-		var ankle_world := _feet[i] + Vector3.UP * PAW_HEIGHT
+		var ankle_world := _feet[i] + basis * Vector3(0.0, PAW_HEIGHT, 0.0)
 		var joint_world := ankle_world + basis * (Vector3(0.0, cos(tilt), sin(tilt)) * last_length)
 		var to_local := func(point: Vector3) -> Vector3: return (body.to_local(point) if is_inside_tree() else point - body.position) - DOG_HIPS[i]
 		var joint: Vector3 = to_local.call(joint_world)

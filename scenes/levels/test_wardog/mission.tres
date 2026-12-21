@@ -11,7 +11,7 @@ text = "Conduire le Wardog jusqu'au cercle jaune, au nord, au-delà du portail"
 [resource]
 script = ExtResource("2_info")
 title = "Essai du Wardog"
-description = "Carte d'essai du Wardog, robot quadrupède de reconnaissance et d'attaque, sans ennemis. Trois opérateurs montent dans son torse (clic droit sur le robot) : pilote, tireur de la tourelle, passager. Clic droit au sol pour le faire marcher : il trotte, pieds plantés, et suit le relief (butte à l'ouest, rochers à l'est). Clic milieu sur un opérateur à bord : tourelle de 12,7, et deux missiles antichar pour le tireur ou le passager, robot à l'arrêt (épaves de chars au nord-est et au nord-ouest). Avec un équipage, sa tête balaie les alentours (radar). Passez le portail et arrêtez-vous dans le cercle jaune."
+description = "Carte d'essai du Wardog, robot quadrupède géant de reconnaissance et d'attaque (son torse a la taille du fuselage du Convertible), sans ennemis. Quatre opérateurs montent dans son torse (clic droit sur le robot) : pilote, tireur de la tourelle, deux passagers. Clic droit au sol pour le faire marcher : il trotte, pieds plantés, et suit le relief (butte à l'ouest, rochers à l'est) ; il pivote lentement et il lui faut de larges passages. Clic milieu sur un opérateur à bord : tourelle de 12,7, et deux missiles antichar pour le tireur ou un passager, robot à l'arrêt (épaves de chars au nord-est et au nord-ouest). Avec un équipage, sa tête balaie les alentours (radar). Passez le portail et arrêtez-vous dans le cercle jaune."
 camo = "woodland"
 time = "11:00"
 order = 35
