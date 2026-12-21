@@ -3433,3 +3433,8 @@
 
 - Modèle refait sur les silhouettes relevées dans la planche de référence (vues de côté, de dessus, de face) : poitrail haut et profond, dos plat, ventre qui remonte vers une croupe fine, tête en coin plus grande à face inclinée (bandeau lumineux, trois objectifs) et articulation ronde sur la joue, épaulières et cuissards épais plus larges que le torse, gros disque de hanche, pattes presque droites (épaule et hanche, coude ou genou, poignet ou jarret), pieds longs et larges à quatre griffes.
 - Agrandi d'un bloc (×5,2) au lieu d'un torse étiré : il garde la longueur du fuselage du Convertible (20 m de torse) avec les proportions des images, 16 m au sommet de la tête. Trot à 8 m/s ; carte d'essai inchangée.
+
+## Wardog : la course
+
+- Double clic droit au sol (opérateur à bord sélectionné) : le Wardog court jusqu'au point, à 18 m/s au lieu de 8, foulées plus rapides (jusqu'à 0,16 s) : la foulée ne dépasse pas ce que les pattes atteignent (`HexapodModel.max_stride`), et le pied se pose un peu en avant de sa place (`land_ahead`) pour ne pas traîner derrière, et ses pas s'entendent à 40 m au lieu de 22. Il reprend le pas à l'arrivée ou au prochain ordre simple.
+- `HexapodModel.fast_speed` : vitesse à laquelle la foulée est la plus courte (3 m/s pour l'hexapode, inchangé) ; `Hexapod._step_noise()` : portée du bruit d'une foulée.

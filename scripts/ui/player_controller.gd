@@ -1122,6 +1122,9 @@ func _order(screen_position: Vector2, run: bool) -> void:
 		if aircraft == null and collider:
 			aircraft = collider.get_parent() as Tiltrotor
 		var problem: String
+		# Double clic : le Wardog court.
+		if vehicle is Wardog:
+			(vehicle as Wardog).running = run
 		if aircraft and aircraft != vehicle.stowed_in:
 			problem = vehicle.load_into(aircraft)
 		elif Input.is_action_pressed(&"select_additive"):

@@ -137,6 +137,11 @@ func _place_lamps() -> void:
 		_lamps[i].position = Vector3(-0.4 + 0.8 * i, HexapodModel.BODY_HEIGHT + 0.33, -1.36)
 
 
+## Portée du bruit d'une foulée (m).
+func _step_noise() -> float:
+	return STEP_NOISE
+
+
 ## Où l'on monte et descend (repère du véhicule).
 func _rear_exit() -> Vector3:
 	return REAR_EXIT
@@ -313,7 +318,7 @@ func _on_foot_down(at: Vector3) -> void:
 		return
 	_step_sound_left = 0.15
 	Sfx.play_at(&"stomp", at, -4.0, 0.1)
-	EventBus.noise_emitted.emit(at, STEP_NOISE, &"distraction")
+	EventBus.noise_emitted.emit(at, _step_noise(), &"distraction")
 
 
 func _physics_process(delta: float) -> void:

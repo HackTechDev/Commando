@@ -92,6 +92,15 @@ var sway_width: float = 0.04
 var pitch_span: float = 3.4
 var roll_span: float = 4.0
 var wreck_height: float = 0.55
+## Vitesse (m/s) à laquelle la foulée est la plus courte (`swing_fast`).
+var fast_speed: float = 3.0
+## Avance (s) gardée au moment où le pied se pose : il se pose là où sera sa
+## place un peu plus tard, pour ne pas traîner derrière en marche rapide (0 :
+## il se pose sur sa place, comme l'hexapode).
+var land_ahead: float = 0.0
+## Longueur d'une foulée au plus (m, monde) : en marche rapide, les pas
+## s'accélèrent pour que les pattes suivent (0 : pas de limite).
+var max_stride: float = 0.0
 
 ## Caisse (elle porte la cabine, la gatling et le radar).
 var body: Node3D
@@ -454,13 +463,16 @@ func _ground(point: Vector3) -> Vector3:
 func _update_gait(delta: float) -> void:
 	var speed := _velocity.length() + absf(_turn_rate) * 1.5
 	if _swinging_group >= 0:
+		# Il accélère pendant la foulée : elle se raccourcit.
+		if max_stride > 0.0 and speed > 0.1:
+			_swing_time = minf(_swing_time, maxf(swing_fast, max_stride / (2.0 * speed)))
 		var landed := true
 		for index: int in gait_groups[_swinging_group]:
 			_swing[index] = minf(_swing[index] + delta / _swing_time, 1.0)
 			var t := _swing[index]
 			var eased := t * t * (3.0 - 2.0 * t)
 			# La cible suit encore le véhicule pendant la foulée.
-			_to[index] = _to[index].lerp(_target(index, lead * (1.0 - t)), minf(1.0, delta * 6.0))
+			_to[index] = _to[index].lerp(_target(index, lead * (1.0 - t) + land_ahead), minf(1.0, delta * 6.0))
 			var foot := _from[index].lerp(_to[index], eased)
 			foot.y += sin(t * PI) * lift * clampf(_from[index].distance_to(_to[index]) / 0.6, 0.4, 1.0)
 			_feet[index] = foot
@@ -491,7 +503,9 @@ func _update_gait(delta: float) -> void:
 		if worst[next] < threshold:
 			return
 	_swinging_group = next
-	_swing_time = lerpf(swing_slow, swing_fast, clampf(speed / 3.0, 0.0, 1.0))
+	_swing_time = lerpf(swing_slow, swing_fast, clampf(speed / fast_speed, 0.0, 1.0))
+	if max_stride > 0.0 and speed > 0.1:
+		_swing_time = clampf(minf(_swing_time, max_stride / (2.0 * speed)), swing_fast, swing_slow)
 	for index: int in gait_groups[next]:
 		_from[index] = _feet[index]
 		_to[index] = _target(index, lead if moving else 0.0)

@@ -98,9 +98,14 @@ func _ready() -> void:
 	rest_height = BODY_Y
 	# Foulée (m, monde) à l'échelle du robot.
 	step_trigger = 0.34 * SIZE
-	lead = 0.45
+	lead = 0.2
+	# Du pas lent (0,75 s par foulée) à la course (0,16 s) : la foulée ne
+	# dépasse pas ce que les pattes atteignent.
 	swing_slow = 0.75
-	swing_fast = 0.45
+	swing_fast = 0.16
+	fast_speed = 18.0
+	land_ahead = 0.06
+	max_stride = 1.1 * SIZE
 	lift = 0.26 * SIZE
 	bob_height = 0.05
 	sway_width = 0.0

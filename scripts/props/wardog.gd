@@ -10,6 +10,9 @@ extends Hexapod
 ## enfermé et protégé, le radar (ici la tête de capteurs, qui balaie), le
 ## blindage et la patte touchée qui ralentit. Diffère par :
 ## - le trot, plus rapide (`DOG_SPEED`), mais il pivote lentement (`DOG_TURN`) ;
+## - la course (`running`, ordre donné d'un double clic) : `RUN_SPEED`,
+##   foulées plus rapides, pas qui s'entendent de plus loin (`RUN_NOISE`) ;
+##   il reprend le pas à l'arrivée ;
 ## - la tourelle en caisson sur le dos (mitrailleuse de 12,7 mm) ;
 ## - deux missiles antichar le long des flancs (`missiles`), tirés depuis le
 ##   menu de bord par le tireur ou un passager, robot à l'arrêt ; le gauche
@@ -19,6 +22,9 @@ extends Hexapod
 
 const DOG_SPEED := 8.0
 const DOG_TURN := 0.5
+const RUN_SPEED := 18.0
+const RUN_NOISE := 40.0
+const WALK_NOISE := 22.0
 const DOG_MISSILES := 2
 const DOG_GUN_RANGE := 45.0
 const DOG_GUN_DAMAGE := 45.0
@@ -50,6 +56,10 @@ func _ready() -> void:
 	_gun.noise = DOG_GUN_NOISE
 	_gun.turn_speed = 2.0
 	_gun.tracer_color = Color(1.0, 0.75, 0.35)
+
+
+## Il court jusqu'au bout de l'ordre en cours.
+var running: bool = false
 
 
 func _dog() -> WardogModel:
@@ -100,9 +110,17 @@ func _vip_seat_order() -> Array[int]:
 
 
 func _physics_process(delta: float) -> void:
+	if not Engine.is_editor_hint():
+		if not is_driving:
+			running = false
+		walk_speed = RUN_SPEED if running else DOG_SPEED
 	super(delta)
 	if not Engine.is_editor_hint():
 		_dog().show_missiles(missiles)
+
+
+func _step_noise() -> float:
+	return RUN_NOISE if running else WALK_NOISE
 
 
 # --- Missiles ---------------------------------------------------------------------
