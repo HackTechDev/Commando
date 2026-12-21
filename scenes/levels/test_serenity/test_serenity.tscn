@@ -9,6 +9,7 @@
 [ext_resource type="Script" path="res://scripts/props/building.gd" id="building"]
 [ext_resource type="PackedScene" path="res://scenes/props/low_wall.tscn" id="low_wall"]
 [ext_resource type="Script" path="res://scripts/levels/flyover_scenery.gd" id="scenery"]
+[ext_resource type="Script" path="res://scripts/props/tiltrotor.gd" id="tiltrotor"]
 
 [sub_resource type="Environment" id="env"]
 background_mode = 1
@@ -73,6 +74,17 @@ roughness = 1.0
 material = SubResource("field_mat")
 size = Vector2(5000, 5000)
 
+[sub_resource type="StandardMaterial3D" id="pad_mat"]
+albedo_color = Color(0.3, 0.3, 0.31, 1)
+roughness = 0.95
+
+[sub_resource type="CylinderMesh" id="pad_mesh"]
+material = SubResource("pad_mat")
+top_radius = 10.5
+bottom_radius = 10.5
+height = 0.04
+radial_segments = 48
+
 [node name="TestSerenity" type="Node3D"]
 script = ExtResource("root")
 
@@ -103,6 +115,15 @@ mesh = SubResource("ground_mesh")
 script = ExtResource("serenity")
 zone_objective = &"serenity_round"
 flight_objective = &"serenity_flight"
+
+[node name="Stingray" type="StaticBody3D" parent="NavigationRegion3D"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 30, 0, -108)
+script = ExtResource("tiltrotor")
+airframe = 3
+livery = 0
+tail_number = "01"
+ends_mission = false
+dock_objective = &"serenity_dock"
 
 [node name="Hangar" type="Node3D" parent="NavigationRegion3D"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 100, 0, 10)
@@ -177,6 +198,10 @@ repeat = true
 metadata/serenity_action = "circuit"
 
 [node name="Decor" type="Node3D" parent="."]
+
+[node name="StingrayPad" type="MeshInstance3D" parent="Decor"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 30, 0.02, -108)
+mesh = SubResource("pad_mesh")
 
 [node name="CircuitMark" type="MeshInstance3D" parent="Decor"]
 transform = Transform3D(0.5, 0, 0, 0, 1, 0, 0, 0, 0.5, -32, 0.03, -50)

@@ -364,6 +364,8 @@ enum Airframe { QUAD, OSPREY, DAP, STINGRAY }
 @export var hover_objective: StringName = &""
 ## Objectif rempli après un tour de piste avec au moins un opérateur à bord.
 @export var tour_objective: StringName = &""
+## Objectif rempli une fois garé dans la soute d'un vaisseau (`dock`).
+@export var dock_objective: StringName = &""
 @export var rappel_objective: StringName = &""
 ## Appareil d'extraction : absent jusqu'à l'appel (`call_in`).
 @export var extraction: bool = false
@@ -458,6 +460,15 @@ var _tour_path: Curve3D
 var _tour_travel: float = 0.0
 var _tour_home := Transform3D.IDENTITY
 var _tour_lands: bool = true
+## Vaisseau où l'appareil est garé ; vaisseau où il entre ou d'où il sort
+## (`dock`, `undock`) ; côté par où il passe (±1), essais d'attente, position et
+## cap au bout des trajets déjà programmés.
+var docked_in: FlyingShip
+var docking: FlyingShip
+var _dock_side: float = 1.0
+var _dock_tries: int = 0
+var _planned := Vector3.ZERO
+var _planned_yaw: float = 0.0
 var is_flying: bool = false
 ## En vol stationnaire (monté, pas encore reposé).
 var is_airborne: bool = false
@@ -816,7 +827,7 @@ static func is_revealed_body(collider: Object) -> bool:
 func set_ramp_closed(closed: bool, animate: bool = true) -> bool:
 	if closed == is_ramp_closed or is_destroyed or is_flying or is_moving or is_away or is_inbound:
 		return false
-	if is_ramp_blocked():
+	if is_ramp_blocked() or (docked_in and docked_in.is_flying()):
 		return false
 	_apply_ramp(closed, animate)
 	Sfx.play_at(&"clink", to_global(model.ramp_hinge().origin * frame_scale), -4.0)
@@ -869,6 +880,8 @@ func take_off_problem() -> String:
 		return "appareil détruit"
 	if is_flying:
 		return "déjà en vol"
+	if docked_in:
+		return "garé dans la soute : sortir d'abord"
 	if is_away or is_inbound:
 		return "pas encore arrivé"
 	if is_disabled:
@@ -933,6 +946,12 @@ func body_rids() -> Array[RID]:
 ## Raison pour laquelle on ne peut pas monter en vol stationnaire (vide :
 ## c'est possible).
 func rise_problem() -> String:
+	if docked_in:
+		return "garé dans la soute : sortir d'abord"
+	return _start_problem()
+
+
+func _start_problem() -> String:
 	if is_destroyed:
 		return "appareil détruit"
 	if is_away or is_inbound:
@@ -1063,8 +1082,7 @@ func fly_tour() -> bool:
 	_tour_lands = not is_airborne
 	if not is_ramp_closed:
 		_apply_ramp(true, true)
-	for unit in passengers():
-		unit.set_meta(FlyingShip.CARRIER_META, model)
+	_mark_passengers()
 	EventBus.radio_message.emit("Drone : « Rampe fermée. Tour de piste. »")
 	tour = Tour.RISING
 	# On regarde voler l'appareil : coque opaque (`toggle_hull` la rouvre).
@@ -1146,9 +1164,259 @@ func _end_tour() -> void:
 	hull_opaque = false
 	is_cruising = false
 	model.cruising = false
+	_unmark_passengers()
+
+
+## Passagers suivis par la caméra et les vues subjectives.
+func _mark_passengers() -> void:
+	for unit in passengers():
+		unit.set_meta(FlyingShip.CARRIER_META, model)
+
+
+func _unmark_passengers() -> void:
 	for node in get_tree().get_nodes_in_group(&"commandos"):
 		if node.has_meta(FlyingShip.CARRIER_META) and node.get_meta(FlyingShip.CARRIER_META) == model:
 			node.remove_meta(FlyingShip.CARRIER_META)
+
+
+# --- Soute d'un vaisseau --------------------------------------------------------
+
+## Hauteur des patins au-dessus du plancher pendant l'entrée (m) ; vitesses en
+## approche, sous le vaisseau et dans la porte (m/s) ; durée de la pose (s) ;
+## attente d'un passage libre avant de renoncer (s).
+const DOCK_CLEARANCE := 0.6
+const DOCK_APPROACH := 11.0
+const DOCK_UNDER := 7.0
+const DOCK_CREEP := 3.0
+const DOCK_TOUCH := 3.0
+const DOCK_PATIENCE := 20
+
+## Vaisseau de la carte dont la soute accueille l'appareil, ou null.
+func dock_ship() -> FlyingShip:
+	if not model.fits_hold:
+		return null
+	for node in get_tree().get_nodes_in_group(FlyingShip.GROUP):
+		var ship := node as FlyingShip
+		if ship and ship.dock_spot != Vector3.INF:
+			return ship
+	return null
+
+
+## Raison pour laquelle l'appareil ne peut pas se garer dans la soute du
+## vaisseau (vide : c'est possible).
+func dock_problem() -> String:
+	var ship := dock_ship()
+	if ship == null:
+		return "pas de vaisseau"
+	if docked_in:
+		return "déjà garé"
+	if slung_load:
+		return "charge élinguée"
+	var problem := fly_problem() if is_airborne else rise_problem()
+	return problem if problem != "" else ship.dock_problem(self)
+
+
+## Se gare dans la soute : décolle s'il est posé, rejoint le côté du vaisseau,
+## passe sous le cou, s'aligne devant la porte, entre à reculons et se pose. La
+## rampe du vaisseau s'ouvre s'il le faut.
+func dock() -> bool:
+	if dock_problem() != "":
+		return false
+	var ship := dock_ship()
+	var gate := _begin_docking(ship)
+	EventBus.radio_message.emit("Drone : « Je me gare dans %s. »" % ship.dock_name)
+	_flight = create_tween()
+	if not is_airborne:
+		ground_y = global_position.y
+		_spin_up()
+		hover_height = HOVER_LEVELS[0]
+		_leg(global_position + Vector3.UP * hover_height, 0.0, model.hover_time)
+	is_airborne = false
+	_dock_side = 1.0 if ship.to_local(global_position).x >= 0.0 else -1.0
+	var aside := _dock_aside(ship)
+	# Au-dessus de ce qui se trouve entre lui et le point d'attente.
+	var samples := PackedVector3Array()
+	var count := ceili(_planned.distance_to(aside) / 4.0)
+	for k in count + 1:
+		samples.append(_planned.lerp(aside, float(k) / maxi(count, 1)))
+	var height := maxf(_planned.y, _highest_along(samples) + 8.0)
+	_leg(Vector3(_planned.x, height, _planned.z), DOCK_UNDER)
+	_veer_to(aside)
+	_leg(Vector3(aside.x, height, aside.z), DOCK_APPROACH)
+	_veer_to(gate)
+	_leg(aside, DOCK_UNDER)
+	_leg(gate, DOCK_UNDER)
+	_veer(ship.global_rotation.y)
+	_flight.tween_callback(_wait_lane.bind(_enter_hold, _give_up))
+	return true
+
+
+## Raison pour laquelle l'appareil garé ne peut pas sortir (vide : il peut).
+func undock_problem() -> String:
+	if docked_in == null:
+		return "pas garé"
+	var problem := _start_problem()
+	return problem if problem != "" else docked_in.dock_problem(self)
+
+
+## Sort de la soute, nez devant, et reste en stationnaire à côté du vaisseau.
+func undock() -> bool:
+	if undock_problem() != "":
+		return false
+	_begin_docking(docked_in)
+	EventBus.radio_message.emit("Drone : « Rampe fermée. Je sors. »")
+	_flight = create_tween()
+	_spin_up()
+	_flight.tween_callback(_wait_lane.bind(_leave_hold, _stay_docked))
+	return true
+
+
+## Début d'une manœuvre dans la soute : rampes, passagers, coque opaque.
+## Renvoie le point d'alignement devant la porte (monde).
+func _begin_docking(ship: FlyingShip) -> Vector3:
+	docking = ship
+	ship.hosted = self
+	if not ship.ramp_down():
+		ship.open_cargo()
+	ship.bay_busy = true
+	if not is_ramp_closed:
+		_apply_ramp(true, true)
+	if _rope:
+		_rope.queue_free()
+		_rope = null
+	_mark_passengers()
+	_carry(passengers())
+	hull_opaque = true
+	is_moving = true
+	_noise_left = 0.0
+	_dock_tries = 0
+	_planned = global_position
+	_planned_yaw = global_rotation.y
+	return _dock_gate(ship)
+
+
+func _dock_gate(ship: FlyingShip) -> Vector3:
+	return ship.to_global(Vector3(ship.dock_spot.x, ship.dock_spot.y + DOCK_CLEARANCE, ship.dock_gate))
+
+
+## Point d'attente, sur le côté du vaisseau, à hauteur de la porte.
+func _dock_aside(ship: FlyingShip) -> Vector3:
+	return ship.to_global(Vector3(_dock_side * ship.dock_side, ship.dock_spot.y + DOCK_CLEARANCE, ship.dock_gate))
+
+
+func _spin_up() -> void:
+	_flight.tween_property(model, "rotor_speed", FLIGHT_ROTOR_SPEED, model.spin_up_time).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+
+
+## Ajoute à `_flight` un trajet jusqu'à `goal`, à `speed` de moyenne (ou en
+## `time` secondes).
+func _leg(goal: Vector3, speed: float, time: float = 0.0) -> void:
+	var distance := _planned.distance_to(goal)
+	if distance > 0.05:
+		_flight.tween_property(self, "global_position", goal, time if time > 0.0 else maxf(distance / speed, 1.5)) \
+				.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	_planned = goal
+
+
+func _veer(yaw: float) -> void:
+	var turn := wrapf(yaw - _planned_yaw, -PI, PI)
+	if absf(turn) > 0.01:
+		_flight.tween_property(self, "global_rotation:y", _planned_yaw + turn, maxf(absf(turn) * TURN_TIME, 0.8)) \
+				.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	_planned_yaw += turn
+
+
+func _veer_to(point: Vector3) -> void:
+	var flat := point - _planned
+	if Vector2(flat.x, flat.z).length() > 1.0:
+		_veer(atan2(-flat.x, -flat.z))
+
+
+## Attend, une seconde à la fois, que la rampe du vaisseau soit au sol et le
+## passage libre, puis appelle `next` ; après `DOCK_PATIENCE`, `give_up`.
+func _wait_lane(next: Callable, give_up: Callable) -> void:
+	if docking.ramp_down() and docking.lane_clear(self):
+		next.call()
+		return
+	if docking.ramp_down():
+		_dock_tries += 1
+		if _dock_tries == 1:
+			EventBus.radio_message.emit("Drone : « Quelqu'un sur le passage. J'attends qu'il se libère. »")
+	if _dock_tries > DOCK_PATIENCE:
+		EventBus.radio_message.emit("Drone : « Passage toujours occupé. Je renonce. »")
+		give_up.call()
+		return
+	_flight = create_tween()
+	_flight.tween_interval(1.0)
+	_flight.tween_callback(_wait_lane.bind(next, give_up))
+
+
+## Entre à reculons, se pose, coupe les rotors.
+func _enter_hold() -> void:
+	var place := docking.dock_place().origin
+	ground_y = place.y
+	_flight = create_tween()
+	_leg(place + Vector3.UP * DOCK_CLEARANCE, DOCK_CREEP)
+	_leg(place, 0.0, DOCK_TOUCH)
+	_flight.tween_callback(func() -> void:
+		if dock_objective != &"":
+			EventBus.objective_completed.emit(dock_objective))
+	_stay_docked()
+
+
+## Posé dans la soute : rotors coupés, rampe abaissée.
+func _stay_docked() -> void:
+	# Entrée : suite du trajet en cours ; sortie abandonnée : il n'a pas bougé.
+	if docked_in:
+		_flight = create_tween()
+	_flight.tween_property(model, "rotor_speed", 0.0, model.spin_down_time).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	_flight.tween_callback(func() -> void:
+		docked_in = docking
+		_end_docking()
+		_arrived(false)
+		_apply_ramp(false, true)
+		EventBus.radio_message.emit("Drone : « Garé dans la soute. Rampe abaissée. »"))
+
+
+func _leave_hold() -> void:
+	_flight = create_tween()
+	_leg(_planned + Vector3.UP * DOCK_CLEARANCE, 0.0, DOCK_TOUCH)
+	_leg(_dock_gate(docking), DOCK_CREEP)
+	_give_up_legs()
+
+
+## Passage bouché : retour en stationnaire à côté du vaisseau.
+func _give_up() -> void:
+	_flight = create_tween()
+	_give_up_legs()
+
+
+## Du point d'alignement au stationnaire, à côté du vaisseau.
+func _give_up_legs() -> void:
+	var ship := docking
+	var aside := _dock_aside(ship)
+	_veer_to(aside)
+	_flight.tween_callback(func() -> void: ground_y = _surface_below(global_position, Vector3(aside.x, ship.global_position.y, aside.z)).y)
+	_leg(aside, DOCK_UNDER)
+	var below := _surface_below(aside, Vector3(aside.x, ship.global_position.y, aside.z)).y
+	hover_height = HOVER_LEVELS[0]
+	_leg(Vector3(aside.x, below + hover_height, aside.z), DOCK_CREEP)
+	_flight.tween_callback(func() -> void:
+		ground_y = below
+		docked_in = null
+		ship.hosted = null
+		_end_docking()
+		_arrived(true))
+
+
+## Manœuvre finie ou interrompue : le vaisseau reprend la main sur sa rampe.
+func _end_docking() -> void:
+	docking.bay_busy = false
+	if docked_in == null:
+		docking.hosted = null
+	docking = null
+	hull_opaque = false
+	_unmark_passengers()
 
 
 ## Passagers emportés : ils suivent l'appareil, physique suspendue.
@@ -1984,6 +2252,10 @@ func _shot_down() -> void:
 	is_disabled = true
 	if tour != Tour.NONE:
 		_end_tour()
+	if docking:
+		docked_in = null
+		ground_y = _surface_below(global_position, Vector3(global_position.x, ground_y, global_position.z)).y
+		_end_docking()
 	_drop_load_now()
 	if pickup_left > 0.0:
 		pickup_left = 0.0
@@ -2808,7 +3080,8 @@ func destroy() -> void:
 ## Sauvegarde rapide (`QuickSave`).
 func save_state() -> Dictionary:
 	return {"destroyed": is_destroyed, "ramp_closed": is_ramp_closed, "airborne": is_airborne, "ground_y": ground_y,
-		"position": global_position if not is_moving else Vector3.INF, "yaw": global_rotation.y, "hover_height": hover_height,
+		"position": (docked_in.dock_place().origin if docked_in else global_position) if not is_moving else Vector3.INF, "yaw": docked_in.global_rotation.y if docked_in else global_rotation.y,
+		"docked": docked_in != null, "hover_height": hover_height,
 		"away": is_away or is_inbound or is_diverting, "diversion_used": diversion_used, "supplies": supplies, "pickup_left": pickup_left, "documents_aboard": _documents_aboard,
 		"sling": String(slung_load.get_path()) if slung_load and _sling_dir >= 0 else "",
 		"sling_hang": _sling_hang, "structure": structure, "disabled": is_disabled, "insertion": insertion,
@@ -2817,6 +3090,18 @@ func save_state() -> Dictionary:
 
 
 func load_state(data: Dictionary) -> void:
+	# En pleine manœuvre dans une soute : elle est abandonnée.
+	if docking:
+		if _flight:
+			_flight.kill()
+		docked_in = null
+		_end_docking()
+		_arrived(false)
+	if docked_in:
+		docked_in.hosted = null
+	docked_in = dock_ship() if data.get("docked", false) else null
+	if docked_in:
+		docked_in.hosted = self
 	# En plein tour de piste : rendu posé à sa place, passagers libérés.
 	if tour != Tour.NONE:
 		if _flight:

@@ -3387,3 +3387,11 @@
 - Effets : nacelles qui piquent avec la vitesse, flammes et lueur des tuyères selon la poussée, feux rouges clignotants, éclats blancs au bout des ailes, projecteurs d'atterrissage près du sol (tous éteints en vol tous feux éteints), en plus de la poussière et du son.
 - Carte d'essai : cercle bleu qui lance un tour à vide, vu du sol ; campagne autour de l'aire ; objectif « Faire un tour de piste » (`tour_objective`).
 - Correction : le feu blanc de l'aileron arrière gauche ne se décolle plus en vol (il suivait la bascule d'une nacelle).
+
+## Stingray : entrée et sortie en vol dans la soute du Serenity
+
+- « Se garer dans le Serenity » dans le menu de bord (`Tiltrotor.dock`), posé ou en stationnaire : l'appareil rejoint le côté du vaisseau, passe sous le cou, s'aligne devant la porte, entre à reculons et se pose à l'avant de la soute, rampe abaissée. La rampe du vaisseau s'ouvre seule.
+- « Sortir de la soute » (`undock`) : il ressort nez devant et reste en stationnaire à côté du vaisseau.
+- Quelqu'un sur le passage : il attend, puis renonce après 20 s. Pendant la manœuvre, la rampe reste ouverte et le Serenity ne décolle pas.
+- Garé, il est arrimé : il suit le Serenity pendant son tour de piste, avec ceux qui sont à bord. Il ne peut pas sortir en vol.
+- Carte d'essai du Serenity : un Stingray près de l'équipe, objectif « Garer le Stingray dans la soute » (`dock_objective`) ; deux piles de caisses reculées vers le fond.

@@ -1709,6 +1709,8 @@ static func aircraft_options(aircraft: Tiltrotor, crew: Commando = null) -> Arra
 				"detail": ("%d m : bruit à %d m" % [height, radius]) if problem == "" else problem, "enabled": problem == ""})
 		if aircraft.model.tour_speed > 0.0:
 			options.append(_tour_option(aircraft))
+		if aircraft.dock_ship():
+			options.append(_dock_option(aircraft))
 		var landing := aircraft.land_problem()
 		options.append({"id": &"land", "label": "Atterrir", "detail": "avec ceux à bord" if landing == "" else landing,
 			"enabled": landing == ""})
@@ -1717,17 +1719,32 @@ static func aircraft_options(aircraft: Tiltrotor, crew: Commando = null) -> Arra
 		var unfolding := aircraft.unfold_problem()
 		options.append({"id": &"unfold", "label": "Déplier l'appareil",
 			"detail": "aile, nacelles et pales : %d s" % int(Tiltrotor.UNFOLD_TIME) if unfolding == "" else unfolding, "enabled": unfolding == ""})
+	# Garé dans la soute d'un vaisseau : il ne peut qu'en sortir.
+	if aircraft.docked_in:
+		options.append(_dock_option(aircraft))
+		return options
 	var rising := aircraft.rise_problem()
 	options.append({"id": &"rise", "label": "Monter",
 		"detail": "vol stationnaire à %d m" % Tiltrotor.HOVER_HEIGHT if rising == "" else rising, "enabled": rising == ""})
 	if aircraft.model.tour_speed > 0.0:
 		options.append(_tour_option(aircraft))
+	if aircraft.dock_ship():
+		options.append(_dock_option(aircraft))
 	# L'appareil d'extraction repart seul, une fois tout le monde à bord.
 	if aircraft.ends_mission and not aircraft.extraction:
 		var problem := aircraft.take_off_problem()
 		options.append({"id": &"pilot", "label": "Piloter", "detail": "décoller avec l'équipe" if problem == "" else problem,
 			"enabled": problem == ""})
 	return options
+
+
+## Entrée du menu de bord pour la soute d'un vaisseau : y entrer, en sortir.
+static func _dock_option(aircraft: Tiltrotor) -> Dictionary:
+	if aircraft.docked_in:
+		var leaving := aircraft.undock_problem()
+		return {"id": &"undock", "label": "Sortir de la soute", "detail": "puis stationnaire à côté du vaisseau" if leaving == "" else leaving, "enabled": leaving == ""}
+	var problem := aircraft.dock_problem()
+	return {"id": &"dock", "label": "Se garer dans " + aircraft.dock_ship().dock_name, "detail": "entre en vol par la rampe et se pose dans la soute" if problem == "" else problem, "enabled": problem == ""}
 
 
 ## Entrée « Tour de piste » du menu de bord.
@@ -1936,6 +1953,10 @@ func _on_radial_chosen(id: StringName) -> void:
 				done = aircraft.rise()
 			elif id == &"tour":
 				done = aircraft.fly_tour()
+			elif id == &"dock":
+				done = aircraft.dock()
+			elif id == &"undock":
+				done = aircraft.undock()
 			elif id == &"unfold":
 				done = aircraft.unfold()
 			elif id == &"land":

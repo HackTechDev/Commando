@@ -54,8 +54,9 @@ const DECKS := {"Upper": SerenityInterior.TOP - 1.6, "Mid": SerenityInterior.MID
 ## Piles de caisses (repère du nœud, au plancher) : coin, colonnes (x) ×
 ## rangées (z) × étages.
 const CRATE_STACKS: Array[Array] = [
-	[Vector3(-6.0, 0.0, -6.0), Vector3i(3, 2, 2)],
-	[Vector3(4.5, 0.0, -2.0), Vector3i(2, 2, 1)],
+	# L'avant reste libre : un Stingray s'y gare (`dock_spot`).
+	[Vector3(-5.0, 0.0, 6.4), Vector3i(3, 2, 2)],
+	[Vector3(4.0, 0.0, 6.4), Vector3i(2, 2, 1)],
 	[Vector3(-3.0, 0.0, 10.0), Vector3i(4, 2, 3)],
 	[Vector3(3.0, 0.0, 15.0), Vector3i(2, 3, 2)],
 	[Vector3(-10.5, 0.0, -2.0), Vector3i(1, 3, 1)],
@@ -104,6 +105,10 @@ func _init() -> void:
 	engine_pitch = Vector2(0.55, 1.05)
 	engine_range = 700.0
 	engine_noise = 90.0
+	dock_spot = Vector3(0.0, SerenityInterior.HOLD, -5.0)
+	dock_gate = -42.0
+	dock_side = 45.0
+	dock_name = "le Serenity"
 
 
 func _ready() -> void:
@@ -207,6 +212,10 @@ static func is_aboard(at: Vector3) -> bool:
 ## Bout de la rampe au sol (z).
 static func ramp_foot() -> float:
 	return HINGE.z - sqrt(RAMP_LENGTH * RAMP_LENGTH - HINGE.y * HINGE.y)
+
+
+func ramp_end() -> float:
+	return ramp_foot()
 
 
 func _build_interior() -> void:
@@ -388,6 +397,11 @@ func _pose_ramp() -> void:
 	_ramp.visible = cargo_open > 0.0 or _door_part == null or not _hull_shown
 	if _door_part:
 		_door_part.visible = cargo_open <= 0.0
+
+
+## Sans son modèle, le vaisseau n'a pas de soute.
+func dock_problem(craft: Node3D) -> String:
+	return super(craft) if model else "soute absente (modèle manquant)"
 
 
 # --- Vol --------------------------------------------------------------------

@@ -15,6 +15,7 @@ extends StaticBody3D
 ## (hauteurs, vitesse, durées, son) et dessine ses effets (`_set_tilt`,
 ## `_show_power`).
 
+const GROUP := &"flying_ships"
 const LAYER_FLOOR := 1 << 0
 const LAYER_OCCLUDERS := 1 << 1
 const CHECK_INTERVAL := 0.1
@@ -75,6 +76,17 @@ var engine_pitch := Vector2(0.75, 1.3)
 var engine_range: float = 500.0
 var engine_noise: float = 70.0
 
+## Emplacement d'un petit appareil dans la soute (`Tiltrotor.dock`), nez vers
+## l'avant, au plancher (repère du nœud ; INF : aucun) ; point d'alignement
+## devant la porte (z), point d'attente sur le côté (x) ; nom affiché.
+var dock_spot := Vector3.INF
+var dock_gate: float = 0.0
+var dock_side: float = 0.0
+var dock_name: String = ""
+## Appareil garé dans la soute, ou qui y manœuvre (`bay_busy`).
+var hosted: Node3D
+var bay_busy: bool = false
+
 ## Cellule mobile : modèle et aménagement.
 var airframe: Node3D
 var flight: Flight = Flight.PARKED
@@ -104,6 +116,7 @@ var _grace_left: float = 0.0
 func _enter_tree() -> void:
 	if not Engine.is_editor_hint():
 		add_to_group(QuickSave.GROUP)
+		add_to_group(GROUP)
 
 
 # --- À définir par le vaisseau ----------------------------------------------
@@ -177,6 +190,10 @@ func close_cargo() -> void:
 
 
 func toggle_cargo() -> void:
+	# Un appareil entre ou sort : la rampe reste ouverte.
+	if bay_busy:
+		EventBus.radio_message.emit("Pilote : « Appareil en manœuvre dans la soute. La rampe reste ouverte. »")
+		return
 	if cargo_open < 0.5:
 		open_cargo()
 	else:
@@ -188,6 +205,51 @@ func _animate(goal: float) -> void:
 		_tween.kill()
 	_tween = create_tween()
 	_tween.tween_property(self, "cargo_open", goal, open_time * absf(goal - cargo_open))
+
+
+# --- Appareil dans la soute -------------------------------------------------
+
+## Place de l'appareil garé (monde).
+func dock_place() -> Transform3D:
+	return global_transform * Transform3D(Basis.IDENTITY, dock_spot)
+
+
+## Raison pour laquelle `craft` ne peut ni entrer ni sortir (vide : il peut).
+func dock_problem(craft: Node3D) -> String:
+	if flight != Flight.PARKED:
+		return dock_name + " est en vol"
+	if bay_busy:
+		return "manœuvre en cours dans la soute"
+	if is_instance_valid(hosted) and hosted != craft:
+		return "soute déjà occupée"
+	for node in get_tree().get_nodes_in_group(&"climbables"):
+		var crate := node as Climbable
+		if crate and not crate.is_broken and _in_lane(crate.global_position, 1.0):
+			return "caisse sur le passage"
+	return ""
+
+
+## Vrai si personne n'est sur la rampe ni sur le passage de `craft`.
+func lane_clear(craft: Tiltrotor) -> bool:
+	for group: StringName in [&"commandos", Enemy.ALL_GROUP, &"vips"]:
+		for node in get_tree().get_nodes_in_group(group):
+			var unit := node as Node3D
+			if unit and _in_lane(unit.global_position, 0.6) and not craft.cabin_contains(unit.global_position + Vector3.UP * 0.3):
+				return false
+	return true
+
+
+## Vrai si `point` (monde) est sur la rampe ou l'emplacement (demi-largeur
+## d'un appareil : 6 m), à `margin` près.
+func _in_lane(point: Vector3, margin: float) -> bool:
+	var at := to_local(point)
+	return absf(at.x) < 6.0 + margin and at.z > ramp_end() - margin and at.z < dock_spot.z + 8.4 + margin \
+			and at.y > -0.5 and at.y < dock_spot.y + 7.0
+
+
+## Bout de la rampe au sol (z).
+func ramp_end() -> float:
+	return 0.0
 
 
 # --- Vol --------------------------------------------------------------------
@@ -205,6 +267,9 @@ func is_ready() -> bool:
 ## Fait un tour de piste (refuse s'il est déjà parti) ; referme la rampe.
 func fly_circuit() -> bool:
 	if flight != Flight.PARKED or airframe == null:
+		return false
+	if bay_busy:
+		EventBus.radio_message.emit("Pilote : « Appareil en manœuvre dans la soute. J'attends. »")
 		return false
 	flight = Flight.CLOSING
 	EventBus.radio_message.emit("Pilote : « Je ferme la rampe. On décolle, accrochez-vous. »")
@@ -380,6 +445,10 @@ func _grab() -> void:
 				body.collision_layer = 0
 			else:
 				body.process_mode = Node.PROCESS_MODE_DISABLED
+	# L'appareil garé dans la soute, arrimé.
+	if is_instance_valid(hosted):
+		_carried[hosted] = [airframe.global_transform.affine_inverse() * hosted.global_transform, hosted.process_mode, 0]
+		hosted.process_mode = Node.PROCESS_MODE_DISABLED
 
 
 func _carry() -> void:

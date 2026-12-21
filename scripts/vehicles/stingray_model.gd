@@ -152,6 +152,7 @@ func _init() -> void:
 	fire_passes = 2
 	cruise_speed = 36.0
 	tour_speed = 32.0
+	fits_hold = true
 	spin_up_time = 3.5
 	spin_down_time = 4.5
 	hover_time = 5.0

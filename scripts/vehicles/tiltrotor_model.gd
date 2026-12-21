@@ -201,6 +201,8 @@ var tour_brake: float = 3.0
 var tour_height: float = 45.0
 var tour_leg: float = 170.0
 var tour_radius: float = 75.0
+## Vrai si l'appareil tient dans la soute d'un vaisseau (`Tiltrotor.dock`).
+var fits_hold: bool = false
 ## En trajet rapide commandé (posé par `Tiltrotor`).
 var cruising: bool = false
 ## Cellule réelle (`Tiltrotor`) : vol scripté d'après les durées et les
