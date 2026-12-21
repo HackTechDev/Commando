@@ -11,10 +11,18 @@ La vidéo du court-métrage (trailer, `trailer.ogv`) est rangée de la même
 façon dans `../CommandoAsset/videos` (réglage `commando/assets/video_dir`, ou
 variable `COMMANDO_VIDEOS`) ; voir `tools/trailer/README.md`.
 
-Les modèles 3D convertis depuis Blender (`tools/blender/resize_model.py`) sont
-rangés dans `../CommandoAsset/vehicles/<nom>/` (réglage
-`commando/assets/model_dir`, ou variable `COMMANDO_MODELS`) : le Serenity
-(`serenity/serenity.glb` et `serenity_collision.glb`), de licence inconnue.
+Les modèles 3D convertis depuis Blender sont rangés dans
+`../CommandoAsset/vehicles/<nom>/` (réglage `commando/assets/model_dir`, ou
+variable `COMMANDO_MODELS`) : le Serenity, de licence inconnue. Le jeu lit
+`serenity/serenity.scn`, une scène Godot native, obtenue en deux étapes :
+
+1. Blender → glTF (`tools/blender/resize_model.py`) : `serenity.glb` (affichage)
+   et `serenity_collision.glb` (collision) ;
+2. glTF → scène Godot : `$G --headless --path . --script tools/godot/serenity_scene.gd`.
+
+La scène s'ouvre dans l'éditeur si le dossier est visible du projet (lien
+`build/CommandoAsset`). Relancer l'étape 2 écrase les retouches faites dans
+l'éditeur.
 
 Un matériau demande une texture par une métadonnée donnant son chemin relatif
 à ce dossier : `albedo_source`, `normal_source` ou `roughness_source`. Une

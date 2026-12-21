@@ -3312,3 +3312,8 @@
 
 - Clic gauche dans le vide pendant que des opérateurs sélectionnés courent : ils s'arrêtent et restent sélectionnés ; le clic suivant désélectionne comme avant. Un opérateur qui marche n'est pas concerné.
 - Le clic droit simple arrête désormais toute course, et plus seulement celle vers un point au sol : caisse, ennemi, véhicule (`Commando.is_running`, `SelectionManager.stop_walkers`).
+
+## Serenity : scène Godot native
+
+- `tools/godot/serenity_scene.gd` convertit les deux glTF en une scène `serenity.scn` : pièces peintes et orientées, matériaux nommés (`Coque`, `Details`, `Hublots`…), collision déjà creusée pour la soute.
+- `Serenity` charge cette scène au lieu des glTF : aspect et collision identiques, chargement du vaisseau environ six fois plus rapide.

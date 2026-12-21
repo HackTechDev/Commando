@@ -1,21 +1,13 @@
 @tool
 class_name Serenity
 extends StaticBody3D
-## Le Serenity, cargo de classe Firefly, posé (décor solide). Modèle externe,
-## converti depuis Blender en glTF (`tools/blender/resize_model.py`, voir
-## `assets/TEXTURES.md`) et lu à la volée depuis `AssetPaths.models_dir()` :
-##
-## - `serenity/serenity.glb` : le modèle affiché (164 m de long, le double
-##   du vaisseau de la série, pour une soute à l'échelle des opérateurs ;
-##   allégé) ;
-## - `serenity/serenity_collision.glb` : une version très simplifiée, dont
-##   les faces forment la collision (couche des occultants) : on passe
-##   sous les ailes et entre les pieds, pas à travers la coque.
-##
-## Le modèle d'origine n'a ni texture ni couleur (gris clair partout) : il
-## est repeint au chargement d'après le nom de ses matériaux (`PAINT`) :
-## coque gris chaud patiné, pièces de détail plus sombres, hublots, feux de
-## position lumineux.
+## Le Serenity, cargo de classe Firefly, posé (décor solide, 164 m de long).
+## Modèle Blender converti en scène Godot native (`tools/godot/serenity_scene.gd`,
+## voir `assets/TEXTURES.md`), lue depuis `AssetPaths.models_dir()` :
+## `serenity/serenity.scn` contient les pièces déjà peintes, orientées (avant
+## vers -Z), posées au sol et centrées (`Model`), et la collision tirée d'une
+## version très simplifiée (`Body/Hull`, couche des occultants) : on passe sous
+## les ailes et entre les pieds, pas à travers la coque.
 ##
 ## Soute praticable : le corps principal (plancher à `BAY_FLOOR`, de
 ## `BAY_FRONT` à `BAY_BACK`) est creusé dans la collision et fermé par des
@@ -26,29 +18,14 @@ extends StaticBody3D
 ## (`OcclusionFader`), presque entièrement s'il est à bord (`ABOARD_FADE`) ;
 ## l'aménagement de la soute (nœud `Interior`) reste net.
 ##
-## Le modèle est remis dans le repère du jeu : avant vers -Z, posé au sol
-## (y = 0), centré sur le nœud. Fichier manquant : un pavé gris marqué
-## « Modèle manquant » le remplace (collision comprise).
+## Fichier manquant : un pavé gris marqué « Modèle manquant » le remplace
+## (collision comprise).
 
 const LAYER_FLOOR := 1 << 0
 const LAYER_OCCLUDERS := 1 << 1
-const MODEL_FILE := "serenity/serenity.glb"
-const COLLISION_FILE := "serenity/serenity_collision.glb"
-## Le modèle Blender a son avant vers -X : quart de tour pour le mettre
-## vers -Z.
-const TURN := -PI * 0.5
-## Peinture : préfixe du nom de matériau → [couleur, rugosité, métal,
-## lumineux]. Le premier préfixe qui convient l'emporte.
-const PAINT: Array[Array] = [
-	["ClearGlass", Color(0.08, 0.1, 0.13), 0.1, 0.5, false],
-	["GreenGlass", Color(0.15, 1.0, 0.35), 0.4, 0.0, true],
-	["RedGlass", Color(1.0, 0.15, 0.1), 0.4, 0.0, true],
-	["WhiteGlass", Color(1.0, 0.95, 0.82), 0.4, 0.0, true],
-	["Glass", Color(0.36, 0.33, 0.3), 0.8, 0.35, false],
-	["Black", Color(0.07, 0.07, 0.07), 0.85, 0.2, false],
-	["SolarPanel", Color(0.12, 0.14, 0.32), 0.3, 0.5, false],
-	["Material", Color(0.53, 0.5, 0.45), 0.75, 0.3, false],
-]
+const SCENE_FILE := "serenity/serenity.scn"
+## Teinte de la rampe, celle de la coque.
+const HULL_COLOR := Color(0.53, 0.5, 0.45)
 ## Soute (repère du nœud, mètres) : plancher, demi-largeur praticable,
 ## avant (porte), fond et plafond.
 const BAY_FLOOR := 5.6
@@ -107,7 +84,7 @@ const PLACEHOLDER := Vector3(100.0, 24.0, 164.0)
 		cargo_open = clampf(value, 0.0, 1.0)
 		_pose_ramp()
 
-## Modèle chargé (nœud racine de la scène glTF), ou null.
+## Modèle (nœud `Model` de la scène convertie), ou null.
 var model: Node3D
 ## Boîte du modèle dans le repère du nœud.
 var bounds := AABB()
@@ -117,7 +94,6 @@ var _door_part: MeshInstance3D
 var _ramp_floor: StaticBody3D
 var _door_plug: StaticBody3D
 var _tween: Tween
-var _materials := {}
 ## Aménagement de la soute (plancher, passerelles, rampe, éclairage) : jamais
 ## estompé.
 var _interior: Node3D
@@ -128,89 +104,53 @@ func _ready() -> void:
 		child.free()
 	collision_layer = LAYER_OCCLUDERS
 	collision_mask = 0
-	var dir := AssetPaths.models_dir()
-	model = load_glb(dir.path_join(MODEL_FILE))
-	if model == null:
+	var scene := load_scene(AssetPaths.models_dir().path_join(SCENE_FILE))
+	if scene == null:
 		_placeholder()
 		return
-	model.name = "Model"
-	add_child(model)
-	_repaint(model)
-	var door := model.find_child(DOOR_PART, true, false)
-	_door_part = door as MeshInstance3D
-	model.rotation.y = TURN
-	# Posé au sol, centré : décalage tiré de la boîte du modèle tourné.
-	var box := _mesh_bounds(model)
-	model.position -= Vector3(box.get_center().x, box.position.y, box.get_center().z)
-	bounds = _mesh_bounds(model)
-	var hull := load_glb(dir.path_join(COLLISION_FILE))
-	if hull:
-		hull.rotation.y = TURN
-		hull.position = model.position
-		add_child(hull)
-		_add_collision(hull)
-		hull.queue_free()
-	else:
-		_add_box(bounds)
+	model = scene.get_node("Model") as Node3D
+	_door_part = model.find_child(DOOR_PART, true, false) as MeshInstance3D
+	# Le vaisseau porte lui-même la collision : c'est lui que touchent les
+	# rayons (clics, estompage).
+	for part: Node in [model, scene.get_node("Body/Hull")]:
+		part.owner = null
+		for child in part.find_children("*", "", true, false):
+			child.owner = null
+		part.get_parent().remove_child(part)
+		add_child(part)
+	scene.free()
+	bounds = mesh_bounds(model)
 	_build_bay()
 	_pose_ramp()
 	_apply_door(cargo_open >= 1.0)
 
 
-## Scène glTF lue à la volée, ou null (fichier absent ou illisible).
-static func load_glb(path: String) -> Node3D:
+## Scène convertie, ou null (fichier absent ou illisible).
+static func load_scene(path: String) -> Node3D:
 	if not FileAccess.file_exists(path):
-		push_warning("Serenity : modèle introuvable, %s" % path)
+		push_warning("Serenity : scène introuvable, %s (tools/godot/serenity_scene.gd)" % path)
 		return null
-	var document := GLTFDocument.new()
-	var state := GLTFState.new()
-	if document.append_from_file(path, state) != OK:
-		push_warning("Serenity : modèle illisible, %s" % path)
-		return null
-	return document.generate_scene(state) as Node3D
+	var packed := load(path) as PackedScene
+	return packed.instantiate() as Node3D if packed else null
 
 
-## Repeint chaque surface d'après le nom de son matériau (`PAINT`).
-func _repaint(root: Node3D) -> void:
-	for node in root.find_children("*", "MeshInstance3D", true, false):
-		var mesh := node as MeshInstance3D
-		if mesh.mesh == null:
-			continue
-		for i in mesh.mesh.get_surface_count():
-			var source := mesh.mesh.surface_get_material(i)
-			var name := source.resource_name if source else ""
-			for paint: Array in PAINT:
-				if not name.begins_with(paint[0]):
-					continue
-				mesh.set_surface_override_material(i, _paint_material(paint))
-				break
-
-
-## Matériau d'une entrée de `PAINT`, partagé par nom.
-func _paint_material(paint: Array) -> StandardMaterial3D:
-	if _materials.has(paint[0]):
-		return _materials[paint[0]]
+static func make_material(color: Color, roughness: float, metallic: float) -> StandardMaterial3D:
 	var material := StandardMaterial3D.new()
-	material.albedo_color = paint[1]
-	material.roughness = paint[2]
-	material.metallic = paint[3]
-	if paint[4]:
-		material.emission_enabled = true
-		material.emission = paint[1]
-		material.emission_energy_multiplier = 3.0
-	_materials[paint[0]] = material
+	material.albedo_color = color
+	material.roughness = roughness
+	material.metallic = metallic
 	return material
 
 
-## Boîte des maillages de `root`, dans le repère du nœud.
-func _mesh_bounds(root: Node3D) -> AABB:
+## Boîte des maillages de `root`, dans le repère de son parent.
+static func mesh_bounds(root: Node3D) -> AABB:
 	var box := AABB()
 	var first := true
 	for node in root.find_children("*", "MeshInstance3D", true, false):
 		var mesh := node as MeshInstance3D
 		if mesh.mesh == null:
 			continue
-		var local := _relative(mesh, root)
+		var local := relative(mesh, root)
 		var part := (root.transform * local) * mesh.mesh.get_aabb()
 		box = part if first else box.merge(part)
 		first = false
@@ -218,40 +158,13 @@ func _mesh_bounds(root: Node3D) -> AABB:
 
 
 ## Transformation de `node` dans le repère de `root`.
-static func _relative(node: Node3D, root: Node3D) -> Transform3D:
+static func relative(node: Node3D, root: Node3D) -> Transform3D:
 	var xform := Transform3D.IDENTITY
 	var current: Node = node
 	while current and current != root:
 		xform = (current as Node3D).transform * xform
 		current = current.get_parent()
 	return xform
-
-
-## Collision : toutes les faces des maillages de `hull`, en une forme
-## concave (repère du nœud).
-func _add_collision(hull: Node3D) -> void:
-	var faces := PackedVector3Array()
-	for node in hull.find_children("*", "MeshInstance3D", true, false):
-		var mesh := node as MeshInstance3D
-		if mesh.mesh == null:
-			continue
-		var xform := hull.transform * _relative(mesh, hull)
-		var points := mesh.mesh.get_faces()
-		for i in range(0, points.size(), 3):
-			var a := xform * points[i]
-			var b := xform * points[i + 1]
-			var c := xform * points[i + 2]
-			# La soute est creusée : ses parois sont des boîtes (`_build_bay`).
-			if BAY_CUT.has_point((a + b + c) / 3.0):
-				continue
-			faces.append_array([a, b, c])
-	var shape := ConcavePolygonShape3D.new()
-	shape.backface_collision = true
-	shape.set_faces(faces)
-	var collision := CollisionShape3D.new()
-	collision.name = "Hull"
-	collision.shape = shape
-	add_child(collision)
 
 
 func _add_box(box: AABB) -> void:
@@ -317,7 +230,7 @@ func _build_bay() -> void:
 	deck.name = "BayDeck"
 	var deck_mesh := BoxMesh.new()
 	deck_mesh.size = Vector3(BAY_HALF * 2.0, 0.1, BAY_BACK - BAY_FRONT)
-	deck_mesh.material = _paint_material(["Deck", Color(0.24, 0.23, 0.21), 0.8, 0.4, false])
+	deck_mesh.material = make_material(Color(0.24, 0.23, 0.21), 0.8, 0.4)
 	deck.mesh = deck_mesh
 	deck.position = Vector3(0.0, BAY_FLOOR - 0.05, (BAY_FRONT + BAY_BACK) * 0.5)
 	_interior.add_child(deck)
@@ -337,7 +250,7 @@ func _build_bay() -> void:
 	var plate := MeshInstance3D.new()
 	var plate_mesh := BoxMesh.new()
 	plate_mesh.size = Vector3(RAMP_HALF * 2.0, RAMP_THICK, RAMP_LENGTH)
-	plate_mesh.material = _paint_material(PAINT[PAINT.size() - 1])
+	plate_mesh.material = make_material(HULL_COLOR, 0.75, 0.3)
 	plate.mesh = plate_mesh
 	plate.position = Vector3(0.0, -RAMP_THICK * 0.5, -RAMP_LENGTH * 0.5)
 	_ramp.add_child(plate)
@@ -349,8 +262,8 @@ func _furnish() -> void:
 	var deck := BAY_FLOOR + CATWALK_HEIGHT
 	var inner := BAY_HALF - CATWALK_WIDTH
 	var back := BAY_BACK - CATWALK_WIDTH
-	var metal := _paint_material(["Catwalk", Color(0.2, 0.2, 0.19), 0.6, 0.6, false])
-	var rail := _paint_material(["Rail", Color(0.75, 0.6, 0.2), 0.5, 0.5, false])
+	var metal := make_material(Color(0.2, 0.2, 0.19), 0.6, 0.6)
+	var rail := make_material(Color(0.75, 0.6, 0.2), 0.5, 0.5)
 	# Passerelles : sol praticable (couche 1) et plateau visible.
 	var faces := PackedVector3Array()
 	for side: float in [-1.0, 1.0]:
@@ -534,7 +447,7 @@ func _placeholder() -> void:
 	mesh.position = bounds.get_center()
 	add_child(mesh)
 	var label := Label3D.new()
-	label.text = "Modèle manquant : %s" % AssetPaths.models_dir().path_join(MODEL_FILE)
+	label.text = "Modèle manquant : %s" % AssetPaths.models_dir().path_join(SCENE_FILE)
 	label.font_size = 64
 	label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	label.position = Vector3(0.0, PLACEHOLDER.y + 4.0, 0.0)
