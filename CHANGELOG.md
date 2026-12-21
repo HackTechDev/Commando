@@ -3344,3 +3344,11 @@
 
 - **`FlyingShip`** réunit la porte-rampe, le tour de piste, le transport de ce qui est à bord, le son et la sauvegarde rapide, jusqu'ici propres au Pélican. Le Pélican l'utilise ; son vol ne change pas.
 - Vue de dessus : la caméra recule devant le vaisseau en vol qu'elle suit, qui ne lui passe plus devant ou derrière.
+
+## Serenity : décollage et atterrissage
+
+- **Tour de piste** (environ 100 s) : la rampe se ferme, les nacelles d'ailes basculent tuyères vers le bas, le vaisseau s'élève à 30 m, fait un tour à gauche à 75 m, puis se repose à sa place. La rampe se rouvre s'il y a quelqu'un à bord.
+- Départ depuis le repère bleu derrière le siège du pilote, ou le cercle bleu au sol à gauche du nez (méta `serenity_action` = "circuit"). Objectif `serenity_flight`.
+- **Effets** (`SerenityEngines`) : flammes et lueurs des nacelles et du réacteur arrière, anneau gravitationnel qui tourne, poussière du sol sous chaque nacelle (elle coupe la vue sur sable ou neige), feux anticollision et éclats blancs, projecteurs d'atterrissage, assiette dans les virages, son, et bruit au sol qui intrigue les gardes.
+- Opérateurs, ennemis et caisses à bord sont emportés ; la caméra et les vues subjectives suivent le vaisseau.
+- Carte `test_serenity` : campagne survolée autour de l'aire (`FlyoverScenery`), dézoom plus large.

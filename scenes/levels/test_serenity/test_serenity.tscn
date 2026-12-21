@@ -8,6 +8,7 @@
 [ext_resource type="Script" path="res://scripts/levels/trigger_zone.gd" id="zone"]
 [ext_resource type="Script" path="res://scripts/props/building.gd" id="building"]
 [ext_resource type="PackedScene" path="res://scenes/props/low_wall.tscn" id="low_wall"]
+[ext_resource type="Script" path="res://scripts/levels/flyover_scenery.gd" id="scenery"]
 
 [sub_resource type="Environment" id="env"]
 background_mode = 1
@@ -53,6 +54,25 @@ bottom_radius = 1.5
 height = 0.04
 radial_segments = 40
 
+[sub_resource type="StandardMaterial3D" id="blue_mat"]
+albedo_color = Color(0.2, 0.45, 0.95, 1)
+roughness = 0.9
+
+[sub_resource type="CylinderMesh" id="blue_mesh"]
+material = SubResource("blue_mat")
+top_radius = 1.5
+bottom_radius = 1.5
+height = 0.04
+radial_segments = 40
+
+[sub_resource type="StandardMaterial3D" id="field_mat"]
+albedo_color = Color(0.44, 0.43, 0.3, 1)
+roughness = 1.0
+
+[sub_resource type="PlaneMesh" id="field_mesh"]
+material = SubResource("field_mat")
+size = Vector2(5000, 5000)
+
 [node name="TestSerenity" type="Node3D"]
 script = ExtResource("root")
 
@@ -82,6 +102,7 @@ mesh = SubResource("ground_mesh")
 [node name="Serenity" type="StaticBody3D" parent="NavigationRegion3D"]
 script = ExtResource("serenity")
 zone_objective = &"serenity_round"
+flight_objective = &"serenity_flight"
 
 [node name="Hangar" type="Node3D" parent="NavigationRegion3D"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 100, 0, 10)
@@ -139,7 +160,37 @@ size = Vector2(7, 13)
 event = NodePath("../NavigationRegion3D/Serenity")
 metadata/serenity_objective = "serenity_infirmary"
 
+[node name="CircuitConsole" type="Area3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -32, 0, -50)
+script = ExtResource("zone")
+size = Vector2(3, 3)
+event = NodePath("../NavigationRegion3D/Serenity")
+repeat = true
+metadata/serenity_action = "circuit"
+
+[node name="PilotSeat" type="Area3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.4, 31, -69.4)
+script = ExtResource("zone")
+size = Vector2(1.3, 1.3)
+event = NodePath("../NavigationRegion3D/Serenity")
+repeat = true
+metadata/serenity_action = "circuit"
+
 [node name="Decor" type="Node3D" parent="."]
+
+[node name="CircuitMark" type="MeshInstance3D" parent="Decor"]
+transform = Transform3D(0.5, 0, 0, 0, 1, 0, 0, 0, 0.5, -32, 0.03, -50)
+mesh = SubResource("blue_mesh")
+
+[node name="Field" type="MeshInstance3D" parent="Decor"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.06, 0)
+mesh = SubResource("field_mesh")
+
+[node name="Scenery" type="Node3D" parent="Decor"]
+script = ExtResource("scenery")
+clear_half = 160.0
+reach = 1100.0
+trees = 1900
 
 [node name="ConsoleMark" type="MeshInstance3D" parent="Decor"]
 transform = Transform3D(0.5, 0, 0, 0, 1, 0, 0, 0, 0.5, -26, 0.03, -50)
@@ -167,6 +218,7 @@ display_name = "Charlie"
 
 [node name="CameraRig" parent="." instance=ExtResource("cam")]
 position = Vector3(0, 0, -100)
+max_size = 120.0
 bounds = AABB(-140, 0, -140, 280, 0, 280)
 
 [node name="HUD" parent="." instance=ExtResource("hud")]

@@ -62,6 +62,8 @@ const ENGINE := Vector2(44.0, 60.0)
 const HATCH := -47.0
 const HELM := Vector2(-76.0, -58.0)
 const HELM_HALF := 7.4
+## Place du pilote, derrière le siège de droite (repère bleu : tour de piste).
+const PILOT := Vector3(3.4, BRIDGE, -69.4)
 ## Hauteur des salles.
 const ROOM := 4.2
 ## Volumes occupés : la coque y est creusée (`tools/godot/serenity_scene.gd`)
@@ -908,6 +910,7 @@ func _build_helm() -> void:
 		# Gaines souples au plafond.
 		for n in 10:
 			_top(&"steel", Vector3(side * (1.5 + n * 0.55), BRIDGE + ROOM - 0.5 - 0.35 * sin(n * 0.34), -65.4 + 0.3 * n), Vector3(0.5, 0.28, 0.28))
+	_cylinder(&"cyan", PILOT, PILOT + Vector3.UP * 0.03, 0.6, 24)
 	# Petites mascottes sur le pupitre, fanal vert, bouteille d'air.
 	for n in 3:
 		_put([&"green", &"rust", &"yellow"][n], Vector3(-4.4 + n * 0.3, BRIDGE + 0.85, -72.9), Vector3(0.18, 0.12, 0.1))
