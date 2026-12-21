@@ -103,6 +103,12 @@ var land_ahead: float = 0.0
 var max_stride: float = 0.0
 ## Pieds tenus par une posture (le Wardog baissé) : pas de foulée.
 var hold_feet: bool = false
+## Où un pied se pose : couches touchées, portée au-dessus et au-dessous de
+## sa place, corps ignorés (le véhicule lui-même).
+var ground_mask: int = MASK_GROUND
+var ground_up: float = 2.5
+var ground_down: float = 3.0
+var ground_exclude: Array[RID] = []
 
 ## Caisse (elle porte la cabine, la gatling et le radar).
 var body: Node3D
@@ -453,8 +459,8 @@ func _obstructed(spot: Vector3) -> bool:
 ## Point du sol à la verticale de `point` (le point lui-même s'il n'y en a
 ## pas).
 func _ground(point: Vector3) -> Vector3:
-	var from := point + Vector3.UP * 2.5
-	var query := PhysicsRayQueryParameters3D.create(from, point + Vector3.DOWN * 3.0, MASK_GROUND)
+	var from := point + Vector3.UP * ground_up
+	var query := PhysicsRayQueryParameters3D.create(from, point + Vector3.DOWN * ground_down, ground_mask, ground_exclude)
 	var hit := get_world_3d().direct_space_state.intersect_ray(query)
 	return hit["position"] if not hit.is_empty() else point
 

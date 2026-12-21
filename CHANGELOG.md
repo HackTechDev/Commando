@@ -3468,3 +3468,9 @@
 ## Wardog : seul le corps s'estompe
 
 - Avec un équipage, seul le corps s'estompe (torse, bassin, portes) ; pattes, tête, tourelle et missiles restent opaques (`WardogModel.hull_meshes`).
+
+## Wardog : il enjambe les obstacles
+
+- Rochers, murs, murets et talus de moins de 4,5 m (`Wardog.STEP_OVER`) : son chemin passe par-dessus (carte de navigation sans les obstacles bas, marche franchissable de 4,5 m : `VehicleNavigation`, méthode `nav_climb`), son gabarit ne commence qu'au-dessus, ses pieds se posent sur les rochers, le haut des murs et les talus, et sa hauteur suit celle de ses pieds.
+- `HexapodModel.ground_mask`, `ground_up`, `ground_down`, `ground_exclude` : où un pied se pose.
+- Carte d'essai : un muret de 2 m en travers de la route, un rocher de 3,5 m, un talus de 3 m avant le cercle d'arrivée.

@@ -30,6 +30,10 @@ extends Hexapod
 ## - deux missiles antichar le long des flancs (`missiles`), tirés depuis le
 ##   menu de bord par le tireur ou un passager, robot à l'arrêt ; le gauche
 ##   part le premier, chacun disparaît de son rail ;
+## - il enjambe rochers, murs, murets et talus plus bas que son ventre
+##   (`STEP_OVER`) : son chemin passe par-dessus (`nav_climb`), son gabarit
+##   ne commence qu'au-dessus (`footprint`), ses pieds se posent sur les
+##   rochers et le haut des murs, et sa hauteur suit celle de ses pieds ;
 ## - son gabarit : 23 m de long, 9 m de large aux épaulières ; on passe à pied
 ##   sous son ventre (à plus de 6 m du sol, debout), mais il lui faut de larges
 ##   passages ; rampes dépliées, 14,6 m de chaque côté.
@@ -47,6 +51,13 @@ const DOG_GUN_INTERVAL := 0.11
 const DOG_GUN_PAUSE := 1.0
 const DOG_GUN_SPREAD := 0.03
 const DOG_GUN_NOISE := 55.0
+## Obstacles enjambés (m) : plus bas que le ventre debout.
+const STEP_OVER := 4.5
+## Pieds : ce sur quoi ils se posent (sol et obstacles), portée de la
+## recherche au-dessus et au-dessous de leur place (m).
+const FOOT_MASK := 0b11
+const FOOT_REACH_UP := 6.0
+const FOOT_REACH_DOWN := 8.0
 ## Pied des rampes, de chaque côté (repère du véhicule, m).
 const RAMP_FOOT := Vector3(14.6, 0.0, 0.0)
 ## Montée et descente des rampes (m/s) ; distance au pied d'où l'on monte.
@@ -72,6 +83,11 @@ func _ready() -> void:
 		return
 	walk_speed = DOG_SPEED
 	walk_turn = DOG_TURN
+	var legs := _dog()
+	legs.ground_mask = FOOT_MASK
+	legs.ground_up = FOOT_REACH_UP
+	legs.ground_down = FOOT_REACH_DOWN
+	legs.ground_exclude = body_rids()
 	missiles = DOG_MISSILES
 	_gun.reach = DOG_GUN_RANGE
 	_gun.damage = DOG_GUN_DAMAGE
@@ -445,8 +461,26 @@ func _missile_tube() -> Vector3:
 
 # --- Gabarit ----------------------------------------------------------------------
 
+## Au-dessus de ce qu'il enjambe.
 func footprint() -> AABB:
-	return AABB(Vector3(-0.85 * S, 0.5, -12.6), Vector3(1.7 * S, 3.2 * S, 23.4))
+	return AABB(Vector3(-0.85 * S, STEP_OVER + 0.3, -12.6), Vector3(1.7 * S, 3.2 * S - STEP_OVER, 23.4))
+
+
+## Marche que son chemin franchit (m).
+func nav_climb() -> float:
+	return STEP_OVER
+
+
+## Hauteur de ses pieds (moyenne) : il passe au-dessus d'un muret sans y
+## monter, et monte sur un talus quand ses pieds y sont.
+func _ground_height() -> float:
+	var feet := _dog()._feet
+	if feet.is_empty():
+		return super()
+	var height := 0.0
+	for foot in feet:
+		height += foot.y
+	return height / feet.size()
 
 
 func half_extent() -> Vector2:

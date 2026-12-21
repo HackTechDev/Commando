@@ -160,6 +160,9 @@ func _forget(key: int) -> void:
 func _bake(vehicle: Node3D, radius: float) -> NavigationMesh:
 	var mesh := _region.navigation_mesh.duplicate() as NavigationMesh
 	mesh.agent_radius = radius
+	# Grand marcheur : il enjambe ce qui est plus bas que son ventre.
+	if vehicle.has_method(&"nav_climb"):
+		mesh.agent_max_climb = vehicle.call(&"nav_climb")
 	var source := NavigationMeshSourceGeometryData3D.new()
 	var body := vehicle as CollisionObject3D
 	var layer := body.collision_layer if body else 0
@@ -170,9 +173,12 @@ func _bake(vehicle: Node3D, radius: float) -> NavigationMesh:
 	var crushed_layers: Array[int] = []
 	if vehicle.has_method(&"crushes_obstacles") and vehicle.call(&"crushes_obstacles"):
 		crushed = Crushable.all(vehicle.get_tree())
-		for obstacle in crushed:
-			crushed_layers.append(obstacle.collision_layer)
-			obstacle.collision_layer = 0
+	# Grand marcheur : les obstacles plus bas que son ventre n'en sont pas.
+	if vehicle.has_method(&"nav_climb"):
+		crushed.append_array(_low_obstacles(vehicle, vehicle.call(&"nav_climb")))
+	for obstacle in crushed:
+		crushed_layers.append(obstacle.collision_layer)
+		obstacle.collision_layer = 0
 	NavigationServer3D.parse_source_geometry_data(mesh, source, _region)
 	for index in crushed.size():
 		crushed[index].collision_layer = crushed_layers[index]
@@ -180,3 +186,29 @@ func _bake(vehicle: Node3D, radius: float) -> NavigationMesh:
 		body.collision_layer = layer
 	NavigationServer3D.bake_from_source_geometry_data(mesh, source)
 	return mesh
+
+
+## Obstacles fixes (couche des occultants) dont toutes les formes restent
+## plus basses que `height` au-dessus de leur base : un grand marcheur les
+## enjambe.
+static func _low_obstacles(vehicle: Node3D, height: float) -> Array[CollisionObject3D]:
+	var found: Array[CollisionObject3D] = []
+	var level := _level_of(vehicle)
+	if level == null:
+		return found
+	for node in level.find_children("*", "StaticBody3D", true, false):
+		var body := node as StaticBody3D
+		if body == vehicle or body.collision_layer & 0b10 == 0 or body.collision_layer & 0b1 != 0:
+			continue
+		var box := AABB()
+		var first := true
+		for child in body.get_children():
+			var shape := child as CollisionShape3D
+			if shape == null or shape.shape == null:
+				continue
+			var part := shape.global_transform * shape.shape.get_debug_mesh().get_aabb()
+			box = part if first else box.merge(part)
+			first = false
+		if not first and box.size.y < height:
+			found.append(body)
+	return found

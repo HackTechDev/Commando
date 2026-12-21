@@ -106,6 +106,27 @@ outer_radius = 5.0
 rings = 48
 ring_segments = 4
 
+[sub_resource type="BoxShape3D" id="low_wall_shape"]
+size = Vector3(30, 2, 0.6)
+
+[sub_resource type="BoxMesh" id="low_wall_mesh"]
+material = SubResource("wall_mat")
+size = Vector3(30, 2, 0.6)
+
+[sub_resource type="BoxShape3D" id="boulder_shape"]
+size = Vector3(5, 3.5, 4.5)
+
+[sub_resource type="BoxMesh" id="boulder_mesh"]
+material = SubResource("rock_mat")
+size = Vector3(5, 3.5, 4.5)
+
+[sub_resource type="BoxShape3D" id="bank_shape"]
+size = Vector3(40, 3, 14)
+
+[sub_resource type="BoxMesh" id="bank_mesh"]
+material = SubResource("earth_mat")
+size = Vector3(40, 3, 14)
+
 [node name="TestWardog" type="Node3D"]
 script = ExtResource("root")
 
@@ -241,6 +262,39 @@ shape = SubResource("wall_shape")
 
 [node name="MeshInstance3D" type="MeshInstance3D" parent="NavigationRegion3D/WallEast"]
 mesh = SubResource("wall_mesh")
+
+[node name="LowWall" type="StaticBody3D" parent="NavigationRegion3D"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1, 5)
+collision_layer = 2
+collision_mask = 0
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="NavigationRegion3D/LowWall"]
+shape = SubResource("low_wall_shape")
+
+[node name="MeshInstance3D" type="MeshInstance3D" parent="NavigationRegion3D/LowWall"]
+mesh = SubResource("low_wall_mesh")
+
+[node name="Boulder" type="StaticBody3D" parent="NavigationRegion3D"]
+transform = Transform3D(0.9211, 0, -0.3894, 0, 1, 0, 0.3894, 0, 0.9211, 2, 1.75, -22)
+collision_layer = 2
+collision_mask = 0
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="NavigationRegion3D/Boulder"]
+shape = SubResource("boulder_shape")
+
+[node name="MeshInstance3D" type="MeshInstance3D" parent="NavigationRegion3D/Boulder"]
+mesh = SubResource("boulder_mesh")
+
+[node name="Bank" type="StaticBody3D" parent="NavigationRegion3D"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.5, -64)
+collision_layer = 1
+collision_mask = 0
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="NavigationRegion3D/Bank"]
+shape = SubResource("bank_shape")
+
+[node name="MeshInstance3D" type="MeshInstance3D" parent="NavigationRegion3D/Bank"]
+mesh = SubResource("bank_mesh")
 
 [node name="Hulk1" type="StaticBody3D" parent="NavigationRegion3D"]
 transform = Transform3D(0.8776, 0, -0.4794, 0, 1, 0, 0.4794, -0, 0.8776, 60, 0.9, -40)
