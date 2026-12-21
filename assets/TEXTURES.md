@@ -24,6 +24,21 @@ La scène s'ouvre dans l'éditeur si le dossier est visible du projet (lien
 `build/CommandoAsset`). Relancer l'étape 2 écrase les retouches faites dans
 l'éditeur.
 
+Pourquoi `serenity.scn` reste hors du dépôt :
+
+- **droits** : le modèle d'origine est de licence inconnue et représente un
+  vaisseau d'une série protégée. La scène n'en est qu'une conversion : la
+  versionner reviendrait à le redistribuer, et elle resterait dans
+  l'historique même après suppression ;
+- **poids** : environ 7 Mo en binaire, dont Git garderait une copie entière à
+  chaque régénération.
+
+Seule la coque est concernée : l'aménagement intérieur, la rampe, la carte
+d'essai et l'outil de conversion sont dans le dépôt. Sur une autre machine,
+copier `serenity.scn` ou refaire l'étape 2 (il faut les deux glTF) ; sans lui,
+un pavé gris remplace la coque. `../CommandoAsset` est donc à sauvegarder à
+part.
+
 Un matériau demande une texture par une métadonnée donnant son chemin relatif
 à ce dossier : `albedo_source`, `normal_source` ou `roughness_source`. Une
 caisse choisit sa variante avec sa propriété `skin`. Une texture manquante
