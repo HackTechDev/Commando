@@ -543,12 +543,13 @@ func stop() -> void:
 		unit.stop()
 
 
-## Arrête les unités sélectionnées qui marchent vers une destination.
-## Renvoie vrai si au moins une a été arrêtée.
-func stop_walkers() -> bool:
+## Arrête les unités sélectionnées qui marchent vers une destination, ou qui
+## courent, quel que soit leur but. `only_runners` : celles qui courent
+## seulement. Renvoie vrai si au moins une a été arrêtée.
+func stop_walkers(only_runners: bool = false) -> bool:
 	var stopped := false
 	for unit in selected:
-		if unit.is_walking():
+		if unit.is_running() or (unit.is_walking() and not only_runners):
 			_drop_chain(unit)
 			unit.stop()
 			stopped = true

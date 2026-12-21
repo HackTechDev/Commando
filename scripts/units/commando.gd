@@ -466,6 +466,12 @@ func is_walking() -> bool:
 	return not is_dead and _order is MoveOrder
 
 
+## Vrai si l'unité est en pleine course, quel qu'en soit le but (point au
+## sol, caisse, ennemi, véhicule…).
+func is_running() -> bool:
+	return not is_dead and _order != null and _running and _wants_to_move and posture == SoldierModel.Posture.STANDING
+
+
 ## Vrai si l'unité vivante n'a aucun ordre en cours (ni déplacement, ni
 ## action).
 func is_idle() -> bool:

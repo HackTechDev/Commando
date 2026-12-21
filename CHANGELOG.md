@@ -3307,3 +3307,8 @@
 
 - La carte `test_serenity` est de retour, telle qu'avant son retrait : vaisseau, rampe avant, soute aménagée. Le script `Serenity`, le réglage `commando/assets/model_dir` et `AssetPaths.models_dir()` sont rétablis avec elle.
 - Le modèle reste hors du dépôt (`../CommandoAsset/vehicles/serenity`) ; le Pélican garde le vol et la mission.
+
+## Clic sur la carte : interrompre une course
+
+- Clic gauche dans le vide pendant que des opérateurs sélectionnés courent : ils s'arrêtent et restent sélectionnés ; le clic suivant désélectionne comme avant. Un opérateur qui marche n'est pas concerné.
+- Le clic droit simple arrête désormais toute course, et plus seulement celle vers un point au sol : caisse, ennemi, véhicule (`Commando.is_running`, `SelectionManager.stop_walkers`).

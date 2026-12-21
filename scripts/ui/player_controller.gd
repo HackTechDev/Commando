@@ -699,7 +699,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			queue_redraw()
 			_finish_selection()
 		elif event.is_action_pressed(&"order"):
-			# Clic droit simple sur une unité en route : elle s'arrête (le clic
+			# Clic droit simple, unité en route : elle s'arrête (le clic
 			# suivant donne la nouvelle destination). Le double clic (course)
 			# reste un ordre ; hors ordres simultanés (Tab).
 			if not button.double_click and not SelectionManager.planning and SelectionManager.stop_walkers():
@@ -930,6 +930,12 @@ func _finish_selection() -> void:
 			if rect.has_point(camera.unproject_position(center)):
 				picked.append(unit)
 	if picked.is_empty() and additive:
+		return
+	# Clic gauche dans le vide pendant une course : elle s'interrompt et la
+	# sélection reste ; le clic suivant désélectionne.
+	if picked.is_empty() and _drag_start.distance_to(_drag_end) < DRAG_THRESHOLD \
+			and not SelectionManager.planning and SelectionManager.stop_walkers(true):
+		Sfx.play_ui(&"order")
 		return
 	SelectionManager.select(picked, additive)
 
