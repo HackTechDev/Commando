@@ -105,12 +105,17 @@ static func entries() -> Array[Dictionary]:
 		{"id": "osprey", "label": "CV-22B Osprey d'extraction", "category": "Extraction et véhicules", "parent": "NavigationRegion3D", "tool": "point"},
 		{"id": "dap", "label": "MH-60L DAP canonnière", "category": "Extraction et véhicules", "parent": "NavigationRegion3D", "tool": "point"},
 		{"id": "stingray", "label": "KA-50 Stingray (6 places)", "category": "Extraction et véhicules", "parent": "NavigationRegion3D", "tool": "point"},
+		{"id": "pelican", "label": "Pelican d'extraction (vaisseau à soute)", "category": "Extraction et véhicules", "parent": "NavigationRegion3D", "tool": "point"},
+		{"id": "serenity", "label": "Serenity (vaisseau à ponts)", "category": "Extraction et véhicules", "parent": "NavigationRegion3D", "tool": "point"},
+		{"id": "sky_master", "label": "HCA-40 Sky Master d'extraction", "category": "Extraction et véhicules", "parent": "NavigationRegion3D", "tool": "point"},
 		{"id": "sabre", "label": "Sabre", "category": "Extraction et véhicules", "parent": "NavigationRegion3D", "tool": "point"},
 		{"id": "hexapod", "label": "Hexapode", "category": "Extraction et véhicules", "parent": "NavigationRegion3D", "tool": "point"},
 		{"id": "wardog", "label": "Wardog (robot quadrupède géant, 4 places)", "category": "Extraction et véhicules", "parent": "NavigationRegion3D", "tool": "point"},
 		{"id": "mrap", "label": "MRAP (Cougar 6×6)", "category": "Extraction et véhicules", "parent": "NavigationRegion3D", "tool": "point"},
 		{"id": "viper", "label": "Viper sable (blindé à coupole)", "category": "Extraction et véhicules", "parent": "NavigationRegion3D", "tool": "point"},
 		{"id": "viper_olive", "label": "Viper olive (blindé à coupole)", "category": "Extraction et véhicules", "parent": "NavigationRegion3D", "tool": "point"},
+		{"id": "patrol_boat", "label": "Vedette (sur l'eau)", "category": "Extraction et véhicules", "parent": "NavigationRegion3D", "tool": "point"},
+		{"id": "hovercraft", "label": "Aéroglisseur (LCAC)", "category": "Extraction et véhicules", "parent": "NavigationRegion3D", "tool": "point"},
 		{"ground": true, "id": "pad", "label": "Aire de poser", "category": "Extraction et véhicules", "parent": "Decor", "tool": "point"},
 	]
 
@@ -430,6 +435,22 @@ static func make(id: String, at: Vector3, facing: float, to: Vector3, scene_root
 			stingray.set("extraction", true)
 			stingray.set("insertion", true)
 			nodes.append(stingray)
+		"pelican":
+			var pelican := _scripted("StaticBody3D", "res://scripts/props/pelican.gd", "Pelican")
+			pelican.set("extraction", true)
+			pelican.set("extraction_objective", &"extracted")
+			nodes.append(pelican)
+		"serenity":
+			nodes.append(_scripted("StaticBody3D", "res://scripts/props/serenity.gd", "Serenity"))
+		"sky_master":
+			var sky := _scripted("StaticBody3D", "res://scripts/props/sky_master.gd", "SkyMaster")
+			sky.set("extraction", true)
+			sky.set("extraction_objective", &"extracted")
+			nodes.append(sky)
+		"patrol_boat":
+			nodes.append(_scripted("StaticBody3D", "res://scripts/props/patrol_boat.gd", "Boat"))
+		"hovercraft":
+			nodes.append(_scripted("StaticBody3D", "res://scripts/props/hovercraft.gd", "Hovercraft"))
 		"sabre":
 			nodes.append(_scripted("StaticBody3D", "res://scripts/props/sabre.gd", "Sabre"))
 		"hexapod":

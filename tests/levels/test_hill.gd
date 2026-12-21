@@ -48,7 +48,7 @@ func test_district_has_buildings_and_a_hill() -> void:
 	assert_almost_eq(mrap.arrival_point.y, hill.height, 0.01, "but au sommet")
 	assert_lt(Vector2(mrap.arrival_point.x - hill.position.x, mrap.arrival_point.z - hill.position.z).length(), hill.plateau)
 	# La navigation couvre le sommet.
-	var map := level.get_world_3d().navigation_map
+	var map: RID = level.get_world_3d().navigation_map
 	var top := hill.global_position + Vector3.UP * hill.height
 	assert_lt(NavigationServer3D.map_get_closest_point(map, top).distance_to(top), 1.0, "sommet navigable")
 

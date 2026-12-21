@@ -3497,3 +3497,9 @@
 
 - Pendant une foulée, le pied monte au-dessus de ce qui dépasse sur son trajet (sondé tous les 25 cm, recalculé tant que la cible avance), avec une marge (`HexapodModel.step_margin`, 0,8 m pour le Wardog) : il ne traverse plus un muret plus haut que sa levée de pied.
 - Le pied ne se pose plus contre un obstacle : empreinte à sa taille (`foot_radius`, 1,4 m pour le Wardog), places de repli plus loin ou plus près (`landing_tries`), cible qui saute de l'autre côté sans glisser à travers, place revérifiée à la pose.
+
+## Éditeur de mission : tous les véhicules dans la palette
+
+- Palette « Extraction et véhicules » : ajout du Pelican et du Sky Master d'extraction, du Serenity, de la vedette et de l'aéroglisseur ; tous les véhicules du jeu se posent désormais d'un clic.
+- Scénario `tools/editor_check/vehicles.gd` : pose dans l'éditeur chacun des 20 véhicules de la palette (alliés et ennemis), vérifie qu'il est construit et que seul son nœud est enregistré, puis annule. Tous passent.
+- `tests/levels/test_hill.gd` : type explicite d'une variable (erreur d'analyse qui empêchait le fichier de se charger).

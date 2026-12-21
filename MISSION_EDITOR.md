@@ -286,11 +286,16 @@ Les textures externes s'affichent dans l'éditeur mais ne sont jamais enregistr�
 | | CV-22B Osprey d'extraction | 1 clic | `NavigationRegion3D` | Convertible, cellule Osprey (`airframe`) : `extracted`, insertion. |
 | | MH-60L DAP canonnière | 1 clic | `NavigationRegion3D` | Convertible, cellule DAP (`airframe`) : `extracted`, insertion. |
 | | KA-50 Stingray (6 places) | 1 clic | `NavigationRegion3D` | Convertible, cellule Stingray (`airframe`) : `extracted`, insertion. |
+| | Pelican d'extraction (vaisseau à soute) | 1 clic | `NavigationRegion3D` | Vaisseau posé, soute et ponts aménagés : `extraction`, `extraction_objective` = `extracted`. |
+| | Serenity (vaisseau à ponts) | 1 clic | `NavigationRegion3D` | Vaisseau à trois ponts, porte-rampe ; modèle hors du dépôt (pavé gris « Modèle manquant » sans `../CommandoAsset`). Objectifs (`zone_objective`, `flight_objective`) à régler à la main. |
+| | HCA-40 Sky Master d'extraction | 1 clic | `NavigationRegion3D` | Avion de transport posé, soute traversante : `extraction`, `extraction_objective` = `extracted` (présent dès le début ; `start_away`, `arrive_after` à régler pour qu'il arrive plus tard). |
 | | Sabre | 1 clic | `NavigationRegion3D` | |
 | | Hexapode | 1 clic | `NavigationRegion3D` | Marcheur ; `arrival_objective` comme le Sabre. |
 | | Wardog (robot quadrupède géant, 4 places) | 1 clic | `NavigationRegion3D` | Marcheur à quatre pattes, tourelle et deux missiles ; `arrival_objective` comme le Sabre. |
 | | MRAP (Cougar 6×6) | 1 clic | `NavigationRegion3D` | Véhicule blindé à six roues, 7,5 m de long, avant vers -Z. Dix places (conducteur, tireur, chef de bord, sept passagers sur les banquettes), équipage enfermé (seul le tireur dépasse de la tourelle) ; on monte et descend par la porte arrière. Plus lent que le Sabre, blindé (structure 900), coque en V qui encaisse mieux les explosions. `arrival_objective` comme le Sabre. Ni plateau, ni missile, ni transport aérien. |
 | | Viper sable, Viper olive (blindé à coupole) | 1 clic | `NavigationRegion3D` | Blindé lourd à six roues (dont deux sur des bras avant pivotants), 29 m de long et 15 m de large, avant vers -Z : prévoir de la place. Huit places (conducteur, tireur de la coupole, deux mitrailleurs en boule, quatre passagers), équipage enfermé ; on monte et descend par les échelles des flancs. Coupole tournante à triple canon (obus explosifs, 80 m, rien à moins de 12 m), douze roquettes ; 5 m/s, structure 2400, blindage qui n'encaisse que 15 % des balles. `arrival_objective` comme le Sabre. Ni plateau, ni transport aérien. |
+| | Vedette (sur l'eau) | 1 clic | `NavigationRegion3D` | Bateau de patrouille : à poser sur une eau (`Water`) assez profonde ; `objective_id` à régler à la main. |
+| | Aéroglisseur (LCAC) | 1 clic | `NavigationRegion3D` | Engin de débarquement à pont découvert ; objectifs de déchargement et de départ à régler à la main. |
 | | Aire de poser | 1 clic | `Decor` | Disque de 14 m. |
 
 Pour les éléments absents de la palette (ateliers du didacticiel, cachettes d'eau…), copiez un nœud d'une mission de série (Ctrl+C, Ctrl+V) ou ajoutez-le par « Instancier une scène enfant » ou par un nœud avec le bon script.
@@ -382,7 +387,7 @@ Les raccourcis du greffon se changent dans Éditeur > Paramètres de l'éditeur 
 
 ### Pour vérifier le greffon lui-même
 
-`tools/editor_check/run.sh` ouvre des scènes dans l'éditeur, dans une copie du projet, et les photographie. `tools/editor_check/check_all.sh` les enregistre aussi et les compare aux originales : afficher une mission dans l'éditeur ne doit rien changer à son fichier. Les scénarios `tools/editor_check/step3.gd` à `step5.gd` rejouent la pose, les trajets et la vérification (`CAPTURE_TEST=step4 tools/editor_check/run.sh res://scenes/levels/sandbox/sandbox.tscn`).
+`tools/editor_check/run.sh` ouvre des scènes dans l'éditeur, dans une copie du projet, et les photographie. `tools/editor_check/check_all.sh` les enregistre aussi et les compare aux originales : afficher une mission dans l'éditeur ne doit rien changer à son fichier. Les scénarios `tools/editor_check/step3.gd` à `step5.gd` rejouent la pose, les trajets et la vérification (`CAPTURE_TEST=step4 tools/editor_check/run.sh res://scenes/levels/sandbox/sandbox.tscn`). Le scénario `vehicles.gd` pose tour à tour chaque véhicule de la palette (alliés et ennemis), vérifie qu'il est construit et que seul son nœud est enregistré, puis annule.
 
 ## Plan de travail (première version, terminée)
 
