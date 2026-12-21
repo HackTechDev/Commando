@@ -93,7 +93,7 @@ res://
 - Rig : `Node3D` pivot → `Camera3D` orthographique.
 - Déplacement : bord d'écran, touches ZQSD/flèches, clic molette maintenu (drag).
 - Zoom : molette, en jouant sur `size` (bornes min/max).
-- **Rotation libre** autour du point visé, tant que les touches dédiées (A / E) sont maintenues, avec un lissage. L'inclinaison reste fixe (≈ -35°).
+- **Rotation libre** autour du point visé, tant que les touches dédiées (A / E) sont maintenues, avec un lissage. L'inclinaison se règle aussi (R / F maintenues), d'une vue presque verticale à une vue rasante dont la limite est réglable.
 - Suivi de l'unité sélectionnée (double-clic sur portrait ou touche dédiée).
 - Limites de déplacement définies par niveau (`AABB`).
 - **Occlusion** : les toits/étages d'un bâtiment deviennent transparents ou masqués quand une unité est à l'intérieur ; les murs entre caméra et unité sélectionnée passent en transparence (shader de dithering).
@@ -262,6 +262,8 @@ Chaque jalon doit être **jouable**, testé, et faire l'objet d'un commit.
 ---
 
 ## 13. Contrôles par défaut (proposition)
+
+Proposition de départ, gardée pour mémoire : les touches réelles sont dans `README.md` et `KEYBOARD_ACTION.md`.
 
 | Action | Touche |
 |---|---|

@@ -1,19 +1,22 @@
 # Clavier : gestion des touches d'action
 
-Toutes les lettres du clavier étaient prises. Depuis, le cycle par famille (2.1) et le passage des menus sur F1 à F3 (2.2) ont libéré « ; », H, O, M et quatre variantes avec Maj. Avant cela, chaque nouvel objet (M320, obus fumigène et lacrymogène, Taser, lampe du HK45) a donc reçu une variante avec Maj ou une touche de ponctuation. Cette note fait l'inventaire des touches et propose comment en libérer, du plus utile au moins prioritaire.
+Les 26 lettres sont de nouveau toutes prises (décembre 2026) : la caméra, la roulade, le signal et la vue subjective ont occupé celles qui avaient été libérées.
+
+Historique : toutes les lettres du clavier étaient prises. Ensuite, le cycle par famille (2.1) et le passage des menus sur F1 à F3 (2.2) ont libéré « ; », H, O, M et quatre variantes avec Maj. Avant cela, chaque nouvel objet (M320, obus fumigène et lacrymogène, Taser, lampe du HK45) a donc reçu une variante avec Maj ou une touche de ponctuation. Cette note fait l'inventaire des touches et propose comment en libérer, du plus utile au moins prioritaire.
 
 Les touches sont définies par position physique (`project.godot`, section `[input]`) ; elles sont données ici en AZERTY, la disposition par défaut.
 
 ## 1. Inventaire actuel
 
-### Lettres (22 prises ; J, M, U et W libres)
+### Lettres (toutes prises)
 
 | Touche | Action | Usage en mission |
 |---|---|---|
 | Z Q S D | Caméra (avec les flèches) | Constant |
 | A / E | Rotation de la caméra | Fréquent |
-| F | Stop | Fréquent |
-| R | Recharger | Fréquent |
+| R / F | Monter / descendre la caméra | Fréquent |
+| W | Stop | Fréquent |
+| M | Recharger | Fréquent |
 | C / X | Accroupi / rampé | Constant |
 | V | Couteau | Fréquent |
 | B | Assommer | Fréquent |
@@ -25,6 +28,8 @@ Les touches sont définies par position physique (`project.godot`, section `[inp
 | P (Maj : tourner) | Caisse | Occasionnel |
 | I | Parer | Réflexe (au bon moment) |
 | H | Brouilleur de drones | Rare |
+| J | Signal (ordres simultanés) | Occasionnel |
+| U (ou 0 du pavé) | Action sur ce que vise le réticule (vue subjective) | Fréquent dans cette vue |
 | O | Coque de l'appareil opaque / transparente ; caisse du Viper découpée autour des occupants / refermée (opérateurs à bord) | Occasionnel |
 
 ### Ponctuation, chiffres et touches spéciales
@@ -41,8 +46,11 @@ Les touches sont définies par position physique (`project.godot`, section `[inp
 | 1 à 6 (Ctrl : centrer) | Sélection des opérateurs |
 | Espace | Pause tactique |
 | Tab / Entrée | Ordres simultanés : préparer / exécuter |
+| Alt (avec un ordre) / Retour arrière | Ordres simultanés : ajouter à la suite / retirer le dernier |
+| Pavé 1 / 3 | Vue à la 1re / à la 3e personne |
+| Pavé 2 / 5 | Vue subjective : changer d'épaule / regard libre |
 | Maj | Ajout à la sélection, variante d'action |
-| Ctrl | Sélection et centrage |
+| Ctrl | Sélection et centrage ; vue subjective : viser |
 | Origine | Centrer la caméra |
 | Page préc. / Page suiv. | Étage affiché |
 | Flèches | Caméra |
@@ -52,12 +60,13 @@ Les touches sont définies par position physique (`project.godot`, section `[inp
 - **)** et **=** (à droite de 0).
 - **^** et **$** (à droite de P), **;** (libéré par le cycle des grenades).
 - **F4 à F12**.
-- **M** (menus passés sur F1 à F3), **J**, **U** et **W** (équipement rare passé sur 7 à 0) : en réserve pour les prochaines actions de mission. **H** est passé au brouilleur de drones, **O** à la coque des appareils.
-- **Inser**, **Suppr**, **Fin**, **Retour arrière**.
+- **4, 6, 7, 8 et 9 du pavé numérique**.
+- **Inser**, **Suppr**, **Fin**.
+- Plus aucune lettre : une nouvelle action de mission doit rejoindre une famille (2.1), un menu au clic du milieu, ou une touche ci-dessus.
 - Boutons latéraux de la souris (4 et 5 de Godot, à ne pas confondre avec la molette), molette avec Maj ou Ctrl.
-- **Alt**, à éviter pour les actions fréquentes : le système l'intercepte souvent (menus, gestionnaire de fenêtres sous Linux).
+- **Alt** ne sert qu'à enchaîner des ordres ; à éviter pour les actions fréquentes : le système l'intercepte souvent (menus, gestionnaire de fenêtres sous Linux).
 
-### Le problème
+### Le problème (avant le regroupement par famille)
 
 - Les variantes avec Maj s'accumulent : Maj+N, Maj+K, Maj+P, Maj+B, Maj+Y, Maj+;, Maj+ù. Le joueur doit les apprendre une à une, et toutes ne suivent pas la même logique (Maj+B donne le Taser, qui n'est pas une variante d'« assommer »).
 - Les objets d'une même famille sont éparpillés : grenade sur N, fumigène sur ;, obus fumigène sur Maj+;, M320 sur ù.
@@ -144,8 +153,8 @@ Tout passe déjà par l'InputMap, et `KeyNames` affiche le nom imprimé sur le c
 ## 3. Ordre conseillé
 
 1. ~~**Cycle par famille (2.1)**~~ : fait.
-2. ~~**Inventaire et redistribution (2.2)**~~ : aide, objectifs et minicarte sur F1 à F3 (fait) ; H, O et M sont en réserve.
-3. ~~**Emplacements 7 à 0 (2.3)**~~ : fait ; J, W et U sont en réserve, le Taser est sur 9.
+2. ~~**Inventaire et redistribution (2.2)**~~ : aide, objectifs et minicarte sur F1 à F3 (fait) ; H, O et M ont servi depuis.
+3. ~~**Emplacements 7 à 0 (2.3)**~~ : fait ; J, W et U ont servi depuis, le Taser est sur 9.
 4. ~~**Écran de configuration (2.7)**~~ : fait (`KeyBindings`, `KeyBindingsPanel`). Reste : générer l'aide du README depuis l'InputMap.
 5. **Roue d'équipement (2.4)**, si l'équipement continue de grossir.
 

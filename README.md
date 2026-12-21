@@ -52,6 +52,17 @@ godot --path . scenes/levels/sandbox/sandbox.tscn -- --seed=42   # rejoue les m�
 
 Les textures et les cartes ne sont pas dans le dépôt : elles sont lues au chargement de chaque niveau dans `../CommandoAsset/textures` et `../CommandoAsset/maps` (réglages de projet `commando/assets/texture_dir` et `commando/assets/map_dir`, ou variables d'environnement `COMMANDO_TEXTURES` et `COMMANDO_MAPS`). Voir `assets/TEXTURES.md`.
 
+### Modèle du Serenity
+
+La coque du Serenity n'est pas non plus dans le dépôt (licence inconnue, vaisseau d'une série protégée). Le jeu lit un seul fichier : `../CommandoAsset/vehicles/serenity/serenity.scn` (réglage `commando/assets/model_dir`, ou variable `COMMANDO_MODELS` pour le dossier `vehicles`).
+
+- **Vous avez `serenity.scn`** : copiez-le à cet endroit, rien d'autre à faire.
+- **Vous avez les glTF** (`serenity.glb` et `serenity_collision.glb`, dans le même dossier) : `godot --headless --path . --script tools/godot/serenity_scene.gd`.
+- **Vous n'avez que `serenity.blend`** : deux conversions par Blender d'abord ; les commandes exactes sont dans `assets/TEXTURES.md`, « Avoir le modèle du Serenity ».
+- **Vous n'avez rien** : le jeu marche, un pavé gris « Modèle manquant » remplace le vaisseau sur sa carte d'essai. Le Pélican, cargo original du jeu, n'a besoin d'aucun fichier.
+
+Pour le faire décoller : un opérateur sur le cercle bleu, à gauche du nez (une fenêtre l'explique au début de la carte).
+
 ## Export Linux (exécutable)
 
 Il faut les modèles d'export Linux de Godot 4.7.2
@@ -85,9 +96,9 @@ Web.
 Les textures et cartes UFO:AI ne sont pas embarquées : le jeu les cherche dans
 `../CommandoAsset` à côté de l'exécutable (ici `build/CommandoAsset`, un lien
 vers `../../CommandoAsset` suffit : `ln -s ../../CommandoAsset build/CommandoAsset`),
-ou dans les dossiers donnés par `COMMANDO_TEXTURES` et `COMMANDO_MAPS`. Sans
+ou dans les dossiers donnés par `COMMANDO_TEXTURES`, `COMMANDO_MAPS` et `COMMANDO_MODELS` (modèle du Serenity). Sans
 elles, les murs et sols gardent leur seule couleur et les cartes UFO:AI
-n'apparaissent pas.
+n'apparaissent pas ; un pavé gris remplace le Serenity.
 
 ## Export Web (HTML)
 
@@ -120,7 +131,7 @@ Le script copie les cartes choisies et les seules textures qu'elles utilisent (p
 
 | Action | Touche (AZERTY) |
 |---|---|
-| Sélectionner | Clic gauche, rectangle, touches 1 à 3 (Maj : ajouter ; Ctrl : centrer aussi la caméra sur l'opérateur) |
+| Sélectionner | Clic gauche, rectangle, touches 1 à 6 (Maj : ajouter ; Ctrl : centrer aussi la caméra sur l'opérateur) |
 | Marcher / courir (la course s'entend à 2,5 m ; la marche est silencieuse) | Clic droit / double clic droit |
 | Arrêter une unité en route (puis choisir une autre destination) | Clic droit pendant qu'elle marche |
 | Interrompre une course (vers un point, une caisse, un ennemi, un véhicule) ; les opérateurs restent sélectionnés | Clic gauche ou clic droit sur la carte pendant qu'ils courent |
@@ -192,7 +203,9 @@ Le script copie les cartes choisies et les seules textures qu'elles utilisent (p
 | Dans le Viper : « Descendre », « Prendre le volant », coupole (triple canon, rafales de trois obus explosifs à 80 m, rien à moins de 12 m), mitrailleuses en boule sur chaque flanc, douze roquettes (comme le missile du Sabre), « Fumigènes » (trois salves : huit nuages autour de lui) ; 5 m/s ; il écrase murets et caisses au pas ; de nuit, ses phares allumés attirent les gardes qui les voient (70 m) | Clic milieu sur le Viper, opérateur à bord sélectionné |
 | Dans l'hexapode : « Descendre », « Prendre les commandes », « Tourelle Gatling », puis « Gatling : feu à volonté » (rafales de 18 coups, 42 m, très bruyant) ou « Gatling : tir désigné ». Avec un équipage, le radar signale les gardes à 40 m, même derrière les murs | Clic milieu sur l'hexapode, opérateur à bord sélectionné |
 | Dans le Sabre : « Descendre », « Tout le monde descend », « Prendre le volant », « Tourelle 12,7 », puis « 12,7 : feu à volonté » (tir automatique tout autour, à 45 m ; bruyant) / « Cesser le feu » | Clic milieu sur un opérateur à bord |
-| En vol stationnaire : « Déplacer », puis clic sur la carte (l'appareil y vole et s'arrête la corde au-dessus du point : bout de la rampe, ou potence du quadrirotor et du DAP ; la corde de rappel descend sur le toit ou le sol en dessous). Il ne se pose que sur un terrain plat (DAP : dévers de 8° au plus, Osprey et quadrirotor : 6°, une roue après l'autre). Osprey et quadrirotor : « Vol rapide (mode avion) », puis clic : au-delà de 120 m, il monte au-dessus des obstacles du trajet, bascule ses nacelles, rentre le train, vire en s'inclinant si le point n'est pas devant, et traverse la carte bien plus vite, mais on l'entend à 90 m tout du long. « Prendre de l'altitude » / « Perdre de l'altitude » : paliers de 10, 20 et 30 m ; plus haut, le bruit des rotors porte moins loin (40, 28, 16 m) mais la corde est plus longue | Clic milieu sur un opérateur dans la soute |
+| Stingray, au sol ou en vol stationnaire : « Tour de piste » (la rampe se ferme ; décollage, circuit à 32 m/s, puis retour à sa place, posé s'il était au sol ; la caméra suit) | Clic milieu sur un opérateur à bord |
+| Stingray, sur la carte du Serenity : « Se garer dans le Serenity » (il entre en vol dans la soute, dont la rampe s'ouvre seule), puis « Sortir de la soute » ; garé, il suit le vaisseau en vol | Clic milieu sur un opérateur à bord |
+| En vol stationnaire : « Déplacer », puis clic sur la carte (l'appareil y vole et s'arrête la corde au-dessus du point : bout de la rampe, ou potence du quadrirotor et du DAP ; la corde de rappel descend sur le toit ou le sol en dessous). Il ne se pose que sur un terrain plat (DAP : dévers de 8° au plus, Osprey et quadrirotor : 6°, une roue après l'autre). Osprey, quadrirotor et Stingray : « Vol rapide (mode avion) », puis clic : au-delà de 120 m, il monte au-dessus des obstacles du trajet, bascule ses nacelles, rentre le train, vire en s'inclinant si le point n'est pas devant, et traverse la carte bien plus vite, mais on l'entend à 90 m tout du long. « Prendre de l'altitude » / « Perdre de l'altitude » : paliers de 10, 20 et 30 m ; plus haut, le bruit des rotors porte moins loin (40, 28, 16 m) mais la corde est plus longue | Clic milieu sur un opérateur dans la soute |
 | Depuis la soute en vol, porte ouverte : tir des opérateurs (un fusil de précision porte jusqu'à 1,6 fois plus loin grâce à la hauteur ; précision réduite par les vibrations, surtout dans les 4 s qui suivent un mouvement) | Clic droit sur un ennemi |
 | À bord, blessé (moins de 60 % de santé) : « Évacuer le blessé » (il quitte la mission, sauvé, sans compter comme perdu) | Clic milieu sur l'opérateur dans la soute |
 | En vol stationnaire : « Élinguer » une caisse ou un Sabre vide sous l'appareil, puis « Larguer la charge » ailleurs | Clic milieu sur un opérateur dans la soute |
@@ -249,11 +262,11 @@ Le script copie les cartes choisies et les seules textures qu'elles utilisent (p
 
 Les touches sont définies par position physique dans l'InputMap : sur un clavier QWERTY, ZQSD devient WASD et A/E devient Q/E.
 
-## Éditeur de mission
-
 ## Campagne
 
 Onglet « Campagnes » du choix de carte : « Nouvelle campagne » dans un des trois emplacements de sauvegarde, puis la carte d'opérations. Les missions s'y débloquent en branches (choix exclusifs, branches d'échec, missions facultatives) ; un opérateur tué l'est pour toute la campagne et une recrue de la réserve prend sa place. Pas de « Recommencer » : un échec ouvre une autre mission, et abandonner (menu de pause) compte comme un échec. Plan et règles : `CAMPAIGN.md` ; campagnes dans `campaigns/` (`CampaignInfo`).
+
+## Éditeur de mission
 
 Un greffon de l'éditeur Godot (`addons/mission_editor`, activé dans le projet) sert à modifier les missions (voir `MISSION_EDITOR.md`). Ouvrez la scène d'une mission (`scenes/levels/<dossier>/<dossier>.tscn`) : décors, unités et textures s'affichent dans la vue 3D, et l'onglet « Mission » apparaît dans le panneau de droite.
 
@@ -278,7 +291,7 @@ Coque du Mantis : régénérée depuis la maquette STL par `tools/mantis_mesh.py
 Les tests utilisent [GUT](https://github.com/bitwes/Gut) 9.7.1 (licence MIT), installé dans `addons/gut`.
 
 ```sh
-./run_tests.sh                                   # toute la suite (environ 3 min)
+./run_tests.sh                                   # toute la suite (environ 6 min)
 ./run_tests.sh -gdir=res://tests/unit            # tests unitaires seuls (quelques secondes)
 ./run_tests.sh -gselect=test_crate.gd            # un fichier
 ./run_tests.sh -gselect=test_crate.gd -gunit_test_name=push   # un test

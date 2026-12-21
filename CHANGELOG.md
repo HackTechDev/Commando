@@ -3400,3 +3400,10 @@
 
 - Une fenêtre d'astuce explique, dès le début, comment faire décoller le Serenity, du sol ou avec l'équipe à bord. Elle se ferme (×), se rouvre (« ? Astuce ») et revient quand un opérateur passe sur le « ? » jaune, près du départ.
 - Les deux cercles portent une étiquette, « DÉCOLLAGE » et « RAMPE », visible à travers la coque.
+
+## Documentation à jour
+
+- `assets/TEXTURES.md`, « Avoir le modèle du Serenity » : où ranger `serenity.scn`, comment le refaire depuis les glTF ou le fichier Blender (commandes rejouées, résultat identique), comment vérifier. Résumé dans le README.
+- README : menus du Stingray, sélection de 1 à 6, durée de la suite de tests, variable `COMMANDO_MODELS` pour le jeu exporté ; les rubriques « Campagne » et « Éditeur de mission » étaient mélangées.
+- `KEYBOARD_ACTION.md` : inventaire des touches refait d'après l'InputMap (toutes les lettres sont prises).
+- `MISSION_EDITOR.md`, `CAHIER_DES_CHARGES.md`, `DECISIONS.md`, `CLAUDE.md` : Stingray, inclinaison de la caméra, renvois.

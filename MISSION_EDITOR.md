@@ -184,10 +184,10 @@ Pour l'exemple : un pick-up qui arrive par la route quand l'équipe franchit le 
 - **Porteur des documents** : un garde posté qui porte les documents (objectif `documents`). Posez-le dans le bâtiment ou près de lui.
 - **Dépôt de carburant** : une cible de sabotage (objectif `depot`) ; **Groupe électrogène** : idem avec `sabotage`. Dans l'inspecteur, `lights` peut désigner un nœud de lampadaires, qui s'éteignent quand la cible saute.
 - **Zone d'extraction** : le gabarit en a déjà une. Réglez sa taille (`size`) dans l'inspecteur, ou déplacez-la. Une zone posée par la palette remplit `extracted` : toute l'équipe à l'intérieur. Avec un VIP, mettez `objective_id` à `vip_extracted`.
-- **Convertible d'extraction** : remplit `extracted` quand l'équipe est à bord. Il sert aussi à l'insertion. Dans l'inspecteur : `documents_objective` pour rapporter des documents à bord, `livery`, `tail_number`, et `airframe` (quadrirotor ou Osprey).
+- **Convertible d'extraction** : remplit `extracted` quand l'équipe est à bord. Il sert aussi à l'insertion. Dans l'inspecteur : `documents_objective` pour rapporter des documents à bord, `livery`, `tail_number`, et `airframe` (quadrirotor, Osprey, DAP ou Stingray).
 - **CV-22B Osprey d'extraction** : le même convertible, cellule Osprey (`airframe`), gris des forces spéciales. 17,5 m de long, 25,8 m d'envergure rotors compris : gardez libres 13 m de chaque côté de son axe et 10 m derrière la queue (rampe). Le Sabre n'entre pas dans sa soute. `stowed` le range en décor (pont d'un navire, parking) : aile tournée sur le fuselage, nacelles couchées, pales repliées ; il tient dans 6 m de large sur 19 m de long, et ne décolle qu'une fois déplié par un opérateur à bord (« Déplier l'appareil », 14 s : gardez alors 13 m libres de chaque côté).
 - **MH-60L DAP canonnière** : le même convertible, cellule Black Hawk armé (`airframe`), noir des forces spéciales. 19,8 m de long rotors compris, rotor de 16,4 m : gardez libres 9 m autour de l'axe du rotor et 11 m derrière. On entre par la porte droite ; la soute est basse (on s'y accroupit) ; le Sabre n'y entre pas.
-- **KA-50 Stingray (6 places)** : le même convertible, cellule Stingray (`airframe`), drone de transport armé. 15 m de long, 12 m de large ; on y monte par la rampe arrière : gardez le terrain libre derrière la queue.
+- **KA-50 Stingray (6 places)** : le même convertible, cellule Stingray (`airframe`), drone de transport armé. 15 m de long, 12 m de large ; on y monte par la rampe arrière : gardez le terrain libre derrière la queue. Seul à faire un tour de piste et à entrer en vol dans la soute du Serenity, s'il y en a un sur la carte.
 - **Sabre** : véhicule de l'équipe. Son cercle orange montre la portée du bruit de son moteur.
 
 Revenez à la section **Informations** : les trois objectifs de l'exemple sont maintenant verts, avec leur cible.
@@ -307,6 +307,7 @@ Pour les éléments absents de la palette (ateliers du didacticiel, cachettes d'
 | `raid_in_time` | Renforts (`Reinforcements`) avec cet `objective_id`. |
 | `sabre_rally`, `sabre_extracted` | Sabre : `arrival_objective`, `stow_objective` ; hexapode : `arrival_objective`. |
 | `heli_hover`, `heli_rappel` | Convertible : `hover_objective`, `rappel_objective`. |
+| Au choix (`stingray_tour`, `serenity_dock` sur les cartes d'essai) | Stingray : `tour_objective` (tour de piste fait avec quelqu'un à bord), `dock_objective` (garé dans la soute d'un vaisseau). |
 | `logbook` | Mantis avec `logbook_objective` : le journal de bord est sur le poste de sa cabine de pilotage. |
 | `all_enemies_down` | Les gardes de la carte (tous hors de combat). |
 | `no_operator_lost`, `no_alert` | Suivis par le jeu, sans cible. |

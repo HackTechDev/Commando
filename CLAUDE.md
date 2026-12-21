@@ -38,5 +38,5 @@ Les tests de jeu héritent de `tests/helpers/level_test.gd` (`load_level`, `node
 - GDScript typé partout ; `snake_case`, `PascalCase` pour `class_name` et nœuds, constantes en `UPPER_SNAKE_CASE`.
 - Aucune touche en dur : tout passe par l'InputMap (`project.godot`), par position physique (AZERTY par défaut).
 - Modèles 3D procéduraux (`SoldierModel`) : vérifier visuellement par un rendu hors écran quand on touche à la géométrie.
-- Les textures et cartes UFO:AI sont hors du dépôt (`../CommandoAsset`), voir `assets/TEXTURES.md`.
+- Les textures, les cartes UFO:AI et le modèle du Serenity sont hors du dépôt (`../CommandoAsset`), voir `assets/TEXTURES.md`.
 - Un commit par étape logique, après une suite de tests au vert.
