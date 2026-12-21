@@ -64,12 +64,15 @@ const HALF := 0.9
 const LEG_HALF := 0.3
 const LEG_FLOOR := 0.1
 
+## Marche : vitesse (m/s) et rotation (rad/s).
+var walk_speed: float = WALK_SPEED
+var walk_turn: float = WALK_TURN
 var _radar_left: float = 0.0
 var _step_sound_left: float = 0.0
 
 
 func _ready() -> void:
-	model = HexapodModel.new()
+	model = _new_model()
 	model.name = "Model"
 	add_child(model)
 	if Engine.is_editor_hint():
@@ -78,20 +81,9 @@ func _ready() -> void:
 	supplies = 0
 	collision_layer = LAYER_OCCLUDERS
 	collision_mask = 0
-	var y := HexapodModel.BODY_HEIGHT
-	# Caisse et cabine (les pattes, mobiles, ne bloquent rien).
-	_add_box(AABB(Vector3(-0.85, y - 0.4, -1.3), Vector3(1.7, 0.85, 2.8)))
-	_add_box(AABB(Vector3(-0.65, y + 0.4, -1.3), Vector3(1.3, 0.7, 1.25)))
-	# Pattes : de la hanche au pied, chacune arrête les véhicules, les
-	# hommes et les balles (une balle qui la touche peut l'abîmer).
-	for i in HexapodModel.HIPS.size():
-		var hip := HexapodModel.HIPS[i] + Vector3.UP * y
-		var foot := HexapodModel.REST_FEET[i]
-		var low := Vector3(minf(hip.x, foot.x), LEG_FLOOR, minf(hip.z, foot.z) - LEG_HALF)
-		var high := Vector3(maxf(hip.x, foot.x), y + 0.1, maxf(hip.z, foot.z) + LEG_HALF)
-		_add_box(AABB(low, high - low))
+	_add_collisions()
 	var hexa := model as HexapodModel
-	_gun = MountedGun.new(self, hexa.gun_pivot, HexapodModel.GATLING_MUZZLE)
+	_gun = MountedGun.new(self, hexa.gun_pivot, hexa.gun_muzzle())
 	_gun.reach = GATLING_RANGE
 	_gun.damage = GATLING_DAMAGE
 	_gun.burst = GATLING_BURST
@@ -107,18 +99,53 @@ func _ready() -> void:
 	_watch_night()
 	_build_headlights()
 	VehicleNavigation.prepare(self, nav_radius())
-	for i in _lamps.size():
-		_lamps[i].position = Vector3(-0.4 + 0.8 * i, y + 0.33, -1.36)
+	_place_lamps()
 
 
 func _hexa() -> HexapodModel:
 	return model as HexapodModel
 
 
+## Modèle du marcheur (un autre marcheur, `Wardog`, a le sien).
+func _new_model() -> HexapodModel:
+	return HexapodModel.new()
+
+
+## Caisse, cabine et pattes : boîtes de collision.
+func _add_collisions() -> void:
+	var y := HexapodModel.BODY_HEIGHT
+	# Caisse et cabine (les pattes, mobiles, ne bloquent rien).
+	_add_box(AABB(Vector3(-0.85, y - 0.4, -1.3), Vector3(1.7, 0.85, 2.8)))
+	_add_box(AABB(Vector3(-0.65, y + 0.4, -1.3), Vector3(1.3, 0.7, 1.25)))
+	_add_leg_boxes(HexapodModel.HIPS, y)
+
+
+## Pattes : de la hanche au pied, chacune arrête les véhicules, les hommes
+## et les balles (une balle qui la touche peut l'abîmer).
+func _add_leg_boxes(hips: Array[Vector3], y: float) -> void:
+	for i in hips.size():
+		var hip := hips[i] + Vector3.UP * y
+		var foot := _hexa().rest_feet[i]
+		var low := Vector3(minf(hip.x, foot.x), LEG_FLOOR, minf(hip.z, foot.z) - LEG_HALF)
+		var high := Vector3(maxf(hip.x, foot.x), y + 0.1, maxf(hip.z, foot.z) + LEG_HALF)
+		_add_box(AABB(low, high - low))
+
+
+## Phares sous la verrière.
+func _place_lamps() -> void:
+	for i in _lamps.size():
+		_lamps[i].position = Vector3(-0.4 + 0.8 * i, HexapodModel.BODY_HEIGHT + 0.33, -1.36)
+
+
+## Où l'on monte et descend (repère du véhicule).
+func _rear_exit() -> Vector3:
+	return REAR_EXIT
+
+
 # --- Places ---------------------------------------------------------------------
 
 func _seat_point(index: int) -> Vector3:
-	return to_global(HexapodModel.CREW_SEATS[index])
+	return to_global(_hexa().seat_spots()[index])
 
 
 ## Dans la caisse : invisible, accroupi.
@@ -153,7 +180,7 @@ func _carry_crew() -> void:
 ## Point de sortie, derrière le marcheur, décalé selon la place.
 func _exit_point(index: int) -> Vector3:
 	var offset := Vector3((index % 3 - 1) * 0.7, 0.0, 0.0)
-	return _on_navmesh(to_global(REAR_EXIT + offset))
+	return _on_navmesh(to_global(_rear_exit() + offset))
 
 
 func dismount(unit: Commando) -> bool:
@@ -186,7 +213,7 @@ func dismount_vip(vip: Vip) -> bool:
 
 
 func boarding_point(_from: Vector3) -> Vector3:
-	return _on_navmesh(to_global(REAR_EXIT))
+	return _on_navmesh(to_global(_rear_exit()))
 
 
 # --- Marche -----------------------------------------------------------------------
@@ -211,7 +238,7 @@ func _drive(delta: float) -> void:
 	to_next.y = 0.0
 	var forward := -global_basis.z
 	var turn := forward.signed_angle_to(to_next.normalized(), Vector3.UP)
-	var step := clampf(turn, -WALK_TURN * delta, WALK_TURN * delta)
+	var step := clampf(turn, -walk_turn * delta, walk_turn * delta)
 	var reverse := _should_reverse(turn, step, delta) and to_next.length() > WAYPOINT_REACH
 	if (_unit_behind() if reverse else _is_blocked()):
 		_blocked_left -= delta
@@ -232,11 +259,11 @@ func _drive(delta: float) -> void:
 				if dismount_on_arrival:
 					assault_dismount()
 		return
-	var speed := 0.0 if absf(turn) > PIVOT_ANGLE else WALK_SPEED * (1.0 - absf(turn) / PIVOT_ANGLE * 0.6)
+	var speed := 0.0 if absf(turn) > PIVOT_ANGLE else walk_speed * (1.0 - absf(turn) / PIVOT_ANGLE * 0.6)
 	if reverse:
 		# À reculons : c'est l'arrière qu'il oriente vers le point.
 		var back_turn := (-forward).signed_angle_to(to_next.normalized(), Vector3.UP)
-		step = clampf(back_turn, -WALK_TURN * delta, WALK_TURN * delta)
+		step = clampf(back_turn, -walk_turn * delta, walk_turn * delta)
 		speed = -WALK_BACK_SPEED * (1.0 - clampf(absf(back_turn) / PI, 0.0, 0.6))
 	if _night and not headlights:
 		speed *= NIGHT_DARK_SHARE
@@ -253,7 +280,7 @@ func _drive(delta: float) -> void:
 		driver().flash_message("Mine devant : la contourner ou la désamorcer")
 		stop_driving()
 		return
-	if _advance(step, WALK_TURN * delta, speed * delta, delta) < 0.0:
+	if _advance(step, walk_turn * delta, speed * delta, delta) < 0.0:
 		return
 	global_position.y = lerpf(global_position.y, _ground_height(), minf(1.0, delta * 3.0))
 	var mine := Landmine.under(self)
@@ -353,7 +380,7 @@ static func radar_echo(parent: Node, at: Vector3) -> void:
 ## voit (de plus loin qu'un homme, `SIGHT_FACTOR`), la nuit seulement de
 ## près tous feux éteints.
 func sight_zone(_zone: VisionComponent.Zone, vision: VisionComponent) -> VisionComponent.Zone:
-	var center := global_position + Vector3.UP * (HexapodModel.BODY_HEIGHT + 0.3)
+	var center := global_position + Vector3.UP * (_hexa().rest_height + 0.3)
 	var local := vision.to_local(center)
 	var flat := Vector2(local.x, local.z)
 	var far := vision.config.far_range * SIGHT_FACTOR
@@ -376,7 +403,7 @@ func take_shot(damage: float, at: Vector3, _from: Vector3) -> void:
 	if is_wrecked:
 		return
 	var local := to_local(at)
-	if local.y < HexapodModel.BODY_HEIGHT - 0.45 and GameRng.chance(self, LEG_CHANCE):
+	if local.y < _hexa().rest_height - 0.45 and GameRng.chance(self, LEG_CHANCE):
 		_puncture()
 	if local.z > 0.6:
 		_hit_engine(damage * ARMOR)
@@ -390,7 +417,7 @@ func shields_rider(damage: float, from: Vector3) -> bool:
 	var toward := to_local(from)
 	toward.y = 0.0
 	toward = toward.normalized() if toward.length() > 0.1 else Vector3.FORWARD
-	var at := Vector3(toward.x * HALF, HexapodModel.BODY_HEIGHT + GameRng.of(self).randf_range(-0.2, 0.6), clampf(toward.z * 1.3, -1.3, 1.4))
+	var at := Vector3(toward.x * HALF, _hexa().rest_height + GameRng.of(self).randf_range(-0.2, 0.6), clampf(toward.z * 1.3, -1.3, 1.4))
 	take_shot(damage, to_global(at), from)
 	return true
 
@@ -398,7 +425,7 @@ func shields_rider(damage: float, from: Vector3) -> bool:
 func blast(at: Vector3, radius: float) -> void:
 	if is_wrecked:
 		return
-	var distance := maxf(at.distance_to(global_position + Vector3.UP * HexapodModel.BODY_HEIGHT) - 1.8, 0.0)
+	var distance := maxf(at.distance_to(global_position + Vector3.UP * _hexa().rest_height) - 1.8, 0.0)
 	if distance > radius:
 		return
 	var share := 1.0 - distance / radius

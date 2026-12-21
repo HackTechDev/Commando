@@ -73,6 +73,26 @@ const MASK_OBSTACLES := 0b10
 ## Patin du pied (rayon, m), pour ne pas le poser dans un obstacle.
 const FOOT_RADIUS := 0.2
 
+## Données de la marche : celles de l'hexapode (constantes ci-dessus) ; un
+## autre marcheur (`WardogModel`) pose les siennes dans son `_ready`.
+## Pieds au repos, groupes de pattes qui se lèvent ensemble, hauteur de la
+## caisse, foulée (seuil, anticipation, durées, levée du pied), rebond et
+## balancement de la caisse, écarts entre pieds pour l'assiette, hauteur de
+## l'épave.
+var rest_feet: Array[Vector3] = REST_FEET
+var gait_groups: Array[Array] = TRIPODS
+var rest_height: float = BODY_HEIGHT
+var step_trigger: float = STEP_TRIGGER
+var lead: float = LEAD
+var swing_slow: float = SWING_SLOW
+var swing_fast: float = SWING_FAST
+var lift: float = LIFT
+var bob_height: float = 0.045
+var sway_width: float = 0.04
+var pitch_span: float = 3.4
+var roll_span: float = 4.0
+var wreck_height: float = 0.55
+
 ## Caisse (elle porte la cabine, la gatling et le radar).
 var body: Node3D
 var radar: Node3D
@@ -107,6 +127,16 @@ func _ready() -> void:
 	_make_hex_materials()
 	_build_hexapod()
 	_rest_pose()
+
+
+## Places de l'équipage (repère du modèle) et bouche de l'arme de tourelle
+## (repère de `gun_pivot`).
+func seat_spots() -> Array[Vector3]:
+	return CREW_SEATS
+
+
+func gun_muzzle() -> Vector3:
+	return GATLING_MUZZLE
 
 
 # --- Interface de `SabreModel` (sans objet ici) ------------------------------------
@@ -313,8 +343,8 @@ func _rest_pose() -> void:
 	_from.clear()
 	_to.clear()
 	_swing.clear()
-	for i in REST_FEET.size():
-		var foot := to_global(REST_FEET[i]) if is_inside_tree() else REST_FEET[i]
+	for i in rest_feet.size():
+		var foot := to_global(rest_feet[i]) if is_inside_tree() else rest_feet[i]
 		_feet.append(foot)
 		_from.append(foot)
 		_to.append(foot)
@@ -327,17 +357,17 @@ func _process(delta: float) -> void:
 	if not is_inside_tree() or _feet.is_empty():
 		return
 	if Engine.is_editor_hint():
-		for i in REST_FEET.size():
-			_feet[i] = to_global(REST_FEET[i])
-		body.position = Vector3(0.0, BODY_HEIGHT, 0.0)
+		for i in rest_feet.size():
+			_feet[i] = to_global(rest_feet[i])
+		body.position = Vector3(0.0, rest_height, 0.0)
 		body.rotation = Vector3.ZERO
 		_solve_legs()
 		return
 	if not _started:
 		_started = true
 		_last_transform = global_transform
-		for i in REST_FEET.size():
-			_feet[i] = _ground(to_global(REST_FEET[i]))
+		for i in rest_feet.size():
+			_feet[i] = _ground(to_global(rest_feet[i]))
 	_measure(delta)
 	if collapsed:
 		_drop = move_toward(_drop, 1.0, delta * 1.5)
@@ -345,6 +375,11 @@ func _process(delta: float) -> void:
 		_update_gait(delta)
 	_pose_body(delta)
 	_solve_legs()
+	_animate(delta)
+
+
+## Pièces animées : radar qui tourne, canons de la gatling après une rafale.
+func _animate(delta: float) -> void:
 	if radar_on:
 		radar.rotate_y(TAU * RADAR_TURNS * delta)
 	if spin_left > 0.0:
@@ -374,9 +409,9 @@ func _measure(delta: float) -> void:
 ## le pas, ou laisse le pied où il est.
 func _target(index: int, lead: float) -> Vector3:
 	var future := Transform3D(global_basis.rotated(Vector3.UP, _turn_rate * lead), global_position + _velocity * lead)
-	var spot := _ground(future * REST_FEET[index])
+	var spot := _ground(future * rest_feet[index])
 	if lead > 0.0 and _obstructed(spot):
-		spot = _ground(global_transform * REST_FEET[index])
+		spot = _ground(global_transform * rest_feet[index])
 	if _obstructed(spot):
 		return _feet[index]
 	return spot
@@ -414,19 +449,19 @@ func _update_gait(delta: float) -> void:
 	var speed := _velocity.length() + absf(_turn_rate) * 1.5
 	if _swinging_group >= 0:
 		var landed := true
-		for index: int in TRIPODS[_swinging_group]:
+		for index: int in gait_groups[_swinging_group]:
 			_swing[index] = minf(_swing[index] + delta / _swing_time, 1.0)
 			var t := _swing[index]
 			var eased := t * t * (3.0 - 2.0 * t)
 			# La cible suit encore le véhicule pendant la foulée.
-			_to[index] = _to[index].lerp(_target(index, LEAD * (1.0 - t)), minf(1.0, delta * 6.0))
+			_to[index] = _to[index].lerp(_target(index, lead * (1.0 - t)), minf(1.0, delta * 6.0))
 			var foot := _from[index].lerp(_to[index], eased)
-			foot.y += sin(t * PI) * LIFT * clampf(_from[index].distance_to(_to[index]) / 0.6, 0.4, 1.0)
+			foot.y += sin(t * PI) * lift * clampf(_from[index].distance_to(_to[index]) / 0.6, 0.4, 1.0)
 			_feet[index] = foot
 			if t < 1.0:
 				landed = false
 		if landed:
-			for index: int in TRIPODS[_swinging_group]:
+			for index: int in gait_groups[_swinging_group]:
 				_feet[index] = _to[index]
 				_swing[index] = -1.0
 				foot_down.emit(_to[index])
@@ -436,11 +471,11 @@ func _update_gait(delta: float) -> void:
 	var moving := speed > 0.08
 	if not moving and _still_time < 0.3:
 		return
-	var threshold := STEP_TRIGGER if moving else SETTLE_TRIGGER
+	var threshold := step_trigger if moving else SETTLE_TRIGGER
 	var worst := [0.0, 0.0]
-	for group in TRIPODS.size():
-		for index: int in TRIPODS[group]:
-			var wanted := _target(index, LEAD if moving else 0.0)
+	for group in gait_groups.size():
+		for index: int in gait_groups[group]:
+			var wanted := _target(index, lead if moving else 0.0)
 			var gap := Vector2(wanted.x - _feet[index].x, wanted.z - _feet[index].z).length()
 			worst[group] = maxf(worst[group], gap)
 	# En marche, les tripodes alternent ; à l'arrêt, le plus en retard d'abord.
@@ -450,10 +485,10 @@ func _update_gait(delta: float) -> void:
 		if worst[next] < threshold:
 			return
 	_swinging_group = next
-	_swing_time = lerpf(SWING_SLOW, SWING_FAST, clampf(speed / 3.0, 0.0, 1.0))
-	for index: int in TRIPODS[next]:
+	_swing_time = lerpf(swing_slow, swing_fast, clampf(speed / 3.0, 0.0, 1.0))
+	for index: int in gait_groups[next]:
 		_from[index] = _feet[index]
-		_to[index] = _target(index, LEAD if moving else 0.0)
+		_to[index] = _target(index, lead if moving else 0.0)
 		_swing[index] = 0.0
 
 
@@ -463,10 +498,19 @@ func _pose_body(delta: float) -> void:
 	var local_feet: Array[Vector3] = []
 	for foot in _feet:
 		local_feet.append(to_local(foot))
-	var front := (local_feet[0].y + local_feet[1].y) * 0.5
-	var rear := (local_feet[4].y + local_feet[5].y) * 0.5
-	var left := (local_feet[0].y + local_feet[2].y + local_feet[4].y) / 3.0
-	var right := (local_feet[1].y + local_feet[3].y + local_feet[5].y) / 3.0
+	# Hauteur moyenne des pieds de devant, de derrière, de gauche, de droite.
+	var sums := [0.0, 0.0, 0.0, 0.0]
+	var counts := [0, 0, 0, 0]
+	for i in local_feet.size():
+		var rest := rest_feet[i]
+		for side in 4:
+			if [rest.z < -0.5, rest.z > 0.5, rest.x < 0.0, rest.x > 0.0][side]:
+				sums[side] += local_feet[i].y
+				counts[side] += 1
+	var front: float = sums[0] / maxi(counts[0], 1)
+	var rear: float = sums[1] / maxi(counts[1], 1)
+	var left: float = sums[2] / maxi(counts[2], 1)
+	var right: float = sums[3] / maxi(counts[3], 1)
 	var ground := 0.0
 	for foot in local_feet:
 		ground += foot.y
@@ -474,17 +518,17 @@ func _pose_body(delta: float) -> void:
 	var bob := 0.0
 	var sway := 0.0
 	if _swinging_group >= 0:
-		var t: float = _swing[TRIPODS[_swinging_group][0]]
-		bob = sin(t * PI) * 0.045
+		var t: float = _swing[gait_groups[_swinging_group][0]]
+		bob = sin(t * PI) * bob_height
 		# Le poids passe sur le tripode porteur : milieu à gauche ou à droite.
-		sway = sin(t * PI) * 0.04 * (1.0 if _swinging_group == 0 else -1.0)
+		sway = sin(t * PI) * sway_width * (1.0 if _swinging_group == 0 else -1.0)
 	var forward_speed := (-global_basis.z).dot(_velocity)
-	var height := lerpf(BODY_HEIGHT + bob, 0.55, _drop) + ground * 0.6
+	var height := lerpf(rest_height + bob, wreck_height, _drop) + ground * 0.6
 	var goal_position := Vector3(sway, height, 0.0)
 	var goal_rotation := Vector3(
-		atan2(front - rear, 3.4) - clampf(forward_speed, -3.0, 3.0) * 0.012,
+		atan2(front - rear, pitch_span) - clampf(forward_speed, -3.0, 3.0) * 0.012,
 		0.0,
-		atan2(right - left, 4.0) - _turn_rate * 0.02 + _drop * 0.12)
+		atan2(right - left, roll_span) - _turn_rate * 0.02 + _drop * 0.12)
 	var k := minf(1.0, delta * 7.0)
 	body.position = body.position.lerp(goal_position, k)
 	body.rotation = body.rotation.lerp(goal_rotation, k)

@@ -107,6 +107,7 @@ static func entries() -> Array[Dictionary]:
 		{"id": "stingray", "label": "KA-50 Stingray (6 places)", "category": "Extraction et véhicules", "parent": "NavigationRegion3D", "tool": "point"},
 		{"id": "sabre", "label": "Sabre", "category": "Extraction et véhicules", "parent": "NavigationRegion3D", "tool": "point"},
 		{"id": "hexapod", "label": "Hexapode", "category": "Extraction et véhicules", "parent": "NavigationRegion3D", "tool": "point"},
+		{"id": "wardog", "label": "Wardog (robot quadrupède, 3 places)", "category": "Extraction et véhicules", "parent": "NavigationRegion3D", "tool": "point"},
 		{"id": "mrap", "label": "MRAP (Cougar 6×6)", "category": "Extraction et véhicules", "parent": "NavigationRegion3D", "tool": "point"},
 		{"id": "viper", "label": "Viper sable (blindé à coupole)", "category": "Extraction et véhicules", "parent": "NavigationRegion3D", "tool": "point"},
 		{"id": "viper_olive", "label": "Viper olive (blindé à coupole)", "category": "Extraction et véhicules", "parent": "NavigationRegion3D", "tool": "point"},
@@ -433,6 +434,8 @@ static func make(id: String, at: Vector3, facing: float, to: Vector3, scene_root
 			nodes.append(_scripted("StaticBody3D", "res://scripts/props/sabre.gd", "Sabre"))
 		"hexapod":
 			nodes.append(_scripted("StaticBody3D", "res://scripts/props/hexapod.gd", "Hexapod"))
+		"wardog":
+			nodes.append(_scripted("StaticBody3D", "res://scripts/props/wardog.gd", "Wardog"))
 		"mrap":
 			nodes.append(_scripted("StaticBody3D", "res://scripts/props/mrap.gd", "Mrap"))
 		"viper", "viper_olive":

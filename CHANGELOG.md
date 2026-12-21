@@ -3419,3 +3419,11 @@
 - Les cartouches des opérateurs (ensemble) et la barre des commandes se déplacent en les glissant ; leur place est retenue et elles restent en entier à l'écran (`HudMover`).
 - Un clic simple agit comme avant ; un glissement ne sélectionne personne et ne déclenche aucune commande. Un opérateur est donc sélectionné quand on relâche le bouton de la souris, et non à l'appui.
 - Options : « Remettre l'interface en place » (cartouches, commandes, fenêtre d'astuce).
+
+## Wardog : robot quadrupède
+
+- Nouveau véhicule `Wardog` (dérivé de l'`Hexapod`) et son modèle `WardogModel`, construit en code d'après les images de référence (`../CommandoAsset/vehicles/wardog/`) : torse blindé olive à plaques chanfreinées, tête de capteurs au bout d'un cou articulé (trois objectifs, bandeau lumineux), deux missiles à bandes jaunes le long des flancs, cadre porte-charge sur le dos avec une tourelle en caisson, deux antennes fouets, flexibles en boucle sur la croupe, quatre pattes de chien à gros vérins ronds et pieds à quatre griffes.
+- Trois places dans le torse : pilote, tireur de la tourelle (12,7), passager. Marche au trot (diagonales), 4,2 m/s, pieds plantés et caisse qui suit le relief ; pattes en cinématique inverse (coude vers l'arrière, genou vers l'avant, jarret).
+- Deux missiles antichar (menu de bord, tireur ou passager, robot à l'arrêt) : chacun disparaît de son rail une fois tiré. Avec un équipage, la tête balaie les alentours (radar de l'hexapode).
+- Carte d'essai « Essai du Wardog » (`scenes/levels/test_wardog`), sans ennemis : butte, rochers, portail, épaves de chars ; objectif : conduire le robot jusqu'au cercle jaune. Entrée « Wardog » dans la palette de l'éditeur, ligne dans l'aide (F1).
+- L'hexapode lit maintenant ses réglages de marche, ses places et sa hauteur dans son modèle (`rest_feet`, `gait_groups`, `seat_spots()`…), sans changement de comportement.

@@ -288,6 +288,7 @@ Les textures externes s'affichent dans l'éditeur mais ne sont jamais enregistr�
 | | KA-50 Stingray (6 places) | 1 clic | `NavigationRegion3D` | Convertible, cellule Stingray (`airframe`) : `extracted`, insertion. |
 | | Sabre | 1 clic | `NavigationRegion3D` | |
 | | Hexapode | 1 clic | `NavigationRegion3D` | Marcheur ; `arrival_objective` comme le Sabre. |
+| | Wardog (robot quadrupède, 3 places) | 1 clic | `NavigationRegion3D` | Marcheur à quatre pattes, tourelle et deux missiles ; `arrival_objective` comme le Sabre. |
 | | MRAP (Cougar 6×6) | 1 clic | `NavigationRegion3D` | Véhicule blindé à six roues, 7,5 m de long, avant vers -Z. Dix places (conducteur, tireur, chef de bord, sept passagers sur les banquettes), équipage enfermé (seul le tireur dépasse de la tourelle) ; on monte et descend par la porte arrière. Plus lent que le Sabre, blindé (structure 900), coque en V qui encaisse mieux les explosions. `arrival_objective` comme le Sabre. Ni plateau, ni missile, ni transport aérien. |
 | | Viper sable, Viper olive (blindé à coupole) | 1 clic | `NavigationRegion3D` | Blindé lourd à six roues (dont deux sur des bras avant pivotants), 29 m de long et 15 m de large, avant vers -Z : prévoir de la place. Huit places (conducteur, tireur de la coupole, deux mitrailleurs en boule, quatre passagers), équipage enfermé ; on monte et descend par les échelles des flancs. Coupole tournante à triple canon (obus explosifs, 80 m, rien à moins de 12 m), douze roquettes ; 5 m/s, structure 2400, blindage qui n'encaisse que 15 % des balles. `arrival_objective` comme le Sabre. Ni plateau, ni transport aérien. |
 | | Aire de poser | 1 clic | `Decor` | Disque de 14 m. |
@@ -305,7 +306,7 @@ Pour les éléments absents de la palette (ateliers du didacticiel, cachettes d'
 | `sabotage`, `depot` | Cible de sabotage avec cet `objective_id`. |
 | `aircraft_destroyed` | Convertible ennemi à détruire (`objective_id`). |
 | `raid_in_time` | Renforts (`Reinforcements`) avec cet `objective_id`. |
-| `sabre_rally`, `sabre_extracted` | Sabre : `arrival_objective`, `stow_objective` ; hexapode : `arrival_objective`. |
+| `sabre_rally`, `sabre_extracted` | Sabre : `arrival_objective`, `stow_objective` ; hexapode et Wardog : `arrival_objective`. |
 | `heli_hover`, `heli_rappel` | Convertible : `hover_objective`, `rappel_objective`. |
 | Au choix (`stingray_tour`, `serenity_dock` sur les cartes d'essai) | Stingray : `tour_objective` (tour de piste fait avec quelqu'un à bord), `dock_objective` (garé dans la soute d'un vaisseau). |
 | `logbook` | Mantis avec `logbook_objective` : le journal de bord est sur le poste de sa cabine de pilotage. |

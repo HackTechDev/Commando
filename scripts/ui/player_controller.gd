@@ -1536,7 +1536,7 @@ static func sabre_options(sabre: Sabre, rider: Commando) -> Array[Dictionary]:
 	]
 	var index := sabre.seat_of(rider)
 	var walker := sabre is Hexapod
-	var gun_name := "Gatling" if walker else ("Canon de 20" if sabre is PatrolBoat else ("Tourelle tribord" if sabre is Hovercraft else "12,7"))
+	var gun_name := "12,7" if sabre is Wardog else "Gatling" if walker else ("Canon de 20" if sabre is PatrolBoat else ("Tourelle tribord" if sabre is Hovercraft else "12,7"))
 	if index != Sabre.DRIVER_SEAT:
 		var free := sabre.driver() == null
 		options.append({"id": &"drive", "label": "Prendre les commandes" if walker or sabre is Hovercraft else ("Prendre la barre" if sabre is PatrolBoat else "Prendre le volant"),
@@ -1585,7 +1585,8 @@ static func sabre_options(sabre: Sabre, rider: Commando) -> Array[Dictionary]:
 	if not walker:
 		options.append({"id": &"resupply", "label": "Se ravitailler (%d)" % sabre.supplies,
 			"detail": "dotation de départ, sur le plateau" if supply == "" else supply, "enabled": supply == ""})
-	if index != Sabre.DRIVER_SEAT and not walker:
+	# Le Wardog, seul marcheur à missiles.
+	if index != Sabre.DRIVER_SEAT and (not walker or sabre is Wardog):
 		var missile := sabre.missile_problem(rider)
 		options.append({"id": &"missile", "label": "Missile antichar (%d)" % sabre.missiles,
 			"detail": "puis clic sur la cible : %.1f s de visée, à l'arrêt" % Sabre.MISSILE_AIM if missile == "" else missile,

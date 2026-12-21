@@ -131,3 +131,10 @@ toute diffusion publique, ou à remplacer par des textures CC0 (M10).
 | `tex_base/ecrate_cln.jpg` | caisses (`crate.tscn`) |
 | `tex_base/ecrate_drty-fmtl3.jpg` | variante de caisse sombre |
 | `tex_base/ecrate_dunno.jpg` | variante de caisse à bandes de danger |
+
+## Images de référence du Wardog
+
+Les trois images d'après lesquelles le Wardog (`WardogModel`) est modélisé en
+code sont dans `../CommandoAsset/vehicles/wardog/` (vues de face, de côté, de
+dessus et de trois quarts ; version armée avec missiles et tourelle). Le jeu
+ne les charge pas : elles ne servent qu'à retoucher le modèle.
