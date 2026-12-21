@@ -4,7 +4,8 @@ extends RefCounted
 ## inégal :
 ## - `next_point` : point suivant du `NavigationAgent3D`, en sautant un point
 ##   dont l'unité ne se rapproche plus (occupé par une unité immobile, ou
-##   décalé en hauteur par rapport au sol sur une pente) ;
+##   décalé en hauteur par rapport au sol sur une pente), ou en revenant au
+##   coin coupé trop court quand un montant de porte bloque l'unité ;
 ## - `step_up` : franchit une marche basse que la navigation accepte mais que
 ##   le corps physique ne monte pas seul.
 
@@ -21,10 +22,18 @@ const MAX_STEP := 0.35
 const STEP_REACH := 0.3
 ## Temps (s) pour que le modèle affiché rattrape le corps après une marche.
 const STEP_SMOOTH_TIME := 0.15
+## Temps (s) laissé pour revenir au coin coupé trop court.
+const RETAKE_TIME := 0.4
+## Distance horizontale (m) en deçà de laquelle ce coin est repris : un peu plus
+## que `SKIP_RANGE`, pour un point sauté à tort.
+const RETAKE_RANGE := 2.5
 
 var _point: Vector3 = Vector3.INF
 var _best: float = INF
 var _stall: float = 0.0
+## Dernier point franchi, et temps restant à le viser de nouveau.
+var _passed: Vector3 = Vector3.INF
+var _retake: float = 0.0
 
 
 ## Point suivant du chemin de `agent`, pour `body`.
@@ -32,17 +41,33 @@ func next_point(agent: NavigationAgent3D, body: Node3D, delta: float) -> Vector3
 	var desired := agent.path_desired_distance
 	var next := agent.get_next_path_position()
 	if not next.is_equal_approx(_point):
+		_passed = _point
+		_retake = 0.0
 		_point = next
 		_best = INF
 		_stall = 0.0
+	if _retake > 0.0:
+		_retake -= delta
+		if _flat_distance(body.global_position, _passed) > 0.1:
+			return _passed
+		_retake = 0.0
 	var distance := body.global_position.distance_to(next)
 	if distance < _best - STALL_PROGRESS:
 		_best = distance
 		_stall = 0.0
 		return next
 	_stall += delta
-	var flat := Vector2(next.x - body.global_position.x, next.z - body.global_position.z).length()
-	if _stall < STALL_TIME or flat > SKIP_RANGE or agent.is_navigation_finished():
+	if _stall < STALL_TIME or agent.is_navigation_finished():
+		return next
+	if _flat_distance(body.global_position, next) > SKIP_RANGE:
+		# Point franchi de loin (`path_desired_distance`) dans une embrasure ou
+		# au bout d'une rampe : on bute de face sur le montant. On revient
+		# d'abord au coin, puis on repart.
+		if _passed != Vector3.INF and _flat_distance(body.global_position, _passed) < RETAKE_RANGE:
+			_stall = 0.0
+			_best = INF
+			_retake = RETAKE_TIME
+			return _passed
 		return next
 	# L'agent passe au point suivant dès qu'on en est plus près que la
 	# distance voulue : on l'élargit le temps d'une requête.
@@ -51,6 +76,10 @@ func next_point(agent: NavigationAgent3D, body: Node3D, delta: float) -> Vector3
 	next = agent.get_next_path_position()
 	agent.path_desired_distance = desired
 	return next
+
+
+static func _flat_distance(a: Vector3, b: Vector3) -> float:
+	return Vector2(a.x - b.x, a.z - b.z).length()
 
 
 ## Après un `move_and_slide` qui n'a pas avancé comme voulu (`wanted` :

@@ -3317,3 +3317,7 @@
 
 - `tools/godot/serenity_scene.gd` convertit les deux glTF en une scène `serenity.scn` : pièces peintes et orientées, matériaux nommés (`Coque`, `Details`, `Hublots`…), collision déjà creusée pour la soute.
 - `Serenity` charge cette scène au lieu des glTF : aspect et collision identiques, chargement du vaisseau environ six fois plus rapide.
+
+## Unités coincées dans une embrasure
+
+- Une unité qui coupait trop court un coin de son chemin pouvait buter de face sur un montant de porte ou un bout de rampe, et y rester. Elle revient maintenant au coin, puis repart (`PathWalker`, opérateurs et ennemis).
