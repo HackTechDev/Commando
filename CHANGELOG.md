@@ -3438,3 +3438,7 @@
 
 - Double clic droit au sol (opérateur à bord sélectionné) : le Wardog court jusqu'au point, à 18 m/s au lieu de 8, foulées plus rapides (jusqu'à 0,16 s) : la foulée ne dépasse pas ce que les pattes atteignent (`HexapodModel.max_stride`), et le pied se pose un peu en avant de sa place (`land_ahead`) pour ne pas traîner derrière, et ses pas s'entendent à 40 m au lieu de 22. Il reprend le pas à l'arrivée ou au prochain ordre simple.
 - `HexapodModel.fast_speed` : vitesse à laquelle la foulée est la plus courte (3 m/s pour l'hexapode, inchangé) ; `Hexapod._step_noise()` : portée du bruit d'une foulée.
+
+## Wardog : bassin
+
+- Les pattes arrière sont reliées au torse : un bassin blindé sous la croupe, entre les cuissards, porte l'axe des hanches ; les cuissards remontent jusqu'au flanc.
