@@ -28,6 +28,7 @@ Settings="*res://scripts/autoload/settings.gd"
 
 assets/texture_dir="../CommandoAsset/textures"
 assets/map_dir="../CommandoAsset/maps"
+assets/model_dir="../CommandoAsset/vehicles"
 
 [display]
 

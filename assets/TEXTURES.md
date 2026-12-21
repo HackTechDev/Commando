@@ -11,6 +11,11 @@ La vidéo du court-métrage (trailer, `trailer.ogv`) est rangée de la même
 façon dans `../CommandoAsset/videos` (réglage `commando/assets/video_dir`, ou
 variable `COMMANDO_VIDEOS`) ; voir `tools/trailer/README.md`.
 
+Les modèles 3D convertis depuis Blender (`tools/blender/resize_model.py`) sont
+rangés dans `../CommandoAsset/vehicles/<nom>/` (réglage
+`commando/assets/model_dir`, ou variable `COMMANDO_MODELS`) : le Serenity
+(`serenity/serenity.glb` et `serenity_collision.glb`), de licence inconnue.
+
 Un matériau demande une texture par une métadonnée donnant son chemin relatif
 à ce dossier : `albedo_source`, `normal_source` ou `roughness_source`. Une
 caisse choisit sa variante avec sa propriété `skin`. Une texture manquante

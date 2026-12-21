@@ -1,0 +1,24 @@
+[gd_resource type="Resource" script_class="MissionInfo" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/mission_objective.gd" id="1_obj"]
+[ext_resource type="Script" path="res://scripts/resources/mission_info.gd" id="2_info"]
+
+[sub_resource type="Resource" id="serenity_round"]
+script = ExtResource("1_obj")
+id = "serenity_round"
+text = "Passer sous le Serenity et rejoindre le cercle jaune, derrière lui"
+
+[sub_resource type="Resource" id="serenity_bay"]
+script = ExtResource("1_obj")
+id = "serenity_bay"
+text = "Ouvrir la soute au pupitre (petit cercle jaune) et y monter par la rampe"
+
+[resource]
+script = ExtResource("2_info")
+title = "Essai du Serenity"
+description = "Carte d'essai du Serenity, cargo de classe Firefly, sans ennemis. Le modèle vient d'un fichier Blender converti en glTF (tools/blender/resize_model.py) et lu à la volée depuis ../CommandoAsset/vehicles/serenity ; s'il manque, un pavé gris le remplace. Le vaisseau, 164 m de long (le double de celui de la série, pour une soute à l'échelle des opérateurs), est posé au milieu de l'aire, nez au nord. Sa soute est aménagée : caisses, passerelle en U à 8 m de haut, escaliers de chaque côté. Sa coque est solide (collision tirée d'une version simplifiée du modèle) : on passe sous les ailes et autour des moteurs, pas à travers. L'équipe attend devant le nez. Le petit cercle jaune, à gauche du nez, est le pupitre de la soute : il abaisse la porte avant en rampe (ou la relève). Montez dans la soute, puis rejoignez le grand cercle jaune, derrière le vaisseau."
+camo = "desert"
+time = "10:00"
+order = 33
+test = true
+objectives = Array[ExtResource("1_obj")]([SubResource("serenity_bay"), SubResource("serenity_round")])

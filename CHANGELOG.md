@@ -3302,3 +3302,8 @@
 - **Extérieur entièrement redessiné** (`PelicanModel`) : corps rond et ventru, tête à verrière panoramique, long bec orange, grandes ailes en « M », queue en éventail de plumes, pattes palmées.
 - Quatre propulseurs ronds à aubes : deux gros au bout des ailes, deux plus petits à l'arrière. Ils basculent toujours entre le vol vertical et la croisière.
 - Collisions de la coque refaites pour suivre la nouvelle forme ; intérieur, rampe, vol et mission inchangés.
+
+## Serenity : carte d'essai remise
+
+- La carte `test_serenity` est de retour, telle qu'avant son retrait : vaisseau, rampe avant, soute aménagée. Le script `Serenity`, le réglage `commando/assets/model_dir` et `AssetPaths.models_dir()` sont rétablis avec elle.
+- Le modèle reste hors du dépôt (`../CommandoAsset/vehicles/serenity`) ; le Pélican garde le vol et la mission.

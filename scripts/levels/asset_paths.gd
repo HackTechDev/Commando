@@ -48,3 +48,9 @@ static func maps_dir() -> String:
 ## Vidéos (court-métrage du menu).
 static func videos_dir() -> String:
 	return with_pack(resolve("COMMANDO_VIDEOS", "commando/assets/video_dir", "../CommandoAsset/videos"), "videos")
+
+
+## Modèles 3D externes convertis en glTF (`tools/blender/resize_model.py`),
+## rangés par véhicule : `<dossier>/<nom>/<nom>.glb`.
+static func models_dir() -> String:
+	return with_pack(resolve("COMMANDO_MODELS", "commando/assets/model_dir", "../CommandoAsset/vehicles"), "vehicles")
