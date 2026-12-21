@@ -193,6 +193,14 @@ var crouch_aboard: bool = false
 var fire_passes: int = 0
 ## Vitesse de croisière en mode avion (m/s ; 0 : pas de mode avion).
 var cruise_speed: float = 0.0
+## Tour de piste (`Tiltrotor.fly_tour`) : vitesse (m/s ; 0 : pas de tour),
+## accélération et freinage (m/s²), hauteur, branches et rayon des virages (m).
+var tour_speed: float = 0.0
+var tour_accel: float = 4.0
+var tour_brake: float = 3.0
+var tour_height: float = 45.0
+var tour_leg: float = 170.0
+var tour_radius: float = 75.0
 ## En trajet rapide commandé (posé par `Tiltrotor`).
 var cruising: bool = false
 ## Cellule réelle (`Tiltrotor`) : vol scripté d'après les durées et les

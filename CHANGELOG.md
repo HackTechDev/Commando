@@ -3378,3 +3378,11 @@
 ## Menu principal figé après une partie
 
 - Revenir au menu principal par le menu pause (Échap, « Menu principal ») ne laisse plus le jeu en pause : tous les boutons du menu répondent, « Quitter » compris. La confirmation (`ConfirmDialog`) lève toujours la pause avant de quitter la partie.
+
+## Stingray : décollage, tour de piste et atterrissage
+
+- « Tour de piste » dans le menu de bord (`Tiltrotor.fly_tour`) : la rampe se relève, l'appareil décolle à la verticale, accélère à 32 m/s, monte à 45 m, vire deux fois à gauche, revient à sa place, s'y pose et rabaisse la rampe (environ 55 s). Parti d'un stationnaire, il y revient. Si quelqu'un se tient sur l'aire, il attend au-dessus qu'elle se libère.
+- La caméra et les vues subjectives suivent l'équipe à bord ; la coque reste opaque pendant le tour (la touche de la coque la rend transparente).
+- « Vol rapide » : le Stingray traverse la carte jusqu'au point cliqué (36 m/s).
+- Effets : nacelles qui piquent avec la vitesse, flammes et lueur des tuyères selon la poussée, feux rouges clignotants, éclats blancs au bout des ailes, projecteurs d'atterrissage près du sol (tous éteints en vol tous feux éteints), en plus de la poussière et du son.
+- Carte d'essai : cercle bleu qui lance un tour à vide, vu du sol ; campagne autour de l'aire ; objectif « Faire un tour de piste » (`tour_objective`).

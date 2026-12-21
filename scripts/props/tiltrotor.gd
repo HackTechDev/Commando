@@ -362,6 +362,8 @@ enum Airframe { QUAD, OSPREY, DAP, STINGRAY }
 ## Objectifs remplis en atteignant le vol stationnaire, et à la première
 ## descente en rappel (vides : aucun).
 @export var hover_objective: StringName = &""
+## Objectif rempli après un tour de piste avec au moins un opérateur à bord.
+@export var tour_objective: StringName = &""
 @export var rappel_objective: StringName = &""
 ## Appareil d'extraction : absent jusqu'à l'appel (`call_in`).
 @export var extraction: bool = false
@@ -448,6 +450,14 @@ var passes_left: int = 0
 var _rearm_left: float = REARM_TIME
 ## En trajet rapide, mode avion (`fly_fast_to`).
 var is_cruising: bool = false
+## Tour de piste (`fly_tour`) : étape en cours, trajet, distance parcourue,
+## stationnaire de départ (monde), et s'il se pose à la fin (parti du sol).
+enum Tour { NONE, RISING, LAP, HOLDING, LANDING }
+var tour: Tour = Tour.NONE
+var _tour_path: Curve3D
+var _tour_travel: float = 0.0
+var _tour_home := Transform3D.IDENTITY
+var _tour_lands: bool = true
 var is_flying: bool = false
 ## En vol stationnaire (monté, pas encore reposé).
 var is_airborne: bool = false
@@ -1018,8 +1028,127 @@ func _arrived(up: bool) -> void:
 	# Le sol sous l'appareil se libère (ou se referme) pour la navigation.
 	EventBus.navigation_obstacle_moved.emit()
 	EventBus.sight_blockers_changed.emit()
-	if up and hover_objective != &"":
+	if up and hover_objective != &"" and tour == Tour.NONE:
 		EventBus.objective_completed.emit(hover_objective)
+	if tour == Tour.RISING:
+		_start_lap()
+	elif tour == Tour.LANDING:
+		_finish_tour()
+
+
+# --- Tour de piste --------------------------------------------------------------
+
+## Raison pour laquelle l'appareil ne peut pas faire un tour de piste (vide :
+## c'est possible). Un drone part aussi à vide.
+func tour_problem() -> String:
+	if model.tour_speed <= 0.0:
+		return "pas de tour de piste"
+	if tour != Tour.NONE:
+		return "déjà en tour de piste"
+	if is_airborne:
+		return "charge élinguée" if slung_load else fly_problem()
+	var problem := rise_problem()
+	if problem == "personne à bord":
+		problem = "quelqu'un sur la rampe" if not is_ramp_closed and is_ramp_blocked() else ""
+	return problem
+
+
+## Tour de piste : la rampe se relève, l'appareil décolle à la verticale,
+## accélère en montant, vire deux fois à gauche, revient à sa place et s'y
+## pose, rampe abaissée. Parti d'un stationnaire, il y revient. La caméra et
+## les vues subjectives suivent les passagers (`FlyingShip.CARRIER_META`).
+func fly_tour() -> bool:
+	if tour_problem() != "":
+		return false
+	_tour_lands = not is_airborne
+	if not is_ramp_closed:
+		_apply_ramp(true, true)
+	for unit in passengers():
+		unit.set_meta(FlyingShip.CARRIER_META, model)
+	EventBus.radio_message.emit("Drone : « Rampe fermée. Tour de piste. »")
+	tour = Tour.RISING
+	# On regarde voler l'appareil : coque opaque (`toggle_hull` la rouvre).
+	hull_opaque = true
+	if is_airborne:
+		_start_lap()
+	else:
+		ground_y = global_position.y
+		hover_height = HOVER_LEVELS[0]
+		_move_to_height(ground_y + hover_height, true)
+	return true
+
+
+## Pupitre d'une carte d'essai (`TriggerZone`) : lance le tour de piste.
+func trigger(_zone: TriggerZone) -> void:
+	var problem := tour_problem()
+	if problem == "":
+		fly_tour()
+	elif tour == Tour.NONE:
+		EventBus.radio_message.emit("Drone : « Impossible : %s. »" % problem)
+
+
+func _start_lap() -> void:
+	if _rope:
+		_rope.queue_free()
+		_rope = null
+	_carry(passengers())
+	is_moving = true
+	is_airborne = false
+	is_cruising = true
+	model.cruising = true
+	_tour_home = Transform3D(Basis(Vector3.UP, global_rotation.y), global_position)
+	_tour_path = FlyingShip.circuit_curve(model.tour_radius, model.tour_leg, 0.0, model.tour_height - hover_height)
+	_tour_travel = 0.0
+	tour = Tour.LAP
+
+
+## À chaque image physique : avance sur le circuit, puis attend au-dessus de
+## sa place qu'elle soit libre pour se poser.
+func _update_tour(delta: float) -> void:
+	if tour == Tour.LAP:
+		var total := _tour_path.get_baked_length()
+		_tour_travel += FlyingShip.speed_at(_tour_travel, total, model.tour_speed, model.tour_accel, model.tour_brake) * delta
+		if _tour_travel < total:
+			var ahead := _tour_path.sample_baked(minf(_tour_travel + 5.0, total)) - _tour_path.sample_baked(maxf(_tour_travel - 5.0, 0.0))
+			global_position = _tour_home * _tour_path.sample_baked(_tour_travel)
+			global_rotation.y = _tour_home.basis.get_euler().y + atan2(-ahead.x, -ahead.z)
+			return
+		global_position = _tour_home.origin
+		global_rotation.y = _tour_home.basis.get_euler().y
+		is_cruising = false
+		model.cruising = false
+		if not _tour_lands:
+			_finish_tour()
+			_arrived(true)
+			return
+		tour = Tour.HOLDING
+		if _someone_below():
+			EventBus.radio_message.emit("Drone : « Aire occupée. J'attends qu'elle se libère. »")
+	if tour == Tour.HOLDING and not _someone_below() and _flat_below():
+		tour = Tour.LANDING
+		_move_to_height(ground_y, false)
+
+
+## Tour fini, posé ou de retour en stationnaire.
+func _finish_tour() -> void:
+	var travelled := not passengers().is_empty()
+	_end_tour()
+	if _tour_lands:
+		_apply_ramp(false, true)
+		EventBus.radio_message.emit("Drone : « Posé. Rampe abaissée. »")
+	if travelled and tour_objective != &"":
+		EventBus.objective_completed.emit(tour_objective)
+
+
+## Le tour s'arrête là (fini, abattu, partie rechargée).
+func _end_tour() -> void:
+	tour = Tour.NONE
+	hull_opaque = false
+	is_cruising = false
+	model.cruising = false
+	for node in get_tree().get_nodes_in_group(&"commandos"):
+		if node.has_meta(FlyingShip.CARRIER_META) and node.get_meta(FlyingShip.CARRIER_META) == model:
+			node.remove_meta(FlyingShip.CARRIER_META)
 
 
 ## Passagers emportés : ils suivent l'appareil, physique suspendue.
@@ -1853,6 +1982,8 @@ func _show_damage() -> void:
 ## approche, droit sur la zone de pose), rotors au ralenti ; hors d'usage.
 func _shot_down() -> void:
 	is_disabled = true
+	if tour != Tour.NONE:
+		_end_tour()
 	_drop_load_now()
 	if pickup_left > 0.0:
 		pickup_left = 0.0
@@ -2561,6 +2692,8 @@ func _ready_to_leave() -> bool:
 func _physics_process(delta: float) -> void:
 	if Engine.is_editor_hint():
 		return
+	if tour != Tour.NONE:
+		_update_tour(delta)
 	if model.realistic_flight:
 		_update_flight_model(delta)
 		_tilt_shapes()
@@ -2684,6 +2817,16 @@ func save_state() -> Dictionary:
 
 
 func load_state(data: Dictionary) -> void:
+	# En plein tour de piste : rendu posé à sa place, passagers libérés.
+	if tour != Tour.NONE:
+		if _flight:
+			_flight.kill()
+		if tour != Tour.RISING:
+			global_position = _tour_home.origin
+			global_rotation.y = _tour_home.basis.get_euler().y
+		global_position.y = ground_y
+		_end_tour()
+		_arrived(false)
 	# Extraction : en approche, l'appareil est rendu « pas encore appelé ».
 	var away: bool = data.get("away", false)
 	if away != (is_away or is_inbound or is_diverting):

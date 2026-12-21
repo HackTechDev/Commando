@@ -6,6 +6,9 @@
 [ext_resource type="PackedScene" path="res://scenes/ui/hud.tscn" id="hud"]
 [ext_resource type="Script" path="res://scripts/props/tiltrotor.gd" id="tiltrotor"]
 
+[ext_resource type="Script" path="res://scripts/levels/trigger_zone.gd" id="zone"]
+[ext_resource type="Script" path="res://scripts/levels/flyover_scenery.gd" id="scenery"]
+
 [sub_resource type="Environment" id="env"]
 background_mode = 1
 background_color = Color(0.6, 0.67, 0.75, 1)
@@ -68,6 +71,25 @@ size = Vector3(1.2, 0.04, 8)
 material = SubResource("mark_mat")
 size = Vector3(4.4, 0.04, 1.2)
 
+[sub_resource type="StandardMaterial3D" id="field_mat"]
+albedo_color = Color(0.44, 0.43, 0.3, 1)
+roughness = 1.0
+
+[sub_resource type="PlaneMesh" id="field_mesh"]
+material = SubResource("field_mat")
+size = Vector2(4000, 4000)
+
+[sub_resource type="StandardMaterial3D" id="console_mat"]
+albedo_color = Color(0.2, 0.5, 0.95, 1)
+emission_enabled = true
+emission = Color(0.1, 0.35, 0.9, 1)
+
+[sub_resource type="CylinderMesh" id="console_mesh"]
+material = SubResource("console_mat")
+top_radius = 1.5
+bottom_radius = 1.5
+height = 0.04
+
 [node name="TestStingray" type="Node3D"]
 script = ExtResource("root")
 
@@ -103,6 +125,7 @@ tail_number = "01"
 objective_id = &"stingray_away"
 hover_objective = &"stingray_hover"
 rappel_objective = &"stingray_rappel"
+tour_objective = &"stingray_tour"
 
 [node name="Extraction" type="StaticBody3D" parent="NavigationRegion3D"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 28, 0, 0)
@@ -113,7 +136,27 @@ tail_number = "02"
 objective_id = &"stingray_away"
 extraction = true
 
+[node name="TourConsole" type="Area3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4, 0, 6)
+script = ExtResource("zone")
+size = Vector2(3, 3)
+event = NodePath("../NavigationRegion3D/Stingray")
+repeat = true
+
 [node name="Decor" type="Node3D" parent="."]
+
+[node name="Field" type="MeshInstance3D" parent="Decor"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.06, 0)
+mesh = SubResource("field_mesh")
+
+[node name="Scenery" type="Node3D" parent="Decor"]
+script = ExtResource("scenery")
+clear_half = 90.0
+reach = 800.0
+
+[node name="ConsoleMark" type="MeshInstance3D" parent="Decor"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4, 0.03, 6)
+mesh = SubResource("console_mesh")
 
 [node name="PadA" type="MeshInstance3D" parent="Decor"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -22, 0.02, 0)

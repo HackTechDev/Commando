@@ -236,9 +236,14 @@ func _enter_phase(next: Flight) -> void:
 ## Trajet en croisière, du stationnaire au stationnaire : montée, demi-tour à
 ## gauche, vent arrière, demi-tour, descente (repère de l'appareil posé).
 func circuit_path() -> Curve3D:
+	return circuit_curve(turn_radius, leg, hover_height, circuit_height)
+
+
+## Ce trajet pour un rayon de virage, des branches et des hauteurs donnés (m) ;
+## sert aussi au tour de piste d'un convertible (`Tiltrotor.fly_tour`).
+static func circuit_curve(r: float, length: float, low_height: float, high_height: float) -> Curve3D:
 	var curve := Curve3D.new()
 	curve.bake_interval = 1.0
-	var r := turn_radius
 	var straight := func(x: float, from: float, to: float, low: float, high: float) -> void:
 		var steps := ceili(absf(to - from) / PATH_STEP)
 		for i in steps:
@@ -248,23 +253,27 @@ func circuit_path() -> Curve3D:
 		var steps := ceili(PI * r / PATH_STEP)
 		for i in steps:
 			var a := from + PI * i / steps
-			curve.add_point(Vector3(-r + r * cos(a), circuit_height, z - r * sin(a)))
-	straight.call(0.0, 0.0, -leg, hover_height, circuit_height)
-	turn.call(-leg, 0.0)
-	straight.call(-2.0 * r, -leg, leg, circuit_height, circuit_height)
-	turn.call(leg, PI)
+			curve.add_point(Vector3(-r + r * cos(a), high_height, z - r * sin(a)))
+	straight.call(0.0, 0.0, -length, low_height, high_height)
+	turn.call(-length, 0.0)
+	straight.call(-2.0 * r, -length, length, high_height, high_height)
+	turn.call(length, PI)
 	# Symétrique de la montée : la descente finit en palier.
-	var count := ceili(leg / PATH_STEP)
+	var count := ceili(length / PATH_STEP)
 	for i in count + 1:
 		var t := float(i) / count
-		curve.add_point(Vector3(0.0, lerpf(circuit_height, hover_height, smoothstep(0.0, 0.85, t)), leg * (1.0 - t)))
+		curve.add_point(Vector3(0.0, lerpf(high_height, low_height, smoothstep(0.0, 0.85, t)), length * (1.0 - t)))
 	return curve
 
 
 ## Vitesse à la distance `at` d'un trajet de longueur `total`.
 func cruise_speed(at: float, total: float) -> float:
+	return speed_at(at, total, top_speed, accel, brake)
+
+
+static func speed_at(at: float, total: float, top: float, speeding: float, braking: float) -> float:
 	var start := CREEP_SPEED * CREEP_SPEED
-	return minf(top_speed, minf(sqrt(start + 2.0 * accel * maxf(at, 0.0)), sqrt(start + 2.0 * brake * maxf(total - at, 0.0))))
+	return minf(top, minf(sqrt(start + 2.0 * speeding * maxf(at, 0.0)), sqrt(start + 2.0 * braking * maxf(total - at, 0.0))))
 
 
 func _physics_process(delta: float) -> void:

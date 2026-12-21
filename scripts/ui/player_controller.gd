@@ -1707,6 +1707,8 @@ static func aircraft_options(aircraft: Tiltrotor, crew: Commando = null) -> Arra
 			var radius := Tiltrotor.ROTOR_NOISE * lerpf(1.0, Tiltrotor.HIGH_NOISE_SHARE, (height - Tiltrotor.HOVER_LEVELS[0]) / (Tiltrotor.HOVER_LEVELS[-1] - Tiltrotor.HOVER_LEVELS[0]))
 			options.append({"id": &"climb" if up else &"descend", "label": "Prendre de l'altitude" if up else "Perdre de l'altitude",
 				"detail": ("%d m : bruit à %d m" % [height, radius]) if problem == "" else problem, "enabled": problem == ""})
+		if aircraft.model.tour_speed > 0.0:
+			options.append(_tour_option(aircraft))
 		var landing := aircraft.land_problem()
 		options.append({"id": &"land", "label": "Atterrir", "detail": "avec ceux à bord" if landing == "" else landing,
 			"enabled": landing == ""})
@@ -1718,12 +1720,21 @@ static func aircraft_options(aircraft: Tiltrotor, crew: Commando = null) -> Arra
 	var rising := aircraft.rise_problem()
 	options.append({"id": &"rise", "label": "Monter",
 		"detail": "vol stationnaire à %d m" % Tiltrotor.HOVER_HEIGHT if rising == "" else rising, "enabled": rising == ""})
+	if aircraft.model.tour_speed > 0.0:
+		options.append(_tour_option(aircraft))
 	# L'appareil d'extraction repart seul, une fois tout le monde à bord.
 	if aircraft.ends_mission and not aircraft.extraction:
 		var problem := aircraft.take_off_problem()
 		options.append({"id": &"pilot", "label": "Piloter", "detail": "décoller avec l'équipe" if problem == "" else problem,
 			"enabled": problem == ""})
 	return options
+
+
+## Entrée « Tour de piste » du menu de bord.
+static func _tour_option(aircraft: Tiltrotor) -> Dictionary:
+	var problem := aircraft.tour_problem()
+	var detail := "circuit à %d m/s, puis retour en stationnaire" if aircraft.is_airborne else "décollage, circuit à %d m/s, atterrissage"
+	return {"id": &"tour", "label": "Tour de piste", "detail": detail % int(aircraft.model.tour_speed) if problem == "" else problem, "enabled": problem == ""}
 
 
 ## Ouvre le menu de corps à corps sur l'ennemi sous `screen_position` :
@@ -1923,6 +1934,8 @@ func _on_radial_chosen(id: StringName) -> void:
 				done = aircraft.take_off(crew)
 			elif id == &"rise":
 				done = aircraft.rise()
+			elif id == &"tour":
+				done = aircraft.fly_tour()
 			elif id == &"unfold":
 				done = aircraft.unfold()
 			elif id == &"land":

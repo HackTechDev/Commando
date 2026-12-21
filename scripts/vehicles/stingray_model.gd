@@ -19,8 +19,10 @@ extends TiltrotorModel
 ## - deux patins sur jambes.
 ##
 ## Repère : l'avant vers -Z, posé au sol. En vol (`update_flight`), il penche
-## tout entier pour avancer, comme le quadrirotor, sans bascule de nacelles ;
-## les tuyères rougeoient à l'accélération.
+## tout entier pour avancer, comme le quadrirotor ; ses nacelles piquent avec la
+## vitesse, sur leur attache. Effets (`_update_effects`) : flammes et lueur des
+## tuyères selon la poussée, feux rouges clignotants, éclats blancs au bout des
+## ailes, projecteurs d'atterrissage près du sol.
 
 ## Fuselage : [z, demi-largeur et hauteur du toit, de l'épaule, du ventre].
 const HULL_RINGS: Array[Array] = [
@@ -64,6 +66,10 @@ const POD_PROFILE: Array[Vector2] = [
 	Vector2(0.0, 0.3), Vector2(0.07, 0.42), Vector2(0.3, 0.55), Vector2(0.55, 0.53), Vector2(0.78, 0.41), Vector2(0.93, 0.22), Vector2(1.0, 0.0),
 	Vector2(0.93, -0.24), Vector2(0.78, -0.44), Vector2(0.55, -0.56), Vector2(0.3, -0.56), Vector2(0.07, -0.46), Vector2(0.0, -0.34),
 ]
+## Bascule des nacelles vers l'avant : articulation (côté droit), part de la
+## conversion du quadrirotor (`quad_tilt`).
+const POD_HINGE := Vector3(2.2, 3.1, -1.0)
+const POD_TILT_SHARE := 0.32
 const POD_SEGMENTS := 40
 const FAN_BLADES := 11
 ## Paniers de roquettes : x des deux paniers d'un côté, hauteur, avant,
@@ -81,6 +87,20 @@ const SKID_X := 3.2
 const SKID_Z := Vector2(-3.4, 1.7)
 const JET := Vector3(2.15, 2.6, 4.0)
 
+## Flamme d'une tuyère : longueur au ralenti et à pleine poussée (m).
+const FLAME := Vector2(0.4, 3.4)
+## Feux rouges (période et éclat, s), éclats blancs doubles, projecteurs :
+## place, énergie, hauteur où ils s'éteignent (m).
+const BEACONS: Array[Vector3] = [Vector3(0, 4.12, 7.3), Vector3(0, 0.92, 0.6)]
+const BEACON_PERIOD := 1.2
+const BEACON_FLASH := 0.16
+const STROBES: Array[Vector3] = [Vector3(-5.4, 6.27, 7.8), Vector3(5.4, 6.27, 7.8)]
+const STROBE_PERIOD := 1.5
+const STROBE_FLASH := 0.07
+const LANDING_LIGHTS: Array[Vector3] = [Vector3(-0.75, 1.1, -4.7), Vector3(0.75, 1.1, -4.7)]
+const LANDING_ENERGY := 6.0
+const LANDING_HEIGHT := 28.0
+
 const STINGRAY_COLORS := {
 	Livery.OLIVE: Color(0.29, 0.33, 0.19),
 	Livery.GREY: Color(0.27, 0.29, 0.3),
@@ -93,6 +113,15 @@ var _pod_y: Vector3
 var _pod_z: Vector3
 var _jet_material: StandardMaterial3D
 var _jet: float = 0.0
+var _pods: Array[Node3D] = []
+var _flames: Array[Node3D] = []
+var _heats: Array[OmniLight3D] = []
+var _beacons: Array[Node3D] = []
+var _strobes: Array[Node3D] = []
+var _spots: Array[SpotLight3D] = []
+var _lights_on: bool = true
+var _height: float = 0.0
+var _clock: float = 0.0
 
 
 func _init() -> void:
@@ -121,6 +150,8 @@ func _init() -> void:
 	carries_vehicle = false
 	realistic_flight = true
 	fire_passes = 2
+	cruise_speed = 36.0
+	tour_speed = 32.0
 	spin_up_time = 3.5
 	spin_down_time = 4.5
 	hover_time = 5.0
@@ -391,6 +422,7 @@ func _build_pod(side: float) -> void:
 	var holder := Node3D.new()
 	holder.name = "Pod%s" % ("Right" if side > 0.0 else "Left")
 	add_child(holder)
+	_pods.append(holder)
 	# Coque lisse (normales adoucies), à la différence du fuselage.
 	var tool := SurfaceTool.new()
 	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
@@ -607,11 +639,12 @@ func _build_skids() -> void:
 func _build_lights() -> void:
 	for side: float in [-1.0, 1.0]:
 		var m := Vector3(side, 1, 1)
+		# Feu de position, sur la nacelle (il bascule avec elle).
 		_box(&"green" if side > 0.0 else &"red", _pod(0.2, POD_HALF, 0.0) * m, Vector3(0.1, 0.1, 0.22))
+		_pivot_lights.append(_commit("Lights", _pods[0 if side > 0.0 else 1]))
 		_box(&"white", Vector3(5.35, 6.27, 7.8) * m, Vector3(0.12, 0.08, 0.3))
-	_box(&"red", Vector3(0, 4.05, 7.3), Vector3(0.14, 0.1, 0.14))
-	_box(&"red", Vector3(0, 0.95, 0.0), Vector3(0.16, 0.08, 0.16))
 	_lights = _commit("Lights")
+	_build_effects()
 	ir_strobe = MeshInstance3D.new()
 	ir_strobe.name = "IrStrobe"
 	var bulb := BoxMesh.new()
@@ -657,19 +690,132 @@ func _label(text: String, at: Vector3, turn: Vector3, pixel: float) -> void:
 	add_child(label)
 
 
-## Pas de nacelles basculantes : tout l'appareil penche.
-func _quad_conversion(_speed: float, _fast: bool) -> float:
-	return 0.0
+# --- Effets --------------------------------------------------------------------
+
+func _build_effects() -> void:
+	for side: float in [1.0, -1.0]:
+		var at := JET * Vector3(side, 1, 1) + Vector3(0, 0, 0.1)
+		_flames.append(_flame(at))
+		var heat := OmniLight3D.new()
+		heat.light_color = Color(1.0, 0.55, 0.2)
+		heat.omni_range = 7.0
+		heat.position = at + Vector3(0, 0, 1.0)
+		heat.visible = false
+		add_child(heat)
+		_heats.append(heat)
+	for at in BEACONS:
+		_beacons.append(_lamp(at, Color(1.0, 0.08, 0.05), 12.0))
+	for at in STROBES:
+		_strobes.append(_lamp(at, Color(0.9, 0.95, 1.0), 16.0))
+	for at in LANDING_LIGHTS:
+		var spot := SpotLight3D.new()
+		spot.light_color = Color(1.0, 0.96, 0.86)
+		spot.spot_range = 45.0
+		spot.spot_angle = 30.0
+		spot.light_energy = 0.0
+		spot.visible = false
+		spot.position = at
+		spot.rotation.x = deg_to_rad(-62.0)
+		add_child(spot)
+		_spots.append(spot)
+
+
+## Flamme plate d'une tuyère, pointe vers +Z : cœur clair, gaine orange ; sa
+## longueur est l'échelle en Z.
+func _flame(at: Vector3) -> Node3D:
+	var holder := Node3D.new()
+	holder.name = "Flame"
+	holder.position = at
+	holder.visible = false
+	add_child(holder)
+	for layer: Array in [[0.34, 1.0, Color(1.0, 0.42, 0.1, 0.5)], [0.2, 0.6, Color(1.0, 0.85, 0.55, 0.7)]]:
+		var cone := CylinderMesh.new()
+		cone.top_radius = layer[0]
+		cone.bottom_radius = 0.03
+		cone.height = layer[1]
+		cone.radial_segments = 16
+		cone.cap_top = false
+		cone.cap_bottom = false
+		var material := StandardMaterial3D.new()
+		material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		material.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+		material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		material.cull_mode = BaseMaterial3D.CULL_DISABLED
+		material.albedo_color = layer[2]
+		var mesh := MeshInstance3D.new()
+		mesh.mesh = cone
+		mesh.material_override = material
+		mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		mesh.transform = Transform3D(Basis(Vector3.RIGHT, -PI * 0.5), Vector3(0, 0, float(layer[1]) * 0.5))
+		holder.add_child(mesh)
+	return holder
+
+
+## Feu clignotant : petite sphère vive et sa lueur.
+func _lamp(at: Vector3, color: Color, reach: float) -> Node3D:
+	var lamp := MeshInstance3D.new()
+	var ball := SphereMesh.new()
+	ball.radius = 0.11
+	ball.height = 0.22
+	ball.radial_segments = 10
+	ball.rings = 5
+	var material := _glow(color)
+	material.emission_energy_multiplier = 6.0
+	ball.material = material
+	lamp.mesh = ball
+	lamp.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	lamp.position = at
+	lamp.visible = false
+	add_child(lamp)
+	var light := OmniLight3D.new()
+	light.light_color = color
+	light.omni_range = reach
+	light.light_energy = 2.0
+	lamp.add_child(light)
+	return lamp
+
+
+## Vol de nuit tous feux éteints : ni feux ni projecteurs.
+func set_lights(on: bool) -> void:
+	super.set_lights(on)
+	_lights_on = on
 
 
 func update_flight(velocity: Vector3, acceleration: Vector3, yaw_rate: float, height: float, delta: float) -> void:
 	super.update_flight(velocity, acceleration, yaw_rate, height, delta)
-	var push := clampf(-acceleration.z / departure_accel, 0.0, 1.0) * 0.7 + clampf(-velocity.z / 30.0, 0.0, 1.0) * 0.3
-	_jet = lerpf(_jet, push, 1.0 - exp(-3.0 * delta))
+	_height = height
+	var push := clampf(-acceleration.z / departure_accel, 0.0, 1.0) * 0.6 + clampf(-velocity.z / tour_speed, 0.0, 1.0) * 0.5
+	_jet = lerpf(_jet, minf(push, 1.0), 1.0 - exp(-3.0 * delta))
 
 
 func _process(delta: float) -> void:
 	super._process(delta)
-	if _jet_material and not Engine.is_editor_hint():
-		var idle := clampf(absf(rotor_speed) / 4.0, 0.0, 1.0)
-		_jet_material.emission_energy_multiplier = idle * (0.8 + _jet * 5.0)
+	if not Engine.is_editor_hint() and _jet_material:
+		_update_effects(delta)
+
+
+func _update_effects(delta: float) -> void:
+	_clock += delta
+	for index in _pods.size():
+		var hinge := POD_HINGE * Vector3(1.0 if index == 0 else -1.0, 1, 1)
+		var turn := Basis(Vector3.RIGHT, -deg_to_rad(quad_tilt * POD_TILT_SHARE))
+		_pods[index].transform = Transform3D(turn, hinge - turn * hinge)
+	var spin := clampf(absf(rotor_speed) / 4.0, 0.0, 1.0)
+	_jet_material.emission_energy_multiplier = spin * (0.8 + _jet * 5.0)
+	for k in _flames.size():
+		var flicker := 1.0 + 0.1 * sin(_clock * 31.0 + k * 1.7) + 0.07 * sin(_clock * 57.0 + k)
+		var burning := spin > 0.5 and _jet > 0.04
+		_flames[k].visible = burning
+		_flames[k].scale = Vector3(1.0, 0.85, lerpf(FLAME.x, FLAME.y, _jet) * flicker)
+		_heats[k].visible = burning
+		_heats[k].light_energy = 2.5 * _jet * flicker
+	var lit := spin > 0.05 and _lights_on
+	for k in _beacons.size():
+		_beacons[k].visible = lit and fmod(_clock + k * BEACON_PERIOD * 0.5, BEACON_PERIOD) < BEACON_FLASH
+	var phase := fmod(_clock, STROBE_PERIOD)
+	for strobe in _strobes:
+		strobe.visible = lit and (phase < STROBE_FLASH or (phase > 0.2 and phase < 0.2 + STROBE_FLASH))
+	var beam := LANDING_ENERGY if lit and _height < LANDING_HEIGHT else 0.0
+	for spot in _spots:
+		spot.light_energy = move_toward(spot.light_energy, beam, LANDING_ENERGY * delta)
+		spot.visible = spot.light_energy > 0.01
