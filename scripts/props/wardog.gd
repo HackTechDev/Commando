@@ -14,10 +14,10 @@ extends Hexapod
 ## - deux missiles antichar le long des flancs (`missiles`), tirés depuis le
 ##   menu de bord par le tireur ou un passager, robot à l'arrêt ; le gauche
 ##   part le premier, chacun disparaît de son rail ;
-## - son gabarit : 24 m de long, 6,7 m de large ; on passe à pied sous son
-##   ventre (à près de 5 m du sol), mais il lui faut de larges passages.
+## - son gabarit : 23 m de long, 9 m de large aux épaulières ; on passe à pied
+##   sous son ventre (à plus de 6 m du sol), mais il lui faut de larges passages.
 
-const DOG_SPEED := 6.0
+const DOG_SPEED := 8.0
 const DOG_TURN := 0.5
 const DOG_MISSILES := 2
 const DOG_GUN_RANGE := 45.0
@@ -64,9 +64,9 @@ func _new_model() -> HexapodModel:
 ## agrandissement).
 func _add_collisions() -> void:
 	var y := WardogModel.BODY_Y
-	_add_model_box(AABB(Vector3(-0.65, y - 0.6, -2.05 * K), Vector3(1.3, 1.05, 4.2 * K)))
-	_add_model_box(AABB(Vector3(-0.98, y + 0.12, -2.4 * K), Vector3(1.96, 0.36, 3.15 * K)))
-	_add_model_box(AABB(Vector3(-0.32, y + 0.45, -2.05 * K - 1.05), Vector3(0.64, 0.85, 1.8)))
+	_add_model_box(AABB(Vector3(-0.55, y - 0.6, -1.97 * K), Vector3(1.1, 1.0, 3.93 * K)))
+	_add_model_box(AABB(Vector3(-0.92, y + 0.12, -2.4 * K), Vector3(1.84, 0.36, 3.15 * K)))
+	_add_model_box(AABB(Vector3(-0.36, y + 0.42, -1.94 * K - 0.45), Vector3(0.72, 0.75, 1.85)))
 	_add_model_box(AABB(Vector3(-0.45, y + 0.6, -0.25 * K - 0.6), Vector3(0.9, 1.15, 1.2)))
 	for i in WardogModel.DOG_HIPS.size():
 		var hip := WardogModel.DOG_HIPS[i] + Vector3.UP * y
@@ -84,7 +84,7 @@ func _add_model_box(box: AABB) -> void:
 ## Phares : le bandeau lumineux de la tête.
 func _place_lamps() -> void:
 	for i in _lamps.size():
-		_lamps[i].position = Vector3(-0.1 + 0.2 * i, WardogModel.BODY_Y + 0.99, -2.05 * K - 1.06) * S
+		_lamps[i].position = Vector3(-0.1 + 0.2 * i, WardogModel.BODY_Y + 0.86, -1.94 * K - 0.46) * S
 
 
 func _rear_exit() -> Vector3:
@@ -133,15 +133,15 @@ func _missile_tube() -> Vector3:
 # --- Gabarit ----------------------------------------------------------------------
 
 func footprint() -> AABB:
-	return AABB(Vector3(-1.0 * S, 0.5, -13.9), Vector3(2.0 * S, 3.4 * S, 25.0))
+	return AABB(Vector3(-0.85 * S, 0.5, -12.6), Vector3(1.7 * S, 3.2 * S, 23.4))
 
 
 func half_extent() -> Vector2:
-	return Vector2(1.0 * S, 12.4)
+	return Vector2(0.85 * S, 11.7)
 
 
 func nav_radius() -> float:
-	return 4.0
+	return 4.6
 
 
 func vehicle_label() -> String:

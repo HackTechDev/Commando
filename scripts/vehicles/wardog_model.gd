@@ -21,54 +21,56 @@ extends HexapodModel
 ## Avec un équipage, la tête balaie de gauche à droite (radar du `Hexapod`).
 ## Un missile tiré disparaît de son rail (`show_missiles`).
 ##
-## Taille : le torse a celle du fuselage du Convertible (environ 20 m de
-## long, 4,2 m de large, 3,5 m de haut) et contient les quatre places. Le
-## robot est construit à petite échelle puis agrandi (`SIZE`, toutes les
-## mesures ci-dessous sont avant agrandissement) ; le torse, ses missiles et
-## son cadre sont en plus allongés (`STRETCH`, nœud `Hull`).
+## Taille : le torse a la longueur du fuselage du Convertible (20 m) et
+## contient les quatre places ; le reste suit les proportions des images. Le
+## robot est construit à petite échelle puis agrandi d'un bloc (`SIZE`,
+## toutes les mesures ci-dessous sont avant agrandissement). `STRETCH`
+## allongerait le torse seul (nœud `Hull`) ; il vaut 1 pour rester fidèle.
 ##
-## Repère : l'avant vers -Z, posé au sol (y = 0) ; environ 24 m du nez de la
-## tête à la croupe, 6,7 m de large aux missiles, 11 m au sommet de la
-## tourelle.
+## Repère : l'avant vers -Z, posé au sol (y = 0) ; environ 23 m du nez de la
+## tête à la croupe, 9 m de large aux épaulières, 16 m au sommet de la tête.
 
 ## Agrandissement du modèle, allongement du torse.
-const SIZE := 3.4
-const STRETCH := 1.47
+const SIZE := 5.2
+const STRETCH := 1.0
 ## Hauteur de l'axe du torse au repos.
 const BODY_Y := 2.0
 ## Épaules et hanches (repère du torse) ; pieds au repos (repère du modèle).
+## Les mesures viennent des vues de côté, de dessus et de face (planche de
+## référence), à 155 px pour une unité du modèle.
 const DOG_HIPS: Array[Vector3] = [
-	Vector3(-0.6, -0.2, -1.4 * STRETCH), Vector3(0.6, -0.2, -1.4 * STRETCH),
-	Vector3(-0.6, -0.1, 1.45 * STRETCH), Vector3(0.6, -0.1, 1.45 * STRETCH),
+	Vector3(-0.47, -0.54, -0.94 * STRETCH), Vector3(0.47, -0.54, -0.94 * STRETCH),
+	Vector3(-0.47, -0.41, 1.13 * STRETCH), Vector3(0.47, -0.41, 1.13 * STRETCH),
 ]
 const DOG_FEET: Array[Vector3] = [
-	Vector3(-0.68, 0.0, -1.4 * STRETCH - 0.5), Vector3(0.68, 0.0, -1.4 * STRETCH - 0.5),
-	Vector3(-0.68, 0.0, 1.45 * STRETCH + 0.55), Vector3(0.68, 0.0, 1.45 * STRETCH + 0.55),
+	Vector3(-0.47, 0.0, -0.94 * STRETCH - 0.48), Vector3(0.47, 0.0, -0.94 * STRETCH - 0.48),
+	Vector3(-0.47, 0.0, 1.13 * STRETCH + 0.48), Vector3(0.47, 0.0, 1.13 * STRETCH + 0.48),
 ]
 ## Trot : diagonales.
 const DIAGONALS: Array[Array] = [[0, 3], [1, 2]]
-## Segments : bras et avant-bras, cuisse et jambe (m) ; dernier segment
-## (paturon devant, canon du jarret derrière), sa longueur et son
-## inclinaison vers l'arrière (rad) ; hauteur de la cheville au-dessus du sol.
-const ARM := 0.82
-const FOREARM := 0.76
-const THIGH := 0.78
-const SHIN := 0.8
-const PASTERN := 0.3
-const PASTERN_TILT := 0.17
-const HOCK := 0.6
-const HOCK_TILT := 0.35
-const PAW_HEIGHT := 0.14
+## Segments : bras et avant-bras, cuisse et jambe ; dernier segment (paturon
+## devant, canon du jarret derrière), sa longueur et son inclinaison vers
+## l'arrière (rad) ; hauteur de la cheville au-dessus du sol. Pattes presque
+## droites, comme sur les images.
+const ARM := 0.47
+const FOREARM := 0.47
+const THIGH := 0.69
+const SHIN := 0.57
+const PASTERN := 0.45
+const PASTERN_TILT := 0.52
+const HOCK := 0.4
+const HOCK_TILT := 0.5
+const PAW_HEIGHT := 0.2
 ## Places de l'équipage, dans le torse : pilote, tireur, deux passagers.
 const DOG_SEATS: Array[Vector3] = [
-	Vector3(-0.25, 1.95, -0.6 * STRETCH), Vector3(0.25, 1.95, -0.6 * STRETCH),
-	Vector3(-0.25, 1.95, 0.7 * STRETCH), Vector3(0.25, 1.95, 0.7 * STRETCH),
-	Vector3(0.25, 1.95, 0.7 * STRETCH),
+	Vector3(-0.22, 1.9, -0.9 * STRETCH), Vector3(0.22, 1.9, -0.9 * STRETCH),
+	Vector3(-0.22, 1.9, 0.0), Vector3(0.22, 1.9, 0.0),
+	Vector3(0.22, 1.9, 0.0),
 ]
 ## Bouche de l'arme de la tourelle (repère de `gun_pivot`).
 const LAUNCHER_MUZZLE := Vector3(0.0, 0.67, -0.85)
 ## Missiles : flanc (x), hauteur et nez (repère du torse), rayon, longueur.
-const MISSILE_X := 0.8
+const MISSILE_X := 0.74
 const MISSILE_Y := 0.3
 const MISSILE_NOSE := -2.35
 const MISSILE_RADIUS := 0.17
@@ -183,125 +185,132 @@ func _build_dog() -> void:
 		_build_dog_leg(i)
 
 
-## Torse : sections octogonales chanfreinées (poitrail profond, taille
-## plus fine, croupe), ventre sombre ; plaques de flanc, grilles, feux.
+## Torse (profil relevé sur la vue de côté) : poitrail haut et profond, dos
+## plat, ventre qui remonte vers une croupe fine ; dessous sombre. Plaques de
+## flanc, joint sous le rebord du dos, grille, feux arrière.
 func _build_torso() -> void:
+	# z, demi-largeur, bas, haut, chanfreins (haut, bas), repère du torse.
 	var sections: Array[Array] = [
-		[-2.02, 0.42, -0.34, 0.2, 0.12, 0.14],
-		[-1.75, 0.6, -0.6, 0.38, 0.16, 0.2],
-		[-0.9, 0.62, -0.5, 0.42, 0.16, 0.18],
-		[0.3, 0.55, -0.28, 0.4, 0.14, 0.12],
-		[1.2, 0.6, -0.3, 0.42, 0.16, 0.14],
-		[1.95, 0.55, -0.2, 0.36, 0.15, 0.1],
-		[2.12, 0.42, -0.1, 0.26, 0.1, 0.08],
+		[-1.97, 0.36, -0.3, 0.22, 0.1, 0.12],
+		[-1.85, 0.46, -0.42, 0.32, 0.14, 0.18],
+		[-1.48, 0.52, -0.57, 0.38, 0.16, 0.2],
+		[-1.1, 0.54, -0.67, 0.41, 0.16, 0.22],
+		[-0.55, 0.53, -0.6, 0.4, 0.15, 0.2],
+		[-0.19, 0.51, -0.5, 0.39, 0.14, 0.16],
+		[0.32, 0.5, -0.17, 0.4, 0.14, 0.08],
+		[0.9, 0.52, -0.02, 0.41, 0.14, 0.06],
+		[1.55, 0.48, 0.12, 0.43, 0.12, 0.04],
+		[1.9, 0.36, 0.15, 0.38, 0.1, 0.04],
+		[1.96, 0.3, 0.18, 0.34, 0.06, 0.03],
 	]
 	var rings: Array[PackedVector3Array] = []
 	for s in sections:
 		rings.append(ring(Vector3(0.0, 0.0, s[0]), Vector3.RIGHT, Vector3.UP, s[1], s[2], s[3], s[4], s[5]))
 	_loft(rings, func(_section: int, facet: int) -> StringName: return &"dark" if facet == 3 else (&"panel" if facet == 7 else &"armor"))
 	for side: float in [-1.0, 1.0]:
-		# Grande plaque du flanc, plaque de la croupe, plaque du poitrail.
-		_side_plate(&"panel", side, 0.63, [Vector2(-1.2, 0.26), Vector2(0.15, 0.3), Vector2(0.42, 0.06), Vector2(0.28, -0.22), Vector2(-0.85, -0.38), Vector2(-1.3, -0.1)])
-		_side_plate(&"panel", side, 0.62, [Vector2(0.75, 0.32), Vector2(1.72, 0.32), Vector2(1.92, 0.08), Vector2(1.6, -0.22), Vector2(0.92, -0.24), Vector2(0.62, 0.02)])
-		_side_plate(&"armor", side, 0.6, [Vector2(-1.95, 0.12), Vector2(-1.55, 0.3), Vector2(-1.38, -0.05), Vector2(-1.6, -0.5), Vector2(-1.9, -0.3)])
-		# Joints de plaques.
-		_box(&"seam", Vector3(side * 0.645, 0.0, -0.45), Vector3(0.01, 0.5, 0.02))
-		_box(&"seam", Vector3(side * 0.625, 0.33, 0.5), Vector3(0.01, 0.02, 0.5))
-		# Grille d'aération, sous la plaque du flanc.
-		for k in 4:
-			_box(&"dark", Vector3(side * 0.6, -0.18, 0.35 + k * 0.07), Vector3(0.02, 0.12, 0.035))
-		# Feux arrière.
-		_box(&"red", Vector3(side * 0.2, 0.06, 2.13), Vector3(0.1, 0.05, 0.02))
-	_box(&"dark", Vector3(0.0, 0.08, 2.125), Vector3(0.26, 0.16, 0.02))
+		# Grandes plaques : poitrail, flanc (jusqu'à la taille), arrière.
+		_side_plate(&"armor", side, 0.46, [Vector2(-1.92, 0.18), Vector2(-1.55, 0.3), Vector2(-1.4, -0.1), Vector2(-1.55, -0.5), Vector2(-1.85, -0.36)], 0.05)
+		_side_plate(&"panel", side, 0.52, [Vector2(-1.3, 0.22), Vector2(0.05, 0.24), Vector2(0.3, 0.02), Vector2(0.1, -0.3), Vector2(-0.6, -0.55), Vector2(-1.2, -0.5)])
+		_side_plate(&"panel", side, 0.5, [Vector2(0.45, 0.3), Vector2(1.6, 0.32), Vector2(1.8, 0.2), Vector2(1.55, 0.14), Vector2(0.6, 0.02)])
+		# Rebord du dos et son joint, le long du flanc.
+		_box(&"armor", Vector3(side * 0.53, 0.33, -0.1), Vector3(0.04, 0.06, 3.3))
+		_box(&"seam", Vector3(side * 0.535, 0.27, -0.1), Vector3(0.02, 0.015, 3.2))
+		_box(&"seam", Vector3(side * 0.555, -0.1, -0.5), Vector3(0.01, 0.4, 0.02))
+		# Grille d'aération du flanc, feux arrière.
+		for k in 5:
+			_box(&"dark", Vector3(side * 0.5, -0.05, 0.4 + k * 0.06), Vector3(0.02, 0.09, 0.03))
+		_box(&"red", Vector3(side * 0.16, 0.27, 1.965), Vector3(0.08, 0.04, 0.02))
+	_box(&"dark", Vector3(0.0, 0.26, 1.962), Vector3(0.18, 0.1, 0.02))
 
 
-## Dos : plaque centrale sombre boulonnée, cadre porte-charge (longerons,
-## montants, traverses, poignées), antennes fouets, flexibles en boucle.
+## Dos : plaque centrale sombre à trois boulons (vue de dessus), cadre
+## porte-charge (longerons, montants, traverses, poignées), antennes fouets,
+## flexibles noirs en U sur la croupe.
 func _build_back() -> void:
-	_box(&"dark", Vector3(0.0, 0.43, -0.2), Vector3(0.5, 0.03, 1.5))
+	_box(&"dark", Vector3(0.0, 0.42, -0.1), Vector3(0.42, 0.03, 1.1))
 	for k in 3:
-		_cylinder(&"metal", Vector3(0.0, 0.44, -0.75 + k * 0.55), Vector3(0.0, 0.47, -0.75 + k * 0.55), 0.04, 8)
+		_cylinder(&"metal", Vector3(0.0, 0.43, -0.45 + k * 0.35), Vector3(0.0, 0.46, -0.45 + k * 0.35), 0.035, 8)
 	for side: float in [-1.0, 1.0]:
-		_box(&"metal", Vector3(side * 0.45, 0.6, 0.1), Vector3(0.06, 0.06, 2.4))
+		_box(&"metal", Vector3(side * 0.4, 0.58, 0.1), Vector3(0.06, 0.06, 2.4))
 		for z: float in [-1.0, 0.1, 1.2]:
-			_box(&"dark", Vector3(side * 0.45, 0.5, z), Vector3(0.07, 0.16, 0.07))
-		# Poignées aux bouts des longerons.
+			_box(&"dark", Vector3(side * 0.4, 0.49, z), Vector3(0.07, 0.16, 0.07))
 		for z: float in [-1.15, 1.35]:
-			_box(&"metal", Vector3(side * 0.45, 0.7, z), Vector3(0.03, 0.14, 0.03))
-			_box(&"metal", Vector3(side * 0.45, 0.76, z + (0.06 if z > 0.0 else -0.06)), Vector3(0.03, 0.03, 0.15))
+			_box(&"metal", Vector3(side * 0.4, 0.68, z), Vector3(0.03, 0.14, 0.03))
+			_box(&"metal", Vector3(side * 0.4, 0.74, z + (0.06 if z > 0.0 else -0.06)), Vector3(0.03, 0.03, 0.15))
 	for z: float in [-1.0, 1.2]:
-		_box(&"metal", Vector3(0.0, 0.6, z), Vector3(0.9, 0.05, 0.06))
-	# Antennes : socle, ressort, fouet.
-	for spot: Vector3 in [Vector3(0.3, 0.63, 0.55), Vector3(0.36, 0.63, 0.95)]:
+		_box(&"metal", Vector3(0.0, 0.58, z), Vector3(0.8, 0.05, 0.06))
+	for spot: Vector3 in [Vector3(0.28, 0.61, 0.55), Vector3(0.34, 0.61, 0.95)]:
 		_box(&"dark", spot, Vector3(0.12, 0.06, 0.12))
 		_cylinder(&"dark", spot, spot + Vector3(0.0, 0.2, 0.0), 0.045, 8)
 		_cylinder(&"metal", spot + Vector3(0.0, 0.2, 0.0), spot + Vector3(0.0, 1.45, 0.0), 0.012, 5)
 		_cylinder(&"dark", spot + Vector3(0.0, 1.43, 0.0), spot + Vector3(0.0, 1.47, 0.0), 0.025, 6)
-	# Flexibles noirs en boucle sur la croupe (vue de dessus).
 	var loop: Array[Vector3] = []
 	for k in 9:
 		var a := PI * k / 8.0
-		loop.append(Vector3(-cos(a) * 0.28, 0.45, 1.55 + sin(a) * 0.3))
-	loop.push_front(Vector3(-0.28, 0.45, 0.8))
-	loop.append(Vector3(0.28, 0.45, 0.8))
+		loop.append(Vector3(-cos(a) * 0.24, 0.46, 1.5 + sin(a) * 0.25))
+	loop.push_front(Vector3(-0.24, 0.46, 0.6))
+	loop.append(Vector3(0.24, 0.46, 0.6))
 	for k in loop.size() - 1:
-		_cylinder(&"rubber", loop[k], loop[k + 1], 0.04, 6)
+		_cylinder(&"rubber", loop[k], loop[k + 1], 0.035, 6)
 
 
-## Cou : bloc blindé incliné du poitrail à la tête, articulations rondes,
-## flexibles, boîtier capteur noir devant l'épaule gauche.
+## Cou : bloc blindé qui monte du haut du poitrail sous l'arrière de la
+## tête, flexibles des deux côtés, boîtier capteur noir devant l'épaule.
 func _build_neck() -> void:
-	var low := Vector3(0.0, 0.2, -1.72)
-	var high := Vector3(0.0, 0.86, -2.0)
-	var a := ring(low, Vector3.RIGHT, Vector3.BACK, 0.25, -0.26, 0.2, 0.08, 0.08)
-	var b := ring(high, Vector3.RIGHT, Vector3.BACK, 0.22, -0.2, 0.18, 0.07, 0.07)
+	var low := Vector3(0.0, 0.18, -1.7)
+	var high := Vector3(0.0, 0.62, -1.5)
+	var a := ring(low, Vector3.RIGHT, Vector3.BACK, 0.3, -0.28, 0.24, 0.08, 0.08)
+	var b := ring(high, Vector3.RIGHT, Vector3.BACK, 0.27, -0.24, 0.2, 0.07, 0.07)
 	_loft([a, b] as Array[PackedVector3Array], func(_s: int, _f: int) -> StringName: return &"armor")
 	for side: float in [-1.0, 1.0]:
-		_cylinder(&"dark", low + Vector3(side * 0.2, 0.02, 0.05), low + Vector3(side * 0.34, 0.02, 0.05), 0.17, 12)
-		_cylinder(&"metal", low + Vector3(side * 0.34, 0.02, 0.05), low + Vector3(side * 0.36, 0.02, 0.05), 0.08, 10)
-		# Flexibles du cou.
-		var hose: Array[Vector3] = [low + Vector3(side * 0.27, 0.1, 0.25), low + Vector3(side * 0.3, 0.4, 0.05), high + Vector3(side * 0.26, -0.15, 0.15), high + Vector3(side * 0.22, 0.05, 0.3)]
+		var hose: Array[Vector3] = [Vector3(side * 0.3, 0.28, -1.45), Vector3(side * 0.33, 0.5, -1.55), Vector3(side * 0.3, 0.66, -1.72), Vector3(side * 0.26, 0.74, -1.62)]
 		for k in hose.size() - 1:
 			_cylinder(&"rubber", hose[k], hose[k + 1], 0.035, 6)
-	_box(&"dark", Vector3(-0.36, 0.12, -1.98), Vector3(0.22, 0.18, 0.2))
-	_box(&"metal", Vector3(-0.36, 0.12, -2.085), Vector3(0.12, 0.08, 0.01))
+	_box(&"dark", Vector3(-0.3, 0.16, -1.98), Vector3(0.2, 0.16, 0.12))
+	_box(&"metal", Vector3(-0.3, 0.16, -2.045), Vector3(0.11, 0.07, 0.01))
 
 
-## Tête de capteurs : long caisson en coin, capot arrière rabattu sur le
-## cou, face sombre à trois objectifs sous un bandeau lumineux.
+## Tête (profil relevé sur la vue de côté) : long caisson en coin, plus haut
+## au milieu, face inclinée vers l'avant, bas plat, arrière qui descend sur le
+## cou ; articulation ronde sur chaque joue ; face sombre à bandeau lumineux
+## et trois objectifs.
 func _build_head() -> void:
 	head = Node3D.new()
 	head.name = "Head"
-	head.position = Vector3(0.0, 0.92, -2.05 * STRETCH)
+	head.position = Vector3(0.0, 0.75, -1.94 * STRETCH + 0.42)
 	body.add_child(head)
 	var sections: Array[Array] = [
-		[0.38, 0.2, -0.16, 0.22, 0.08, 0.06],
-		[0.1, 0.28, -0.3, 0.34, 0.1, 0.1],
-		[-0.55, 0.28, -0.26, 0.3, 0.1, 0.08],
-		[-0.95, 0.27, -0.2, 0.2, 0.08, 0.06],
-		[-1.0, 0.25, -0.17, 0.17, 0.06, 0.05],
+		[-0.86, 0.22, 0.0, 0.14, 0.04, 0.03],
+		[-0.74, 0.27, -0.15, 0.18, 0.06, 0.05],
+		[-0.6, 0.3, -0.22, 0.23, 0.08, 0.06],
+		[-0.1, 0.32, -0.23, 0.33, 0.1, 0.07],
+		[0.3, 0.34, -0.31, 0.3, 0.1, 0.08],
+		[0.8, 0.33, -0.33, 0.17, 0.08, 0.08],
+		[0.94, 0.28, -0.08, 0.1, 0.04, 0.03],
 	]
 	var rings: Array[PackedVector3Array] = []
 	for s in sections:
 		rings.append(ring(Vector3(0.0, 0.0, s[0]), Vector3.RIGHT, Vector3.UP, s[1], s[2], s[3], s[4], s[5]))
 	_loft(rings, func(_section: int, facet: int) -> StringName: return &"panel" if facet == 7 else &"armor")
-	# Capot arrière, rabattu vers le cou.
-	var cowl: Array[PackedVector3Array] = [
-		ring(Vector3(0.0, 0.02, 0.3), Vector3.RIGHT, Vector3.UP, 0.24, -0.14, 0.2, 0.07, 0.05),
-		ring(Vector3(0.0, -0.42, 0.66), Vector3.RIGHT, Vector3.UP, 0.22, -0.1, 0.12, 0.05, 0.04),
-	]
-	_loft(cowl, func(_s: int, _f: int) -> StringName: return &"armor")
 	for side: float in [-1.0, 1.0]:
-		_side_plate(&"panel", side, 0.285, [Vector2(-0.85, 0.2), Vector2(-0.1, 0.28), Vector2(0.05, 0.05), Vector2(-0.2, -0.18), Vector2(-0.8, -0.14)])
-		_box(&"seam", Vector3(side * 0.29, 0.06, -0.4), Vector3(0.01, 0.3, 0.015))
-	_box(&"seam", Vector3(0.0, 0.335, -0.2), Vector3(0.4, 0.01, 0.015))
-	# Face : panneau sombre, objectifs, bandeau lumineux.
-	_box(&"dark", Vector3(0.0, -0.02, -1.0), Vector3(0.42, 0.28, 0.04))
-	for lens: Vector3 in [Vector3(-0.09, -0.07, 0.0), Vector3(0.09, -0.07, 0.0), Vector3(0.0, -0.13, 0.0)]:
-		var radius := 0.065 if lens.y > -0.1 else 0.04
-		_cylinder(&"metal", Vector3(lens.x, lens.y, -1.02), Vector3(lens.x, lens.y, -1.045), radius + 0.015, 12)
-		_cylinder(&"lens", Vector3(lens.x, lens.y, -1.045), Vector3(lens.x, lens.y, -1.055), radius, 12)
-	_box(&"lamp", Vector3(0.0, 0.07, -1.03), Vector3(0.24, 0.05, 0.02))
+		_side_plate(&"panel", side, 0.31, [Vector2(-0.65, 0.18), Vector2(0.05, 0.28), Vector2(0.2, 0.05), Vector2(0.05, -0.2), Vector2(-0.6, -0.18)])
+		# Articulation de la tête sur la joue.
+		_cylinder(&"dark", Vector3(side * 0.3, -0.16, 0.35), Vector3(side * 0.4, -0.16, 0.35), 0.16, 14)
+		_cylinder(&"metal", Vector3(side * 0.4, -0.16, 0.35), Vector3(side * 0.42, -0.16, 0.35), 0.08, 10)
+		_box(&"seam", Vector3(side * 0.335, 0.1, -0.35), Vector3(0.01, 0.3, 0.015))
+	_box(&"seam", Vector3(0.0, 0.335, -0.1), Vector3(0.4, 0.01, 0.015))
+	# Face inclinée : cadre sombre, bandeau lumineux en haut, objectifs.
+	var top := Vector3(0.0, 0.13, -0.86)
+	var bottom := Vector3(0.0, -0.14, -0.75)
+	var normal := Vector3(0.0, -0.38, -0.92).normalized()
+	var lift := normal * 0.012
+	_quad(&"dark", top + Vector3(-0.19, 0.0, 0.0) + lift, top + Vector3(0.19, 0.0, 0.0) + lift, bottom + Vector3(0.23, 0.0, 0.0) + lift, bottom + Vector3(-0.23, 0.0, 0.0) + lift, Vector3(0.0, 0.0, -0.5))
+	var at := func(u: float, v: float) -> Vector3: return top.lerp(bottom, v) + Vector3(u, 0.0, 0.0) + normal * 0.015
+	_quad(&"lamp", at.call(-0.15, 0.08), at.call(0.15, 0.08), at.call(0.15, 0.24), at.call(-0.15, 0.24), Vector3(0.0, 0.0, -0.5))
+	for lens: Vector3 in [Vector3(-0.08, 0.55, 0.055), Vector3(0.08, 0.55, 0.055), Vector3(0.0, 0.8, 0.035)]:
+		var center: Vector3 = at.call(lens.x, lens.y)
+		_cylinder(&"metal", center - normal * 0.005, center + normal * 0.02, lens.z + 0.015, 12)
+		_cylinder(&"lens", center + normal * 0.02, center + normal * 0.03, lens.z, 12)
 	_commit("Sensors", head)
 
 
@@ -347,8 +356,8 @@ func _build_launcher() -> void:
 ## Missile le long du flanc `side` : corps à trois bandes jaunes, autodirecteur
 ## vitré, ailettes longues et empennage en croix, rail de lancement.
 func _build_missile(side: float) -> void:
-	_box(&"metal", Vector3(side * 0.68, MISSILE_Y, -0.75), Vector3(0.12, 0.08, 2.0))
-	_box(&"dark", Vector3(side * 0.66, MISSILE_Y - 0.06, -0.75), Vector3(0.1, 0.05, 1.6))
+	_box(&"metal", Vector3(side * 0.6, MISSILE_Y, -0.75), Vector3(0.12, 0.08, 2.0))
+	_box(&"dark", Vector3(side * 0.58, MISSILE_Y - 0.06, -0.75), Vector3(0.1, 0.05, 1.6))
 	_commit("Rail%s" % ("L" if side < 0.0 else "R"), hull)
 	var missile := Node3D.new()
 	missile.name = "Missile%s" % ("L" if side < 0.0 else "R")
@@ -373,7 +382,9 @@ func _build_missile(side: float) -> void:
 
 
 ## Patte `index` (0, 1 : avant ; 2, 3 : arrière) : épaule qui s'incline
-## (axe Z), segments articulés (axe X), chacun le long de son -Y.
+## (axe Z), segments articulés (axe X), chacun le long de son -Y. Grosse
+## épaulière ou cuissard blindé, plus large que le torse (vue de dessus),
+## gros disque de hanche sur le cuissard.
 func _build_dog_leg(index: int) -> void:
 	var front := index < 2
 	var side := -1.0 if DOG_HIPS[index].x < 0.0 else 1.0
@@ -385,36 +396,37 @@ func _build_dog_leg(index: int) -> void:
 	var upper := Node3D.new()
 	upper.name = "Upper"
 	hip.add_child(upper)
-	# Gros vérin rond de l'épaule ou de la hanche, et plaque blindée.
-	var radius := 0.24 if front else 0.3
-	_cylinder(&"dark", Vector3(-0.24, 0.0, 0.0), Vector3(0.24, 0.0, 0.0), radius, 16)
-	_cylinder(&"metal", Vector3(side * 0.24, 0.0, 0.0), Vector3(side * 0.27, 0.0, 0.0), radius * 0.45, 12)
-	_cylinder(&"dark", Vector3(side * 0.27, 0.0, 0.0), Vector3(side * 0.285, 0.0, 0.0), radius * 0.2, 8)
 	if front:
-		_side_plate(&"armor", side, 0.1, [Vector2(-0.36, 0.22), Vector2(0.3, 0.28), Vector2(0.4, -0.12), Vector2(0.17, -0.58), Vector2(-0.2, -0.55), Vector2(-0.4, -0.12)], 0.16)
+		_side_plate(&"armor", side, 0.0, [Vector2(-0.5, 0.3), Vector2(0.1, 0.42), Vector2(0.32, 0.2), Vector2(0.3, -0.2), Vector2(0.0, -0.36), Vector2(-0.45, -0.1)], 0.3)
+		_side_plate(&"panel", side, 0.3, [Vector2(-0.38, 0.22), Vector2(0.08, 0.32), Vector2(0.22, 0.14), Vector2(0.2, -0.14), Vector2(-0.02, -0.26), Vector2(-0.34, -0.06)], 0.02)
+		_cylinder(&"dark", Vector3(side * 0.32, -0.02, 0.05), Vector3(side * 0.35, -0.02, 0.05), 0.1, 12)
 	else:
-		_side_plate(&"armor", side, 0.1, [Vector2(-0.45, 0.32), Vector2(0.42, 0.3), Vector2(0.52, -0.02), Vector2(0.3, -0.55), Vector2(-0.18, -0.6), Vector2(-0.48, -0.22)], 0.16)
-	_limb(&"armor", 0.05, lengths[0] - 0.08, 0.2, 0.17, 0.22 if front else 0.25, 0.17)
-	_box(&"panel", Vector3(0.0, -lengths[0] * 0.55, -0.19 if front else 0.2), Vector3(0.3, lengths[0] * 0.55, 0.03))
+		_side_plate(&"armor", side, 0.0, [Vector2(-0.4, 0.35), Vector2(0.25, 0.42), Vector2(0.45, 0.15), Vector2(0.42, -0.35), Vector2(0.15, -0.62), Vector2(-0.2, -0.55), Vector2(-0.42, -0.1)], 0.3)
+		# Gros disque de hanche : couronne sombre, moyeu gris, axe.
+		_cylinder(&"dark", Vector3(side * 0.3, 0.0, 0.0), Vector3(side * 0.34, 0.0, 0.0), 0.34, 20)
+		_cylinder(&"metal", Vector3(side * 0.34, 0.0, 0.0), Vector3(side * 0.36, 0.0, 0.0), 0.17, 16)
+		_cylinder(&"dark", Vector3(side * 0.36, 0.0, 0.0), Vector3(side * 0.375, 0.0, 0.0), 0.06, 8)
+	_limb(&"armor", 0.1, lengths[0] - 0.05, 0.18, 0.16, 0.2 if front else 0.24, 0.16)
+	_box(&"panel", Vector3(0.0, -lengths[0] * 0.6, -0.17 if front else -0.17), Vector3(0.26, lengths[0] * 0.5, 0.03))
 	_commit("Upper", upper)
 	var lower := Node3D.new()
 	lower.name = "Lower"
 	lower.position = Vector3(0.0, -lengths[0], 0.0)
 	upper.add_child(lower)
-	_joint(side, 0.17)
-	_limb(&"armor", 0.06, lengths[1] - 0.06, 0.16, 0.13, 0.16, 0.13)
-	# Vérin noir sur l'arrière (devant) ou l'avant (derrière) du segment.
-	var back := 0.18 if front else -0.18
-	_cylinder(&"dark", Vector3(0.0, -0.12, back), Vector3(0.0, -lengths[1] + 0.15, back * 0.7), 0.045, 8)
-	_cylinder(&"metal", Vector3(0.0, -lengths[1] * 0.55, back * 0.85), Vector3(0.0, -lengths[1] + 0.12, back * 0.7), 0.025, 8)
-	_box(&"panel", Vector3(0.0, -lengths[1] * 0.45, -back * 0.9), Vector3(0.24, lengths[1] * 0.5, 0.03))
+	_joint(side, 0.12 if front else 0.19, 0.2)
+	_limb(&"armor", 0.04, lengths[1] - 0.04, 0.17, 0.15, 0.17, 0.14)
+	# Vérins noirs derrière le segment, plaque devant.
+	_cylinder(&"dark", Vector3(-0.07, -0.1, 0.17), Vector3(-0.07, -lengths[1] + 0.1, 0.15), 0.035, 8)
+	_cylinder(&"dark", Vector3(0.07, -0.1, 0.17), Vector3(0.07, -lengths[1] + 0.1, 0.15), 0.035, 8)
+	_box(&"panel", Vector3(0.0, -lengths[1] * 0.5, -0.155), Vector3(0.24, lengths[1] * 0.6, 0.03))
 	_commit("Lower", lower)
 	var last := Node3D.new()
 	last.name = "Last"
 	last.position = Vector3(0.0, -lengths[1], 0.0)
 	lower.add_child(last)
-	_joint(side, 0.15)
-	_limb(&"armor", 0.05, lengths[2], 0.13, 0.12, 0.13, 0.12)
+	_joint(side, 0.11 if front else 0.13, 0.18)
+	_limb(&"armor", 0.04, lengths[2] - 0.02, 0.15, 0.14, 0.14, 0.13)
+	_box(&"dark", Vector3(0.0, -lengths[2] * 0.5, 0.14), Vector3(0.1, lengths[2] * 0.6, 0.03))
 	_commit("Last", last)
 	var paw := Node3D.new()
 	paw.name = "Paw"
@@ -429,23 +441,27 @@ func _build_dog_leg(index: int) -> void:
 	_paws.append(paw)
 
 
-## Articulation : disque noir (axe X) à chapeau métallique de chaque côté.
-func _joint(side: float, radius: float) -> void:
-	_cylinder(&"dark", Vector3(-0.2, 0.0, 0.0), Vector3(0.2, 0.0, 0.0), radius, 14)
-	_cylinder(&"metal", Vector3(side * 0.2, 0.0, 0.0), Vector3(side * 0.22, 0.0, 0.0), radius * 0.5, 10)
-	_cylinder(&"rubber", Vector3(-side * 0.2, 0.0, 0.0), Vector3(-side * 0.21, 0.0, 0.0), radius * 0.6, 10)
+## Articulation : disque noir (axe X) de demi-largeur `half`, chapeau
+## métallique dehors, moyeu dedans.
+func _joint(side: float, radius: float, half: float) -> void:
+	_cylinder(&"dark", Vector3(-half, 0.0, 0.0), Vector3(half, 0.0, 0.0), radius, 16)
+	_cylinder(&"metal", Vector3(side * half, 0.0, 0.0), Vector3(side * (half + 0.02), 0.0, 0.0), radius * 0.55, 12)
+	_cylinder(&"dark", Vector3(side * (half + 0.02), 0.0, 0.0), Vector3(side * (half + 0.03), 0.0, 0.0), radius * 0.2, 8)
+	_cylinder(&"rubber", Vector3(-side * half, 0.0, 0.0), Vector3(-side * (half + 0.01), 0.0, 0.0), radius * 0.6, 10)
 
 
-## Pied : semelle, talon et quatre doigts griffus vers l'avant.
+## Pied long et large (vue de côté : 0,58 de long, 0,2 de haut ; vue de face :
+## 0,49 de large) : talon, plante, quatre doigts à griffes vers l'avant.
 func _build_paw() -> void:
-	_box(&"armor", Vector3(0.0, -0.05, -0.05), Vector3(0.34, 0.09, 0.3))
-	_box(&"rubber", Vector3(0.0, -0.11, 0.13), Vector3(0.18, 0.06, 0.12))
+	_box(&"armor", Vector3(0.0, -0.1, 0.02), Vector3(0.34, 0.2, 0.22))
+	_box(&"rubber", Vector3(0.0, -0.17, 0.1), Vector3(0.24, 0.06, 0.1))
+	_box(&"panel", Vector3(0.0, -0.12, -0.16), Vector3(0.44, 0.16, 0.2))
 	for k in 4:
-		var x := -0.135 + k * 0.09
+		var x := -0.165 + k * 0.11
 		var reach := 0.0 if k == 0 or k == 3 else 0.04
-		_box(&"armor", Vector3(x, -0.08, -0.25 - reach), Vector3(0.078, 0.09, 0.16))
-		_box(&"panel", Vector3(x, -0.06, -0.34 - reach), Vector3(0.07, 0.07, 0.06))
-		_box(&"dark", Vector3(x, -0.11, -0.38 - reach), Vector3(0.055, 0.055, 0.08))
+		_box(&"armor", Vector3(x, -0.13, -0.3 - reach), Vector3(0.095, 0.13, 0.14))
+		_box(&"seam", Vector3(x, -0.065, -0.3 - reach), Vector3(0.07, 0.01, 0.1))
+		_box(&"dark", Vector3(x, -0.17, -0.41 - reach), Vector3(0.07, 0.07, 0.1))
 
 
 ## Segment de patte octogonal chanfreiné le long de -Y, de `start` à `end`

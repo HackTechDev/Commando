@@ -3428,3 +3428,8 @@
 - Deux missiles antichar (menu de bord, tireur ou passager, robot à l'arrêt) : chacun disparaît de son rail une fois tiré. Avec un équipage, la tête balaie les alentours (radar de l'hexapode).
 - Carte d'essai « Essai du Wardog » (`scenes/levels/test_wardog`), sans ennemis : butte, rochers, portail, épaves de chars ; objectif : conduire le robot jusqu'au cercle jaune. Entrée « Wardog » dans la palette de l'éditeur, ligne dans l'aide (F1).
 - L'hexapode lit maintenant ses réglages de marche, ses places et sa hauteur dans son modèle (`rest_feet`, `gait_groups`, `seat_spots()`…), sans changement de comportement.
+
+## Wardog fidèle aux images
+
+- Modèle refait sur les silhouettes relevées dans la planche de référence (vues de côté, de dessus, de face) : poitrail haut et profond, dos plat, ventre qui remonte vers une croupe fine, tête en coin plus grande à face inclinée (bandeau lumineux, trois objectifs) et articulation ronde sur la joue, épaulières et cuissards épais plus larges que le torse, gros disque de hanche, pattes presque droites (épaule et hanche, coude ou genou, poignet ou jarret), pieds longs et larges à quatre griffes.
+- Agrandi d'un bloc (×5,2) au lieu d'un torse étiré : il garde la longueur du fuselage du Convertible (20 m de torse) avec les proportions des images, 16 m au sommet de la tête. Trot à 8 m/s ; carte d'essai inchangée.
