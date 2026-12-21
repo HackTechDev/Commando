@@ -101,6 +101,11 @@ const MASK_BLOCKING := 0b11
 ## Pas d'un ordre de marche devant l'opérateur, et délai entre deux ordres.
 const STEP := 3.0
 const ORDER_INTERVAL := 0.2
+## Suivi du relief (`_step_goal`) : pas (m) et hauteur (m) des points essayés,
+## et avancée minimale (m) pour s'y fier.
+const PROBE_STEP := 0.25
+const PROBE_LIFT := 0.2
+const PROBE_MIN := 0.75
 
 ## Couches des ennemis (comme `PlayerController.MASK_ENEMIES`).
 const MASK_ENEMIES := 0b11000
@@ -560,7 +565,7 @@ func _process(delta: float) -> void:
 		if _order_left <= 0.0:
 			_order_left = ORDER_INTERVAL
 			var direction := Basis(Vector3.UP, yaw) * walk.normalized()
-			unit.move_to(unit.global_position + direction * STEP, Input.is_action_pressed(&"action_variant") and not aiming)
+			unit.move_to(_step_goal(direction), Input.is_action_pressed(&"action_variant") and not aiming)
 			_walking = true
 		# Il garde les yeux dans l'axe de la vue, même de côté ou à reculons.
 		unit.rotation.y = yaw
@@ -577,10 +582,28 @@ func _process(delta: float) -> void:
 	_update_reticle()
 
 
+## But d'un pas dans `direction` : `STEP` m plus loin en suivant le sol
+## praticable, de proche en proche. Un point visé à la hauteur de l'opérateur
+## tomberait sous une rampe ou un escalier, et le laisserait au pied. Devant un
+## obstacle (mur, porte), le point droit devant : la navigation décide.
+func _step_goal(direction: Vector3) -> Vector3:
+	var from := unit.global_position
+	var ahead := from + direction * STEP
+	var map := unit.get_world_3d().navigation_map
+	if NavigationServer3D.map_get_iteration_id(map) == 0:
+		return ahead
+	var point := NavigationServer3D.map_get_closest_point(map, from)
+	if absf(point.y - from.y) > 1.0:
+		return ahead
+	for i in int(STEP / PROBE_STEP):
+		point = NavigationServer3D.map_get_closest_point(map, point + direction * PROBE_STEP + Vector3.UP * PROBE_LIFT)
+	return point if (point - from).dot(direction) >= PROBE_MIN else ahead
+
+
 ## Entre dans le repère du vaisseau qui l'emporte, ou en sort, sans que la
 ## vue saute.
 func _update_carrier() -> void:
-	var carrier := unit.get_meta(Pelican.CARRIER_META, null) as Node3D
+	var carrier: Node3D = unit.get_meta(Pelican.CARRIER_META) if unit.has_meta(Pelican.CARRIER_META) else null
 	if carrier == _carrier:
 		return
 	if is_instance_valid(_carrier):

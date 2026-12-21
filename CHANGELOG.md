@@ -3334,3 +3334,8 @@
 - Carte `test_serenity` : trois objectifs de plus (pilotage, machines, infirmerie).
 - `tools/godot/serenity_scene.gd` creuse la collision autour de toutes les salles ; `serenity.scn` est à refaire avec lui.
 - Les outils d'aménagement du Pélican sont partagés avec le Serenity (`ShipInterior`) ; le Pélican est inchangé.
+
+## Vue subjective : rampes et escaliers
+
+- À la première et à la troisième personne, l'opérateur monte les rampes et les escaliers en marchant droit dessus ; il restait au pied, ou passait dessous (`FirstPersonView._step_goal`).
+- Plus d'erreur écrite à chaque image dans la console pendant la vue subjective.
