@@ -27,6 +27,12 @@ extends HexapodModel
 ## toutes les mesures ci-dessous sont avant agrandissement). `STRETCH`
 ## allongerait le torse seul (nœud `Hull`) ; il vaut 1 pour rester fidèle.
 ##
+## Montée à bord (`hatch_goal`) : il se baisse (le torse descend à
+## `CROUCH_Y`, ventre à deux mètres et demi du sol, pattes repliées), la
+## porte de chaque flanc s'abat vers le bas, puis la rampe repliée en
+## accordéon bascule et se déplie panneau par panneau jusqu'au sol
+## (`ramp_points`) ; l'inverse pour repartir (`HATCH_STAGES`).
+##
 ## Repère : l'avant vers -Z, posé au sol (y = 0) ; environ 23 m du nez de la
 ## tête à la croupe, 9 m de large aux épaulières, 16 m au sommet de la tête.
 
@@ -76,6 +82,25 @@ const MISSILE_NOSE := -2.35
 const MISSILE_RADIUS := 0.17
 const MISSILE_LENGTH := 3.1
 ## Balayage de la tête : amplitude (rad) et vitesse (rad/s).
+## Posture baissée : hauteur du torse.
+const CROUCH_Y := 1.2
+## Portes des flancs (repère du torse) : seuil, hauteur, demi-longueur,
+## surface extérieure ; la charnière est au seuil.
+const DOOR_Z := 0.0
+const DOOR_SILL := -0.15
+const DOOR_HEIGHT := 0.44
+const DOOR_HALF := 0.3
+const DOOR_X := 0.535
+## Rampe : panneaux repliés en accordéon, charnière au seuil.
+const RAMP_X := 0.5
+const RAMP_PANELS := 5
+const RAMP_PANEL := 0.42
+const RAMP_HALF := 0.25
+const RAMP_THICK := 0.02
+## Durées (s) : se baisser, ouvrir les portes, basculer les rampes, les
+## déplier.
+const HATCH_STAGES: Array[float] = [2.0, 0.8, 1.0, 1.6]
+
 const SCAN_ANGLE := 0.45
 const SCAN_SPEED := 0.9
 
@@ -89,6 +114,13 @@ var missile_nodes: Array[Node3D] = []
 var _lasts: Array[Node3D] = []
 var _paws: Array[Node3D] = []
 var _scan: float = 0.0
+## Vrai : se baisser et ouvrir ; faux : refermer et se relever.
+var hatch_goal: bool = false
+## Avancée de l'ouverture (s, de 0 à la somme de `HATCH_STAGES`).
+var _hatch: float = 0.0
+## Par flanc (gauche, droit) : porte, panneaux de rampe.
+var _doors: Array[Node3D] = []
+var _ramps: Array[Array] = []
 
 
 func _ready() -> void:
@@ -139,14 +171,122 @@ func show_missiles(count: int) -> void:
 
 
 ## Tête : balaie avec un équipage (radar), revient dans l'axe sinon.
+## Posture et portes suivent `hatch_goal`.
 func _animate(delta: float) -> void:
 	if head == null:
 		return
+	var total := _hatch_total()
+	_hatch = move_toward(_hatch, total if hatch_goal else 0.0, delta)
+	rest_height = lerpf(BODY_Y, CROUCH_Y, smoothstep(0.0, 1.0, _stage(0)))
+	_pose_hatches()
 	if radar_on:
 		_scan += delta * SCAN_SPEED
 		head.rotation.y = lerpf(head.rotation.y, sin(_scan) * SCAN_ANGLE, minf(1.0, delta * 4.0))
 	else:
 		head.rotation.y = lerpf(head.rotation.y, 0.0, minf(1.0, delta * 3.0))
+
+
+# --- Portes et rampes ---------------------------------------------------------------
+
+func _hatch_total() -> float:
+	var total := 0.0
+	for duration in HATCH_STAGES:
+		total += duration
+	return total
+
+
+## Avancée (0 à 1) de l'étape `index` de l'ouverture.
+func _stage(index: int) -> float:
+	var start := 0.0
+	for k in index:
+		start += HATCH_STAGES[k]
+	return clampf((_hatch - start) / HATCH_STAGES[index], 0.0, 1.0)
+
+
+## Baissé, portes ouvertes, rampes au sol.
+func is_hatch_open() -> bool:
+	return _hatch >= _hatch_total()
+
+
+## Debout, portes fermées.
+func is_hatch_closed() -> bool:
+	return _hatch <= 0.0
+
+
+func _pose_hatches() -> void:
+	if _doors.is_empty():
+		return
+	var door := ease(_stage(1), -2.0)
+	var tilt := ease(_stage(2), -2.0)
+	var unfold := _stage(3) * (RAMP_PANELS - 1)
+	var length := RAMP_PANELS * RAMP_PANEL
+	for index in 2:
+		var side := -1.0 if index == 0 else 1.0
+		# La porte s'abat vers l'extérieur et pend sous le seuil.
+		_doors[index].rotation.z = -side * door * PI * 0.94
+		var panels: Array = _ramps[index]
+		var hinge := panels[0] as Node3D
+		# Pente qui pose le bout de la rampe au sol.
+		var height := to_local(hinge.global_position).y if is_inside_tree() else CROUCH_Y + DOOR_SILL
+		var slope := -asin(clampf(height / length, 0.0, 1.0))
+		hinge.rotation.z = side * lerpf(PI * 0.5, slope, tilt)
+		hinge.visible = _hatch > 0.0
+		for k in range(1, RAMP_PANELS):
+			var opened := ease(clampf(unfold - (k - 1), 0.0, 1.0), -2.0)
+			(panels[k] as Node3D).rotation.z = side * lerpf(PI, 0.0, opened)
+
+
+## Chemin de la rampe du flanc `side` (monde) : bout au sol, charnière du
+## seuil, intérieur du torse.
+func ramp_points(side: float) -> Array[Vector3]:
+	var panels: Array = _ramps[0 if side < 0.0 else 1]
+	var last := panels[RAMP_PANELS - 1] as Node3D
+	return [
+		last.to_global(Vector3(side * RAMP_PANEL, 0.0, 0.0)),
+		(panels[0] as Node3D).global_position,
+		body.to_global(Vector3(side * 0.2, DOOR_SILL, DOOR_Z)),
+	] as Array[Vector3]
+
+
+## Portes (charnière au seuil) et rampes repliées derrière, ouverture
+## sombre dans le flanc.
+func _build_hatches() -> void:
+	for side: float in [-1.0, 1.0]:
+		_box(&"dark", Vector3(side * (RAMP_X + 0.005), DOOR_SILL + DOOR_HEIGHT * 0.5, DOOR_Z), Vector3(0.005, DOOR_HEIGHT, DOOR_HALF * 2.0))
+	_commit("Openings", body)
+	for side: float in [-1.0, 1.0]:
+		var door := Node3D.new()
+		door.name = "Door"
+		door.position = Vector3(side * DOOR_X, DOOR_SILL, DOOR_Z)
+		body.add_child(door)
+		_box(&"panel", Vector3(0.0, DOOR_HEIGHT * 0.5, 0.0), Vector3(0.02, DOOR_HEIGHT, DOOR_HALF * 2.0))
+		_box(&"armor", Vector3(side * 0.012, DOOR_HEIGHT * 0.5, 0.0), Vector3(0.006, DOOR_HEIGHT - 0.06, DOOR_HALF * 2.0 - 0.06))
+		for k in 2:
+			_box(&"seam", Vector3(side * 0.016, DOOR_HEIGHT * (0.3 + 0.4 * k), 0.0), Vector3(0.004, 0.012, DOOR_HALF * 1.6))
+		_box(&"metal", Vector3(side * 0.018, DOOR_HEIGHT * 0.55, DOOR_HALF * 0.75), Vector3(0.01, 0.06, 0.03))
+		_commit("Door", door)
+		_doors.append(door)
+		var panels: Array[Node3D] = []
+		var parent: Node3D = body
+		for k in RAMP_PANELS:
+			var panel := Node3D.new()
+			panel.name = "Ramp%d" % k
+			# Repliés en accordéon : chaque panneau se pose sur le précédent.
+			if k == 0:
+				panel.position = Vector3(side * RAMP_X, DOOR_SILL, DOOR_Z)
+			else:
+				panel.position = Vector3(side * RAMP_PANEL, 0.0 if k % 2 == 1 else -2.0 * RAMP_THICK, 0.0)
+			parent.add_child(panel)
+			_box(&"panel", Vector3(side * RAMP_PANEL * 0.5, -RAMP_THICK * 0.5, 0.0), Vector3(RAMP_PANEL - 0.004, RAMP_THICK, RAMP_HALF * 2.0))
+			for tread in 3:
+				_box(&"dark", Vector3(side * RAMP_PANEL * (0.2 + 0.3 * tread), 0.002, 0.0), Vector3(0.025, 0.004, RAMP_HALF * 1.8))
+			_box(&"stripe", Vector3(side * RAMP_PANEL * 0.5, 0.002, RAMP_HALF - 0.02), Vector3(RAMP_PANEL - 0.02, 0.004, 0.03))
+			_box(&"stripe", Vector3(side * RAMP_PANEL * 0.5, 0.002, -RAMP_HALF + 0.02), Vector3(RAMP_PANEL - 0.02, 0.004, 0.03))
+			_commit("Panel", panel)
+			panels.append(panel)
+			parent = panel
+		_ramps.append(panels)
+	_pose_hatches()
 
 
 # --- Construction ------------------------------------------------------------------
@@ -188,6 +328,7 @@ func _build_dog() -> void:
 		_build_missile(side)
 	for i in DOG_HIPS.size():
 		_build_dog_leg(i)
+	_build_hatches()
 
 
 ## Torse (profil relevé sur la vue de côté) : poitrail haut et profond, dos
@@ -215,7 +356,7 @@ func _build_torso() -> void:
 	for side: float in [-1.0, 1.0]:
 		# Grandes plaques : poitrail, flanc (jusqu'à la taille), arrière.
 		_side_plate(&"armor", side, 0.46, [Vector2(-1.92, 0.18), Vector2(-1.55, 0.3), Vector2(-1.4, -0.1), Vector2(-1.55, -0.5), Vector2(-1.85, -0.36)], 0.05)
-		_side_plate(&"panel", side, 0.52, [Vector2(-1.3, 0.22), Vector2(0.05, 0.24), Vector2(0.3, 0.02), Vector2(0.1, -0.3), Vector2(-0.6, -0.55), Vector2(-1.2, -0.5)])
+		_side_plate(&"panel", side, 0.52, [Vector2(-1.3, 0.22), Vector2(-0.34, 0.24), Vector2(-0.34, -0.47), Vector2(-0.6, -0.55), Vector2(-1.2, -0.5)])
 		_side_plate(&"panel", side, 0.5, [Vector2(0.45, 0.3), Vector2(1.6, 0.32), Vector2(1.8, 0.2), Vector2(1.55, 0.14), Vector2(0.6, 0.02)])
 		# Rebord du dos et son joint, le long du flanc.
 		_box(&"armor", Vector3(side * 0.53, 0.33, -0.1), Vector3(0.04, 0.06, 3.3))

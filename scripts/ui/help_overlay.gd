@@ -23,7 +23,7 @@ const SECTIONS: Array = [
 		[["Clic droit sur le Sabre"], "Monter à bord (cinq places)"],
 		[["Clic droit sur l'hexapode"], "Monter à bord (cinq places, dans la caisse)"],
 		[["Clic milieu sur l'hexapode, passager sélectionné"], "Descendre, commandes, tourelle et feu de la gatling"],
-		[["Clic droit sur le Wardog"], "Monter à bord (quatre places, dans le torse) ; menu de bord : tourelle, deux missiles"],
+		[["Clic droit sur le Wardog"], "Monter à bord par les rampes des flancs (il se baisse ; quatre places) ; menu de bord : tourelle, deux missiles"],
 		[["Double clic droit au sol, à bord du Wardog"], "Le faire courir (18 m/s, il s'entend de loin)"],
 		[["Clic droit sur le MRAP"], "Monter à bord par la porte arrière (dix places, dans la caisse ; le tireur en tourelle)"],
 		[["Clic milieu sur le MRAP, passager sélectionné"], "Descendre, volant, tourelle et feu de la 12,7, roue libre, ralenti"],

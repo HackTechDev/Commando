@@ -3442,3 +3442,9 @@
 ## Wardog : bassin
 
 - Les pattes arrière sont reliées au torse : un bassin blindé sous la croupe, entre les cuissards, porte l'axe des hanches ; les cuissards remontent jusqu'au flanc.
+
+## Wardog : montée par les rampes des flancs
+
+- Pour monter, il se baisse (torse descendu, pattes repliées, ventre à deux mètres et demi du sol sans le toucher), la porte de chaque flanc s'abat vers le bas, puis la rampe repliée en accordéon bascule et se déplie panneau par panneau jusqu'au sol (environ 5 s).
+- Chacun va au pied de la rampe la plus proche et monte à pied jusqu'à sa place ; une fois tout le monde à bord, il replie les rampes, ferme et se relève. Pour descendre : la rampe du côté de sa place. Il ne repart qu'une fois relevé ; ses collisions de torse descendent avec lui.
+- `WardogModel.hatch_goal`, `is_hatch_open()`, `ramp_points()` ; `Wardog._climbers`.
