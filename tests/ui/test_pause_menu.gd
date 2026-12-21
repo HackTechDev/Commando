@@ -69,6 +69,19 @@ func test_cancelled_confirmation_comes_back_to_the_menu() -> void:
 	assert_false(get_tree().paused)
 
 
+## La confirmation ouverte depuis le menu pause trouve le jeu déjà en pause :
+## elle la lève quand même (sinon le menu principal démarre figé).
+func test_confirmed_menu_lifts_the_pause() -> void:
+	await _setup()
+	var paused := [true]
+	hud.menu_dialog.action = func() -> void: paused[0] = get_tree().paused
+	hud.pause_menu.open()
+	(hud.pause_menu.find_child("Menu", true, false) as Button).pressed.emit()
+	hud.menu_dialog.get_ok_button().pressed.emit()
+	assert_false(paused[0], "pause levée avant de quitter la partie")
+	assert_false(get_tree().paused)
+
+
 func test_restart_reloads_the_level() -> void:
 	await _setup()
 	var old := level

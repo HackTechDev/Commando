@@ -46,8 +46,9 @@ func ask() -> void:
 
 func _on_confirmed() -> void:
 	# Pause levée avant l'action : la scène suivante (menu) ne doit pas
-	# démarrer en pause.
-	_resume()
+	# démarrer en pause. Levée et non rétablie : ouverte depuis le menu pause,
+	# la fenêtre a trouvé le jeu déjà en pause.
+	get_tree().paused = false
 	if action.is_valid():
 		action.call()
 

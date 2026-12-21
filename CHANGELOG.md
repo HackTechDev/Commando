@@ -3374,3 +3374,7 @@
 - Il garde tout le jeu du convertible : stationnaire, déplacement, rappel, treuil, extraction, insertion, deux passes d'appui feu. La double Gatling sous le nez se sert depuis le pupitre de la soute (« Tourelle ventrale »).
 - Rebords de rampe (`TiltrotorModel.ramp_rail`) : la navigation contourne le bout de la rampe au lieu d'en couper le flanc. Seul le Stingray en a.
 - Carte d'essai `test_stingray`, sans ennemis : six opérateurs, un Stingray posé, un second à appeler par radio. Entrée « KA-50 Stingray (6 places) » dans la palette de l'éditeur.
+
+## Menu principal figé après une partie
+
+- Revenir au menu principal par le menu pause (Échap, « Menu principal ») ne laisse plus le jeu en pause : tous les boutons du menu répondent, « Quitter » compris. La confirmation (`ConfirmDialog`) lève toujours la pause avant de quitter la partie.
