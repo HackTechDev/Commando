@@ -147,7 +147,7 @@ Le script copie les cartes choisies et les seules textures qu'elles utilisent (p
 | Lance-grenades M320 sous le canon (équipement « Grenades de 40 mm ») : l'opérateur s'approche à 35 m, épaule et tire ; l'obus vole presque droit et éclate à l'impact, au sol ou contre un mur (3,5 m). Pas à moins de 6 m. Possible à bord d'un véhicule ou en vol | ù (touche à droite de M en AZERTY), puis clic gauche au sol ; comme N, chaque appui passe à l'obus suivant (explosif, fumigène, lacrymogène) |
 | Obus fumigène de 40 mm (M320, équipement) : le nuage naît là où l'obus touche, jusqu'à 35 m | ù jusqu'à « Obus fumigène », puis clic gauche au sol |
 | Obus lacrymogène de 40 mm (M320, équipement) : le gaz ne cache rien, mais les gardes dedans suffoquent (ni vue, ni tir, ni défense, jusqu'à 2 s après en être sortis), toussent (leurs voisins viennent voir), puis passent en alerte. Les opérateurs sont masqués | ù jusqu'à « Lacrymogène », puis clic gauche au sol |
-| Pousser / tirer une caisse | P, puis clic gauche sur le côté de la caisse ; clic droit au sol pour la déplacer dans l'axe ; F pour lâcher |
+| Pousser / tirer une caisse | P, puis clic gauche sur le côté de la caisse ; clic droit au sol pour la déplacer dans l'axe ; W pour lâcher |
 | Faire pivoter la caisse tenue d'un huitième de tour (pour la pousser en diagonale) | Maj + P |
 | Caisse lourde (cerclée de fer) : un second opérateur la saisit par un autre côté, puis l'un des deux reçoit l'ordre de la déplacer | P, puis clic gauche sur la caisse, pour chacun |
 | Grimper sur une caisse | Clic droit sur la caisse (un ordre au sol fait redescendre) |
@@ -208,8 +208,8 @@ Le script copie les cartes choisies et les seules textures qu'elles utilisent (p
 | Blessures et fatigue : sous 85 % de ses points de vie, un opérateur boite (80 % de la vitesse, 60 % en rampant) jusqu'aux soins ; la blessure se garde d'une mission réussie à la suivante. La course et le port d'un corps vident l'endurance (jauge sous la vie) : à bout de souffle, il marche | Soigner : 7 (trousse de soins) |
 | Éteindre une lampe : tir libre sur l'ampoule (ou détruire le groupe électrogène qui l'alimente). La nuit, un opérateur dans la lumière se voit d'aussi loin que de jour ; dans le noir, les gardes voient moins loin. Un garde vient changer l'ampoule (6 s) | Tir libre, puis clic sur l'ampoule |
 | Lampe de l'arme de poing (HK45 silencieux à lampe) : la nuit, éblouit 1,5 s un garde à moins de 8 m qui regarde dans le faisceau ; mais un opérateur à lampe allumée se voit à 30 m | Maj + Y |
-| Recharger | R |
-| Annuler l'ordre en cours | F (clic droit pour annuler une action V / B / T / P armée) |
+| Recharger | M |
+| Annuler l'ordre en cours | W (clic droit pour annuler une action V / B / T / P armée) |
 | Accroupi / rampé | C / X (bascule) |
 | Plonger / remonter (à la nage ; sans la tenue de nageur : apnée courte, bulles en surface) | C ou X |
 | Roulade vers le curseur (finit couché) | , (touche à droite de N en AZERTY) |
@@ -217,6 +217,7 @@ Le script copie les cartes choisies et les seules textures qu'elles utilisent (p
 | Suivre le Sabre en route (passager sélectionné ; reprendre la caméra à la main suspend le suivi jusqu'à l'arrêt) | Automatique, option « La caméra suit le véhicule en route » |
 | Zoom | Molette |
 | Rotation de la caméra | A / E (maintenir) |
+| Monter / descendre la caméra (vue plus plongeante ou plus rasante ; en vue subjective : lever ou baisser les yeux) | R / F (maintenir) |
 | Centrer sur l'unité | Origine |
 | Vue subjective (un seul opérateur sélectionné) ; flèches ou ZQSD : avancer, reculer, tourner ; A, E : pas de côté ; Maj : courir ; glisser molette : regarder autour ; les clics dans la scène visent le réticule, au centre ; clic gauche sur un ennemi : tirer | 1 du pavé numérique : à la 1re personne ; 3 du pavé : à la 3e personne (derrière l'épaule ; 2 du pavé : changer d'épaule) ; l'autre touche change de vue, la même revient en vue de dessus |
 | Vue subjective : viser (vue resserrée ; dans la lunette à la 1re personne avec le fusil de précision, le HK417 ou le Hécate II) ; la précision du tir ne change pas | maintenir Ctrl |

@@ -85,6 +85,7 @@ const SECTIONS: Array = [
 		[["Clic milieu", "glisser"], "Déplacer"],
 		[["Molette"], "Zoom"],
 		[[&"camera_rotate_left", &"camera_rotate_right"], "Rotation (maintenir)"],
+		[[&"camera_tilt_up", &"camera_tilt_down"], "Monter / descendre la caméra (maintenir)"],
 		[[&"camera_focus"], "Centrer sur la sélection"],
 		[[&"view_level_down", &"view_level_up"], "Étage affiché : descendre / monter"],
 		[[&"toggle_help"], "Afficher / masquer cette aide"],

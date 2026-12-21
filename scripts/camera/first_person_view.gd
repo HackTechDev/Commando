@@ -22,7 +22,8 @@ extends Camera3D
 ## Les touches de la caméra (flèches, ZQSD) le dirigent : avant et arrière
 ## le font marcher (Maj : courir) par la navigation habituelle, gauche et
 ## droite le font tourner ; les touches de rotation de la caméra (A, E) le
-## font marcher de côté. Glisser molette (`camera_drag`) : regarder
+## font marcher de côté, celles d'inclinaison (R, F) lèvent et baissent les
+## yeux. Glisser molette (`camera_drag`) : regarder
 ## autour, à gauche et à droite (l'opérateur tourne avec la vue), en haut et
 ## en bas. À l'arrêt, il regarde où regarde la vue.
 ##
@@ -67,6 +68,7 @@ const EYES := {
 ## Vitesse de rotation (degrés par seconde), inclinaison de départ et
 ## limites de la vue (degrés).
 const TURN_SPEED := 120.0
+const TILT_SPEED := 60.0
 const PITCH := -2.0
 const PITCH_MIN := -70.0
 const PITCH_MAX := 60.0
@@ -550,6 +552,7 @@ func _process(delta: float) -> void:
 		return
 	_update_aim(delta)
 	yaw += Input.get_axis(&"camera_right", &"camera_left") * deg_to_rad(TURN_SPEED) * fov / FOV * delta
+	pitch = clampf(pitch + Input.get_axis(&"camera_tilt_down", &"camera_tilt_up") * deg_to_rad(TILT_SPEED) * fov / FOV * delta, deg_to_rad(PITCH_MIN), deg_to_rad(PITCH_MAX))
 	# Avant, arrière, et pas de côté (touches de rotation de la caméra).
 	var walk := Vector3(Input.get_axis(&"camera_rotate_left", &"camera_rotate_right"), 0.0,
 			Input.get_axis(&"camera_forward", &"camera_back")).limit_length()

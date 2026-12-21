@@ -25,6 +25,10 @@ extends Node3D
 @export var rotation_speed: float = 110.0
 ## Lissage de la rotation (plus petit = plus doux, avec plus d'inertie).
 @export var rotation_smoothing: float = 8.0
+## Inclinaison (touches `camera_tilt_up`, `camera_tilt_down`) : vitesse, en
+## degrés par seconde, et limites, de la plus rasante à la plus plongeante.
+@export var tilt_speed: float = 45.0
+@export var pitch_range: Vector2 = Vector2(-20.0, -85.0)
 @export var edge_scroll_enabled: bool = true
 @export var edge_margin: float = 10.0
 ## Limites de déplacement du pivot (seuls X et Z sont utilisés).
@@ -32,6 +36,7 @@ extends Node3D
 
 var _target_position: Vector3
 var _target_yaw: float = deg_to_rad(45.0)
+var _target_pitch: float
 var _target_size: float
 ## Écouteur audio au-dessus du centre de la vue, plus haut quand on dézoome :
 ## les sons dépendent de ce qu'on regarde, pas de la position de la caméra
@@ -46,6 +51,8 @@ var _follow_released: bool = false
 ## joueur (`Settings.map_zoom`) peut dézoomer plus loin, jamais moins.
 var _map_distance: float
 var _map_max_size: float
+var _map_far: float
+var _suns: Array[DirectionalLight3D] = []
 
 @onready var _camera: Camera3D = $Camera3D
 
@@ -59,6 +66,8 @@ func _ready() -> void:
 	_camera.rotation = Vector3(deg_to_rad(pitch_degrees), 0.0, 0.0)
 	_map_distance = distance
 	_map_max_size = max_size
+	_map_far = _camera.far
+	_target_pitch = pitch_degrees
 	_apply_zoom_limit()
 	Settings.changed.connect(_apply_zoom_limit)
 	_camera.size = _target_size
@@ -80,6 +89,13 @@ func _process(delta: float) -> void:
 		_clamp_target()
 	var turn := Input.get_axis(&"camera_rotate_left", &"camera_rotate_right")
 	_target_yaw += turn * deg_to_rad(rotation_speed) * delta
+
+	var tilt := Input.get_axis(&"camera_tilt_down", &"camera_tilt_up")
+	_target_pitch = clampf(_target_pitch - tilt * tilt_speed * delta, pitch_range.y, pitch_range.x)
+	if absf(_target_pitch - pitch_degrees) > 0.01:
+		pitch_degrees = lerpf(pitch_degrees, _target_pitch, 1.0 - exp(-rotation_smoothing * delta))
+		_camera.rotation.x = deg_to_rad(pitch_degrees)
+		_place_camera()
 
 	var blend := 1.0 - exp(-smoothing * delta)
 	position = position.lerp(_target_position, blend)
@@ -151,11 +167,8 @@ func _clear_ship(height: float) -> void:
 	var wanted := height / sin(deg_to_rad(absf(pitch_degrees))) + SHIP_MARGIN if height > 0.1 else 0.0
 	if is_equal_approx(wanted, _recoil):
 		return
-	_camera.far += wanted - _recoil
-	for node in get_tree().current_scene.find_children("*", "DirectionalLight3D", true, false) if get_tree().current_scene else []:
-		(node as DirectionalLight3D).directional_shadow_max_distance += wanted - _recoil
 	_recoil = wanted
-	_camera.position = _camera.basis.z * (distance + _recoil)
+	_place_camera()
 
 
 ## Dézoom maximal : celui de la carte ou celui du joueur, le plus grand.
@@ -164,23 +177,38 @@ func _clear_ship(height: float) -> void:
 ## les ombres du soleil portent jusque-là.
 const ZOOM_RECOIL := 0.8
 const ZOOM_MARGIN := 20.0
+## Inclinaison d'origine (degrés), pour laquelle `ZOOM_RECOIL` est réglé.
+const DEFAULT_PITCH := -35.264
 
 
 func _apply_zoom_limit() -> void:
 	max_size = maxf(_map_max_size, Settings.map_zoom())
-	distance = maxf(_map_distance, max_size * ZOOM_RECOIL + ZOOM_MARGIN)
-	_camera.position = _camera.basis.z * (distance + _recoil)
-	# Portée : au-delà du pivot jusqu'au bord de la vue la plus large (carte
-	# qui recule la caméra et dézoome loin, `distance`, `max_size`).
-	_camera.far = maxf(_camera.far, distance + max_size * 2.0)
+	_suns.clear()
 	var scene := get_tree().current_scene if is_inside_tree() else null
 	if scene:
 		for node in scene.find_children("*", "DirectionalLight3D", true, false):
 			var sun := node as DirectionalLight3D
 			if not sun.has_meta(&"map_shadow_distance"):
 				sun.set_meta(&"map_shadow_distance", sun.directional_shadow_max_distance)
-			sun.directional_shadow_max_distance = maxf(sun.get_meta(&"map_shadow_distance"), distance + max_size * 2.0) + _recoil
+			_suns.append(sun)
+	_place_camera()
 	_target_size = clampf(_target_size, min_size, max_size)
+
+
+## Recule la caméra le long de son axe selon le dézoom, l'inclinaison (plus la
+## vue est rasante, plus son bas passerait sous le sol) et le vaisseau suivi.
+func _place_camera() -> void:
+	var recoil := maxf(ZOOM_RECOIL, 0.5 / tan(deg_to_rad(absf(pitch_degrees))) + 0.1)
+	if pitch_degrees <= DEFAULT_PITCH:
+		recoil = ZOOM_RECOIL
+	distance = maxf(_map_distance, max_size * recoil + ZOOM_MARGIN)
+	_camera.position = _camera.basis.z * (distance + _recoil)
+	# Portée : au-delà du pivot jusqu'au bord de la vue la plus large (carte
+	# qui recule la caméra et dézoome loin, `distance`, `max_size`).
+	_camera.far = maxf(_map_far, distance + max_size * 2.0) + _recoil
+	for sun in _suns:
+		if is_instance_valid(sun):
+			sun.directional_shadow_max_distance = maxf(sun.get_meta(&"map_shadow_distance"), distance + max_size * 2.0) + _recoil
 
 
 ## Hauteur (m) à partir de laquelle `focus_on` en tient compte.

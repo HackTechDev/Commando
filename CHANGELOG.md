@@ -3352,3 +3352,9 @@
 - **Effets** (`SerenityEngines`) : flammes et lueurs des nacelles et du réacteur arrière, anneau gravitationnel qui tourne, poussière du sol sous chaque nacelle (elle coupe la vue sur sable ou neige), feux anticollision et éclats blancs, projecteurs d'atterrissage, assiette dans les virages, son, et bruit au sol qui intrigue les gardes.
 - Opérateurs, ennemis et caisses à bord sont emportés ; la caméra et les vues subjectives suivent le vaisseau.
 - Carte `test_serenity` : campagne survolée autour de l'aire (`FlyoverScenery`), dézoom plus large.
+
+## Caméra : monter et descendre (R, F)
+
+- R (maintenue) monte la caméra, vue plus plongeante, jusqu'à 85° ; F la descend, vue plus rasante, jusqu'à 20° (`camera_tilt_up`, `camera_tilt_down`). L'inclinaison d'origine reste 35°.
+- En vue subjective, les mêmes touches lèvent et baissent les yeux.
+- **Touches déplacées** : « Stop » passe de F à W, « Recharger » de R à M (AZERTY). Toutes se règlent dans « Touches du clavier ».
