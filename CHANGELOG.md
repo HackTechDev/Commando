@@ -3492,3 +3492,8 @@
 
 - Menu de bord du pilote : « Se dresser » (à l'arrêt, hors embarquement) / « Retomber sur quatre pattes ». Il se cabre, torse reculé au-dessus des pieds arrière glissés sous lui, pattes avant pendantes devant le poitrail ; il retombe de lui-même pour marcher ou se baisser.
 - `HexapodModel._supports()` : un pied levé ne compte ni pour la hauteur ni pour l'assiette du corps (dressé, en l'air pendant le saut) ; `_pose_shift()` : recul du corps.
+
+## Wardog : les pattes passent au-dessus du muret
+
+- Pendant une foulée, le pied monte au-dessus de ce qui dépasse sur son trajet (sondé tous les 25 cm, recalculé tant que la cible avance), avec une marge (`HexapodModel.step_margin`, 0,8 m pour le Wardog) : il ne traverse plus un muret plus haut que sa levée de pied.
+- Le pied ne se pose plus contre un obstacle : empreinte à sa taille (`foot_radius`, 1,4 m pour le Wardog), places de repli plus loin ou plus près (`landing_tries`), cible qui saute de l'autre côté sans glisser à travers, place revérifiée à la pose.

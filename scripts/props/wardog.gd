@@ -106,6 +106,9 @@ func _ready() -> void:
 	legs.ground_up = FOOT_REACH_UP
 	legs.ground_down = FOOT_REACH_DOWN
 	legs.ground_exclude = body_rids()
+	legs.step_margin = 0.8
+	legs.foot_radius = 1.4
+	legs.landing_tries = [1.5, 3.0, -1.5]
 	missiles = DOG_MISSILES
 	_gun.reach = DOG_GUN_RANGE
 	_gun.damage = DOG_GUN_DAMAGE

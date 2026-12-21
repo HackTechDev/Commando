@@ -109,6 +109,12 @@ var ground_mask: int = MASK_GROUND
 var ground_up: float = 2.5
 var ground_down: float = 3.0
 var ground_exclude: Array[RID] = []
+## Marge (m) au-dessus d'un obstacle que le pied passe pendant la foulée.
+var step_margin: float = 0.3
+## Rayon de l'empreinte d'un pied posé (m) ; places de repli quand la
+## sienne touche un obstacle (m, vers l'avant, négatif : vers l'arrière).
+var foot_radius: float = FOOT_RADIUS
+var landing_tries: Array[float] = []
 
 ## Caisse (elle porte la cabine, la gatling et le radar).
 var body: Node3D
@@ -127,6 +133,9 @@ var _tibias: Array[Node3D] = []
 var _feet: Array[Vector3] = []
 var _from: Array[Vector3] = []
 var _to: Array[Vector3] = []
+## Par pied en foulée : haut de l'obstacle à passer entre le départ et
+## l'arrivée (-INF : rien de plus haut que les deux bouts).
+var _over: Array[float] = []
 var _swing: Array[float] = []
 var _swinging_group: int = -1
 var _last_group: int = 1
@@ -366,7 +375,9 @@ func _rest_pose() -> void:
 	_from.clear()
 	_to.clear()
 	_swing.clear()
+	_over.clear()
 	for i in rest_feet.size():
+		_over.append(-INF)
 		var foot := to_global(rest_feet[i]) if is_inside_tree() else rest_feet[i]
 		_feet.append(foot)
 		_from.append(foot)
@@ -435,6 +446,11 @@ func _target(index: int, lead: float) -> Vector3:
 	var spot := _ground(future * rest_feet[index])
 	if lead > 0.0 and _obstructed(spot):
 		spot = _ground(global_transform * rest_feet[index])
+	# Plus loin (au-delà du muret) ou plus près, en gardant la patte d'aplomb.
+	for offset in landing_tries:
+		if not _obstructed(spot):
+			break
+		spot = _ground(future * (rest_feet[index] + Vector3.FORWARD * offset / scale.z))
 	if _obstructed(spot):
 		return _feet[index]
 	return spot
@@ -445,10 +461,10 @@ func _target(index: int, lead: float) -> Vector3:
 func _obstructed(spot: Vector3) -> bool:
 	if _foot_shape == null:
 		_foot_shape = SphereShape3D.new()
-		_foot_shape.radius = FOOT_RADIUS
+		_foot_shape.radius = foot_radius
 	var query := PhysicsShapeQueryParameters3D.new()
 	query.shape = _foot_shape
-	query.transform = Transform3D(Basis(), spot + Vector3.UP * (FOOT_RADIUS + 0.1))
+	query.transform = Transform3D(Basis(), spot + Vector3.UP * (foot_radius + 0.1))
 	query.collision_mask = MASK_OBSTACLES
 	var carrier := get_parent() as CollisionObject3D
 	if carrier:
@@ -463,6 +479,26 @@ func _ground(point: Vector3) -> Vector3:
 	var query := PhysicsRayQueryParameters3D.create(from, point + Vector3.DOWN * ground_down, ground_mask, ground_exclude)
 	var hit := get_world_3d().direct_space_state.intersect_ray(query)
 	return hit["position"] if not hit.is_empty() else point
+
+
+## Haut de ce qui dépasse entre `a` et `b` (sol et obstacles, un peu
+## au-delà des deux bouts) ; -INF si rien ne dépasse les deux bouts.
+func _obstacle_top(a: Vector3, b: Vector3) -> float:
+	if not is_inside_tree():
+		return -INF
+	var space := get_world_3d().direct_space_state
+	var high := maxf(a.y, b.y) + ground_up
+	var low := minf(a.y, b.y) - 0.5
+	var top := -INF
+	# Un point tous les 25 cm, et un pas au-delà des deux bouts.
+	var count := maxi(4, ceili(Vector2(b.x - a.x, b.z - a.z).length() / 0.25))
+	for k in range(-2, count + 3):
+		var point := a.lerp(b, float(k) / count)
+		var query := PhysicsRayQueryParameters3D.create(Vector3(point.x, high, point.z), Vector3(point.x, low, point.z), ground_mask, ground_exclude)
+		var hit := space.intersect_ray(query)
+		if not hit.is_empty():
+			top = maxf(top, (hit["position"] as Vector3).y)
+	return top if top > maxf(a.y, b.y) + 0.05 else -INF
 
 
 ## Tripode alterné : quand aucun groupe n'est en l'air, celui dont un pied
@@ -482,14 +518,28 @@ func _update_gait(delta: float) -> void:
 			var t := _swing[index]
 			var eased := t * t * (3.0 - 2.0 * t)
 			# La cible suit encore le véhicule pendant la foulée.
-			_to[index] = _to[index].lerp(_target(index, lead * (1.0 - t) + land_ahead), minf(1.0, delta * 6.0))
+			var wanted := _target(index, lead * (1.0 - t) + land_ahead)
+			# Cible qui saute (au-delà d'un muret) : on la prend telle quelle,
+			# sans glisser à travers.
+			if Vector2(wanted.x - _to[index].x, wanted.z - _to[index].z).length() > foot_radius:
+				_to[index] = wanted
+			else:
+				_to[index] = _to[index].lerp(wanted, minf(1.0, delta * 6.0))
 			var foot := _from[index].lerp(_to[index], eased)
-			foot.y += sin(t * PI) * lift * clampf(_from[index].distance_to(_to[index]) / 0.6, 0.4, 1.0)
+			# La cible avance encore : ce qu'il faut passer aussi.
+			_over[index] = maxf(_over[index], _obstacle_top(_from[index], _to[index]))
+			var arc := sin(t * PI) * lift * clampf(_from[index].distance_to(_to[index]) / 0.6, 0.4, 1.0)
+			# Un muret entre les deux : le pied monte vite et passe au-dessus.
+			if _over[index] > -INF:
+				arc = maxf(arc, (_over[index] + step_margin - foot.y) * pow(sin(t * PI), 0.3))
+			foot.y += arc
 			_feet[index] = foot
 			if t < 1.0:
 				landed = false
 		if landed:
 			for index: int in gait_groups[_swinging_group]:
+				if _obstructed(_to[index]):
+					_to[index] = _target(index, 0.0)
 				_feet[index] = _to[index]
 				_swing[index] = -1.0
 				foot_down.emit(_to[index])
@@ -519,6 +569,7 @@ func _update_gait(delta: float) -> void:
 	for index: int in gait_groups[next]:
 		_from[index] = _feet[index]
 		_to[index] = _target(index, lead if moving else 0.0)
+		_over[index] = _obstacle_top(_from[index], _to[index])
 		_swing[index] = 0.0
 
 
