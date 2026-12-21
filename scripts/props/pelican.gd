@@ -1,6 +1,6 @@
 @tool
 class_name Pelican
-extends StaticBody3D
+extends FlyingShip
 ## Le Pélican, cargo original à décollage vertical, posé : extérieur
 ## (`PelicanModel`) et deux ponts aménagés (`PelicanInterior`), praticables à
 ## pied.
@@ -32,60 +32,15 @@ extends StaticBody3D
 ## pont supérieur est caché si l'équipe est en bas (opérateurs sélectionnés
 ## d'abord). À la première et à la troisième personne, tout reste en place.
 
-const LAYER_FLOOR := 1 << 0
-const LAYER_OCCLUDERS := 1 << 1
-## Porte-rampe : charnière au seuil arrière, longueur, durée de la manœuvre.
+## Porte-rampe : charnière au seuil arrière, longueur.
 const HINGE := Vector3(0.0, PelicanInterior.LOWER, PelicanModel.BACK)
 const RAMP_LENGTH := 6.6
-const OPEN_TIME := 5.0
 ## Opacité retirée à la coque quand un opérateur est à bord.
 const ABOARD_FADE := 0.97
 const CRATE := preload("res://scenes/props/crate.tscn")
-const CHECK_INTERVAL := 0.1
 
-## Méta d'un opérateur emporté : la cellule (Node3D) qui le porte.
-const CARRIER_META := &"carrier"
-
-## Vol : hauteurs du stationnaire et du circuit (m), vitesse (m/s),
-## accélération et freinage (m/s²), longueur des branches et rayon des
-## virages (m).
-const HOVER_HEIGHT := 20.0
-const CIRCUIT_HEIGHT := 45.0
-const CRUISE_SPEED := 32.0
-const ACCEL := 4.0
-const BRAKE := 3.0
-const LEG := 220.0
-const TURN_RADIUS := 100.0
-## Vitesse la plus faible sur le trajet (m/s), pas du trajet (m).
-const CREEP_SPEED := 0.8
-const PATH_STEP := 4.0
-## Durées (s) : mise en régime, montée et descente à la verticale.
-const SPOOL_TIME := 2.5
-const LIFT_TIME := 8.0
-const DESCENT_TIME := 10.0
-## Vitesses où les propulseurs commencent et finissent de basculer (m/s), et
-## vitesse du basculement (par s).
-const TILT_SPEEDS := Vector2(3.0, 24.0)
-const TILT_RATE := 0.35
-## Assiette : piqué par accélération (radians par m/s²), inclinaison par
-## vitesse de virage (s), maximum (radians), lissage.
-const PITCH_PER_ACCEL := 0.018
-const BANK_PER_TURN := 1.1
-const BANK_MAX := 0.42
-const ATTITUDE_SMOOTHING := 1.8
-## Réacteurs : volume et hauteur du son, portée ; bruit au sol à plein
-## régime (m), hauteur où il ne s'entend plus, intervalle (s).
-const ENGINE_VOLUME := Vector2(-22.0, 4.0)
-const ENGINE_PITCH := Vector2(0.75, 1.3)
-const ENGINE_RANGE := 500.0
-const ENGINE_NOISE := 70.0
-const NOISE_CEILING := 100.0
-const NOISE_INTERVAL := 1.5
 ## Poussière soulevée au sol sous cette hauteur (m).
 const DUST_HEIGHT := 16.0
-## Après l'atterrissage, les zones à bord voient les opérateurs « entrer » à
-## nouveau : elles sont ignorées pendant ce temps (s).
-const LANDING_GRACE := 1.0
 
 ## Évasion : préchauffage (s), rappel à mi-chemin, régime ; trajet du départ
 ## (longueur et hauteur atteinte, m) ; intervalle des vérifications (s).
@@ -96,16 +51,6 @@ const DEPART_LENGTH := 700.0
 const DEPART_HEIGHT := 130.0
 const TEAM_CHECK := 0.5
 
-enum Flight { PARKED, WARMING, CLOSING, SPOOLING, LIFTING, CRUISING, DESCENDING }
-
-@export_range(0.0, 1.0) var cargo_open: float = 0.0:
-	set(value):
-		cargo_open = clampf(value, 0.0, 1.0)
-		_pose_ramp()
-
-## Objectif rempli après un tour avec au moins un opérateur à bord.
-@export var flight_objective: StringName = &""
-
 @export_group("Mission")
 ## Vaisseau d'évasion : part avec l'équipe et réussit la mission.
 @export var extraction: bool = false
@@ -115,35 +60,15 @@ enum Flight { PARKED, WARMING, CLOSING, SPOOLING, LIFTING, CRUISING, DESCENDING 
 @export var codes_objective: StringName = &""
 @export_group("")
 
-## Cellule mobile : modèle et aménagement.
-var airframe: Node3D
-var flight: Flight = Flight.PARKED
-## Régime des réacteurs (0 à 1).
-var power: float = 0.0
 var model: PelicanModel
 var interior: PelicanInterior
 ## Pont supérieur affiché (vue de dessus) ; toujours vrai sans personne à bord.
 var upper_shown: bool = true
 
 var _ramp: Node3D
-var _ramp_floor: StaticBody3D
-var _door_plug: StaticBody3D
 var _upper_floor: StaticBody3D
-var _tween: Tween
 var _check_left: float = 0.0
-var _path: Curve3D
-var _travel: float = 0.0
-var _phase_time: float = 0.0
-var _last_speed: float = 0.0
-var _yaw: float = 0.0
-var _pitch: float = 0.0
-var _bank: float = 0.0
-## Emportés : nœud → [place dans la cellule, mode de traitement, couche].
-var _carried: Dictionary = {}
-var _engine: AudioStreamPlayer3D
 var _dust: GPUParticles3D
-var _noise_left: float = 0.0
-var _grace_left: float = 0.0
 ## Parti pour de bon (évasion) ; codes déjà pris ; ennemis du pont supérieur
 ## cachés avec lui.
 var departed: bool = false
@@ -151,12 +76,6 @@ var _codes_taken: bool = false
 var _reminded: bool = false
 var _team_check_left: float = 0.0
 var _hidden_enemies: Array[Node3D] = []
-
-
-func _enter_tree() -> void:
-	if not Engine.is_editor_hint():
-		add_to_group(QuickSave.GROUP)
-
 
 
 func _ready() -> void:
@@ -329,37 +248,8 @@ func _pose_ramp() -> void:
 		_ramp.rotation.x = lerpf(-PI * 0.5, asin(HINGE.y / RAMP_LENGTH), ease(cargo_open, -2.0))
 
 
-## Rampe praticable (au sol) ou porte fermée ; recalcule la navigation.
-func _apply_door(down: bool) -> void:
-	_ramp_floor.collision_layer = LAYER_FLOOR if down else 0
-	_door_plug.collision_layer = 0 if down else LAYER_OCCLUDERS
-	if is_inside_tree() and not Engine.is_editor_hint():
-		EventBus.navigation_obstacle_moved.emit()
-
-
-func ramp_down() -> bool:
-	return _ramp_floor != null and _ramp_floor.collision_layer != 0
-
-
-func open_cargo() -> void:
-	_animate(1.0)
-	_tween.tween_callback(_apply_door.bind(true))
-
-
-func close_cargo() -> void:
-	_apply_door(false)
-	_animate(0.0)
-
-
-func _animate(goal: float) -> void:
-	if _tween:
-		_tween.kill()
-	_tween = create_tween()
-	_tween.tween_property(self, "cargo_open", goal, OPEN_TIME * absf(goal - cargo_open))
-
-
 func trigger(zone: Node) -> void:
-	if zone == null or flight != Flight.PARKED or _grace_left > 0.0:
+	if zone == null or not is_ready():
 		return
 	var action := String(zone.get_meta(&"pelican_action", ""))
 	if action == "circuit" and extraction:
@@ -367,35 +257,13 @@ func trigger(zone: Node) -> void:
 	elif action == "circuit":
 		fly_circuit()
 	elif action == "cargo":
-		if cargo_open < 0.5:
-			open_cargo()
-		else:
-			close_cargo()
+		toggle_cargo()
 	var id := StringName(zone.get_meta(&"pelican_objective", ""))
 	if id != &"":
 		EventBus.objective_completed.emit(id)
 
 
 # --- Vol --------------------------------------------------------------------
-
-## Vrai du décollage à l'atterrissage.
-func is_flying() -> bool:
-	return flight > Flight.CLOSING
-
-
-## Fait un tour de piste (refuse s'il est déjà parti) ; referme la rampe.
-func fly_circuit() -> bool:
-	if flight != Flight.PARKED:
-		return false
-	flight = Flight.CLOSING
-	EventBus.radio_message.emit("Pilote : « Je ferme la rampe. On décolle, accrochez-vous. »")
-	if cargo_open > 0.0:
-		close_cargo()
-		_tween.tween_callback(_take_off)
-	else:
-		_take_off()
-	return true
-
 
 ## Raison pour laquelle l'évasion ne peut pas commencer ("" : prêt).
 func extract_problem() -> String:
@@ -459,121 +327,13 @@ func _on_departed() -> void:
 
 
 ## Trajet du départ définitif : droit devant, en montant.
-static func departure_path() -> Curve3D:
+func departure_path() -> Curve3D:
 	var curve := Curve3D.new()
 	var count := ceili(DEPART_LENGTH / PATH_STEP)
 	for i in count + 1:
 		var t := float(i) / count
-		curve.add_point(Vector3(0.0, lerpf(HOVER_HEIGHT, DEPART_HEIGHT, smoothstep(0.05, 1.0, t)), -DEPART_LENGTH * t))
+		curve.add_point(Vector3(0.0, lerpf(hover_height, DEPART_HEIGHT, smoothstep(0.05, 1.0, t)), -DEPART_LENGTH * t))
 	return curve
-
-
-func _take_off() -> void:
-	_path = departure_path() if extraction else circuit_path()
-	_travel = 0.0
-	_last_speed = 0.0
-	_yaw = 0.0
-	_pitch = 0.0
-	_bank = 0.0
-	_grab()
-	_set_solid(false)
-	_enter_phase(Flight.SPOOLING)
-
-
-func _enter_phase(next: Flight) -> void:
-	flight = next
-	_phase_time = 0.0
-
-
-## Trajet en croisière, du stationnaire au stationnaire : montée, demi-tour à
-## gauche, vent arrière, demi-tour, descente (repère de l'appareil posé).
-static func circuit_path() -> Curve3D:
-	var curve := Curve3D.new()
-	curve.bake_interval = 1.0
-	var r := TURN_RADIUS
-	var leg := func(x: float, from: float, to: float, low: float, high: float) -> void:
-		var count := ceili(absf(to - from) / PATH_STEP)
-		for i in count:
-			var t := float(i) / count
-			curve.add_point(Vector3(x, lerpf(low, high, smoothstep(0.15, 1.0, t)), lerpf(from, to, t)))
-	var turn := func(z: float, from: float) -> void:
-		var count := ceili(PI * r / PATH_STEP)
-		for i in count:
-			var a := from + PI * i / count
-			curve.add_point(Vector3(-r + r * cos(a), CIRCUIT_HEIGHT, z - r * sin(a)))
-	leg.call(0.0, 0.0, -LEG, HOVER_HEIGHT, CIRCUIT_HEIGHT)
-	turn.call(-LEG, 0.0)
-	leg.call(-2.0 * r, -LEG, LEG, CIRCUIT_HEIGHT, CIRCUIT_HEIGHT)
-	turn.call(LEG, PI)
-	# Symétrique de la montée : la descente finit en palier.
-	var count := ceili(LEG / PATH_STEP)
-	for i in count + 1:
-		var t := float(i) / count
-		curve.add_point(Vector3(0.0, lerpf(CIRCUIT_HEIGHT, HOVER_HEIGHT, smoothstep(0.0, 0.85, t)), LEG * (1.0 - t)))
-	return curve
-
-
-## Vitesse à la distance `at` d'un trajet de longueur `total`.
-static func cruise_speed(at: float, total: float) -> float:
-	var start := CREEP_SPEED * CREEP_SPEED
-	return minf(CRUISE_SPEED, minf(sqrt(start + 2.0 * ACCEL * maxf(at, 0.0)), sqrt(start + 2.0 * BRAKE * maxf(total - at, 0.0))))
-
-
-func _physics_process(delta: float) -> void:
-	if Engine.is_editor_hint():
-		return
-	_grace_left -= delta
-	_update_engines(delta)
-	if codes_objective != &"" and not _codes_taken:
-		_watch_codes()
-	if flight == Flight.WARMING:
-		_warm_up(delta)
-	if not is_flying():
-		return
-	_phase_time += delta
-	var at := Vector3.ZERO
-	var pitch_goal := 0.0
-	var bank_goal := 0.0
-	var tilt_goal := 0.0
-	match flight:
-		Flight.SPOOLING:
-			if _phase_time >= SPOOL_TIME:
-				_enter_phase(Flight.LIFTING)
-		Flight.LIFTING:
-			at.y = HOVER_HEIGHT * smoothstep(0.0, 1.0, _phase_time / LIFT_TIME)
-			if _phase_time >= LIFT_TIME:
-				_enter_phase(Flight.CRUISING)
-		Flight.CRUISING:
-			var total := _path.get_baked_length()
-			# Départ définitif : pas de freinage au bout.
-			var speed := cruise_speed(_travel, INF if extraction else total)
-			_travel += speed * delta
-			at = _path.sample_baked(_travel)
-			var ahead := _path.sample_baked(minf(_travel + 5.0, total)) - _path.sample_baked(maxf(_travel - 5.0, 0.0))
-			var yaw := atan2(-ahead.x, -ahead.z)
-			bank_goal = clampf(wrapf(yaw - _yaw, -PI, PI) / delta * BANK_PER_TURN, -BANK_MAX, BANK_MAX)
-			_yaw = yaw
-			# Il pique en accélérant, se cabre en freinant.
-			pitch_goal = -(speed - _last_speed) / delta * PITCH_PER_ACCEL
-			_last_speed = speed
-			tilt_goal = smoothstep(TILT_SPEEDS.x, TILT_SPEEDS.y, speed)
-			if _travel >= total and extraction:
-				_on_departed()
-				return
-			if _travel >= total:
-				_yaw = 0.0
-				_enter_phase(Flight.DESCENDING)
-		Flight.DESCENDING:
-			at.y = HOVER_HEIGHT * (1.0 - smoothstep(0.0, 1.0, _phase_time / DESCENT_TIME))
-			if _phase_time >= DESCENT_TIME:
-				_land()
-				return
-	model.thruster_tilt = move_toward(model.thruster_tilt, tilt_goal, TILT_RATE * delta)
-	var blend := 1.0 - exp(-ATTITUDE_SMOOTHING * delta)
-	_pitch = lerpf(_pitch, pitch_goal, blend)
-	_bank = lerpf(_bank, bank_goal, blend)
-	airframe.transform = Transform3D(Basis.from_euler(Vector3(_pitch, _yaw, _bank)), at)
-	_carry()
 
 
 func _watch_codes() -> void:
@@ -584,84 +344,38 @@ func _watch_codes() -> void:
 			return
 
 
-func _land() -> void:
-	airframe.transform = Transform3D.IDENTITY
-	model.thruster_tilt = 0.0
-	flight = Flight.PARKED
-	_grace_left = LANDING_GRACE
-	_set_solid(true)
-	var travelled := _carried.keys().any(func(node: Variant) -> bool: return is_instance_valid(node) and node is Commando)
-	_release()
-	if travelled:
-		EventBus.radio_message.emit("Pilote : « Posé. J'ouvre la rampe. »")
-		open_cargo()
-		if flight_objective != &"":
-			EventBus.objective_completed.emit(flight_objective)
+## Tour de piste, ou départ définitif (évasion).
+func _flight_path() -> Curve3D:
+	one_way = extraction
+	return departure_path() if extraction else circuit_path()
 
 
-## Collisions de l'appareil : aucune en vol.
-func _set_solid(solid: bool) -> void:
-	collision_layer = LAYER_OCCLUDERS if solid else 0
-	for body: Node in get_children():
-		if body is StaticBody3D and body != _ramp_floor and body != _door_plug and not body is Climbable:
-			(body as StaticBody3D).collision_layer = LAYER_FLOOR if solid else 0
-	if solid:
-		_apply_door(cargo_open >= 1.0)
-	else:
-		_ramp_floor.collision_layer = 0
-		_door_plug.collision_layer = 0
-		EventBus.navigation_obstacle_moved.emit()
+func _set_tilt(amount: float) -> void:
+	model.thruster_tilt = amount
 
 
-## Emporte ce qui est à bord : opérateurs, ennemis et caisses.
-func _grab() -> void:
-	_carried.clear()
-	for group: StringName in [&"commandos", Enemy.ALL_GROUP, &"climbables"]:
-		for node in get_tree().get_nodes_in_group(group):
-			var body := node as CollisionObject3D
-			if body == null or _carried.has(body) or not is_aboard(to_local(body.global_position)):
-				continue
-			if body is Commando:
-				(body as Commando).stop()
-				body.set_meta(CARRIER_META, airframe)
-			_carried[body] = [airframe.global_transform.affine_inverse() * body.global_transform, body.process_mode, body.collision_layer]
-			if body is Climbable:
-				body.collision_layer = 0
-			else:
-				body.process_mode = Node.PROCESS_MODE_DISABLED
+func _parked_power() -> float:
+	return WARMUP_POWER if extraction and flight != Flight.PARKED else 0.0
 
 
-func _carry() -> void:
-	for body: Variant in _carried:
-		if is_instance_valid(body):
-			(body as Node3D).global_transform = airframe.global_transform * (_carried[body][0] as Transform3D)
+## Éclat des brûleurs et poussière au sol.
+func _show_power(_delta: float) -> void:
+	model.burn = power
+	_dust.emitting = power > 0.45 and airframe.position.y < DUST_HEIGHT
 
 
-func _release() -> void:
-	_carry()
-	for body: Variant in _carried:
-		if not is_instance_valid(body):
-			continue
-		if body is Climbable:
-			(body as Climbable).collision_layer = _carried[body][2]
-		else:
-			(body as Node).process_mode = _carried[body][1]
-		if (body as Node).has_meta(CARRIER_META):
-			(body as Node).remove_meta(CARRIER_META)
-	_carried.clear()
+## Au sol : codes pris, préchauffage.
+func _tick(delta: float) -> void:
+	if codes_objective != &"" and not _codes_taken:
+		_watch_codes()
+	if flight == Flight.WARMING:
+		_warm_up(delta)
 
 
 func _build_engines() -> void:
 	if Engine.is_editor_hint():
 		return
-	_engine = AudioStreamPlayer3D.new()
-	_engine.name = "EngineSound"
-	_engine.stream = Sfx.stream(&"jet")
-	_engine.bus = &"SFX"
-	_engine.position = Vector3(0.0, 8.0, 0.0)
-	_engine.unit_size = 35.0
-	_engine.max_distance = ENGINE_RANGE
-	airframe.add_child(_engine)
+	_build_engine_sound(Vector3(0.0, 8.0, 0.0))
 	# Poussière chassée en couronne sous les propulseurs.
 	_dust = GPUParticles3D.new()
 	_dust.name = "Dust"
@@ -712,35 +426,6 @@ func _build_engines() -> void:
 	add_child(_dust)
 
 
-## Régime, éclat, son, poussière, et bruit au sol (il intrigue les gardes).
-func _update_engines(delta: float) -> void:
-	var goal := 0.0
-	match flight:
-		Flight.WARMING, Flight.CLOSING:
-			goal = WARMUP_POWER if extraction else 0.0
-		Flight.SPOOLING, Flight.LIFTING, Flight.DESCENDING:
-			goal = 1.0
-		Flight.CRUISING:
-			goal = 0.75
-	power = move_toward(power, goal, delta * (0.45 if goal > power else 0.25))
-	model.burn = power
-	var height := airframe.position.y
-	_dust.emitting = power > 0.45 and height < DUST_HEIGHT
-	_noise_left -= delta
-	var reach := ENGINE_NOISE * power * clampf(1.0 - height / NOISE_CEILING, 0.0, 1.0)
-	if reach > 1.0 and _noise_left <= 0.0:
-		_noise_left = NOISE_INTERVAL
-		var under := airframe.global_position
-		EventBus.noise_emitted.emit(Vector3(under.x, global_position.y, under.z), reach, &"distraction")
-	if power > 0.0:
-		_engine.volume_db = lerpf(ENGINE_VOLUME.x, ENGINE_VOLUME.y, power)
-		_engine.pitch_scale = lerpf(ENGINE_PITCH.x, ENGINE_PITCH.y, power)
-		if not _engine.playing:
-			_engine.play()
-	elif _engine.playing:
-		_engine.stop()
-
-
 # --- À bord -----------------------------------------------------------------
 
 ## Vrai si `at` (repère du nœud) est à bord.
@@ -753,14 +438,8 @@ static func is_aboard(at: Vector3) -> bool:
 			and at.z >= PelicanInterior.COCKPIT_FRONT and at.z <= PelicanInterior.FRONT and at.y >= PelicanInterior.UPPER - 0.5
 
 
-## Opérateurs vivants à bord.
-func passengers() -> Array[Commando]:
-	var found: Array[Commando] = []
-	for node in get_tree().get_nodes_in_group(&"commandos"):
-		var unit := node as Commando
-		if unit and not unit.is_dead and is_aboard(airframe.to_local(unit.global_position)):
-			found.append(unit)
-	return found
+func _holds(at: Vector3) -> bool:
+	return is_aboard(at)
 
 
 ## Estompage de la coque (`OcclusionFader`).
@@ -839,29 +518,5 @@ static func _add_box(body: Node3D, box: AABB) -> CollisionShape3D:
 	return shape
 
 
-func _floor_body(body_name: String, faces: PackedVector3Array) -> StaticBody3D:
-	var body := StaticBody3D.new()
-	body.name = body_name
-	body.collision_layer = LAYER_FLOOR
-	body.collision_mask = 0
-	var shape := CollisionShape3D.new()
-	var concave := ConcavePolygonShape3D.new()
-	concave.backface_collision = true
-	concave.set_faces(faces)
-	shape.shape = concave
-	body.add_child(shape)
-	add_child(body)
-	return body
-
-
 static func _floor(faces: PackedVector3Array, area: Rect2, y: float) -> void:
 	_quad(faces, Vector3(area.position.x, y, area.position.y), Vector3(area.end.x, y, area.position.y), Vector3(area.end.x, y, area.end.y), Vector3(area.position.x, y, area.end.y))
-
-
-## Quadrilatère d'un sol, face praticable vers le haut.
-static func _quad(faces: PackedVector3Array, a: Vector3, b: Vector3, c: Vector3, d: Vector3) -> void:
-	for tri: Array in [[a, b, c], [a, c, d]]:
-		var p: Vector3 = tri[0]
-		var q: Vector3 = tri[1]
-		var r: Vector3 = tri[2]
-		faces.append_array([p, r, q] if (q - p).cross(r - p).y > 0.0 else [p, q, r])

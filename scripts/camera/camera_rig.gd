@@ -129,12 +129,33 @@ func _follow_vehicle() -> void:
 	if vehicle != _followed:
 		_followed = vehicle
 		_follow_released = false
+	_clear_ship(_followed.global_position.y if _followed and not _followed is Sabre else 0.0)
 	if _followed and not _follow_released:
 		_target_position = Vector3(_followed.global_position.x, 0.0, _followed.global_position.z)
 		if not _followed is Sabre:
 			# En l'air : le pivot, au sol, recule pour garder l'appareil au
 			# centre de la vue plongeante.
 			_target_position -= basis.z * _followed.global_position.y / tan(deg_to_rad(absf(pitch_degrees)))
+
+
+## Recul de la caméra (m) devant un vaisseau en vol, et sa marge (demi-longueur
+## du plus grand).
+var _recoil := 0.0
+const SHIP_MARGIN := 90.0
+
+
+## Vaisseau suivi à la hauteur `height` (0 : aucun) : la caméra recule d'autant
+## le long de son axe, sinon il passerait devant elle, puis derrière. En vue
+## orthographique, le cadrage ne change pas.
+func _clear_ship(height: float) -> void:
+	var wanted := height / sin(deg_to_rad(absf(pitch_degrees))) + SHIP_MARGIN if height > 0.1 else 0.0
+	if is_equal_approx(wanted, _recoil):
+		return
+	_camera.far += wanted - _recoil
+	for node in get_tree().current_scene.find_children("*", "DirectionalLight3D", true, false) if get_tree().current_scene else []:
+		(node as DirectionalLight3D).directional_shadow_max_distance += wanted - _recoil
+	_recoil = wanted
+	_camera.position = _camera.basis.z * (distance + _recoil)
 
 
 ## Dézoom maximal : celui de la carte ou celui du joueur, le plus grand.
@@ -148,7 +169,7 @@ const ZOOM_MARGIN := 20.0
 func _apply_zoom_limit() -> void:
 	max_size = maxf(_map_max_size, Settings.map_zoom())
 	distance = maxf(_map_distance, max_size * ZOOM_RECOIL + ZOOM_MARGIN)
-	_camera.position = _camera.basis.z * distance
+	_camera.position = _camera.basis.z * (distance + _recoil)
 	# Portée : au-delà du pivot jusqu'au bord de la vue la plus large (carte
 	# qui recule la caméra et dézoome loin, `distance`, `max_size`).
 	_camera.far = maxf(_camera.far, distance + max_size * 2.0)
@@ -158,7 +179,7 @@ func _apply_zoom_limit() -> void:
 			var sun := node as DirectionalLight3D
 			if not sun.has_meta(&"map_shadow_distance"):
 				sun.set_meta(&"map_shadow_distance", sun.directional_shadow_max_distance)
-			sun.directional_shadow_max_distance = maxf(sun.get_meta(&"map_shadow_distance"), distance + max_size * 2.0)
+			sun.directional_shadow_max_distance = maxf(sun.get_meta(&"map_shadow_distance"), distance + max_size * 2.0) + _recoil
 	_target_size = clampf(_target_size, min_size, max_size)
 
 

@@ -3339,3 +3339,8 @@
 
 - À la première et à la troisième personne, l'opérateur monte les rampes et les escaliers en marchant droit dessus ; il restait au pied, ou passait dessous (`FirstPersonView._step_goal`).
 - Plus d'erreur écrite à chaque image dans la console pendant la vue subjective.
+
+## Vaisseaux habitables : vol commun
+
+- **`FlyingShip`** réunit la porte-rampe, le tour de piste, le transport de ce qui est à bord, le son et la sauvegarde rapide, jusqu'ici propres au Pélican. Le Pélican l'utilise ; son vol ne change pas.
+- Vue de dessus : la caméra recule devant le vaisseau en vol qu'elle suit, qui ne lui passe plus devant ou derrière.
