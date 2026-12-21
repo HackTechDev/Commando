@@ -41,6 +41,10 @@ extends HexapodModel
 ## arrière-train (pattes arrière sous lui, jarrets à plat), et se relève dès
 ## qu'on veut le faire marcher (`wants_walk`, `is_ready_to_walk`).
 ##
+## Saut (piloté par le `Wardog`) : `jump_squat` (accroupi), `jump_pitch`
+## (nez en l'air au départ, en bas à l'arrivée), `airborne` (pattes
+## repliées sous lui, de 0 au sol à 1 en l'air).
+##
 ## Repère : l'avant vers -Z, posé au sol (y = 0) ; environ 23 m du nez de la
 ## tête à la croupe, 9 m de large aux épaulières, 16 m au sommet de la tête.
 
@@ -77,6 +81,12 @@ const SIT_PITCH := 0.3
 const SIT_DROP := 0.3
 const SIT_SHIFT: Array[float] = [0.0, 0.0, -1.0, -1.0]
 const SIT_HOCK_TILT := 1.45
+## Pattes repliées en l'air (décalage des pieds, repère du modèle) : avant
+## ramenées sous le poitrail, arrière tendues sous la croupe.
+const TUCK_FEET: Array[Vector3] = [
+	Vector3(0.0, 0.85, 0.45), Vector3(0.0, 0.85, 0.45),
+	Vector3(0.0, 0.7, -0.35), Vector3(0.0, 0.7, -0.35),
+]
 ## Segments : bras et avant-bras, cuisse et jambe ; dernier segment (paturon
 ## devant, canon du jarret derrière), sa longueur et son inclinaison vers
 ## l'arrière (rad) ; hauteur de la cheville au-dessus du sol. Pattes presque
@@ -167,6 +177,10 @@ var _idle_time: float = 0.0
 var _sniff := Vector2.ZERO
 var _sniff_left: float = 0.0
 var _clock: float = 0.0
+## Saut : accroupi (unités du modèle), tangage, pattes en l'air (0 à 1).
+var jump_squat: float = 0.0
+var jump_pitch: float = 0.0
+var airborne: float = 0.0
 ## Par flanc (gauche, droit) : porte, panneaux de rampe.
 var _doors: Array[Node3D] = []
 var _ramps: Array[Array] = []
@@ -272,8 +286,8 @@ func _move_head(delta: float, speed: float) -> void:
 ## Tangage, hauteur et roulis ajoutés : assis, ondulation du trot, galop,
 ## penché dans les virages.
 func _pose_extra() -> Vector3:
-	var pitch := SIT_PITCH * _sit
-	var height := -SIT_DROP * _sit
+	var pitch := SIT_PITCH * _sit + jump_pitch
+	var height := -SIT_DROP * _sit - jump_squat
 	if _swinging_group >= 0:
 		var wave := sin(_swing[gait_groups[_swinging_group][0]] * PI)
 		if gait_groups == BOUND:
@@ -320,8 +334,14 @@ func is_hatch_closed() -> bool:
 ## Pieds glissés vers leur place baissée, puis rendus à leur place debout.
 func _place_crouched_feet() -> void:
 	var weight := maxf(_crouch, _sit)
-	hold_feet = weight > 0.0
-	if not hold_feet or not is_inside_tree():
+	hold_feet = weight > 0.0 or airborne > 0.0 or jump_squat > 0.0
+	# En l'air : pattes repliées, posées au sol à la réception.
+	if airborne > 0.0 and is_inside_tree():
+		for i in _feet.size():
+			var ground := _ground(to_global(DOG_FEET[i]))
+			_feet[i] = ground.lerp(to_global(DOG_FEET[i] + TUCK_FEET[i]), airborne)
+		return
+	if weight <= 0.0 or not is_inside_tree():
 		_crouch_from.clear()
 		return
 	if _crouch_from.is_empty():

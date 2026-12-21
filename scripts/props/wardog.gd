@@ -34,6 +34,10 @@ extends Hexapod
 ##   (`STEP_OVER`) : son chemin passe par-dessus (`nav_climb`), son gabarit
 ##   ne commence qu'au-dessus (`footprint`), ses pieds se posent sur les
 ##   rochers et le haut des murs, et sa hauteur suit celle de ses pieds ;
+## - il saute par-dessus un obstacle trop haut pour l'enjamber mais plus bas
+##   que `JUMP_MAX` (son chemin passe par-dessus) : arrivé devant, il
+##   s'accroupit, bondit en arc pattes repliées et se reçoit en amortissant,
+##   si l'endroit où il retombe est libre (`_leap`) ;
 ## - son gabarit : 23 m de long, 9 m de large aux épaulières ; on passe à pied
 ##   sous son ventre (à plus de 6 m du sol, debout), mais il lui faut de larges
 ##   passages ; rampes dépliées, 14,6 m de chaque côté.
@@ -53,6 +57,18 @@ const DOG_GUN_SPREAD := 0.03
 const DOG_GUN_NOISE := 55.0
 ## Obstacles enjambés (m) : plus bas que le ventre debout.
 const STEP_OVER := 4.5
+## Saut : obstacle le plus haut (m), regard devant le nez (m), marge de
+## réception derrière l'obstacle, vitesse au sol en l'air (m/s), durées de
+## l'appel et de la réception (s), hauteur libre sous le ventre pattes
+## repliées (m), bruit de la réception.
+const JUMP_MAX := 9.0
+const JUMP_LOOK := 4.0
+const JUMP_MARGIN := 13.0
+const JUMP_SPEED := 16.0
+const JUMP_SQUAT_TIME := 0.5
+const JUMP_LAND_TIME := 0.6
+const JUMP_CLEARANCE := 5.0
+const JUMP_NOISE := 55.0
 ## Pieds : ce sur quoi ils se posent (sol et obstacles), portée de la
 ## recherche au-dessus et au-dessous de leur place (m).
 const FOOT_MASK := 0b11
@@ -112,6 +128,8 @@ var _hull_heights: Array[float] = []
 var hull_see_through: bool = true
 var _fade_meshes: Array[MeshInstance3D] = []
 var _fade_shown: float = -1.0
+## Saut en cours : {from, to, apex, flight, time, goal}.
+var _jump: Dictionary = {}
 ## Debout dans la cabine (vue subjective) : opérateur → position au
 ## plancher (repère du torse).
 var _standing: Dictionary = {}
@@ -397,10 +415,118 @@ func dismount_vip(vip: Vip) -> bool:
 ## Ne repart que rampes repliées et relevé (assis : il se lève d'abord) ; en attendant, il garde son
 ## équipage.
 func _drive(delta: float) -> void:
+	if not _jump.is_empty():
+		_update_jump(delta)
+		return
 	if not _climbers.is_empty() or not _dog().is_ready_to_walk():
 		_carry_crew()
 		return
+	if _path_index < _path.size() and driver() and not driver().is_dead:
+		var landing: Variant = _leap()
+		if landing != null:
+			_start_jump(landing)
+			return
 	super(delta)
+
+
+# --- Saut -------------------------------------------------------------------------
+
+## Point de réception si un obstacle à sauter est juste devant le nez (le
+## chemin va droit devant), null sinon : trop bas (il l'enjambe), trop haut,
+## ou réception encombrée.
+func _leap() -> Variant:
+	var forward := -global_basis.z
+	var to_next := _path[_path_index] - global_position
+	to_next.y = 0.0
+	if to_next.length() > 0.5 and forward.angle_to(to_next.normalized()) > 0.35:
+		return null
+	var nose := global_position + forward * 12.0
+	var width := half_extent().x * 1.6
+	var low := _band_hit(nose, forward, JUMP_LOOK, width, STEP_OVER + 0.3, JUMP_MAX)
+	if low < 0.0:
+		return null
+	# Plus haut que ce qu'il saute : il reste bloqué.
+	if _band_hit(nose, forward, low + 1.0, width, JUMP_MAX, JUMP_MAX + 20.0) >= 0.0:
+		return null
+	# Face arrière de l'obstacle : on revient vers lui depuis loin derrière.
+	var beyond := nose + forward * (low + 30.0)
+	var back := _band_hit(beyond, -forward, 30.0, width, STEP_OVER + 0.3, JUMP_MAX)
+	var thickness := 30.0 - back - low if back >= 0.0 else 1.0
+	var landing := global_position + forward * (12.0 + low + thickness + JUMP_MARGIN)
+	if _band_hit(landing - forward * 11.0, forward, 22.0, width, STEP_OVER + 0.3, JUMP_MAX + 6.0) >= 0.0:
+		return null
+	landing.y = _ground_height_at(landing + Vector3.UP * JUMP_MAX)
+	return landing
+
+
+## Distance (m) à laquelle une boîte de largeur `width`, entre `low` et
+## `high` au-dessus du sol, touche un obstacle en avançant de `reach` depuis
+## `start` dans `direction` ; -1 si rien.
+func _band_hit(start: Vector3, direction: Vector3, reach: float, width: float, low: float, high: float) -> float:
+	var box := BoxShape3D.new()
+	box.size = Vector3(width, high - low, 0.5)
+	var query := PhysicsShapeQueryParameters3D.new()
+	query.shape = box
+	query.collision_mask = 0b10
+	query.exclude = body_rids()
+	query.transform = Transform3D(global_basis.orthonormalized(), Vector3(start.x, global_position.y + (low + high) * 0.5, start.z))
+	query.motion = direction * reach
+	var space := get_world_3d().direct_space_state
+	if not space.intersect_shape(query, 1).is_empty():
+		return 0.0
+	var fractions := space.cast_motion(query)
+	if fractions.is_empty() or fractions[1] >= 1.0:
+		return -1.0
+	return fractions[1] * reach
+
+
+func _start_jump(landing: Vector3) -> void:
+	var flight := global_position.distance_to(landing) / JUMP_SPEED
+	# Hauteur de l'arc : le ventre, pattes repliées, passe au-dessus de
+	# l'obstacle avec de la marge.
+	var apex := maxf(2.0, JUMP_MAX + 1.0 - JUMP_CLEARANCE)
+	_jump = {"from": global_position, "to": landing, "apex": apex, "flight": flight, "time": 0.0}
+	Sfx.play_at(&"stomp", global_position, 0.0, 0.1)
+
+
+func _update_jump(delta: float) -> void:
+	var dog := _dog()
+	_jump["time"] = float(_jump["time"]) + delta
+	var time: float = _jump["time"]
+	var flight: float = _jump["flight"]
+	if time < JUMP_SQUAT_TIME:
+		# Appel : il se ramasse, nez un peu bas.
+		var k := time / JUMP_SQUAT_TIME
+		dog.jump_squat = 0.35 * k
+		dog.jump_pitch = -0.06 * k
+	elif time < JUMP_SQUAT_TIME + flight:
+		var t := (time - JUMP_SQUAT_TIME) / flight
+		var from: Vector3 = _jump["from"]
+		var to: Vector3 = _jump["to"]
+		var at := from.lerp(to, t)
+		at.y += 4.0 * float(_jump["apex"]) * t * (1.0 - t)
+		global_position = at
+		dog.jump_squat = lerpf(0.35, 0.0, minf(1.0, t * 5.0))
+		dog.jump_pitch = lerpf(0.22, -0.16, t)
+		dog.airborne = minf(1.0, minf(t, 1.0 - t) * 6.0)
+	elif time < JUMP_SQUAT_TIME + flight + JUMP_LAND_TIME:
+		if dog.airborne > 0.0:
+			dog.airborne = 0.0
+			global_position = _jump["to"]
+			Sfx.play_at(&"stomp", global_position, 4.0, 0.1)
+			EventBus.noise_emitted.emit(global_position, JUMP_NOISE, &"distraction")
+		# Réception : il amortit puis se redresse.
+		var k := (time - JUMP_SQUAT_TIME - flight) / JUMP_LAND_TIME
+		dog.jump_squat = 0.4 * sin(k * PI)
+		dog.jump_pitch = lerpf(-0.16, 0.0, k)
+	else:
+		dog.jump_squat = 0.0
+		dog.jump_pitch = 0.0
+		_jump = {}
+		# Le chemin reprend de là où il s'est reçu.
+		if is_driving and not _path.is_empty() and _set_path(_path[_path.size() - 1]) != "":
+			stop_driving()
+	_carry_crew()
 
 
 func _seat_order() -> Array[int]:
@@ -419,6 +545,9 @@ func _physics_process(delta: float) -> void:
 		_dog().hatch_goal = not _climbers.is_empty() or (not is_driving and not _boarders.is_empty())
 		_dog().wants_walk = is_driving
 		_dog().bounding = running and is_driving
+		# Arrêté en plein saut : il finit son bond.
+		if not _jump.is_empty() and not is_driving:
+			_update_jump(delta)
 	super(delta)
 	if not Engine.is_editor_hint():
 		_dog().show_missiles(missiles)
@@ -471,6 +600,11 @@ func footprint() -> AABB:
 ## Marche que son chemin franchit (m).
 func nav_climb() -> float:
 	return STEP_OVER
+
+
+## Obstacles que son chemin traverse (m) : il les enjambe ou les saute.
+func nav_obstacle_height() -> float:
+	return JUMP_MAX
 
 
 ## Hauteur de ses pieds (moyenne) : il passe au-dessus d'un muret sans y

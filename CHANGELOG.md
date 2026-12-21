@@ -3481,3 +3481,9 @@
 - À l'arrêt, la tête flaire de droite et de gauche, nez au sol par moments ; avec un équipage, elle balaie (radar).
 - Immobile 8 s, il s'assoit sur son arrière-train (pattes arrière glissées sous lui, jarrets à plat, torse cabré) ; il se relève avant de marcher ou de se baisser pour l'embarquement.
 - `HexapodModel._pose_extra()` : tangage, hauteur et roulis ajoutés par un modèle dérivé.
+
+## Wardog : le saut
+
+- Un obstacle trop haut pour être enjambé mais de moins de 9 m (`Wardog.JUMP_MAX`) : son chemin passe par-dessus ; arrivé devant, il s'accroupit, bondit en arc (pattes repliées sous lui, nez en l'air puis en bas) et se reçoit en amortissant, avec un choc qui s'entend à 55 m. Il ne saute pas si l'obstacle est plus haut ou si l'endroit où il retombe est encombré ; arrêté en plein bond, il le termine.
+- `VehicleNavigation` : méthode `nav_obstacle_height` (obstacles retirés de la carte du véhicule) à côté de `nav_climb` (marche franchissable).
+- Carte d'essai : un mur de 7 m en travers de la route.

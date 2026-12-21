@@ -173,9 +173,9 @@ func _bake(vehicle: Node3D, radius: float) -> NavigationMesh:
 	var crushed_layers: Array[int] = []
 	if vehicle.has_method(&"crushes_obstacles") and vehicle.call(&"crushes_obstacles"):
 		crushed = Crushable.all(vehicle.get_tree())
-	# Grand marcheur : les obstacles plus bas que son ventre n'en sont pas.
-	if vehicle.has_method(&"nav_climb"):
-		crushed.append_array(_low_obstacles(vehicle, vehicle.call(&"nav_climb")))
+	# Grand marcheur : les obstacles qu'il enjambe ou saute n'en sont pas.
+	if vehicle.has_method(&"nav_obstacle_height"):
+		crushed.append_array(_low_obstacles(vehicle, vehicle.call(&"nav_obstacle_height")))
 	for obstacle in crushed:
 		crushed_layers.append(obstacle.collision_layer)
 		obstacle.collision_layer = 0
