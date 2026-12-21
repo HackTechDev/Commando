@@ -532,19 +532,26 @@ func _pose_body(delta: float) -> void:
 	var sums := [0.0, 0.0, 0.0, 0.0]
 	var counts := [0, 0, 0, 0]
 	for i in local_feet.size():
+		if not _supports(i):
+			continue
 		var rest := rest_feet[i]
 		for side in 4:
 			if [rest.z < -0.5, rest.z > 0.5, rest.x < 0.0, rest.x > 0.0][side]:
 				sums[side] += local_feet[i].y
 				counts[side] += 1
-	var front: float = sums[0] / maxi(counts[0], 1)
 	var rear: float = sums[1] / maxi(counts[1], 1)
+	var front: float = sums[0] / counts[0] if counts[0] > 0 else rear
+	if counts[1] == 0:
+		rear = front
 	var left: float = sums[2] / maxi(counts[2], 1)
 	var right: float = sums[3] / maxi(counts[3], 1)
 	var ground := 0.0
-	for foot in local_feet:
-		ground += foot.y
-	ground /= local_feet.size()
+	var supports := 0
+	for i in local_feet.size():
+		if _supports(i):
+			ground += local_feet[i].y
+			supports += 1
+	ground /= maxi(supports, 1)
 	var bob := 0.0
 	var sway := 0.0
 	if _swinging_group >= 0:
@@ -555,7 +562,7 @@ func _pose_body(delta: float) -> void:
 	var forward_speed := (-global_basis.z).dot(_velocity)
 	var height := lerpf(rest_height + bob, wreck_height, _drop) + ground * 0.6
 	var extra := _pose_extra()
-	var goal_position := Vector3(sway, height + extra.y, 0.0)
+	var goal_position := Vector3(sway, height + extra.y, _pose_shift())
 	var goal_rotation := Vector3(
 		atan2(front - rear, pitch_span) - clampf(forward_speed, -3.0, 3.0) * 0.012 + extra.x,
 		0.0,
@@ -568,6 +575,17 @@ func _pose_body(delta: float) -> void:
 ## Pose ajoutée par un modèle dérivé : tangage (x), hauteur (y), roulis (z).
 func _pose_extra() -> Vector3:
 	return Vector3.ZERO
+
+
+## Vrai si le pied `index` porte le corps (un pied levé ne compte ni pour
+## la hauteur ni pour l'assiette).
+func _supports(_index: int) -> bool:
+	return true
+
+
+## Recul du corps (z, repère du modèle) ajouté par un modèle dérivé.
+func _pose_shift() -> float:
+	return 0.0
 
 
 ## Cinématique inverse de chaque patte : la hanche s'oriente vers le pied,

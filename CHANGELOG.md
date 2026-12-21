@@ -3487,3 +3487,8 @@
 - Un obstacle trop haut pour être enjambé mais de moins de 9 m (`Wardog.JUMP_MAX`) : son chemin passe par-dessus ; arrivé devant, il s'accroupit, bondit en arc (pattes repliées sous lui, nez en l'air puis en bas) et se reçoit en amortissant, avec un choc qui s'entend à 55 m. Il ne saute pas si l'obstacle est plus haut ou si l'endroit où il retombe est encombré ; arrêté en plein bond, il le termine.
 - `VehicleNavigation` : méthode `nav_obstacle_height` (obstacles retirés de la carte du véhicule) à côté de `nav_climb` (marche franchissable).
 - Carte d'essai : un mur de 7 m en travers de la route.
+
+## Wardog : dressé sur les pattes arrière
+
+- Menu de bord du pilote : « Se dresser » (à l'arrêt, hors embarquement) / « Retomber sur quatre pattes ». Il se cabre, torse reculé au-dessus des pieds arrière glissés sous lui, pattes avant pendantes devant le poitrail ; il retombe de lui-même pour marcher ou se baisser.
+- `HexapodModel._supports()` : un pied levé ne compte ni pour la hauteur ni pour l'assiette du corps (dressé, en l'air pendant le saut) ; `_pose_shift()` : recul du corps.

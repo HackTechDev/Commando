@@ -1554,6 +1554,12 @@ static func sabre_options(sabre: Sabre, rider: Commando) -> Array[Dictionary]:
 		options.append({"id": &"idle", "label": "Couper le ralenti" if sabre.idling else "Moteur au ralenti",
 			"detail": "le leurre se tait" if sabre.idling else ("leurre : le bruit attire les gardes" if idle == "" else idle),
 			"enabled": sabre.idling or idle == ""})
+	if index == Sabre.DRIVER_SEAT and sabre is Wardog:
+		var dog := sabre as Wardog
+		var rear := dog.rear_problem()
+		options.append({"id": &"rear", "label": "Retomber sur quatre pattes" if dog.is_reared() else "Se dresser",
+			"detail": "il pourra marcher" if dog.is_reared() else ("debout sur les pattes arrière" if rear == "" else rear),
+			"enabled": dog.is_reared() or rear == ""})
 	options.append({"id": &"assault", "label": "Rester à bord à l'arrivée" if sabre.dismount_on_arrival else "Débarquer à l'arrivée",
 		"detail": "les passagers restent assis" if sabre.dismount_on_arrival else "passagers à terre et à couvert dès l'arrêt (%d)" % sabre.assault_party().size()})
 	if index == Sabre.DRIVER_SEAT and not walker and not sabre is Hovercraft:
@@ -1849,6 +1855,8 @@ func _on_radial_chosen(id: StringName) -> void:
 					ok = sabre.set_dismount_on_arrival(not sabre.dismount_on_arrival)
 				&"idle":
 					ok = sabre.set_idling(not sabre.idling)
+				&"rear":
+					ok = sabre is Wardog and (sabre as Wardog).set_reared(not (sabre as Wardog).is_reared())
 				&"lift":
 					var ship := Mantis.lift_at(sabre.get_tree(), sabre.global_position + Vector3.UP * 0.3)
 					ok = ship != null and ship.set_lift_down(not ship.lift_down, rider)

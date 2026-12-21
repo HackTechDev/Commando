@@ -38,6 +38,8 @@ extends Hexapod
 ##   que `JUMP_MAX` (son chemin passe par-dessus) : arrivé devant, il
 ##   s'accroupit, bondit en arc pattes repliées et se reçoit en amortissant,
 ##   si l'endroit où il retombe est libre (`_leap`) ;
+## - il se dresse sur ses pattes arrière (menu du pilote, `set_reared`), à
+##   l'arrêt ; il retombe sur quatre pattes pour marcher ou embarquer ;
 ## - son gabarit : 23 m de long, 9 m de large aux épaulières ; on passe à pied
 ##   sous son ventre (à plus de 6 m du sol, debout), mais il lui faut de larges
 ##   passages ; rampes dépliées, 14,6 m de chaque côté.
@@ -429,6 +431,33 @@ func _drive(delta: float) -> void:
 	super(delta)
 
 
+# --- Dressé -----------------------------------------------------------------------
+
+## Raison pour laquelle il ne peut pas se dresser (vide : c'est possible).
+func rear_problem() -> String:
+	if is_wrecked:
+		return "épave"
+	if is_driving:
+		return "en route"
+	if not _boarders.is_empty() or not _climbers.is_empty():
+		return "embarquement en cours"
+	return ""
+
+
+func is_reared() -> bool:
+	return _dog().rear_goal
+
+
+## Se dresse sur ses pattes arrière, ou retombe sur quatre pattes.
+func set_reared(value: bool) -> bool:
+	if value and rear_problem() != "":
+		return false
+	_dog().rear_goal = value
+	if value:
+		Sfx.play_at(&"stomp", global_position, -2.0, 0.1)
+	return true
+
+
 # --- Saut -------------------------------------------------------------------------
 
 ## Point de réception si un obstacle à sauter est juste devant le nez (le
@@ -545,6 +574,8 @@ func _physics_process(delta: float) -> void:
 		_dog().hatch_goal = not _climbers.is_empty() or (not is_driving and not _boarders.is_empty())
 		_dog().wants_walk = is_driving
 		_dog().bounding = running and is_driving
+		if is_driving or _dog().hatch_goal:
+			_dog().rear_goal = false
 		# Arrêté en plein saut : il finit son bond.
 		if not _jump.is_empty() and not is_driving:
 			_update_jump(delta)

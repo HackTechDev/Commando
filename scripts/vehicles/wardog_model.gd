@@ -41,6 +41,11 @@ extends HexapodModel
 ## arrière-train (pattes arrière sous lui, jarrets à plat), et se relève dès
 ## qu'on veut le faire marcher (`wants_walk`, `is_ready_to_walk`).
 ##
+## Dressé sur les pattes arrière (`rear_goal`) : torse cabré et reculé
+## au-dessus des pieds arrière, glissés sous lui ; pattes avant pendantes,
+## repliées devant le poitrail. Il retombe sur quatre pattes avant de
+## marcher ou de se baisser.
+##
 ## Saut (piloté par le `Wardog`) : `jump_squat` (accroupi), `jump_pitch`
 ## (nez en l'air au départ, en bas à l'arrivée), `airborne` (pattes
 ## repliées sous lui, de 0 au sol à 1 en l'air).
@@ -81,6 +86,14 @@ const SIT_PITCH := 0.3
 const SIT_DROP := 0.3
 const SIT_SHIFT: Array[float] = [0.0, 0.0, -1.0, -1.0]
 const SIT_HOCK_TILT := 1.45
+## Dressé : cabré (rad), torse monté et reculé, pieds arrière glissés en
+## avant, pieds avant pendants sous la hanche (repère du torse), durée.
+const REAR_PITCH := 0.8
+const REAR_RISE := 0.75
+const REAR_BACK := 0.6
+const REAR_SHIFT: Array[float] = [0.0, 0.0, -0.4, -0.4]
+const REAR_PAW := Vector3(0.0, -0.85, -0.3)
+const REAR_TIME := 1.6
 ## Pattes repliées en l'air (décalage des pieds, repère du modèle) : avant
 ## ramenées sous le poitrail, arrière tendues sous la croupe.
 const TUCK_FEET: Array[Vector3] = [
@@ -181,6 +194,9 @@ var _clock: float = 0.0
 var jump_squat: float = 0.0
 var jump_pitch: float = 0.0
 var airborne: float = 0.0
+## Se dresser sur les pattes arrière ; avancée (0 à 1).
+var rear_goal: bool = false
+var _rear: float = 0.0
 ## Par flanc (gauche, droit) : porte, panneaux de rampe.
 var _doors: Array[Node3D] = []
 var _ramps: Array[Array] = []
@@ -243,12 +259,15 @@ func _animate(delta: float) -> void:
 	_clock += delta
 	var total := _hatch_total()
 	# Assis : il se relève avant d'ouvrir.
-	if not (hatch_goal and _sit > 0.0):
+	if not (hatch_goal and (_sit > 0.0 or _rear > 0.0)):
 		_hatch = move_toward(_hatch, total if hatch_goal else 0.0, delta)
 	_crouch = smoothstep(0.0, 1.0, _stage(0))
 	rest_height = lerpf(BODY_Y, CROUCH_Y, _crouch)
 	var speed := _velocity.length()
-	var still := speed < 0.2 and absf(_turn_rate) < 0.05 and not wants_walk and not hatch_goal and _hatch <= 0.0
+	var still := speed < 0.2 and absf(_turn_rate) < 0.05 and not wants_walk and not hatch_goal and _hatch <= 0.0 and not rear_goal and _rear <= 0.0
+	# Dressé : seulement debout, assis ni baissé.
+	var rear_wanted := rear_goal and not wants_walk and not hatch_goal and _hatch <= 0.0 and _sit <= 0.0
+	_rear = move_toward(_rear, 1.0 if rear_wanted else 0.0, delta / REAR_TIME)
 	_idle_time = _idle_time + delta if still else 0.0
 	_sit = move_toward(_sit, 1.0 if _idle_time > SIT_AFTER else 0.0, delta / SIT_TIME)
 	_place_crouched_feet()
@@ -286,8 +305,9 @@ func _move_head(delta: float, speed: float) -> void:
 ## Tangage, hauteur et roulis ajoutés : assis, ondulation du trot, galop,
 ## penché dans les virages.
 func _pose_extra() -> Vector3:
-	var pitch := SIT_PITCH * _sit + jump_pitch
-	var height := -SIT_DROP * _sit - jump_squat
+	var rear := smoothstep(0.0, 1.0, _rear)
+	var pitch := SIT_PITCH * _sit + jump_pitch + REAR_PITCH * rear
+	var height := -SIT_DROP * _sit - jump_squat + REAR_RISE * rear
 	if _swinging_group >= 0:
 		var wave := sin(_swing[gait_groups[_swinging_group][0]] * PI)
 		if gait_groups == BOUND:
@@ -299,9 +319,23 @@ func _pose_extra() -> Vector3:
 	return Vector3(pitch, height, roll)
 
 
-## Debout, portes fermées : il peut marcher.
+## Dressé ou en l'air : les pattes avant ne portent plus.
+func _supports(index: int) -> bool:
+	return airborne <= 0.0 and (index >= 2 or _rear <= 0.0)
+
+
+func _pose_shift() -> float:
+	return REAR_BACK * smoothstep(0.0, 1.0, _rear)
+
+
+## Debout sur ses quatre pattes, portes fermées : il peut marcher.
 func is_ready_to_walk() -> bool:
-	return _hatch <= 0.0 and _sit <= 0.0
+	return _hatch <= 0.0 and _sit <= 0.0 and _rear <= 0.0
+
+
+## Dressé (ou en train de se dresser).
+func is_reared() -> bool:
+	return _rear > 0.0
 
 
 # --- Portes et rampes ---------------------------------------------------------------
@@ -333,7 +367,7 @@ func is_hatch_closed() -> bool:
 
 ## Pieds glissés vers leur place baissée, puis rendus à leur place debout.
 func _place_crouched_feet() -> void:
-	var weight := maxf(_crouch, _sit)
+	var weight := maxf(maxf(_crouch, _sit), _rear)
 	hold_feet = weight > 0.0 or airborne > 0.0 or jump_squat > 0.0
 	# En l'air : pattes repliées, posées au sol à la réception.
 	if airborne > 0.0 and is_inside_tree():
@@ -349,10 +383,14 @@ func _place_crouched_feet() -> void:
 			_crouch_from.append(to_local(foot))
 	for i in _feet.size():
 		var start := _crouch_from[i]
-		var shift := (CROUCH_SHIFT[i] * _crouch + SIT_SHIFT[i] * _sit) / weight
+		var shift := (CROUCH_SHIFT[i] * _crouch + SIT_SHIFT[i] * _sit + REAR_SHIFT[i] * _rear) / weight
 		var goal := DOG_FEET[i] + Vector3(0.0, 0.0, shift)
 		var local := start.lerp(Vector3(goal.x, start.y, goal.z), weight)
 		_feet[i] = to_global(local)
+		# Dressé : les pattes avant quittent le sol et pendent devant lui.
+		if i < 2 and _rear > 0.0:
+			var paw := to_global(body.transform * (DOG_HIPS[i] + REAR_PAW))
+			_feet[i] = _feet[i].lerp(paw, smoothstep(0.0, 1.0, _rear))
 
 
 func _pose_hatches() -> void:
