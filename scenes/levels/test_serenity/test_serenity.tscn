@@ -10,6 +10,7 @@
 [ext_resource type="PackedScene" path="res://scenes/props/low_wall.tscn" id="low_wall"]
 [ext_resource type="Script" path="res://scripts/levels/flyover_scenery.gd" id="scenery"]
 [ext_resource type="Script" path="res://scripts/props/tiltrotor.gd" id="tiltrotor"]
+[ext_resource type="Script" path="res://scripts/levels/tutorial_station.gd" id="station"]
 
 [sub_resource type="Environment" id="env"]
 background_mode = 1
@@ -197,7 +198,45 @@ event = NodePath("../NavigationRegion3D/Serenity")
 repeat = true
 metadata/serenity_action = "circuit"
 
+[node name="FlightHelp" type="Area3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -9, 0, -106)
+script = ExtResource("station")
+title = "Faire décoller le Serenity"
+text = "[b]Depuis le sol[/b] : envoyez un opérateur sur le [color=#6fa8ff]cercle bleu[/color], à gauche du nez.
+
+[b]Avec l'équipe à bord[/b] :
+1. Un opérateur sur le [color=#ffd966]petit cercle jaune[/color] : la rampe s'abaisse.
+2. Montez dans la soute, puis au poste de pilotage par les escaliers de l'avant.
+3. Un opérateur sur le [color=#6fa8ff]repère bleu[/color], derrière le siège du pilote.
+Le reste est automatique : décollage, tour, atterrissage.
+
+[b]Il ne part pas ?[/b] Sortez du repère et revenez-y. Il attend aussi qu'un Stingray ait fini d'entrer ou de sortir.
+
+Un Stingray garé dans la soute suit le vaisseau."
+size = Vector2(4, 4)
+show_at_start = true
+
 [node name="Decor" type="Node3D" parent="."]
+
+[node name="CircuitLabel" type="Label3D" parent="Decor"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -32, 2.6, -50)
+pixel_size = 0.012
+billboard = 1
+modulate = Color(0.55, 0.75, 1, 1)
+no_depth_test = true
+text = "DÉCOLLAGE"
+font_size = 96
+outline_size = 24
+
+[node name="CargoLabel" type="Label3D" parent="Decor"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -26, 2.6, -50)
+pixel_size = 0.012
+billboard = 1
+modulate = Color(1, 0.85, 0.4, 1)
+no_depth_test = true
+text = "RAMPE"
+font_size = 96
+outline_size = 24
 
 [node name="StingrayPad" type="MeshInstance3D" parent="Decor"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 30, 0.02, -108)

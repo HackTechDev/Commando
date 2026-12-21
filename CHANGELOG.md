@@ -3395,3 +3395,8 @@
 - Quelqu'un sur le passage : il attend, puis renonce après 20 s. Pendant la manœuvre, la rampe reste ouverte et le Serenity ne décolle pas.
 - Garé, il est arrimé : il suit le Serenity pendant son tour de piste, avec ceux qui sont à bord. Il ne peut pas sortir en vol.
 - Carte d'essai du Serenity : un Stingray près de l'équipe, objectif « Garer le Stingray dans la soute » (`dock_objective`) ; deux piles de caisses reculées vers le fond.
+
+## Carte du Serenity : aide au décollage
+
+- Une fenêtre d'astuce explique, dès le début, comment faire décoller le Serenity, du sol ou avec l'équipe à bord. Elle se ferme (×), se rouvre (« ? Astuce ») et revient quand un opérateur passe sur le « ? » jaune, près du départ.
+- Les deux cercles portent une étiquette, « DÉCOLLAGE » et « RAMPE », visible à travers la coque.
