@@ -2,7 +2,8 @@ class_name ConfigurationScreen
 extends Control
 ## Page « Configuration » du menu de démarrage : réglages du jeu,
 ## enregistrés par `Settings` : son activé ou coupé et, son activé, volume
-## général (barre) ; dézoom maximal de la carte (barre) ; touches du clavier
+## général (barre) ; dézoom maximal et vue la plus rasante de la
+## carte (barres) ; touches du clavier
 ## (`KeyBindingsPanel`).
 
 signal closed
@@ -22,6 +23,8 @@ func open() -> void:
 	_show_volume()
 	(find_child("MapZoom", true, false) as HSlider).set_value_no_signal(Settings.map_zoom())
 	_show_map_zoom()
+	(find_child("LowAngle", true, false) as HSlider).set_value_no_signal(Settings.low_angle())
+	_show_low_angle()
 	visible = true
 	(find_child("Sound", true, false) as Control).grab_focus()
 
@@ -57,6 +60,13 @@ func _show_map_zoom() -> void:
 	var shown := find_child("MapZoomValue", true, false) as Label
 	if slider and shown:
 		shown.text = "%d m" % roundi(slider.value)
+
+
+func _show_low_angle() -> void:
+	var slider := find_child("LowAngle", true, false) as HSlider
+	var shown := find_child("LowAngleValue", true, false) as Label
+	if slider and shown:
+		shown.text = "%d°" % roundi(slider.value)
 
 
 func _build() -> void:
@@ -159,6 +169,33 @@ func _build() -> void:
 		Settings.set_value("display", "map_zoom", value)
 		_show_map_zoom())
 	_show_map_zoom()
+	# Vue la plus rasante (touche « descendre la caméra »).
+	var low_row := HBoxContainer.new()
+	low_row.name = "LowAngleRow"
+	low_row.add_theme_constant_override(&"separation", 12)
+	column.add_child(low_row)
+	var low_label := Label.new()
+	low_label.text = "Vue la plus rasante"
+	low_row.add_child(low_label)
+	var low := HSlider.new()
+	low.name = "LowAngle"
+	low.min_value = Settings.LOW_ANGLE_MIN
+	low.max_value = Settings.LOW_ANGLE_MAX
+	low.step = 1.0
+	low.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	low.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	low.value = Settings.low_angle()
+	low.tooltip_text = "Jusqu'où la touche %s descend la caméra, en degrés au-dessus du sol. Plus la valeur est petite, plus la vue est rasante ; %d° : la caméra ne descend pas sous sa position de départ." % [KeyNames.label(&"camera_tilt_down"), int(Settings.LOW_ANGLE_MAX)]
+	low_row.add_child(low)
+	var low_value := Label.new()
+	low_value.name = "LowAngleValue"
+	low_value.custom_minimum_size = Vector2(56, 0)
+	low_value.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	low_row.add_child(low_value)
+	low.value_changed.connect(func(value: float) -> void:
+		Settings.set_value("display", "low_angle", value)
+		_show_low_angle())
+	_show_low_angle()
 	var keys_button := Button.new()
 	keys_button.name = "KeyBindings"
 	keys_button.text = "Touches du clavier…"

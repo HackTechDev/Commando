@@ -3358,3 +3358,7 @@
 - R (maintenue) monte la caméra, vue plus plongeante, jusqu'à 85° ; F la descend, vue plus rasante, jusqu'à 20° (`camera_tilt_up`, `camera_tilt_down`). L'inclinaison d'origine reste 35°.
 - En vue subjective, les mêmes touches lèvent et baissent les yeux.
 - **Touches déplacées** : « Stop » passe de F à W, « Recharger » de R à M (AZERTY). Toutes se règlent dans « Touches du clavier ».
+
+## Configuration : vue la plus rasante
+
+- Page « Configuration », rubrique « CARTE » : barre « Vue la plus rasante », de 10° à 35° au-dessus du sol (20° au départ). C'est la limite de la touche F (`Settings.low_angle`).

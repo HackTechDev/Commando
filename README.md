@@ -217,7 +217,7 @@ Le script copie les cartes choisies et les seules textures qu'elles utilisent (p
 | Suivre le Sabre en route (passager sélectionné ; reprendre la caméra à la main suspend le suivi jusqu'à l'arrêt) | Automatique, option « La caméra suit le véhicule en route » |
 | Zoom | Molette |
 | Rotation de la caméra | A / E (maintenir) |
-| Monter / descendre la caméra (vue plus plongeante ou plus rasante ; en vue subjective : lever ou baisser les yeux) | R / F (maintenir) |
+| Monter / descendre la caméra (vue plus plongeante ou plus rasante ; en vue subjective : lever ou baisser les yeux) | R / F (maintenir) ; vue la plus rasante réglable dans la page « Configuration » (10° à 35°) |
 | Centrer sur l'unité | Origine |
 | Vue subjective (un seul opérateur sélectionné) ; flèches ou ZQSD : avancer, reculer, tourner ; A, E : pas de côté ; Maj : courir ; glisser molette : regarder autour ; les clics dans la scène visent le réticule, au centre ; clic gauche sur un ennemi : tirer | 1 du pavé numérique : à la 1re personne ; 3 du pavé : à la 3e personne (derrière l'épaule ; 2 du pavé : changer d'épaule) ; l'autre touche change de vue, la même revient en vue de dessus |
 | Vue subjective : viser (vue resserrée ; dans la lunette à la 1re personne avec le fusil de précision, le HK417 ou le Hécate II) ; la précision du tir ne change pas | maintenir Ctrl |

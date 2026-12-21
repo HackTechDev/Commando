@@ -92,6 +92,18 @@ func map_zoom() -> float:
 	return clampf(float(value("display", "map_zoom", MAP_ZOOM_MIN)), MAP_ZOOM_MIN, MAP_ZOOM_MAX)
 
 
+## Vue la plus rasante de la caméra de la carte (degrés au-dessus du sol,
+## touche `camera_tilt_down`), et bornes du réglage : au plus l'inclinaison
+## d'origine.
+const LOW_ANGLE_MIN := 10.0
+const LOW_ANGLE_MAX := 35.0
+const LOW_ANGLE := 20.0
+
+
+func low_angle() -> float:
+	return clampf(float(value("display", "low_angle", LOW_ANGLE)), LOW_ANGLE_MIN, LOW_ANGLE_MAX)
+
+
 func fullscreen() -> bool:
 	return value("display", "fullscreen", false)
 
