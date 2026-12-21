@@ -626,7 +626,8 @@ func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed(&"toggle_aircraft_hull"):
 		var aircraft := Tiltrotor.toggle_hulls(get_tree())
 		var vipers := Viper.toggle_cutaways(get_tree())
-		if aircraft or vipers:
+		var dogs := Wardog.toggle_hulls(get_tree())
+		if aircraft or vipers or dogs:
 			get_viewport().set_input_as_handled()
 			return
 	if event.is_action_pressed(&"toggle_help"):

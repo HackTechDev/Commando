@@ -124,7 +124,8 @@ func _find_occluders() -> Dictionary:
 			# l'estomper voilerait l'aménagement.
 			# Vedette (`PatrolBoat`) : pont découvert, timonerie sans toit
 			# quand on y est.
-			if unit.riding is Viper or unit.riding is PatrolBoat or unit.riding is Hovercraft:
+			# Wardog : sa coque s'estompe d'elle-même sur son équipage (touche [O]).
+			if unit.riding is Viper or unit.riding is PatrolBoat or unit.riding is Hovercraft or unit.riding is Wardog:
 				exclude.append_array(unit.riding.body_rids())
 			var query := PhysicsRayQueryParameters3D.create(from, target, MASK_OCCLUDERS, exclude)
 			for layer in MAX_LAYERS:

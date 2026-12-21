@@ -3459,3 +3459,8 @@
 
 - Baissé, le haut des pattes ne descend plus sous le bas : les pieds glissent (avant un peu en arrière, coudes repliés vers l'arrière ; arrière sous le ventre, genoux en avant), métacarpes et jarrets se couchent, et le torse descend un peu moins (ventre à 3,5 m). Pas de foulée tant qu'il est baissé (`HexapodModel.hold_feet`).
 - Rampe à six panneaux (13 m) pour garder une pente douce ; pied de rampe à 14,6 m du flanc.
+
+## Wardog : transparence et marche dans la cabine
+
+- Avec un équipage, tout le robot s'estompe (coque, tête, pattes, portes, rampes), plus seulement ce qui cache un opérateur ; la cabine reste nette. [O] (`toggle_aircraft_hull`) le rend opaque, puis à nouveau transparent.
+- En vue subjective, l'opérateur à bord se lève et marche dans la cabine (1,6 m/s, 3 m/s avec la touche de variante), sans quitter le plancher ; il se rassied à sa place en quittant la vue (`Wardog.cabin_step`).

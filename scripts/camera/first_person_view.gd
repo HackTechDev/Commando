@@ -558,8 +558,15 @@ func _process(delta: float) -> void:
 			Input.get_axis(&"camera_forward", &"camera_back")).limit_length()
 	_update_carrier()
 	_order_left -= delta
+	var cabin := unit.riding as Wardog
 	if _carrier:
 		_walking = false
+	elif cabin and cabin.seat_of(unit) >= 0:
+		# À bord du Wardog : il se lève et marche dans la cabine.
+		_walking = false
+		if not walk.is_zero_approx():
+			cabin.cabin_step(unit, Basis(Vector3.UP, yaw) * walk, delta, Input.is_action_pressed(&"action_variant") and not aiming)
+		unit.rotation.y = yaw
 	elif unit.is_snap_shooting():
 		# Tir direct : la marche reprend une fois le coup parti.
 		_walking = false

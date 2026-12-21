@@ -12,8 +12,11 @@ extends Hexapod
 ## sort par la rampe du côté de sa place. Il ne repart que rampes repliées.
 ##
 ## À bord, chacun est assis et visible à sa place dans la cabine du torse
-## (`WardogModel._build_interior`) ; vue de dessus, la coque s'estompe
-## (`ABOARD_FADE`) et laisse voir l'aménagement.
+## (`WardogModel._build_interior`) ; tout le robot (coque, pattes, rampes)
+## s'estompe (`ABOARD_FADE`) et laisse voir l'aménagement, ou redevient
+## opaque (`toggle_aircraft_hull`, touche [O]). En vue subjective, l'opérateur
+## choisi se lève et marche dans la cabine (`cabin_step`) ; il se rassied en
+## quittant la vue.
 ##
 ## Reprend de l'`Hexapod` la marche au clic
 ## droit au sol (pieds plantés, pivot sur place, marche arrière), l'équipage
@@ -48,8 +51,15 @@ const DOG_GUN_NOISE := 55.0
 const RAMP_FOOT := Vector3(14.6, 0.0, 0.0)
 ## Montée et descente des rampes (m/s) ; distance au pied d'où l'on monte.
 const CLIMB_SPEED := 2.2
-## Opacité retirée à la coque qui cache l'équipage.
+## Opacité retirée au robot quand il a un équipage.
 const ABOARD_FADE := 0.82
+## Marche dans la cabine (m/s) ; plancher praticable (repère du torse,
+## x de part et d'autre de l'axe, z de l'avant à l'arrière).
+const CABIN_WALK := 1.6
+const CABIN_RUN := 3.0
+const CABIN_HALF_X := 0.3
+const CABIN_FRONT := -1.45
+const CABIN_BACK := 0.7
 const RAMP_REACH := 1.8
 ## Agrandissement et allongement du modèle (`WardogModel`).
 const S := WardogModel.SIZE
@@ -82,6 +92,13 @@ var _climbers: Dictionary = {}
 ## elles descendent avec lui.
 var _hull_shapes: Array[CollisionShape3D] = []
 var _hull_heights: Array[float] = []
+## Robot estompé sur son équipage (bascule : `toggle_hull`).
+var hull_see_through: bool = true
+var _fade_meshes: Array[MeshInstance3D] = []
+var _fade_shown: float = -1.0
+## Debout dans la cabine (vue subjective) : opérateur → position au
+## plancher (repère du torse).
+var _standing: Dictionary = {}
 
 
 func _dog() -> WardogModel:
@@ -274,8 +291,81 @@ func _place_vip(vip: Vip, index: int) -> void:
 
 func _hold(unit: Unit, index: int) -> void:
 	unit.velocity = Vector3.ZERO
+	if _standing.has(unit):
+		unit.global_position = _dog().body.to_global(_standing[unit])
+		return
 	unit.global_position = _seat_point(index)
 	unit.global_rotation = Vector3(0.0, global_rotation.y + WardogModel.DOG_SEAT_YAWS[index], 0.0)
+
+
+## Vue subjective : `unit` se lève et fait un pas dans la cabine, dans
+## `direction` (monde), sans quitter le plancher.
+func cabin_step(unit: Commando, direction: Vector3, delta: float, run: bool) -> void:
+	if seat_of(unit) < 0:
+		return
+	var body := _dog().body
+	if not _standing.has(unit):
+		var start := body.to_local(unit.global_position)
+		_standing[unit] = Vector3(start.x, WardogModel.FLOOR_Y, start.z)
+		unit.seated = false
+		unit.posture = SoldierModel.Posture.STANDING
+	var step := body.global_basis.orthonormalized().inverse() * direction.normalized() * (CABIN_RUN if run else CABIN_WALK) * delta / S
+	var at: Vector3 = _standing[unit] + Vector3(step.x, 0.0, step.z)
+	at.x = clampf(at.x, -CABIN_HALF_X, CABIN_HALF_X)
+	at.z = clampf(at.z, CABIN_FRONT, CABIN_BACK)
+	_standing[unit] = at
+	unit.global_position = body.to_global(at)
+
+
+## Hors de la vue subjective (ou descendu) : il se rassied à sa place.
+func _update_standing() -> void:
+	for unit: Commando in _standing.keys():
+		var index := seat_of(unit) if is_instance_valid(unit) else -1
+		var watched := OcclusionFader.first_person and unit in SelectionManager.selected
+		if index >= 0 and watched and not unit.is_dead:
+			continue
+		_standing.erase(unit)
+		if index >= 0 and not unit.is_dead:
+			_place(unit, index)
+
+
+## Estompe tout le robot (sauf la cabine) quand il a un équipage.
+func _update_hull_fade() -> void:
+	var fade := ABOARD_FADE if hull_see_through and not crew().is_empty() else 0.0
+	if fade == _fade_shown:
+		return
+	_fade_shown = fade
+	if _fade_meshes.is_empty():
+		var stack: Array[Node] = [model]
+		while not stack.is_empty():
+			var node: Node = stack.pop_back()
+			for child in node.get_children():
+				if child.has_meta(OcclusionFader.KEEP_META):
+					continue
+				if child is MeshInstance3D and (child as MeshInstance3D).mesh:
+					_fade_meshes.append(child)
+				stack.append(child)
+	for mesh in _fade_meshes:
+		MeshFade.apply(mesh, fade)
+
+
+## Robot opaque, ou à nouveau estompé (`toggle_aircraft_hull`). Vrai s'il a
+## un équipage.
+func toggle_hull() -> bool:
+	if crew().is_empty() or is_wrecked:
+		return false
+	hull_see_through = not hull_see_through
+	return true
+
+
+## Bascule tous les Wardog occupés. Vrai si au moins un a changé.
+static func toggle_hulls(tree: SceneTree) -> bool:
+	var done := false
+	for node in tree.get_nodes_in_group(GROUP):
+		var dog := node as Wardog
+		if dog and dog.toggle_hull():
+			done = true
+	return done
 
 
 ## L'équipage suit le torse, à l'arrêt comme en marche.
@@ -293,11 +383,6 @@ func dismount_vip(vip: Vip) -> bool:
 	vip.seated = false
 	vip.remove_collision_exception_with(self)
 	return true
-
-
-## Coque estompée sur l'équipage assis dans la cabine.
-func occlusion_fade() -> float:
-	return ABOARD_FADE if not crew().is_empty() else OcclusionFader.FADE
 
 
 ## Ne repart que rampes repliées et relevé ; en attendant, il garde son
@@ -327,7 +412,9 @@ func _physics_process(delta: float) -> void:
 	if not Engine.is_editor_hint():
 		_dog().show_missiles(missiles)
 		_update_climbers(delta)
+		_update_standing()
 		_carry_crew()
+		_update_hull_fade()
 		# Les collisions du torse suivent sa hauteur.
 		var drop := (_dog().body.position.y - WardogModel.BODY_Y) * S
 		for index in _hull_shapes.size():
