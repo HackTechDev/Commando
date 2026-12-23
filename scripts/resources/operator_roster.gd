@@ -1,12 +1,16 @@
 class_name OperatorRoster
 extends RefCounted
-## Les trois opérateurs de l'équipe (`OperatorProfile`), sauvegardés en JSON
+## Les opérateurs de l'équipe (`OperatorProfile`) : trois au départ
+## (`SIZE`), jusqu'à sept (`MAX_SIZE`) en en ajoutant ; sauvegardés en JSON
 ## dans le dossier utilisateur. JSON plutôt qu'une ressource Godot : un
 ## fichier `.tres` modifié à la main peut charger et exécuter un script.
 ## `current()` est l'équipe en usage, lue une fois puis partagée par l'écran
 ## « Opérateurs » et les niveaux.
 
+## Opérateurs d'une équipe neuve (et de l'équipe de campagne).
 const SIZE := 3
+## Opérateurs au plus : on en ajoute jusque-là (écran « Opérateurs »).
+const MAX_SIZE := 7
 const DEFAULT_PATH := "user://operators.json"
 
 ## Fichier de sauvegarde (les tests en utilisent un autre).
@@ -38,14 +42,44 @@ static func use(roster: OperatorRoster) -> void:
 	_current = roster
 
 
-## Profil de l'opérateur numéro `unit_index` (1 à 3), ou null au-delà.
+## Profil de l'opérateur numéro `unit_index` (1 à `MAX_SIZE`), ou null
+## au-delà de l'équipe.
 func profile(unit_index: int) -> OperatorProfile:
 	if unit_index < 1 or unit_index > operators.size():
 		return null
 	return operators[unit_index - 1]
 
 
-## Remet l'opérateur `index` (0 à 2) à son profil par défaut ; son bilan
+## Vrai s'il reste une place dans l'équipe (`MAX_SIZE`).
+func can_add() -> bool:
+	return operators.size() < MAX_SIZE
+
+
+## Ajoute un opérateur à son profil par défaut (indicatif suivant) ; renvoie
+## son numéro (0 pour le premier), ou -1 si l'équipe est complète.
+func add_operator() -> int:
+	if not can_add():
+		return -1
+	operators.append(OperatorProfile.defaults(operators.size()))
+	return operators.size() - 1
+
+
+## Vrai si l'opérateur `index` a été ajouté (au-delà des `SIZE` de départ) :
+## lui seul peut quitter l'équipe.
+func can_remove(index: int) -> bool:
+	return index >= SIZE and index < operators.size()
+
+
+## Retire l'opérateur ajouté `index` ; ceux qui le suivent prennent son
+## numéro. Renvoie faux s'il ne peut pas partir (`can_remove`).
+func remove_operator(index: int) -> bool:
+	if not can_remove(index):
+		return false
+	operators.remove_at(index)
+	return true
+
+
+## Remet l'opérateur `index` (à partir de 0) à son profil par défaut ; son bilan
 ## de campagne reste.
 func reset(index: int) -> void:
 	var old := operators[index]
@@ -63,9 +97,13 @@ static func load_file(path: String) -> OperatorRoster:
 		push_warning("Fichier des opérateurs illisible : %s" % path)
 		return roster
 	var entries: Array = data["operators"]
-	for i in mini(entries.size(), SIZE):
-		if entries[i] is Dictionary:
-			roster.operators[i] = OperatorProfile.from_dict(entries[i], i)
+	for i in mini(entries.size(), MAX_SIZE):
+		var entry: Dictionary = entries[i] if entries[i] is Dictionary else {}
+		if i < roster.operators.size():
+			if not entry.is_empty():
+				roster.operators[i] = OperatorProfile.from_dict(entry, i)
+		else:
+			roster.operators.append(OperatorProfile.from_dict(entry, i) if not entry.is_empty() else OperatorProfile.defaults(i))
 	return roster
 
 

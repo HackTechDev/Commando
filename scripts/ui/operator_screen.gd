@@ -96,6 +96,12 @@ var reset_dialog: ConfirmDialog
 var portraits: Array[SoldierModel] = []
 
 var _selectors: Array[Button] = []
+## Rangée des sélecteurs d'opérateurs, reconstruite quand l'équipe change
+## de taille.
+var _selector_row: HBoxContainer
+var _add_button: Button
+var _remove_button: Button
+var remove_dialog: ConfirmDialog
 var _tabs: TabContainer
 var _turntable: Node3D
 var _camera: Camera3D
@@ -183,17 +189,20 @@ func _ready() -> void:
 	column.add_child(_build_footer())
 	reset_dialog = ConfirmDialog.new("Réinitialiser", "", "Réinitialiser", reset_current)
 	add_child(reset_dialog)
+	remove_dialog = ConfirmDialog.new("Retirer de l'équipe", "", "Retirer", remove_current)
+	add_child(remove_dialog)
 	select(start_index)
 	_refresh_portraits()
 	if embedded:
 		(find_child("Back", true, false) as Button).text = "Retour à la préparation"
 
 
-## Modifie l'opérateur `index` (0 à 2).
+## Modifie l'opérateur `index` (à partir de 0).
 func select(index: int) -> void:
 	current = clampi(index, 0, roster.operators.size() - 1)
 	for i in _selectors.size():
 		_selectors[i].set_pressed_no_signal(i == current)
+	_refresh_team_buttons()
 	_merge_key = ""
 	_refresh_controls()
 	_update_preview()
@@ -226,8 +235,44 @@ func can_undo() -> bool:
 	return not _history.is_empty()
 
 
+## Ajoute un opérateur à l'équipe (jusqu'à `OperatorRoster.MAX_SIZE`) et le
+## sélectionne. Renvoie faux si l'équipe est complète.
+func add_operator() -> bool:
+	var index := roster.add_operator()
+	if index < 0:
+		return false
+	_team_changed()
+	select(index)
+	_set_status("%s rejoint l'équipe" % profile().callsign)
+	return true
+
+
+## Retire de l'équipe l'opérateur courant, s'il a été ajouté
+## (`OperatorRoster.can_remove`). Renvoie faux sinon.
+func remove_current() -> bool:
+	var callsign := profile().callsign
+	if not roster.remove_operator(current):
+		return false
+	_team_changed()
+	select(current)
+	_set_status("%s quitte l'équipe" % callsign)
+	return true
+
+
+## L'équipe a changé de taille : historique, sélecteurs, sauvegarde.
+func _team_changed() -> void:
+	_history.append(_snapshot)
+	if _history.size() > HISTORY_SIZE:
+		_history.pop_front()
+	_snapshot = _capture()
+	_merge_key = ""
+	_undo.disabled = false
+	_rebuild_selectors()
+	_save()
+
+
 ## Donne la tenue (camouflage, couleurs, couvre-chef et accessoires) de
-## l'opérateur courant aux deux autres ; leur armement ne change pas.
+## l'opérateur courant aux autres ; leur armement ne change pas.
 func copy_look_to_team() -> void:
 	for i in roster.operators.size():
 		if i != current:
@@ -379,23 +424,65 @@ func _build_header() -> Control:
 ## Portraits cliquables des trois opérateurs (visage en 3D, numéro, indicatif,
 ## nom).
 func _build_selectors() -> Control:
-	var row := HBoxContainer.new()
-	row.add_theme_constant_override(&"separation", 10)
+	_selector_row = HBoxContainer.new()
+	_selector_row.name = "Selectors"
+	_selector_row.add_theme_constant_override(&"separation", 10)
+	_rebuild_selectors()
+	return _selector_row
+
+
+## Un sélecteur (portrait, indicatif, nom, spécialité) par opérateur, puis
+## le bouton d'ajout ; plus étroits quand l'équipe dépasse quatre.
+func _rebuild_selectors() -> void:
+	for child in _selector_row.get_children():
+		_selector_row.remove_child(child)
+		child.queue_free()
+	for face in portraits:
+		var viewport := face.get_parent()
+		if viewport:
+			viewport.queue_free()
+	_selectors.clear()
+	portraits.clear()
 	var group := ButtonGroup.new()
+	var wide := roster.operators.size() <= 4
 	for i in roster.operators.size():
 		var button := Button.new()
 		button.name = "Operator%d" % (i + 1)
 		button.toggle_mode = true
 		button.button_group = group
-		button.custom_minimum_size = Vector2(230, 76)
+		button.custom_minimum_size = Vector2(230 if wide else 0, 76)
+		button.size_flags_horizontal = Control.SIZE_FILL if wide else Control.SIZE_EXPAND_FILL
+		button.clip_text = not wide
 		button.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		button.tooltip_text = "Touche %d" % (i + 1)
 		button.icon = _build_portrait(i)
 		button.pressed.connect(select.bind(i))
-		row.add_child(button)
+		button.set_pressed_no_signal(i == current)
+		_selector_row.add_child(button)
 		_selectors.append(button)
+	_add_button = Button.new()
+	_add_button.name = "AddOperator"
+	_add_button.text = "+"
+	_add_button.custom_minimum_size = Vector2(56, 76)
+	_add_button.add_theme_font_size_override(&"font_size", 28)
+	_add_button.pressed.connect(add_operator)
+	_selector_row.add_child(_add_button)
 	_refresh_selectors()
-	return row
+	_refresh_portraits()
+	_refresh_team_buttons()
+
+
+## Bouton d'ajout (équipe complète : grisé) et de retrait (seulement pour un
+## opérateur ajouté).
+func _refresh_team_buttons() -> void:
+	if _add_button:
+		_add_button.disabled = not roster.can_add()
+		_add_button.tooltip_text = "Équipe complète (%d opérateurs au plus)" % OperatorRoster.MAX_SIZE if not roster.can_add() else \
+			"Ajouter un opérateur à l'équipe (%d / %d)" % [roster.operators.size(), OperatorRoster.MAX_SIZE]
+	if _remove_button:
+		_remove_button.disabled = not roster.can_remove(current)
+		_remove_button.tooltip_text = "Retirer cet opérateur de l'équipe." if roster.can_remove(current) else \
+			"Les %d premiers opérateurs restent dans l'équipe ; seuls ceux qu'on a ajoutés peuvent la quitter." % OperatorRoster.SIZE
 
 
 ## Petite vue 3D du visage de l'opérateur `index`, pour son sélecteur.
@@ -506,7 +593,7 @@ func _build_preview() -> Control:
 		_animation_buttons[id] = button
 	column.add_child(buttons)
 	var hint := Label.new()
-	hint.text = "Glisser : faire pivoter  •  Molette : zoom  •  1-3 : opérateur  •  Tab : onglet  •  Ctrl+Z : annuler"
+	hint.text = "Glisser : faire pivoter  •  Molette : zoom  •  1-7 : opérateur  •  Tab : onglet  •  Ctrl+Z : annuler"
 	hint.modulate = Color(1, 1, 1, 0.6)
 	column.add_child(hint)
 	(_animation_buttons[&"idle"] as Button).button_pressed = true
@@ -803,9 +890,16 @@ func _build_footer() -> Control:
 	var copy := Button.new()
 	copy.name = "CopyLook"
 	copy.text = "Même tenue pour l'équipe"
-	copy.tooltip_text = "Donner le camouflage, les couleurs, le couvre-chef et les accessoires de cet opérateur aux deux autres (leur armement ne change pas)."
+	copy.tooltip_text = "Donner le camouflage, les couleurs, le couvre-chef et les accessoires de cet opérateur aux autres (leur armement ne change pas)."
 	copy.pressed.connect(copy_look_to_team)
 	row.add_child(copy)
+	_remove_button = Button.new()
+	_remove_button.name = "RemoveOperator"
+	_remove_button.text = "Retirer de l'équipe"
+	_remove_button.pressed.connect(func() -> void:
+		remove_dialog.dialog_text = "Retirer %s de l'équipe ?" % profile().callsign
+		remove_dialog.ask())
+	row.add_child(_remove_button)
 	var load_box := VBoxContainer.new()
 	load_box.custom_minimum_size = Vector2(260, 0)
 	_load_label = Label.new()
@@ -1011,8 +1105,13 @@ func _capture() -> Array:
 
 
 func _restore(state: Array) -> void:
+	var resized := state.size() != roster.operators.size()
+	roster.operators.resize(state.size())
 	for i in state.size():
 		roster.operators[i] = OperatorProfile.from_dict(state[i], i)
+	if resized:
+		current = mini(current, roster.operators.size() - 1)
+		_rebuild_selectors()
 
 
 ## Tout l'écran d'après l'équipe restaurée, puis sauvegarde.

@@ -3514,3 +3514,11 @@
 - Test `test_recon_outfit_wears_its_kit`.
 - Chèche affiné : deux tours fins serrés autour du cou, pan mince plaqué sur la poitrine.
 - Bande nominative brodée « NEK-666 » (lettres en relief, `SoldierModel.NAME_TAPE`).
+
+## Équipe jusqu'à sept opérateurs
+
+- Écran « Opérateurs » : bouton « + » au bout des portraits pour ajouter un opérateur (Delta, Echo, Foxtrot, Golf, chacun avec son visage), jusqu'à sept ; « Retirer de l'équipe » pour un opérateur ajouté (les trois premiers restent) ; annulable (Ctrl+Z), sauvegardé ; portraits plus étroits au-delà de quatre ; touches 1 à 7.
+- En mission : les opérateurs ajoutés arrivent avec l'équipe, en rangs à côté d'elle, du côté le plus loin des ennemis, ramenés sur la navigation ; portrait dans le HUD, indicatif, touche de sélection.
+- Touche « Opérateur 7 » (7 du pavé numérique par défaut, modifiable dans les options).
+- La campagne reste à trois opérateurs.
+- Tests `test_roster_grows_to_seven`, `test_screen_adds_and_removes_operators`, `test_added_operators_join_the_team_on_the_map`.

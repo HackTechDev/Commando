@@ -53,6 +53,99 @@ var _was_paused: bool = false
 func _enter_tree() -> void:
 	if not Engine.is_editor_hint():
 		print("Graine de la mission : %d" % GameRng.begin_mission())
+		_enlist_added_operators()
+
+
+## Écart (m) entre deux opérateurs ajoutés, en rangs derrière l'équipe.
+const ADDED_SPACING := 1.6
+## Opérateurs ajoutés à l'équipe (`OperatorRoster`, au-delà de ceux que la
+## carte place) : posés en rangs derrière l'équipe, avant que les nœuds
+## soient prêts (portraits du HUD, sélection). Seulement sur une carte qui
+## place l'équipe entière (`OperatorRoster.SIZE` opérateurs du profil).
+var _added_operators: Array[Commando] = []
+
+
+func _enlist_added_operators() -> void:
+	var units := get_node_or_null("Units")
+	if units == null:
+		return
+	var team: Array[Commando] = []
+	for child in units.get_children():
+		if child is Commando and (child as Commando).use_roster:
+			team.append(child as Commando)
+	var roster := OperatorRoster.current()
+	if team.size() < OperatorRoster.SIZE or team.size() >= roster.operators.size() or team[0].scene_file_path.is_empty():
+		return
+	team.sort_custom(func(a: Commando, b: Commando) -> bool: return a.unit_index < b.unit_index)
+	var center := Vector3.ZERO
+	var last := 0
+	for unit in team:
+		center += unit.position
+		last = maxi(last, unit.unit_index)
+	center /= team.size()
+	# Côté de l'équipe le plus loin des ennemis placés sur la carte (derrière
+	# elle, à l'opposé du regard du premier, à égalité).
+	var basis := team[0].transform.basis.orthonormalized()
+	var behind := Vector3(basis.z.x, 0.0, basis.z.z).normalized()
+	if behind == Vector3.ZERO:
+		behind = Vector3.BACK
+	var foes: Array[Vector3] = []
+	var enemies := get_node_or_null("Enemies") as Node3D
+	if enemies:
+		for child in enemies.get_children():
+			if child is Node3D:
+				foes.append(units.transform.affine_inverse() * (enemies.transform * (child as Node3D).transform.origin))
+	var count := roster.operators.size() - last
+	var best: Array[Vector3] = []
+	var best_score := -INF
+	for turn in 4:
+		var side := behind.rotated(Vector3.UP, turn * PI / 2.0)
+		var spots := _ranks(team, center, side, count)
+		var score := INF
+		for spot in spots:
+			for foe in foes:
+				score = minf(score, spot.distance_to(foe))
+		if turn == 0:
+			score += 0.01
+		if score > best_score:
+			best_score = score
+			best = spots
+	var scene := load(team[0].scene_file_path) as PackedScene
+	for k in count:
+		var profile := roster.profile(last + k + 1)
+		var unit := scene.instantiate() as Commando
+		unit.unit_index = last + k + 1
+		unit.display_name = profile.callsign
+		unit.name = profile.callsign.validate_node_name() if not profile.callsign.is_empty() else "Operator%d" % unit.unit_index
+		unit.transform = team[0].transform
+		unit.position = best[k]
+		units.add_child(unit, true)
+		_added_operators.append(unit)
+
+
+## Places de `count` opérateurs en rangs de quatre du côté `side` de
+## l'équipe (repère de `Units`), au-delà de son membre le plus avancé de ce
+## côté.
+func _ranks(team: Array[Commando], center: Vector3, side: Vector3, count: int) -> Array[Vector3]:
+	var across := side.cross(Vector3.UP)
+	var depth := 0.0
+	for unit in team:
+		depth = maxf(depth, (unit.position - center).dot(side))
+	var spots: Array[Vector3] = []
+	for k in count:
+		var row := floori(k / 4.0)
+		var in_row := mini(4, count - row * 4)
+		spots.append(center + side * (depth + ADDED_SPACING * (row + 1)) + across * ((k % 4) - (in_row - 1) / 2.0) * ADDED_SPACING)
+	return spots
+
+
+## Opérateurs ajoutés ramenés sur la navigation (un rang derrière l'équipe
+## peut tomber dans un mur ou un décor).
+func _settle_added_operators() -> void:
+	var map := get_world_3d().navigation_map
+	for unit in _added_operators:
+		if is_instance_valid(unit):
+			unit.global_position = NavigationServer3D.map_get_closest_point(map, unit.global_position)
 
 
 func _ready() -> void:
@@ -160,6 +253,7 @@ func _on_bake_finished() -> void:
 		await _wait_for_navigation_map()
 		if not is_inside_tree():
 			return
+		_settle_added_operators()
 		is_level_ready = true
 		get_tree().paused = _was_paused
 		_loading_screen.queue_free()

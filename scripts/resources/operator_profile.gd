@@ -10,6 +10,11 @@ const DEFAULTS: Array[Dictionary] = [
 	{"callsign": "Alpha", "name": "Marc Delaunay", "skin": 1, "hair_style": &"short", "hair_color": 1, "beard": &"stubble"},
 	{"callsign": "Bravo", "name": "Inès Morel", "body": &"female", "skin": 2, "hair_style": &"long", "hair_color": 0, "beard": &"none"},
 	{"callsign": "Charlie", "name": "Karim Benali", "skin": 3, "hair_style": &"shaved", "hair_color": 0, "beard": &"full"},
+	# Opérateurs qu'on ajoute à l'équipe (`OperatorRoster.add_operator`).
+	{"callsign": "Delta", "name": "Thomas Kerjean", "skin": 0, "hair_style": &"short", "hair_color": 2, "beard": &"none"},
+	{"callsign": "Echo", "name": "Léa Fontaine", "body": &"female", "skin": 1, "hair_style": &"ponytail", "hair_color": 1, "beard": &"none"},
+	{"callsign": "Foxtrot", "name": "Samuel Okafor", "skin": 4, "hair_style": &"afro", "hair_color": 0, "beard": &"stubble"},
+	{"callsign": "Golf", "name": "Hugo Varenne", "skin": 2, "hair_style": &"shaved", "hair_color": 1, "beard": &"full"},
 ]
 
 # Identité.

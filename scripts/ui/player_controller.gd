@@ -797,7 +797,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		if one or get_tree().get_first_node_in_group(&"first_person_view"):
 			FirstPersonView.toggle(one, third, get_tree())
 	else:
-		for index in range(1, 7):
+		for index in range(1, OperatorRoster.MAX_SIZE + 1):
 			if event.is_action_pressed("select_unit_%d" % index):
 				_select_by_index(index)
 				break

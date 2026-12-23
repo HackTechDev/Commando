@@ -157,8 +157,8 @@ const PARRY_COOLDOWN := 0.9
 static var auto_parry: bool = false
 
 @export var stats: UnitStats
-## Numéro de l'unité dans l'escouade (touches 1 à 6).
-@export_range(1, 6) var unit_index: int = 1
+## Numéro de l'unité dans l'escouade (touches 1 à 7).
+@export_range(1, 7) var unit_index: int = 1
 @export var display_name: String = "Opérateur"
 ## Applique en mission la personnalisation de l'opérateur `unit_index` de
 ## l'équipe (`OperatorRoster`) : indicatif, arme, équipement, apparence.

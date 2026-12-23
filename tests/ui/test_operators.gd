@@ -203,6 +203,49 @@ func _key(keycode: Key, physical: Key = KEY_NONE, ctrl: bool = false, shift: boo
 	return event
 
 
+## Équipe de trois à sept : ajout jusqu'à `MAX_SIZE`, retrait des seuls
+## opérateurs ajoutés, sauvegarde et relecture de l'équipe agrandie.
+func test_roster_grows_to_seven() -> void:
+	var roster := OperatorRoster.new()
+	assert_eq(roster.operators.size(), OperatorRoster.SIZE)
+	for i in OperatorRoster.MAX_SIZE - OperatorRoster.SIZE:
+		assert_eq(roster.add_operator(), OperatorRoster.SIZE + i)
+	assert_eq(roster.add_operator(), -1, "sept au plus")
+	assert_eq(roster.operators[6].callsign, "Golf")
+	assert_false(roster.remove_operator(1), "les trois premiers restent")
+	assert_true(roster.remove_operator(4))
+	assert_eq(roster.operators[4].callsign, "Foxtrot", "les suivants avancent")
+	assert_eq(roster.save(SAVE), OK)
+	var loaded := OperatorRoster.load_file(SAVE)
+	assert_eq(loaded.operators.size(), 6)
+	assert_eq(loaded.operators[5].callsign, "Golf")
+
+
+## Écran « Opérateurs » : bouton d'ajout (grisé à sept), retrait d'un
+## opérateur ajouté, annulation qui le rend.
+func test_screen_adds_and_removes_operators() -> void:
+	var screen := await _open_screen()
+	var add := screen.find_child("AddOperator", true, false) as Button
+	var remove := screen.find_child("RemoveOperator", true, false) as Button
+	assert_true(remove.disabled, "Alpha ne quitte pas l'équipe")
+	add.pressed.emit()
+	assert_eq(screen.roster.operators.size(), 4)
+	assert_eq(screen.current, 3, "le nouveau est sélectionné")
+	assert_false(remove.disabled)
+	while screen.add_operator():
+		pass
+	assert_eq(screen.roster.operators.size(), OperatorRoster.MAX_SIZE)
+	assert_true(add.disabled, "équipe complète")
+	assert_not_null(screen.find_child("Operator7", true, false))
+	screen.select(4)
+	assert_true(screen.remove_current())
+	assert_eq(screen.roster.operators.size(), 6)
+	assert_null(screen.find_child("Operator7", true, false))
+	assert_true(screen.undo())
+	assert_eq(screen.roster.operators.size(), 7, "annulé")
+	assert_eq(OperatorRoster.load_file(SAVE).operators.size(), 7, "sauvegardé")
+
+
 func test_undo_and_shortcuts() -> void:
 	var screen := await _open_screen()
 	var roster := OperatorRoster.current()
