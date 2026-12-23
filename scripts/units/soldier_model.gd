@@ -3343,9 +3343,13 @@ func _build_recon_kit(kit: Node3D, edge: StandardMaterial3D) -> void:
 	_box(medic, Vector3(0.03, 0.03, 0.004), Vector3(0.0, 0.01, 0.027), _m_red)
 
 
+## Texte de la bande nominative (épaule droite, tenue de reconnaissance).
+const NAME_TAPE := "NEK-666"
+
+
 ## Manche de la tenue de reconnaissance : pas de protège-bras ; panneau à
 ## scratch sur le haut du bras, bande nominative noire à lettres claires
-## (bras droit) ou drapeau basse visibilité (bras gauche).
+## `NAME_TAPE` (bras droit) ou drapeau basse visibilité (bras gauche).
 func _build_recon_sleeve(shoulder: Node3D, side: float, arm: float) -> void:
 	var out := 0.062 * arm
 	var panel := _pivot(shoulder, Vector3(out * side, -0.08, 0.0), "SleevePatches")
@@ -3353,10 +3357,16 @@ func _build_recon_sleeve(shoulder: Node3D, side: float, arm: float) -> void:
 	if side > 0.0:
 		var tape := _box(panel, Vector3(0.006, 0.032, 0.07), Vector3(0.003 * side, 0.03, 0.0), _mat(Color(0.12, 0.13, 0.1), 0.85))
 		tape.name = "NameTape"
-		# Lettres brodées : quatre traits clairs.
-		var thread := _mat(Color(0.72, 0.72, 0.64), 0.8)
-		for k in 4:
-			_box(panel, Vector3(0.007, 0.018, 0.009), Vector3(0.004 * side, 0.03, -0.024 + 0.016 * k), thread)
+		# Lettres brodées en relief, lisibles de l'extérieur du bras (avant
+		# du bras à gauche du lecteur).
+		var text := TextMesh.new()
+		text.text = NAME_TAPE
+		text.font_size = 24
+		text.pixel_size = 0.0005
+		text.depth = 0.001
+		var letters := _mesh(panel, text, Vector3(0.0065 * side, 0.03, 0.0), _mat(Color(0.72, 0.72, 0.64), 0.8))
+		letters.name = "NameTapeText"
+		letters.rotation.y = PI / 2.0
 	else:
 		var flag := _mat(Color(0.32, 0.37, 0.27), 0.85)
 		_box(panel, Vector3(0.006, 0.034, 0.055), Vector3(0.003 * side, 0.025, 0.0), flag)

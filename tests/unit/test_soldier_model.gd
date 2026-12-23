@@ -271,5 +271,7 @@ func test_recon_outfit_wears_its_kit() -> void:
 	add_child_autofree(soldier)
 	for part in ["MeshMask", "Shemagh", "RigPanel", "HangerPouch", "Magazine", "DumpPouch", "NameTape", "VelcroPatch", "Headwear", "Balaclava", "KnuckleGuard"]:
 		assert_not_null(soldier.find_child(part, true, false), part)
+	var letters := soldier.find_child("NameTapeText", true, false) as MeshInstance3D
+	assert_eq((letters.mesh as TextMesh).text, "NEK-666", "bande nominative")
 	for part in ["FrontPlate", "NeckGuard", "GroinGuard", "ArmGuard", "Radio"]:
 		assert_null(soldier.find_child(part, true, false), "pas de " + part)

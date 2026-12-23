@@ -3513,3 +3513,4 @@
 - Sac d'assaut à poche avant, panneau à scratch olive, poches latérales et sangles.
 - Test `test_recon_outfit_wears_its_kit`.
 - Chèche affiné : deux tours fins serrés autour du cou, pan mince plaqué sur la poitrine.
+- Bande nominative brodée « NEK-666 » (lettres en relief, `SoldierModel.NAME_TAPE`).
