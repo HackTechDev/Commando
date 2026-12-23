@@ -3262,18 +3262,20 @@ func _build_shemagh(kit: Node3D) -> void:
 	var scarf := _pivot(kit, Vector3.ZERO, "Shemagh")
 	var olive := _recon_olive(0.05)
 	var dark := _mat(Color(0.07, 0.08, 0.06), 0.95)
+	# Deux tours fins serrés autour du cou (le second, plus bas, à mailles
+	# noires), pan mince plaqué sur le haut de la poitrine.
 	for k in 2:
 		var roll := TorusMesh.new()
-		roll.inner_radius = 0.062 + 0.006 * k
-		roll.outer_radius = 0.084 + 0.006 * k
+		roll.inner_radius = 0.068 + 0.004 * k
+		roll.outer_radius = 0.08 + 0.004 * k
 		roll.rings = 20
 		roll.ring_segments = 8
-		_mesh(scarf, roll, Vector3(0.0, 0.6 - 0.025 * k, 0.004), olive if k == 0 else dark).scale = Vector3(1.05, 0.8, 1.1)
-	var drape := _ellipsoid(scarf, 0.09, Vector3(1.1, 0.75, 0.3), Vector3(0.02, 0.53, _chest_front(0.53, 0.0) - 0.004), olive)
+		_mesh(scarf, roll, Vector3(0.0, 0.6 - 0.018 * k, 0.004), olive if k == 0 else dark).scale = Vector3(1.05, 0.7, 1.1)
+	var drape := _ellipsoid(scarf, 0.065, Vector3(1.0, 0.85, 0.1), Vector3(0.015, 0.54, _chest_front(0.54, 0.0) - 0.002), olive)
 	drape.name = "ShemaghDrape"
 	drape.rotation.z = 0.12
 	for k in 3:
-		_box(scarf, Vector3(0.13 - 0.03 * k, 0.004, 0.004), Vector3(0.02, 0.56 - 0.022 * k, _chest_front(0.55, 0.0) - 0.03), dark)
+		_box(scarf, Vector3(0.09 - 0.022 * k, 0.003, 0.002), Vector3(0.015, 0.56 - 0.016 * k, _chest_front(0.55, 0.0) - 0.008), dark)
 
 
 ## Harnais de poitrine sans plaques : panneau ventral à quatre chargeurs

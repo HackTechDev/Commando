@@ -3512,3 +3512,4 @@
 - Bande nominative noire sur l'épaule droite, drapeau basse visibilité sur la gauche (pas de protège-bras) ; gants renforcés, montre, rangers coyote, genouillères.
 - Sac d'assaut à poche avant, panneau à scratch olive, poches latérales et sangles.
 - Test `test_recon_outfit_wears_its_kit`.
+- Chèche affiné : deux tours fins serrés autour du cou, pan mince plaqué sur la poitrine.
