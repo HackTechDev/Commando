@@ -123,6 +123,7 @@ var _crate: MeshInstance3D
 ## Contrôles des onglets, rafraîchis quand on change d'opérateur.
 var _name_edit: LineEdit
 var _callsign_edit: LineEdit
+var _name_tape_edit: LineEdit
 ## Blessure gardée de la dernière mission (`OperatorProfile.wound`).
 var _wound_info: Label
 var _option_buttons: Dictionary = {}
@@ -609,6 +610,12 @@ func _build_identity() -> Control:
 		var callsign := text.strip_edges()
 		profile().callsign = callsign if not callsign.is_empty() else OperatorProfile.defaults(current).callsign
 		_changed(false, "callsign"))
+	_name_tape_edit = _line_edit(box, "Bande nominative", OperatorProfile.NAME_TAPE_LENGTH, func(text: String) -> void:
+		var tape := OperatorProfile.clean_name_tape(text)
+		profile().name_tape = tape if not tape.is_empty() else OperatorProfile.defaults(current).name_tape
+		_changed(true, "name_tape", &"torso"))
+	_name_tape_edit.name = "NameTape"
+	_name_tape_edit.tooltip_text = "Indicatif d'équipe brodé sur l'épaule droite (tenue Multicam de reconnaissance)."
 	_wound_info = _note(box, "")
 	_wound_info.name = "WoundInfo"
 	_wound_info.add_theme_color_override(&"font_color", Color(0.95, 0.45, 0.35))
@@ -1153,6 +1160,8 @@ func _refresh_controls() -> void:
 		_name_edit.text = operator.name
 	if _callsign_edit.text != operator.callsign:
 		_callsign_edit.text = operator.callsign
+	if _name_tape_edit.text != operator.name_tape:
+		_name_tape_edit.text = operator.name_tape
 	_wound_info.visible = operator.wound > 0.0
 	_wound_info.text = "Blessé à la dernière mission : %d PV de moins au départ, il boite. Une trousse le soigne en mission." % roundi(operator.wound)
 	for key: StringName in _option_buttons:

@@ -205,6 +205,24 @@ func _key(keycode: Key, physical: Key = KEY_NONE, ctrl: bool = false, shift: boo
 
 ## Équipe de trois à sept : ajout jusqu'à `MAX_SIZE`, retrait des seuls
 ## opérateurs ajoutés, sauvegarde et relecture de l'équipe agrandie.
+## Bande nominative : différente pour chaque opérateur, relue du JSON,
+## nettoyée (majuscules, longueur), gardée par « Même tenue pour l'équipe ».
+func test_each_operator_has_its_own_name_tape() -> void:
+	var tapes: Array[String] = []
+	for i in OperatorRoster.MAX_SIZE:
+		tapes.append(OperatorProfile.defaults(i).name_tape)
+	for tape in tapes:
+		assert_eq(tapes.count(tape), 1, "%s unique" % tape)
+	var profile := OperatorProfile.defaults(2)
+	profile.name_tape = "LOUP-03"
+	assert_eq(OperatorProfile.from_dict(profile.to_dict(), 2).name_tape, "LOUP-03")
+	assert_eq(OperatorProfile.from_dict({"name_tape": "  ours-12345678 "}, 2).name_tape, "OURS-12345")
+	assert_eq(OperatorProfile.from_dict({}, 2).name_tape, "NEK-668", "défaut de Charlie")
+	var alpha := OperatorProfile.defaults(0)
+	alpha.copy_look_from(profile)
+	assert_eq(alpha.name_tape, "NEK-666", "la tenue ne copie pas la bande")
+
+
 func test_roster_grows_to_seven() -> void:
 	var roster := OperatorRoster.new()
 	assert_eq(roster.operators.size(), OperatorRoster.SIZE)

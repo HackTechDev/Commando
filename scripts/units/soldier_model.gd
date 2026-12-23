@@ -3343,13 +3343,14 @@ func _build_recon_kit(kit: Node3D, edge: StandardMaterial3D) -> void:
 	_box(medic, Vector3(0.03, 0.03, 0.004), Vector3(0.0, 0.01, 0.027), _m_red)
 
 
-## Texte de la bande nominative (épaule droite, tenue de reconnaissance).
+## Texte de la bande nominative (épaule droite, tenue de reconnaissance)
+## sans profil, ou d'un profil qui n'en a pas (`OperatorProfile.name_tape`).
 const NAME_TAPE := "NEK-666"
 
 
 ## Manche de la tenue de reconnaissance : pas de protège-bras ; panneau à
 ## scratch sur le haut du bras, bande nominative noire à lettres claires
-## `NAME_TAPE` (bras droit) ou drapeau basse visibilité (bras gauche).
+## `OperatorProfile.name_tape` (bras droit) ou drapeau basse visibilité (bras gauche).
 func _build_recon_sleeve(shoulder: Node3D, side: float, arm: float) -> void:
 	var out := 0.062 * arm
 	var panel := _pivot(shoulder, Vector3(out * side, -0.08, 0.0), "SleevePatches")
@@ -3360,7 +3361,7 @@ func _build_recon_sleeve(shoulder: Node3D, side: float, arm: float) -> void:
 		# Lettres brodées en relief, lisibles de l'extérieur du bras (avant
 		# du bras à gauche du lecteur).
 		var text := TextMesh.new()
-		text.text = NAME_TAPE
+		text.text = outfit.name_tape if outfit and not outfit.name_tape.is_empty() else NAME_TAPE
 		text.font_size = 24
 		text.pixel_size = 0.0005
 		text.depth = 0.001

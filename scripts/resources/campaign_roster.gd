@@ -60,6 +60,8 @@ static func recruit(index: int, rng: RandomNumberGenerator) -> OperatorProfile:
 	var female := rng.randf() < 0.3
 	profile.body = &"female" if female else &"male"
 	profile.callsign = CALLSIGNS[index % CALLSIGNS.size()]
+	# Bande nominative : à la suite de celles de l'équipe (NEK-666 à 672).
+	profile.name_tape = "NEK-%d" % (666 + OperatorRoster.MAX_SIZE + index)
 	var firsts := FIRST_NAMES_FEMALE if female else FIRST_NAMES_MALE
 	profile.name = "%s %s" % [firsts[rng.randi() % firsts.size()], LAST_NAMES[rng.randi() % LAST_NAMES.size()]]
 	profile.skin = rng.randi() % GearCatalog.SKINS.size()

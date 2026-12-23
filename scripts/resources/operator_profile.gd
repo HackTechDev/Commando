@@ -7,19 +7,24 @@ extends Resource
 
 ## Identités par défaut des trois opérateurs (indicatif, nom, visage).
 const DEFAULTS: Array[Dictionary] = [
-	{"callsign": "Alpha", "name": "Marc Delaunay", "skin": 1, "hair_style": &"short", "hair_color": 1, "beard": &"stubble"},
-	{"callsign": "Bravo", "name": "Inès Morel", "body": &"female", "skin": 2, "hair_style": &"long", "hair_color": 0, "beard": &"none"},
-	{"callsign": "Charlie", "name": "Karim Benali", "skin": 3, "hair_style": &"shaved", "hair_color": 0, "beard": &"full"},
+	{"callsign": "Alpha", "name_tape": "NEK-666", "name": "Marc Delaunay", "skin": 1, "hair_style": &"short", "hair_color": 1, "beard": &"stubble"},
+	{"callsign": "Bravo", "name_tape": "NEK-667", "name": "Inès Morel", "body": &"female", "skin": 2, "hair_style": &"long", "hair_color": 0, "beard": &"none"},
+	{"callsign": "Charlie", "name_tape": "NEK-668", "name": "Karim Benali", "skin": 3, "hair_style": &"shaved", "hair_color": 0, "beard": &"full"},
 	# Opérateurs qu'on ajoute à l'équipe (`OperatorRoster.add_operator`).
-	{"callsign": "Delta", "name": "Thomas Kerjean", "skin": 0, "hair_style": &"short", "hair_color": 2, "beard": &"none"},
-	{"callsign": "Echo", "name": "Léa Fontaine", "body": &"female", "skin": 1, "hair_style": &"ponytail", "hair_color": 1, "beard": &"none"},
-	{"callsign": "Foxtrot", "name": "Samuel Okafor", "skin": 4, "hair_style": &"afro", "hair_color": 0, "beard": &"stubble"},
-	{"callsign": "Golf", "name": "Hugo Varenne", "skin": 2, "hair_style": &"shaved", "hair_color": 1, "beard": &"full"},
+	{"callsign": "Delta", "name_tape": "NEK-669", "name": "Thomas Kerjean", "skin": 0, "hair_style": &"short", "hair_color": 2, "beard": &"none"},
+	{"callsign": "Echo", "name_tape": "NEK-670", "name": "Léa Fontaine", "body": &"female", "skin": 1, "hair_style": &"ponytail", "hair_color": 1, "beard": &"none"},
+	{"callsign": "Foxtrot", "name_tape": "NEK-671", "name": "Samuel Okafor", "skin": 4, "hair_style": &"afro", "hair_color": 0, "beard": &"stubble"},
+	{"callsign": "Golf", "name_tape": "NEK-672", "name": "Hugo Varenne", "skin": 2, "hair_style": &"shaved", "hair_color": 1, "beard": &"full"},
 ]
 
 # Identité.
 @export var name: String = ""
 @export var callsign: String = ""
+## Indicatif d'équipe brodé sur la bande nominative de l'épaule (tenue de
+## reconnaissance) : propre à chaque opérateur.
+@export var name_tape: String = ""
+## Longueur de la bande nominative (caractères).
+const NAME_TAPE_LENGTH := 10
 ## Morphologie (`GearCatalog.BODIES`) : silhouette et visage du modèle.
 @export var body: StringName = &"male"
 ## Indices dans `GearCatalog.SKINS` et `HAIR_COLORS`.
@@ -143,6 +148,12 @@ static func defaults(index: int) -> OperatorProfile:
 	for key: String in identity:
 		profile.set(key, identity[key])
 	return profile
+
+
+## Bande nominative saisie : majuscules, sans espaces au bord, coupée à
+## `NAME_TAPE_LENGTH`.
+static func clean_name_tape(text: String) -> String:
+	return text.strip_edges().to_upper().left(NAME_TAPE_LENGTH)
 
 
 ## Le JVN se fixe sur le casque : sans casque, il n'est pas porté.
@@ -270,7 +281,7 @@ func _assign(source: OperatorProfile, keys: Array[String]) -> void:
 
 ## Données JSON (couleurs en « rrggbb »).
 func to_dict() -> Dictionary:
-	var data := {"name": name, "callsign": callsign}
+	var data := {"name": name, "callsign": callsign, "name_tape": name_tape}
 	for key in _COLOR_KEYS:
 		data[key] = (get(key) as Color).to_html(false)
 	for key in _NAME_KEYS:
@@ -328,6 +339,10 @@ static func from_dict(data: Dictionary, index: int) -> OperatorProfile:
 			profile.set(key, clampi(int(value), 0, limits[key]))
 	if profile.callsign.is_empty():
 		profile.callsign = defaults(index).callsign
+	if data.get("name_tape") is String:
+		var tape := clean_name_tape(data["name_tape"])
+		if not tape.is_empty():
+			profile.name_tape = tape
 	var wound: Variant = data.get("wound")
 	if wound is int or wound is float:
 		profile.wound = clampf(float(wound), 0.0, 1000.0)

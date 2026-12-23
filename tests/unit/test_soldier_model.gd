@@ -273,5 +273,13 @@ func test_recon_outfit_wears_its_kit() -> void:
 		assert_not_null(soldier.find_child(part, true, false), part)
 	var letters := soldier.find_child("NameTapeText", true, false) as MeshInstance3D
 	assert_eq((letters.mesh as TextMesh).text, "NEK-666", "bande nominative")
+	var bravo := OperatorProfile.defaults(1)
+	bravo.set_clothing(&"recon")
+	var other := SoldierModel.new()
+	other.silent = true
+	other.outfit = bravo
+	add_child_autofree(other)
+	var tape := other.find_child("NameTapeText", true, false) as MeshInstance3D
+	assert_eq((tape.mesh as TextMesh).text, "NEK-667", "bande de l'opérateur")
 	for part in ["FrontPlate", "NeckGuard", "GroinGuard", "ArmGuard", "Radio"]:
 		assert_null(soldier.find_child(part, true, false), "pas de " + part)

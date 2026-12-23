@@ -3529,3 +3529,9 @@
 - Carte d'opérations : « ajouter un opérateur de la réserve » ouvre une place de plus, jusqu'à sept ; une place vide sans remplaçant reste vide et l'équipe part sans elle, à trois au moins.
 - En mission, les opérateurs au-delà de trois arrivent comme hors campagne ; un mort libère bien sa place (opérateur n : n-ième place occupée).
 - Tests `test_start_with_seven_operators`, `test_add_place_from_the_reserve`, `test_team_leaves_without_an_unfilled_place`, `test_reserve_member_joins_a_new_place`.
+
+## Bande nominative propre à chaque opérateur
+
+- Chaque opérateur a son indicatif d'équipe sur la bande nominative (`OperatorProfile.name_tape`) : NEK-666 pour Alpha, puis NEK-667 à NEK-672 jusqu'à Golf ; recrues de campagne à la suite (NEK-673 et au-delà).
+- Écran « Opérateurs », onglet Identité : champ « Bande nominative » (10 caractères, mis en majuscules), sauvegardé ; « Même tenue pour l'équipe » ne le copie pas.
+- Tests `test_each_operator_has_its_own_name_tape`, bande de Bravo dans `test_recon_outfit_wears_its_kit`.

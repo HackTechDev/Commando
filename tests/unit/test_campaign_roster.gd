@@ -89,6 +89,7 @@ func test_start_with_seven_operators() -> void:
 	assert_eq(roster.profile(6).callsign, "Golf")
 	assert_eq(roster.profile(7).callsign, "Hotel", "indicatif libre")
 	assert_eq(roster.profile(8).callsign, "India")
+	assert_eq(roster.profile(7).name_tape, "NEK-677", "bande à la suite de celles de l'équipe")
 	assert_eq(roster.mission_roster().operators.size(), 7)
 	assert_false(roster.can_add_place(), "sept au plus")
 
