@@ -223,6 +223,18 @@ func test_each_operator_has_its_own_name_tape() -> void:
 	assert_eq(alpha.name_tape, "NEK-666", "la tenue ne copie pas la bande")
 
 
+## Champ « Bande nominative » : en majuscules dès la frappe.
+func test_name_tape_field_shows_capitals() -> void:
+	var screen := await _open_screen()
+	var edit := screen.find_children("NameTape", "LineEdit", true, false)[0] as LineEdit
+	edit.text = "loup-02"
+	edit.caret_column = 4
+	edit.text_changed.emit("loup-02")
+	assert_eq(edit.text, "LOUP-02")
+	assert_eq(edit.caret_column, 4, "curseur à sa place")
+	assert_eq(screen.profile().name_tape, "LOUP-02")
+
+
 func test_roster_grows_to_seven() -> void:
 	var roster := OperatorRoster.new()
 	assert_eq(roster.operators.size(), OperatorRoster.SIZE)

@@ -3533,5 +3533,5 @@
 ## Bande nominative propre à chaque opérateur
 
 - Chaque opérateur a son indicatif d'équipe sur la bande nominative (`OperatorProfile.name_tape`) : NEK-666 pour Alpha, puis NEK-667 à NEK-672 jusqu'à Golf ; recrues de campagne à la suite (NEK-673 et au-delà).
-- Écran « Opérateurs », onglet Identité : champ « Bande nominative » (10 caractères, mis en majuscules), sauvegardé ; « Même tenue pour l'équipe » ne le copie pas.
+- Écran « Opérateurs », onglet Identité : champ « Bande nominative » (10 caractères, en majuscules dès la frappe), sauvegardé ; « Même tenue pour l'équipe » ne le copie pas.
 - Tests `test_each_operator_has_its_own_name_tape`, bande de Bravo dans `test_recon_outfit_wears_its_kit`.

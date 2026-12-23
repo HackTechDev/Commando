@@ -611,6 +611,11 @@ func _build_identity() -> Control:
 		profile().callsign = callsign if not callsign.is_empty() else OperatorProfile.defaults(current).callsign
 		_changed(false, "callsign"))
 	_name_tape_edit = _line_edit(box, "Bande nominative", OperatorProfile.NAME_TAPE_LENGTH, func(text: String) -> void:
+		# Majuscules dès la frappe, curseur gardé à sa place.
+		if text != text.to_upper():
+			var caret := _name_tape_edit.caret_column
+			_name_tape_edit.text = text.to_upper()
+			_name_tape_edit.caret_column = caret
 		var tape := OperatorProfile.clean_name_tape(text)
 		profile().name_tape = tape if not tape.is_empty() else OperatorProfile.defaults(current).name_tape
 		_changed(true, "name_tape", &"torso"))
