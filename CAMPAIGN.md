@@ -51,11 +51,12 @@ Exemples avec les cartes existantes :
 
 ### L'effectif de campagne
 
-`OperatorRoster` ne contient que trois opérateurs (`SIZE = 3`, apparence seulement, `user://operators.json`) et les cartes sont construites pour Alpha, Bravo et Charlie. La campagne a donc son propre effectif :
+`OperatorRoster` contient de trois à sept opérateurs (`SIZE = 3`, `MAX_SIZE = 7`, apparence seulement, `user://operators.json`) ; les cartes sont construites pour Alpha, Bravo et Charlie, les suivants arrivent en rangs à côté d'eux (`LevelRoot`). La campagne a son propre effectif :
 
-- **Propre à chaque emplacement** : au démarrage, copie des trois opérateurs personnalisés du joueur, plus une **réserve de recrues** générées (par exemple trois). `operators.json` n'est pas modifié.
-- **Opérateur tué** : marqué mort dans l'emplacement (mission, date), visible dans un **mémorial**. Avant la mission suivante, le joueur choisit son remplaçant parmi les recrues ; les places Alpha, Bravo, Charlie ne changent pas, les cartes non plus.
-- **Réserve épuisée** : s'il ne reste plus de quoi partir à trois, la campagne est perdue (variante possible : partir à deux sur les cartes qui le permettent).
+- **Propre à chaque emplacement** : au démarrage, copie des opérateurs personnalisés du joueur (trois à sept, une place chacun), plus une **réserve de recrues** générées (par exemple trois), sous des indicatifs que l'équipe ne porte pas. `operators.json` n'est pas modifié.
+- **Places en plus** : sur la carte d'opérations, un membre de la réserve peut prendre une nouvelle place, jusqu'à sept (`CampaignRoster.add_place`).
+- **Opérateur tué** : marqué mort dans l'emplacement (mission, date), visible dans un **mémorial**. Avant la mission suivante, le joueur choisit son remplaçant parmi les recrues ; les places ne changent pas, les cartes non plus. Sans remplaçant en réserve, la place reste vide et l'équipe part sans elle (opérateur n de la mission : n-ième place occupée).
+- **Réserve épuisée** : s'il ne reste plus de quoi partir à trois, la campagne est perdue.
 
 ### Les emplacements de sauvegarde
 

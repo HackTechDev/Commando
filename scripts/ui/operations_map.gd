@@ -338,19 +338,19 @@ func select(entry: CampaignMission) -> void:
 func _refresh_launch() -> void:
 	var playable := selected != null and campaign.status_of(selected, save.facts) == CampaignInfo.Status.AVAILABLE and outcome().is_empty()
 	_launch.disabled = not playable or not team.can_deploy()
-	_launch.tooltip_text = "" if team.can_deploy() else "Choisissez un remplaçant pour chaque place vide."
+	_launch.tooltip_text = "" if team.can_deploy() else "Choisissez un remplaçant pour chaque place vide (il faut au moins %d opérateurs)." % CampaignRoster.TEAM_SIZE
 
 
 func _refresh_team() -> void:
 	for child in _team_box.get_children():
 		_team_box.remove_child(child)
 		child.queue_free()
-	for place in CampaignRoster.TEAM_SIZE:
+	for place in team.team.size():
 		var row := HBoxContainer.new()
 		row.name = "Place%d" % place
 		_team_box.add_child(row)
 		var slot_name := Label.new()
-		slot_name.text = ["Place 1", "Place 2", "Place 3"][place]
+		slot_name.text = "Place %d" % (place + 1)
 		slot_name.custom_minimum_size = Vector2(70, 0)
 		slot_name.modulate = Color(1, 1, 1, 0.6)
 		row.add_child(slot_name)
@@ -360,6 +360,12 @@ func _refresh_team() -> void:
 			var profile := team.profile(member)
 			who.text = "%s — %s%s" % [profile.callsign, profile.name, "  (blessé)" if profile.wound > 0.0 else ""]
 			row.add_child(who)
+		elif team.reserve().is_empty():
+			var empty := Label.new()
+			empty.name = "Vacant"
+			empty.text = "— vide : personne en réserve, l'équipe part sans lui —"
+			empty.modulate = Color(1, 1, 1, 0.6)
+			row.add_child(empty)
 		else:
 			var pick := OptionButton.new()
 			pick.name = "Replacement"
@@ -370,6 +376,25 @@ func _refresh_team() -> void:
 			pick.item_selected.connect(func(index: int) -> void:
 				replace(place, pick.get_item_id(index)))
 			row.add_child(pick)
+	if team.can_add_place():
+		# Place de plus (jusqu'à sept) pour un membre de la réserve.
+		var row := HBoxContainer.new()
+		row.name = "NewPlace"
+		_team_box.add_child(row)
+		var slot_name := Label.new()
+		slot_name.text = "Place %d" % (team.team.size() + 1)
+		slot_name.custom_minimum_size = Vector2(70, 0)
+		slot_name.modulate = Color(1, 1, 1, 0.6)
+		row.add_child(slot_name)
+		var pick := OptionButton.new()
+		pick.name = "AddMember"
+		pick.add_item("— ajouter un opérateur de la réserve (%d au plus) —" % CampaignRoster.MAX_PLACES, -1)
+		for free in team.reserve():
+			var profile := team.profile(free)
+			pick.add_item("%s — %s" % [profile.callsign, profile.name], free)
+		pick.item_selected.connect(func(index: int) -> void:
+			add_member(pick.get_item_id(index)))
+		row.add_child(pick)
 	var reserve: Array[String] = []
 	for free in team.reserve():
 		reserve.append(team.profile(free).callsign)
@@ -384,6 +409,16 @@ func _refresh_team() -> void:
 ## Met le membre `member` à la place vide `place` et enregistre.
 func replace(place: int, member: int) -> void:
 	if member < 0 or not team.assign(place, member):
+		return
+	save.roster = team.to_dict()
+	save.save()
+	_refresh_team()
+
+
+## Ouvre une place de plus pour le membre `member` de la réserve et
+## enregistre.
+func add_member(member: int) -> void:
+	if member < 0 or not team.add_place(member):
 		return
 	save.roster = team.to_dict()
 	save.save()

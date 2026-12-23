@@ -76,10 +76,13 @@ static func end_mission(tree: SceneTree, success: bool) -> void:
 	var title := mission.title()
 	# Un mort quitte le groupe « commandos » : on parcourt la scène.
 	var scene := tree.current_scene
+	# Opérateur n : n-ième place occupée au départ (relevé avant les morts,
+	# qui vident leur place).
+	var deployed := _team.deployed_places()
 	for node in scene.find_children("*", "Node3D", true, false) if scene else []:
 		var unit := node as Commando
-		if unit and unit.use_roster and unit.is_dead and unit.unit_index <= CampaignRoster.TEAM_SIZE:
-			_team.record_death(unit.unit_index - 1, title)
+		if unit and unit.use_roster and unit.is_dead and unit.unit_index <= deployed.size():
+			_team.record_death(deployed[unit.unit_index - 1], title)
 	var report := MissionReport.of(tree)
 	active.roster = _team.to_dict()
 	active.finish(success, report.elapsed() if report else 0.0)

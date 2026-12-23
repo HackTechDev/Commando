@@ -1,14 +1,18 @@
 class_name CampaignRoster
 extends RefCounted
 ## Effectif d'une campagne (propre à un emplacement, `CampaignSave.roster`) :
-## les trois opérateurs du joueur, copiés au début, et une réserve de
-## recrues générées. Trois places partent en mission (Alpha, Bravo,
-## Charlie : les cartes sont faites pour elles) ; un opérateur tué l'est
-## pour toute la campagne et sa place reste vide jusqu'au choix d'un
-## remplaçant. Le fichier des opérateurs du joueur n'est jamais modifié.
+## les opérateurs du joueur (trois à sept), copiés au début, et une réserve
+## de recrues générées. Chaque opérateur copié a sa place en mission ; on
+## en ouvre d'autres, jusqu'à sept, avec des membres de la réserve. Un
+## opérateur tué l'est pour toute la campagne et sa place reste vide
+## jusqu'au choix d'un remplaçant ; faute de remplaçant, l'équipe part sans
+## lui, à trois au moins. Le fichier des opérateurs du joueur n'est jamais
+## modifié.
 
-## Places en mission.
+## Opérateurs en mission au moins : en dessous, la campagne est perdue.
 const TEAM_SIZE := OperatorRoster.SIZE
+## Places en mission au plus.
+const MAX_PLACES := OperatorRoster.MAX_SIZE
 ## Indicatifs des recrues, dans l'ordre.
 const CALLSIGNS: Array[String] = ["Delta", "Echo", "Foxtrot", "Golf", "Hotel", "India", "Juliett", "Kilo", "Lima", "Mike"]
 const FIRST_NAMES_MALE: Array[String] = ["Julien", "Thomas", "Yanis", "Hugo", "Antoine", "Malik", "Lucas", "Nicolas", "Bastien", "Omar"]
@@ -26,14 +30,22 @@ var team: Array[int] = []
 ## recrues tirées de `seed`.
 static func start(source: OperatorRoster, recruits: int, seed: int = 0) -> CampaignRoster:
 	var roster := CampaignRoster.new()
-	for i in TEAM_SIZE:
+	var places := clampi(source.operators.size(), TEAM_SIZE, MAX_PLACES)
+	var used: Array[String] = []
+	for i in places:
 		var profile := source.operators[i].copy() if i < source.operators.size() else OperatorProfile.defaults(i)
 		roster.members.append(_member(profile))
 		roster.team.append(i)
+		used.append(profile.callsign)
 	var rng := RandomNumberGenerator.new()
 	rng.seed = seed
+	# Indicatifs des recrues : ceux que l'équipe ne porte pas déjà.
+	var next := 0
 	for i in recruits:
-		roster.members.append(_member(recruit(i, rng)))
+		while next < CALLSIGNS.size() - 1 and used.has(CALLSIGNS[next]):
+			next += 1
+		roster.members.append(_member(recruit(next, rng)))
+		next += 1
 	return roster
 
 
@@ -96,7 +108,7 @@ func reserve() -> Array[int]:
 	return result
 
 
-## Places vides (0 à 2).
+## Places vides (à partir de 0).
 func vacancies() -> Array[int]:
 	var result: Array[int] = []
 	for place in team.size():
@@ -125,6 +137,30 @@ func assign(place: int, member: int) -> bool:
 	return true
 
 
+## Vrai si l'on peut ouvrir une place de plus (`MAX_PLACES`) pour un membre
+## de la réserve.
+func can_add_place() -> bool:
+	return team.size() < MAX_PLACES and not reserve().is_empty()
+
+
+## Ouvre une place pour le membre `member` (vivant, en réserve) ; renvoie
+## faux si l'équipe est complète ou s'il n'est pas en réserve.
+func add_place(member: int) -> bool:
+	if team.size() >= MAX_PLACES or not reserve().has(member):
+		return false
+	team.append(member)
+	return true
+
+
+## Places occupées, dans l'ordre : l'équipe de mission (opérateur 1, 2…).
+func deployed_places() -> Array[int]:
+	var result: Array[int] = []
+	for place in team.size():
+		if team[place] >= 0:
+			result.append(place)
+	return result
+
+
 ## Remplit les places vides avec les premiers de la réserve.
 func fill_vacancies() -> void:
 	for place in vacancies():
@@ -134,9 +170,12 @@ func fill_vacancies() -> void:
 		team[place] = free[0]
 
 
-## Vrai si l'équipe peut partir : trois places occupées.
+## Vrai si l'équipe peut partir : trois opérateurs au moins, et pas de
+## place vide qu'un membre de la réserve pourrait prendre.
 func can_deploy() -> bool:
-	return vacancies().is_empty()
+	if deployed_places().size() < TEAM_SIZE:
+		return false
+	return vacancies().is_empty() or reserve().is_empty()
 
 
 ## Vrai s'il ne reste plus assez de vivants pour partir : campagne perdue.
@@ -145,15 +184,17 @@ func is_exhausted() -> bool:
 
 
 ## Équipe de mission, à donner à `OperatorRoster.use` : les profils des
-## trois places, partagés (blessures et bilan de la mission se reportent
-## dans l'effectif), ou null si une place est vide.
+## places occupées (`deployed_places`, dans l'ordre), partagés (blessures
+## et bilan de la mission se reportent dans l'effectif), ou null si
+## l'équipe ne peut pas partir.
 func mission_roster() -> OperatorRoster:
 	if not can_deploy():
 		return null
 	var roster := OperatorRoster.new()
 	roster.persistent = false
-	for place in TEAM_SIZE:
-		roster.operators[place] = profile(team[place])
+	roster.operators.clear()
+	for place in deployed_places():
+		roster.operators.append(profile(team[place]))
 	return roster
 
 
@@ -186,7 +227,10 @@ static func from_dict(data: Dictionary) -> CampaignRoster:
 			member["died_on"] = str(entry.get("died_on", ""))
 			roster.members.append(member)
 	var places: Variant = data.get("team", [])
-	for place in TEAM_SIZE:
+	var count := TEAM_SIZE
+	if places is Array:
+		count = clampi((places as Array).size(), TEAM_SIZE, MAX_PLACES)
+	for place in count:
 		var member := -1
 		if places is Array and place < (places as Array).size():
 			member = int(places[place])

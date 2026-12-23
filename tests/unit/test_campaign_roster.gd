@@ -76,3 +76,50 @@ func test_unreadable_data_gives_empty_places() -> void:
 	var back := CampaignRoster.from_dict({"team": [9, "x"]})
 	assert_eq(back.team, [-1, -1, -1] as Array[int])
 	assert_true(back.is_exhausted())
+
+
+## Équipe du joueur agrandie (sept) : sept places, recrues sous d'autres
+## indicatifs que les siens.
+func test_start_with_seven_operators() -> void:
+	var source := OperatorRoster.new()
+	while source.add_operator() >= 0:
+		pass
+	var roster := CampaignRoster.start(source, 2, 7)
+	assert_eq(roster.team, [0, 1, 2, 3, 4, 5, 6] as Array[int])
+	assert_eq(roster.profile(6).callsign, "Golf")
+	assert_eq(roster.profile(7).callsign, "Hotel", "indicatif libre")
+	assert_eq(roster.profile(8).callsign, "India")
+	assert_eq(roster.mission_roster().operators.size(), 7)
+	assert_false(roster.can_add_place(), "sept au plus")
+
+
+## Une place de plus pour un membre de la réserve, jusqu'à sept.
+func test_add_place_from_the_reserve() -> void:
+	var roster := _roster(5)
+	assert_true(roster.can_add_place())
+	assert_false(roster.add_place(0), "déjà en mission")
+	assert_true(roster.add_place(3))
+	assert_eq(roster.team, [0, 1, 2, 3] as Array[int])
+	for member in [4, 5, 6]:
+		assert_true(roster.add_place(member))
+	assert_false(roster.add_place(7), "sept places au plus")
+	assert_eq(roster.mission_roster().operators.size(), 7)
+	var back := CampaignRoster.from_dict(JSON.parse_string(JSON.stringify(roster.to_dict())))
+	assert_eq(back.team.size(), 7, "places relues")
+
+
+## Une place vide sans remplaçant : l'équipe part sans elle, à trois au
+## moins ; l'opérateur n de la mission est la n-ième place occupée.
+func test_team_leaves_without_an_unfilled_place() -> void:
+	var roster := _roster(1)
+	roster.add_place(3)
+	roster.record_death(1, "x")
+	assert_true(roster.reserve().is_empty())
+	assert_true(roster.can_deploy(), "quatre places, trois vivants")
+	assert_eq(roster.deployed_places(), [0, 2, 3] as Array[int])
+	var team := roster.mission_roster()
+	assert_eq(team.operators.size(), 3)
+	assert_eq(team.profile(2).callsign, roster.profile(2).callsign)
+	roster.record_death(2, "x")
+	assert_false(roster.can_deploy(), "moins de trois")
+	assert_true(roster.is_exhausted())

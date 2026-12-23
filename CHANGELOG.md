@@ -3522,3 +3522,10 @@
 - Touche « Opérateur 7 » (7 du pavé numérique par défaut, modifiable dans les options).
 - La campagne reste à trois opérateurs.
 - Tests `test_roster_grows_to_seven`, `test_screen_adds_and_removes_operators`, `test_added_operators_join_the_team_on_the_map`.
+
+## Campagne jusqu'à sept opérateurs
+
+- L'effectif de campagne prend tous les opérateurs du joueur au démarrage (trois à sept), une place chacun ; les recrues prennent des indicatifs libres.
+- Carte d'opérations : « ajouter un opérateur de la réserve » ouvre une place de plus, jusqu'à sept ; une place vide sans remplaçant reste vide et l'équipe part sans elle, à trois au moins.
+- En mission, les opérateurs au-delà de trois arrivent comme hors campagne ; un mort libère bien sa place (opérateur n : n-ième place occupée).
+- Tests `test_start_with_seven_operators`, `test_add_place_from_the_reserve`, `test_team_leaves_without_an_unfilled_place`, `test_reserve_member_joins_a_new_place`.

@@ -130,7 +130,7 @@ Le script copie les cartes choisies et les seules textures qu'elles utilisent (p
 
 ## Contrôles
 
-Équipe : trois opérateurs au départ (Alpha, Bravo, Charlie), jusqu'à sept. Dans l'écran « Opérateurs », le bouton « + » au bout des portraits en ajoute un (Delta, Echo, Foxtrot, Golf), « Retirer de l'équipe » renvoie un opérateur ajouté (Ctrl+Z annule). En mission, les opérateurs ajoutés arrivent en rangs à côté de l'équipe, du côté le plus loin des ennemis ; la campagne reste à trois.
+Équipe : trois opérateurs au départ (Alpha, Bravo, Charlie), jusqu'à sept. Dans l'écran « Opérateurs », le bouton « + » au bout des portraits en ajoute un (Delta, Echo, Foxtrot, Golf), « Retirer de l'équipe » renvoie un opérateur ajouté (Ctrl+Z annule). En mission, les opérateurs ajoutés arrivent en rangs à côté de l'équipe, du côté le plus loin des ennemis. En campagne aussi : l'équipe part avec autant de places que d'opérateurs au démarrage.
 
 | Action | Touche (AZERTY) |
 |---|---|
@@ -274,7 +274,7 @@ Les touches sont définies par position physique dans l'InputMap : sur un clavie
 
 ## Campagne
 
-Onglet « Campagnes » du choix de carte : « Nouvelle campagne » dans un des trois emplacements de sauvegarde, puis la carte d'opérations. Les missions s'y débloquent en branches (choix exclusifs, branches d'échec, missions facultatives) ; un opérateur tué l'est pour toute la campagne et une recrue de la réserve prend sa place. Pas de « Recommencer » : un échec ouvre une autre mission, et abandonner (menu de pause) compte comme un échec. Plan et règles : `CAMPAIGN.md` ; campagnes dans `campaigns/` (`CampaignInfo`).
+Onglet « Campagnes » du choix de carte : « Nouvelle campagne » dans un des trois emplacements de sauvegarde, puis la carte d'opérations. Les missions s'y débloquent en branches (choix exclusifs, branches d'échec, missions facultatives) ; un opérateur tué l'est pour toute la campagne et une recrue de la réserve prend sa place. L'équipe compte autant de places que d'opérateurs au démarrage (trois à sept) ; on en ouvre d'autres, jusqu'à sept, avec des membres de la réserve (« ajouter un opérateur de la réserve » sous l'équipe) ; une place vide sans remplaçant reste vide et l'équipe part sans elle, à trois au moins. Pas de « Recommencer » : un échec ouvre une autre mission, et abandonner (menu de pause) compte comme un échec. Plan et règles : `CAMPAIGN.md` ; campagnes dans `campaigns/` (`CampaignInfo`).
 
 ## Éditeur de mission
 

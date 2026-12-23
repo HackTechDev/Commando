@@ -82,6 +82,14 @@ func test_dead_operator_must_be_replaced_before_launch() -> void:
 	assert_string_contains((map.find_child("Memorial", true, false) as Label).text, "La Tour")
 
 
+func test_reserve_member_joins_a_new_place() -> void:
+	var map := _open()
+	assert_not_null(map.find_child("AddMember", true, false))
+	map.add_member(4)
+	assert_eq(CampaignRoster.from_dict(CampaignSave.read(1).roster).team, [0, 1, 2, 4] as Array[int], "place ajoutée enregistrée")
+	assert_not_null(map.find_child("Place3", true, false))
+
+
 func test_victory_shows_the_ending_and_blocks_launch() -> void:
 	for id: StringName in [&"tower", &"rainy", &"harbor", &"beachhead", &"airlift", &"silentpass", &"steamroller", &"walker_valley", &"last_flight", &"mantis_lz", &"prometheus_raid"]:
 		_save.facts.append(CampaignMission.fact(id, "played"))
