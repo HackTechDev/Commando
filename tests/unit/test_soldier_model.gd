@@ -255,3 +255,21 @@ func test_multicam_outfit_wears_its_protections() -> void:
 	assert_null(soldier.find_child("AdminPouch", true, false), "écussons cousus à la place")
 	var texture := GearCatalog.camo_texture(&"multicam")
 	assert_eq(texture.get_width(), GearCatalog.MULTICAM_SIZE)
+
+
+## Tenue Multicam de reconnaissance (vidéo de référence) : chapeau de
+## brousse, masque grillagé, chèche, harnais sans plaques, sac d'assaut.
+func test_recon_outfit_wears_its_kit() -> void:
+	var profile := OperatorProfile.new()
+	profile.set_clothing(&"recon")
+	assert_false(profile.is_civilian(), "tenue militaire")
+	assert_eq(profile.camo, &"multicam")
+	assert_eq(profile.headwear, &"boonie")
+	var soldier := SoldierModel.new()
+	soldier.silent = true
+	soldier.outfit = profile
+	add_child_autofree(soldier)
+	for part in ["MeshMask", "Shemagh", "RigPanel", "HangerPouch", "Magazine", "DumpPouch", "NameTape", "VelcroPatch", "Headwear", "Balaclava", "KnuckleGuard"]:
+		assert_not_null(soldier.find_child(part, true, false), part)
+	for part in ["FrontPlate", "NeckGuard", "GroinGuard", "ArmGuard", "Radio"]:
+		assert_null(soldier.find_child(part, true, false), "pas de " + part)

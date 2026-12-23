@@ -3503,3 +3503,12 @@
 - Palette « Extraction et véhicules » : ajout du Pelican et du Sky Master d'extraction, du Serenity, de la vedette et de l'aéroglisseur ; tous les véhicules du jeu se posent désormais d'un clic.
 - Scénario `tools/editor_check/vehicles.gd` : pose dans l'éditeur chacun des 20 véhicules de la palette (alliés et ennemis), vérifie qu'il est construit et que seul son nœud est enregistré, puis annule. Tous passent.
 - `tests/levels/test_hill.gd` : type explicite d'une variable (erreur d'analyse qui empêchait le fichier de se charger).
+
+## Tenue Multicam de reconnaissance
+
+- Nouvelle tenue dans l'écran « Opérateurs » (onglet Tenue), d'après une vidéo de référence : Multicam complet, chapeau de brousse camouflé, cagoule et masque grillagé olive sur le bas du visage, chèche olive autour du cou, casque audio.
+- Harnais de poitrine sans plaques : quatre chargeurs noirs qui dépassent, poche administrative suspendue avec drapeau basse visibilité, bretelles en H croisées dans le dos.
+- Ceinturon rembourré, porte-chargeur de pistolet, grande poche de vidage ouverte sur la hanche gauche, poche médicale, holster de cuisse.
+- Bande nominative noire sur l'épaule droite, drapeau basse visibilité sur la gauche (pas de protège-bras) ; gants renforcés, montre, rangers coyote, genouillères.
+- Sac d'assaut à poche avant, panneau à scratch olive, poches latérales et sangles.
+- Test `test_recon_outfit_wears_its_kit`.

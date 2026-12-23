@@ -68,6 +68,17 @@ const CLOTHING: Dictionary = {
 		},
 		"military": true,
 	},
+	&"recon": {
+		"name": "Multicam de reconnaissance",
+		"description": "Multicam de patrouille longue : chapeau de brousse, cagoule et masque grillagé olive, chèche autour du cou, harnais de poitrine à chargeurs (sans plaques), grande poche de vidage, holster de cuisse, sac d'assaut à écusson, bande nominative sur l'épaule. Plus léger d'allure que la tenue d'assaut, pas plus discret pour autant.",
+		"look": {
+			"camo": &"multicam", "pants_camo": &"=", "vest_camo": &"multicam", "headwear_camo": &"multicam",
+			"vest_color": Color(0.55, 0.5, 0.37), "headwear_color": Color(0.6, 0.54, 0.4),
+			"headwear": &"boonie", "balaclava": true, "sunglasses": false, "headset": true, "vest": true,
+			"backpack": true, "knee_pads": true, "nvg": false, "radio": false,
+		},
+		"military": true,
+	},
 	&"suit": {
 		"name": "Costume-cravate",
 		"description": "Pour une réception, un gala, un quartier d'affaires.",
