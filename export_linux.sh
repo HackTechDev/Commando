@@ -142,6 +142,9 @@ if $check; then
 	echo "Vérification : lancement sans affichage…"
 	run_log="$(mktemp)"
 	timeout 120 "$BINARY" --headless --quit-after 600 >"$run_log" 2>&1 || true
+	# Ressources encore tenues quand on coupe le jeu (« … at exit ») : sans
+	# conséquence, ce ne sont pas des erreurs du jeu.
+	sed -i -E '/^ERROR: .* at exit/d' "$run_log"
 	if grep -qE "^(ERROR|SCRIPT ERROR)" "$run_log"; then
 		grep -E -A1 "^(ERROR|SCRIPT ERROR)" "$run_log" >&2
 		rm -f "$run_log"

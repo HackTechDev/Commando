@@ -3543,3 +3543,8 @@
 - Une escalade, un coup, un lancer ou un projectile en vol fait attendre la sauvegarde, qui part dès la fin de l'action (abandon après 15 s).
 - Refusée en campagne (pertes définitives) et une fois la mission terminée.
 - Les nœuds sans nom fixe (parois du Serenity et du Pelican) retrouvent leur état.
+
+## Construction du site web
+
+- Script `build_website.sh` : exporte la version Linux, vérifie qu'elle se lance, met le site à jour (`update_website.sh`), puis contrôle l'empreinte, les liens et les images de la page. Options `--no-export` et `--serve [port]` ; refuse d'exporter des changements non commités.
+- `export_linux.sh --check` ne prend plus pour une erreur les messages de Godot à la fermeture du jeu.

@@ -78,6 +78,8 @@ tirés du paquet `Godot_v4.7.2-stable_export_templates.tpz`), puis :
 ./export_linux.sh --debug     # export en mode débogage
 ./export_linux.sh --no-site   # export sans toucher au site web
 ./update_website.sh           # met le site web à jour avec la dernière archive de build/
+./build_website.sh            # tout d'un coup : export, essai de lancement, mise à jour et contrôle du site
+./build_website.sh --no-export --serve   # reprend la dernière archive, puis sert le site sur http://localhost:8000
 ```
 
 Si le site web du jeu existe (`../Commando_website`, ou le dossier donné par
