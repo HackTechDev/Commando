@@ -356,10 +356,7 @@ func order_move(target: Vector3, run: bool) -> void:
 		var unit := selected[i]
 		var aircraft := Tiltrotor.carrying(get_tree(), unit)
 		if aircraft and aircraft.crew_door_open():
-			_issue(unit, func() -> bool:
-				if not aircraft.request_door_exit(unit, point, run):
-					unit.move_to(point, run)
-				return true, point, &"move")
+			_issue(unit, unit.leave_aircraft.bind(aircraft, point, run), point, &"move")
 			continue
 		_issue(selected[i], selected[i].move_to.bind(point, run), point, &"move")
 
@@ -560,9 +557,7 @@ func stop_walkers(only_runners: bool = false) -> bool:
 func reload() -> void:
 	for unit in selected:
 		if planning:
-			_gesture(unit, func() -> bool:
-				unit.reload()
-				return true, &"reload", "rechargement")
+			_gesture(unit, unit.reload, &"reload", "rechargement")
 		else:
 			unit.reload()
 
@@ -573,9 +568,7 @@ func toggle_sling() -> void:
 	var sling := selected.any(func(unit: Commando) -> bool: return not unit.weapon_slung)
 	for unit in selected:
 		if planning:
-			_gesture(unit, func() -> bool:
-				unit.weapon_slung = sling
-				return true, &"sling", "arme à l'épaule" if sling else "arme en main")
+			_gesture(unit, unit.set.bind(&"weapon_slung", sling), &"sling", "arme à l'épaule" if sling else "arme en main")
 		else:
 			unit.weapon_slung = sling
 
@@ -589,10 +582,7 @@ func toggle_posture(posture: SoldierModel.Posture) -> void:
 		# Bascule par rapport à la posture qu'aura l'unité à ce moment de
 		# l'enchaînement ; à l'exécution, elle prend cette posture-là.
 		var target := SoldierModel.Posture.STANDING if _planned_posture(unit) == posture else posture
-		_gesture(unit, func() -> bool:
-			if unit.posture != target:
-				unit.toggle_posture(unit.posture if target == SoldierModel.Posture.STANDING else target)
-			return true, &"posture", POSTURE_NAMES[target], {"posture": target})
+		_gesture(unit, unit.take_posture.bind(target), &"posture", POSTURE_NAMES[target], {"posture": target})
 
 
 ## Confie un lancer de grenade vers `target` à l'unité sélectionnée la plus
@@ -756,9 +746,7 @@ func dive(toward: Vector3) -> bool:
 func switch_weapons() -> void:
 	for unit in selected:
 		if planning:
-			_gesture(unit, func() -> bool:
-				unit.switch_weapon()
-				return true, &"weapon", "changement d'arme")
+			_gesture(unit, unit.swap_weapon, &"weapon", "changement d'arme")
 		else:
 			unit.switch_weapon()
 
@@ -785,3 +773,96 @@ func _by_index() -> Array[Commando]:
 	var candidates: Array[Commando] = selected.duplicate()
 	candidates.sort_custom(func(a: Commando, b: Commando) -> bool: return a.unit_index < b.unit_index)
 	return candidates
+
+
+# --- Sauvegarde rapide (`QuickSave`) -------------------------------------------
+
+## Sélection, ordre en cours de chaque opérateur, ordres préparés,
+## enchaînements et signaux de la carte `root`, en données.
+func save_orders(root: Node) -> Dictionary:
+	var data := {"selected": _paths(root, selected), "current": [], "planning": planning,
+		"plans": [], "chains": [], "syncs": {}, "run": _run}
+	for node in get_tree().get_nodes_in_group(&"commandos"):
+		var unit := node as Commando
+		var call := EnemyErrand.pack_call(unit.current_call(), root) if unit else {}
+		if not call.is_empty():
+			(data["current"] as Array).append(call)
+	for unit: Commando in planned_chains():
+		(data["plans"] as Array).append({"unit": String(root.get_path_to(unit)), "queue": _pack_queue(root, _plans[unit])})
+	for unit: Commando in running_chains():
+		var chain: Dictionary = _chains[unit]
+		(data["chains"] as Array).append({"unit": String(root.get_path_to(unit)), "queue": _pack_queue(root, chain["queue"]),
+			"wait": chain["wait"], "sync": chain.get("sync", "")})
+	for key: String in _syncs:
+		data["syncs"][key] = {"members": _paths(root, _syncs[key]["members"]), "arrived": _paths(root, _syncs[key]["arrived"])}
+	return data
+
+
+## Rend ce qu'a donné `save_orders` : les ordres en cours repartent, les
+## enchaînements reprennent où ils en étaient.
+func load_orders(root: Node, data: Dictionary) -> void:
+	_plans.clear()
+	_chains.clear()
+	_syncs.clear()
+	_run = data.get("run", _run)
+	for packed: Dictionary in data.get("current", []):
+		var call := EnemyErrand.unpack_call(packed, root)
+		if call.is_valid():
+			call.call()
+	for key: String in data.get("syncs", {}):
+		var sync: Dictionary = data["syncs"][key]
+		_syncs[key] = {"members": _units(root, sync["members"]), "arrived": _units(root, sync["arrived"])}
+	for entry: Dictionary in data.get("chains", []):
+		var unit := root.get_node_or_null(NodePath(entry["unit"])) as Commando
+		if unit == null or unit.is_dead:
+			continue
+		_chains[unit] = {"queue": _unpack_queue(root, entry["queue"]), "wait": entry["wait"]}
+		if entry["sync"] != "":
+			_chains[unit]["sync"] = entry["sync"]
+	select(_units(root, data.get("selected", [])))
+	set_planning(data.get("planning", false))
+	for entry: Dictionary in data.get("plans", []):
+		var unit := root.get_node_or_null(NodePath(entry["unit"])) as Commando
+		var queue := _unpack_queue(root, entry["queue"])
+		if unit and not queue.is_empty():
+			_plans[unit] = queue
+	plans_changed.emit()
+
+
+func _pack_queue(root: Node, queue: Array) -> Array:
+	var packed: Array = []
+	for order: Dictionary in queue:
+		var copy := order.duplicate()
+		copy.erase("call")
+		copy["packed"] = EnemyErrand.pack_call(order["call"], root)
+		packed.append(copy)
+	return packed
+
+
+## Étapes rendues ; celle dont l'appel ne se retrouve pas est retirée.
+func _unpack_queue(root: Node, packed: Array) -> Array:
+	var queue: Array = []
+	for entry: Dictionary in packed:
+		var order := entry.duplicate()
+		order.erase("packed")
+		order["call"] = EnemyErrand.unpack_call(entry["packed"], root)
+		if order["kind"] == &"sync" or (order["call"] as Callable).is_valid():
+			queue.append(order)
+	return queue
+
+
+func _paths(root: Node, units: Array) -> Array[String]:
+	var paths: Array[String] = []
+	for unit: Variant in units:
+		if is_instance_valid(unit) and root.is_ancestor_of(unit):
+			paths.append(String(root.get_path_to(unit)))
+	return paths
+
+
+func _units(root: Node, paths: Array) -> Array[Commando]:
+	var units: Array[Commando] = []
+	for path: String in paths:
+		var unit := root.get_node_or_null(NodePath(path)) as Commando
+		if unit and not unit.is_dead:
+			units.append(unit)
+	return units

@@ -34,6 +34,12 @@ static func grip_point(target: Climbable, toward: Vector3, height: float) -> Vec
 	return point
 
 
+func as_call() -> Callable:
+	if not is_instance_valid(crate):
+		return Callable()
+	return unit.handle_crate.bind(crate, crate.global_position + side * 2.0)
+
+
 func start() -> void:
 	crate.add_handler(unit)
 	unit.add_collision_exception_with(crate)

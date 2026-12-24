@@ -43,6 +43,13 @@ func hands_free() -> bool:
 	return false
 
 
+## Appel qui redonnerait cette action à l'opérateur (méthode de `Commando` et
+## ses arguments), pour la sauvegarde rapide ; invalide : elle ne se reprend
+## pas.
+func as_call() -> Callable:
+	return Callable()
+
+
 ## Point regardé pendant l'action (`Vector3.INF` : aucun).
 func look_point() -> Vector3:
 	return Vector3.INF

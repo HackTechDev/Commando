@@ -48,7 +48,7 @@ var _hidden_marks: Array[Node3D] = []
 
 
 func _ready() -> void:
-	if not IntroCinematic.enabled or not Settings.intro_cinematic():
+	if not IntroCinematic.enabled or QuickSave.is_resuming() or not Settings.intro_cinematic():
 		queue_free()
 		return
 	_ship = get_node_or_null(ship) as Node3D

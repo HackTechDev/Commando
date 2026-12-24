@@ -45,6 +45,7 @@ const GROUPS: Array = [
 	["Partie", [
 		[&"tactical_pause", "Pause tactique"], [&"plan_orders", "Préparer des ordres simultanés"],
 		[&"execute_orders", "Exécuter les ordres simultanés"], [&"undo_order", "Retirer le dernier ordre préparé"], [&"plan_sync", "Signal entre opérateurs (ordres simultanés)"],
+		[&"quick_save", "Sauvegarde rapide"], [&"quick_load", "Charger la sauvegarde rapide"],
 		[&"toggle_help", "Aide"], [&"toggle_objectives", "Journal des objectifs"], [&"toggle_minimap", "Minicarte"], [&"toggle_tip", "Astuce (fenêtre d'aide d'une carte)"],
 		[&"toggle_aircraft_hull", "Coque de l'appareil, caisse du Viper, Wardog : opaque / transparente ou découpée"],
 	]],

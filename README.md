@@ -260,6 +260,7 @@ Le script copie les cartes choisies et les seules textures qu'elles utilisent (p
 | Aide (toutes les commandes, jeu en pause) | F1 (Échap ou clic pour fermer) |
 | Journal des objectifs / minicarte | F2 / F3 (clic sur la minicarte : centrer la caméra) |
 | Masquer / afficher l'astuce (didacticiel, carte du Serenity ; sur cette dernière, le choix est retenu d'une partie à l'autre) | F4 (ou × et « ? Astuce ») |
+| Sauvegarde rapide / la charger (une par mission ; aussi dans le menu pause et l'écran de fin ; pas en campagne) | F5 / F9 |
 | Déplacer les cartouches des opérateurs (ensemble) ou la barre des commandes ; la place est retenue. « Remettre l'interface en place » (Options) rend celles d'origine | Glisser une cartouche ; glisser la barre, même par un bouton |
 | Fenêtre d'astuce : la déplacer, changer sa hauteur (le texte défile s'il ne tient pas), revenir à la place et à la taille d'origine | Glisser son titre ; glisser la poignée du bas ; molette ; double clic sur le titre |
 | Opérateurs à bord d'un appareil (DAP, Osprey, convertible) : la coque s'estompe pour les désigner ; la rendre opaque, puis à nouveau transparente | O |

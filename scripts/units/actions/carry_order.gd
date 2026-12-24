@@ -16,6 +16,12 @@ func _init(owner: Commando, target: Enemy, running: bool) -> void:
 	run = running
 
 
+func as_call() -> Callable:
+	if not is_instance_valid(body):
+		return Callable()
+	return unit.carry_body.bind(body, run) if unit.carried_body == null else Callable()
+
+
 func start() -> void:
 	unit._running = run
 	unit._agent.target_position = body.body_center()

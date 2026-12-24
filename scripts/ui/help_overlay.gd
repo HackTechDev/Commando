@@ -77,6 +77,8 @@ const SECTIONS: Array = [
 		[[&"undo_order"], "Ordres simultanés : retirer le dernier ordre préparé"],
 		[[&"execute_orders"], "Ordres simultanés : exécuter"],
 		[[&"ui_cancel"], "Menu pause (reprendre, recommencer, options…)"],
+		[[&"quick_save"], "Sauvegarde rapide (une par mission ; pas en campagne)"],
+		[[&"quick_load"], "Charger la sauvegarde rapide"],
 		[[&"toggle_objectives"], "Journal des objectifs"],
 		[[&"toggle_minimap"], "Minicarte (clic : centrer la caméra)"],
 		[[&"toggle_tip"], "Astuce : masquer / afficher (didacticiel, cartes qui en ont une)"],

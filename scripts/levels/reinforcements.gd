@@ -207,6 +207,7 @@ func _fly_in(start_at: float = 0.0) -> void:
 				if _over or (is_instance_valid(_transport) and _transport.get(&"destroyed")):
 					return
 				var enemy := scene.instantiate() as Enemy
+				enemy.name = _soldier_name(i)
 				get_parent().add_child(enemy)
 				var side := global_basis.x.normalized() * (float(i % 3) - 1.0) * 0.5
 				enemy.global_position = exits[0] + side
@@ -218,6 +219,12 @@ func _fly_in(start_at: float = 0.0) -> void:
 		_transport = EnemyLandingCraft.dispatch(get_parent(), global_transform, landed, start_at)
 	else:
 		_transport = EnemyTransport.dispatch(get_parent(), global_transform, aircraft, landed, start_at)
+
+
+## Nom du soldat `index` : le même après un chargement, pour que la
+## sauvegarde rapide lui rende son état (mort, blessé, déplacé).
+func _soldier_name(index: int) -> String:
+	return "%sSoldier%d" % [name, index + 1]
 
 
 ## `immediate` : au chargement d'une sauvegarde, les renforts aéroportés
@@ -237,13 +244,19 @@ func _spawn(immediate: bool = false, soldiers: int = -1) -> void:
 	var scene := load(ENEMY_SCENE) as PackedScene
 	for i in (count if soldiers < 0 else mini(soldiers, count)):
 		var enemy := scene.instantiate() as Enemy
+		enemy.name = _soldier_name(i)
 		get_parent().add_child(enemy)
 		enemy.global_position = spots[i]
 		enemy.look_at(Vector3(goal.x, enemy.global_position.y, goal.z) + Vector3(0.001, 0, 0))
-		enemy.hear_alarm.call_deferred(goal)
+		if immediate:
+			# Tout de suite : la sauvegarde rend ensuite son propre état.
+			enemy.hear_alarm(goal)
+		else:
+			enemy.hear_alarm.call_deferred(goal)
 		_spawned.append(enemy)
 	if technical and aircraft == 0:
 		var truck := Technical.new()
+		truck.name = "%sTruck" % name
 		get_parent().add_child(truck)
 		truck.global_position = spots[count]
 		truck.global_rotation.y = global_rotation.y

@@ -19,6 +19,17 @@ func _init(owner: Commando, point: Vector3, running: bool, thrown: SoldierModel.
 	object = thrown
 
 
+func as_call() -> Callable:
+	match object:
+		SoldierModel.ThrowObject.SMOKE:
+			return unit.throw_smoke.bind(target, run)
+		SoldierModel.ThrowObject.STUN:
+			return unit.throw_stun.bind(target, run)
+		SoldierModel.ThrowObject.PEBBLE:
+			return unit.throw_pebble.bind(target, run)
+	return unit.throw_grenade.bind(target, run)
+
+
 func start() -> void:
 	unit._running = run
 

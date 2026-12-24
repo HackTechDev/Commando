@@ -102,7 +102,39 @@ func has_landed() -> bool:
 	return _landed
 
 
+## Vrai pour un obus en vol : la sauvegarde rapide attend son impact.
+func is_in_flight() -> bool:
+	return launched
+
+
+## Sauvegarde rapide (`QuickSave`) : grenade à main, en l'air ou au sol.
+func save_spawned(_root: Node) -> Dictionary:
+	return {"type": &"grenade", "at": global_position, "from": _from, "to": _to, "duration": _duration,
+		"time": _time, "fuse": _fuse, "radius": _radius, "damage": _damage, "noise": _noise,
+		"landed": _landed, "smoke": smoke, "stun": stun, "velocity": _velocity}
+
+
+## Rend la grenade `data` d'une sauvegarde, mèche entamée comprise.
+static func load_spawned(root: Node, data: Dictionary) -> void:
+	var grenade := Grenade.new()
+	grenade._from = data["from"]
+	grenade._to = data["to"]
+	grenade._duration = data["duration"]
+	grenade._time = data["time"]
+	grenade._fuse = data["fuse"]
+	grenade._radius = data["radius"]
+	grenade._damage = data["damage"]
+	grenade._noise = data["noise"]
+	grenade._landed = data["landed"]
+	grenade._velocity = data["velocity"]
+	grenade.smoke = data["smoke"]
+	grenade.stun = data["stun"]
+	root.add_child(grenade)
+	grenade.global_position = data["at"]
+
+
 func _ready() -> void:
+	add_to_group(QuickSave.SPAWNED)
 	_ball = MeshInstance3D.new()
 	var material := StandardMaterial3D.new()
 	if smoke or stun:

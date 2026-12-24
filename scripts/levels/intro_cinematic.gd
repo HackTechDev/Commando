@@ -206,7 +206,7 @@ func _ready() -> void:
 	if Engine.is_editor_hint():
 		_rebuild_preview.call_deferred()
 		return
-	if not enabled or (with_team and not Settings.intro_cinematic()):
+	if not enabled or (with_team and (QuickSave.is_resuming() or not Settings.intro_cinematic())):
 		queue_free()
 		return
 	process_mode = Node.PROCESS_MODE_ALWAYS

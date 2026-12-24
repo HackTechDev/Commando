@@ -54,6 +54,8 @@ var options: OptionsPanel
 ## l'alerte).
 var operation_label: Label
 var squad_mover: HudMover
+## Sauvegarde rapide (F5, F9).
+var quick_saver: QuickSaver
 
 
 func _ready() -> void:
@@ -142,6 +144,14 @@ func _ready() -> void:
 	add_child(options)
 	pause_menu.options_requested.connect(options.open)
 	options.closed.connect(_back_to_pause_menu)
+	# En dernier : ses messages se lisent par-dessus les menus.
+	quick_saver = QuickSaver.new()
+	add_child(quick_saver)
+	pause_menu.save_requested.connect(quick_saver.request_save)
+	pause_menu.load_requested.connect(quick_saver.load_last)
+	pause_menu.can_load = quick_saver.has_save
+	end_screen.load_requested.connect(quick_saver.load_last)
+	end_screen.can_load = quick_saver.has_save
 	_refresh_actions()
 
 
@@ -222,7 +232,7 @@ func _setup_campaign_mission() -> void:
 		EventBus.radio_message.emit.call_deferred(CampaignSession.note)
 	EventBus.mission_ended.connect(func(success: bool, _message: String) -> void:
 		(func() -> void: CampaignSession.end_mission(tree, success)).call_deferred())
-	for button_name: String in ["Restart"]:
+	for button_name: String in ["Restart", "Save", "Load"]:
 		var restart := end_screen.find_child(button_name, true, false) as Control
 		if restart:
 			restart.visible = false
@@ -243,6 +253,14 @@ func _setup_campaign_mission() -> void:
 	quit_dialog.action = func() -> void:
 		CampaignSession.end_mission(tree, false)
 		quit_action.call()
+
+
+func is_tactical_pause() -> bool:
+	return _controller.tactical_paused
+
+
+func set_tactical_pause(active: bool) -> void:
+	_controller.set_tactical_pause(active)
 
 
 func restart_mission() -> void:

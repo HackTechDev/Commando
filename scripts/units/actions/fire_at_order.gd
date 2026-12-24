@@ -19,6 +19,10 @@ func _init(owner: Commando, target: Vector3, running: bool) -> void:
 	run = running
 
 
+func as_call() -> Callable:
+	return unit.fire_at.bind(point, run)
+
+
 func start() -> void:
 	unit._running = run
 	# Lance-grenades : un seul obus, pas une rafale.

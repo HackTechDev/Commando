@@ -106,6 +106,26 @@ func _process(delta: float) -> void:
 	_camera.size = lerpf(_camera.size, _target_size, blend)
 
 
+## Vue (point visé, angles, zoom) pour la sauvegarde rapide.
+func save_view() -> Dictionary:
+	return {"at": _target_position, "yaw": _target_yaw, "pitch": _target_pitch, "size": _target_size}
+
+
+## Rend aussitôt la vue de `save_view`, sans glisser jusqu'à elle.
+func load_view(data: Dictionary) -> void:
+	_target_position = data["at"]
+	_target_yaw = data["yaw"]
+	_target_pitch = clampf(data["pitch"], steepest_pitch, _lowest_pitch)
+	set_zoom(data["size"])
+	position = _target_position
+	rotation.y = _target_yaw
+	pitch_degrees = _target_pitch
+	_camera.rotation.x = deg_to_rad(pitch_degrees)
+	_camera.size = _target_size
+	_place_camera()
+	_update_listener()
+
+
 func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed(&"camera_zoom_in"):
 		set_zoom(_target_size / zoom_step)

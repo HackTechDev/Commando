@@ -18,6 +18,10 @@ func _init(owner: Commando, fuse: float = -1.0) -> void:
 	delay = fuse
 
 
+func as_call() -> Callable:
+	return unit.plant_explosive.bind(delay > 0.0)
+
+
 func start() -> void:
 	if unit.posture == SoldierModel.Posture.STANDING and not unit.is_swimming():
 		unit.posture = SoldierModel.Posture.CROUCHED

@@ -20,6 +20,10 @@ func _init(owner: Commando, wounded: Commando) -> void:
 	patient = wounded
 
 
+func as_call() -> Callable:
+	return unit.use_medkit
+
+
 func start() -> void:
 	left = unit.stats.heal_time
 	Sfx.play_at(&"bandage", unit.global_position + Vector3.UP, -6.0)

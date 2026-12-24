@@ -40,6 +40,28 @@ func setup(objectives: Array[Dictionary]) -> void:
 	changed.emit()
 
 
+func _enter_tree() -> void:
+	add_to_group(QuickSave.GROUP)
+
+
+## Sauvegarde rapide (`QuickSave`, qui les rend en dernier : l'état des
+## unités, rendu avant, peut signaler morts et alertes).
+func save_state() -> Dictionary:
+	var statuses := {}
+	for entry in entries:
+		statuses[entry["id"]] = entry["status"]
+	return {"statuses": statuses, "is_over": is_over, "enemies_seen": _enemies_seen}
+
+
+func load_state(data: Dictionary) -> void:
+	var statuses: Dictionary = data.get("statuses", {})
+	for entry in entries:
+		entry["status"] = statuses.get(entry["id"], Status.PENDING)
+	is_over = data.get("is_over", false)
+	_enemies_seen = data.get("enemies_seen", false)
+	changed.emit()
+
+
 func _ready() -> void:
 	name = "Objectives"
 	add_to_group(GROUP)

@@ -19,6 +19,10 @@ func _init(owner: Commando, target: Vector3, running: bool, kind: StringName = C
 	run = running
 
 
+func as_call() -> Callable:
+	return unit.fire_launcher.bind(point, run, shell) if not _fired else Callable()
+
+
 func start() -> void:
 	unit._running = run
 	unit._fire_cooldown = Commando.LAUNCHER_AIM_TIME

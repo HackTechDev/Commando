@@ -14,6 +14,12 @@ func _init(owner: Commando, target: Enemy, running: bool) -> void:
 	run = running
 
 
+func as_call() -> Callable:
+	if not is_instance_valid(enemy):
+		return Callable()
+	return unit.throw_knife.bind(enemy, run)
+
+
 func start() -> void:
 	unit._running = run
 

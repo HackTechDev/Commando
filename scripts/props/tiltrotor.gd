@@ -3077,6 +3077,11 @@ func destroy() -> void:
 			EventBus.mission_ended.emit(true, "RÉUSSITE — appareil détruit"))
 
 
+## Vrai pendant qu'un opérateur descend ou remonte à la corde.
+func has_rope_traffic() -> bool:
+	return _rappelling > 0 or _winching > 0
+
+
 ## Sauvegarde rapide (`QuickSave`).
 func save_state() -> Dictionary:
 	return {"destroyed": is_destroyed, "ramp_closed": is_ramp_closed, "airborne": is_airborne, "ground_y": ground_y,

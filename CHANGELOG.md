@@ -3535,3 +3535,11 @@
 - Chaque opérateur a son indicatif d'équipe sur la bande nominative (`OperatorProfile.name_tape`) : NEK-666 pour Alpha, puis NEK-667 à NEK-672 jusqu'à Golf ; recrues de campagne à la suite (NEK-673 et au-delà).
 - Écran « Opérateurs », onglet Identité : champ « Bande nominative » (10 caractères, en majuscules dès la frappe), sauvegardé ; « Même tenue pour l'équipe » ne le copie pas.
 - Tests `test_each_operator_has_its_own_name_tape`, bande de Bravo dans `test_recon_outfit_wears_its_kit`.
+
+## Sauvegarde rapide jouable
+
+- F5 sauvegarde, F9 recharge (touches modifiables) ; aussi « Sauvegarder » et « Charger la sauvegarde » dans le menu pause, et « Charger la sauvegarde » sur l'écran de fin. Une sauvegarde par mission, gardée d'une partie à l'autre ; la cinématique d'ouverture est sautée au chargement.
+- Repris en plus : ordres en cours, préparés et enchaînés, signaux, sélection, vue, pause tactique, objectifs, relevé de mission, charges, couteaux, grenades amorcées, fumigènes et gaz, cordes de grappin, otage, perchoir, plongée et air, rechargement en cours, lots ramassés, état des renforts arrivés.
+- Une escalade, un coup, un lancer ou un projectile en vol fait attendre la sauvegarde, qui part dès la fin de l'action (abandon après 15 s).
+- Refusée en campagne (pertes définitives) et une fois la mission terminée.
+- Les nœuds sans nom fixe (parois du Serenity et du Pelican) retrouvent leur état.

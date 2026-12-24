@@ -53,7 +53,43 @@ static func spawn(parent: Node, from: Vector3, target: Enemy, hit: bool, thrower
 	return knife
 
 
+## Vrai tant que le couteau vole : la sauvegarde rapide attend.
+func is_in_flight() -> bool:
+	return not _on_ground
+
+
+## Sauvegarde rapide (`QuickSave`) : couteau au sol, ou planté (sa place
+## est alors donnée dans le repère du torse de la cible).
+func save_spawned(root: Node) -> Dictionary:
+	var stuck := _planted and is_instance_valid(_target)
+	return {"type": &"knife", "place": transform if stuck else global_transform,
+		"target": String(root.get_path_to(_target)) if stuck else ""}
+
+
+## Rend le couteau `data` d'une sauvegarde, prêt à être ramassé.
+static func load_spawned(root: Node, data: Dictionary) -> void:
+	var knife := ThrownKnife.new()
+	var target := root.get_node_or_null(NodePath(data["target"])) as Enemy if data["target"] != "" else null
+	var torso: Node3D = target._model._torso if target and target._model else null
+	knife._target = target
+	knife._on_ground = true
+	if torso:
+		torso.add_child(knife)
+		knife.transform = data["place"]
+	else:
+		root.add_child(knife)
+		knife.global_transform = data["place"]
+	knife._spin.rotation = Vector3(PI / 2.0, 0.0, 0.0)
+	knife.add_to_group(&"knife_pickups")
+	knife._add_marker()
+	if torso:
+		knife._planted = true
+		knife._marker.top_level = true
+		knife._follow_marker()
+
+
 func _ready() -> void:
+	add_to_group(QuickSave.SPAWNED)
 	_spin = Node3D.new()
 	add_child(_spin)
 	var handle := MeshInstance3D.new()

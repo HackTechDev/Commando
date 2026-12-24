@@ -21,6 +21,12 @@ func _init(owner: Commando, target: Enemy, how: Commando.MeleeKind, running: boo
 	run = running
 
 
+func as_call() -> Callable:
+	if not is_instance_valid(enemy):
+		return Callable()
+	return unit.melee.bind(enemy, kind, run)
+
+
 func start() -> void:
 	unit._running = run
 

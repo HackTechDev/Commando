@@ -49,8 +49,29 @@ static func planted_by(tree: SceneTree, unit: Commando) -> Array[ExplosiveCharge
 	return result
 
 
+## Sauvegarde rapide (`QuickSave`) : place, retard restant, poseur, effets.
+func save_spawned(root: Node) -> Dictionary:
+	return {"type": &"charge", "at": global_position, "fuse": fuse, "time": _time,
+		"planter": String(root.get_path_to(planter)) if is_instance_valid(planter) else "",
+		"radius": _radius, "damage": _damage, "noise": _noise}
+
+
+## Repose la charge `data` d'une sauvegarde.
+static func load_spawned(root: Node, data: Dictionary) -> void:
+	var charge := ExplosiveCharge.new()
+	charge.planter = root.get_node_or_null(NodePath(data["planter"])) as Commando if data["planter"] != "" else null
+	charge.fuse = data["fuse"]
+	charge._time = data["time"]
+	charge._radius = data["radius"]
+	charge._damage = data["damage"]
+	charge._noise = data["noise"]
+	root.add_child(charge)
+	charge.global_position = data["at"]
+
+
 func _ready() -> void:
 	add_to_group(&"explosive_charges")
+	add_to_group(QuickSave.SPAWNED)
 	var block := MeshInstance3D.new()
 	var box := BoxMesh.new()
 	box.size = Vector3(0.22, 0.1, 0.14)

@@ -47,9 +47,49 @@ var _time: float = 0.0
 var _sample_left: float = 0.0
 
 
+func _enter_tree() -> void:
+	add_to_group(QuickSave.GROUP)
+
+
+## Sauvegarde rapide (`QuickSave`, qui le rend en dernier, comme les
+## objectifs).
+func save_state() -> Dictionary:
+	var down: Array = []
+	for enemy: Variant in _down:
+		if is_instance_valid(enemy):
+			down.append([String(get_path_to(enemy)), _down[enemy]])
+	return {"time": _time, "down": down, "spotted_at": spotted_at.duplicate(), "spotted": spotted,
+		"bodies_found": bodies_found, "max_alert": max_alert, "first_alarm": first_alarm,
+		"shots": shots, "aimed_shots": aimed_shots, "hits": hits,
+		"paths": paths.duplicate(true), "start_health": _start_health.duplicate()}
+
+
+func load_state(data: Dictionary) -> void:
+	_time = data.get("time", _time)
+	_down.clear()
+	for entry: Array in data.get("down", []):
+		var enemy := get_node_or_null(NodePath(entry[0])) as Node3D
+		if enemy:
+			_down[enemy] = entry[1]
+	spotted_at.assign(data.get("spotted_at", []))
+	spotted = data.get("spotted", 0)
+	bodies_found = data.get("bodies_found", 0)
+	max_alert = data.get("max_alert", GameState.AlertLevel.CALM)
+	first_alarm = data.get("first_alarm", -1.0)
+	shots = data.get("shots", 0)
+	aimed_shots = data.get("aimed_shots", 0)
+	hits = data.get("hits", 0)
+	paths = (data.get("paths", {}) as Dictionary).duplicate(true)
+	_start_health = (data.get("start_health", {}) as Dictionary).duplicate()
+	_last_spotted.clear()
+
+
 func _ready() -> void:
 	name = "MissionReport"
 	add_to_group(GROUP)
+	# Équipe relevée dès le départ : un opérateur évacué dans la partie
+	# rechargée quitte aussitôt le groupe.
+	_team()
 	EventBus.enemy_killed.connect(_on_enemy_down)
 	EventBus.enemy_knocked_out.connect(_on_enemy_down)
 	EventBus.unit_spotted.connect(_on_spotted)

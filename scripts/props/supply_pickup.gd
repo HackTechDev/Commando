@@ -39,6 +39,9 @@ const NAMES := {
 ## fumigènes ou trousses.
 @export_range(1, 10) var amount: int = 2
 
+## Laissé en jeu par un ennemi (`drop`) : c'est lui qui le sauvegarde.
+var dropped: bool = false
+
 var _check_left: float = 0.0
 var _rebuild_queued: bool = false
 
@@ -46,6 +49,7 @@ var _rebuild_queued: bool = false
 ## Pose un lot en `at` (au sol sous ce point) dans `parent`.
 static func drop(parent: Node, at: Vector3, what: Kind, count: int) -> SupplyPickup:
 	var pickup := SupplyPickup.new()
+	pickup.dropped = true
 	pickup.kind = what
 	pickup.amount = count
 	pickup.name = "Supply"
@@ -58,7 +62,8 @@ static func drop(parent: Node, at: Vector3, what: Kind, count: int) -> SupplyPic
 
 func _enter_tree() -> void:
 	if not Engine.is_editor_hint():
-		add_to_group(QuickSave.GROUP)
+		if not dropped:
+			add_to_group(QuickSave.GROUP)
 		add_to_group(GROUP)
 
 

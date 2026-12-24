@@ -1,10 +1,13 @@
 class_name PauseMenu
 extends Control
-## Menu pause (Échap) : reprendre, recommencer la mission, aide, options,
-## retour au menu, quitter. Le jeu est en pause tant qu'il est ouvert.
+## Menu pause (Échap) : reprendre, sauvegarder, charger, recommencer la
+## mission, aide, options, retour au menu, quitter. Le jeu est en pause tant
+## qu'il est ouvert.
 
 signal resume_requested
 signal restart_requested
+signal save_requested
+signal load_requested
 signal help_requested
 signal options_requested
 signal menu_requested
@@ -15,6 +18,9 @@ var _was_paused: bool = false
 ## réouverture, la pause d'origine reste celle d'avant le menu.
 var _suspended: bool = false
 var _first: Button
+## Vrai s'il y a une sauvegarde à charger (`QuickSaver.has_save`).
+var can_load: Callable
+var _load: Button
 
 
 func _ready() -> void:
@@ -33,8 +39,14 @@ func open() -> void:
 		_was_paused = get_tree().paused
 	_suspended = false
 	get_tree().paused = true
+	refresh_load()
 	visible = true
 	_first.grab_focus()
+
+
+## « Charger » grisé sans sauvegarde.
+func refresh_load() -> void:
+	_load.disabled = not (can_load.is_valid() and can_load.call())
 
 
 ## Ferme le menu ; `keep_paused` laisse le jeu en pause (une autre page
@@ -104,6 +116,10 @@ func _build() -> void:
 	_first = _button(column, "Resume", "Reprendre", func() -> void:
 		close()
 		resume_requested.emit())
+	_button(column, "Save", "Sauvegarder", func() -> void:
+		save_requested.emit()
+		refresh_load())
+	_load = _button(column, "Load", "Charger la sauvegarde", func() -> void: load_requested.emit())
 	_button(column, "Restart", "Recommencer la mission", func() -> void:
 		close(true)
 		restart_requested.emit())

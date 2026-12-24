@@ -2104,6 +2104,24 @@ func toggle_posture(new_posture: SoldierModel.Posture) -> void:
 		release_crate()
 
 
+## Étapes d'un enchaînement (`SelectionManager`) : prendre la posture
+## `target`, changer d'arme (sans arrêter l'enchaînement s'il n'en a pas
+## d'autre), sortir de `aircraft` vers `point`. Des méthodes, et pas des
+## fonctions anonymes, pour que la sauvegarde rapide les garde.
+func take_posture(target: SoldierModel.Posture) -> void:
+	if posture != target:
+		toggle_posture(posture if target == SoldierModel.Posture.STANDING else target)
+
+
+func swap_weapon() -> void:
+	switch_weapon()
+
+
+func leave_aircraft(aircraft: Tiltrotor, point: Vector3, run: bool) -> void:
+	if not is_instance_valid(aircraft) or not aircraft.request_door_exit(self, point, run):
+		move_to(point, run)
+
+
 ## Lève (`raised`) ou baisse le bouclier. Le lever fait dégainer l'arme de
 ## poing (le bouclier occupe la main gauche) et relever un opérateur couché ;
 ## il est refusé sans bouclier ni arme secondaire. Renvoie vrai si le
@@ -2847,6 +2865,10 @@ func save_state() -> Dictionary:
 		"medkits": medkits, "shields": shields, "grapnels": grapnels,
 		"carried_body": String(carried_body.get_path()) if carried_body else "",
 		"disguise": _disguise, "stamina": stamina, "winded": winded, "lamp_on": lamp_on,
+		"reload_left": _reload_left, "swimming": _swimming, "diving": _diving, "air": air, "wade": _wade,
+		"drip_left": _drip_left, "shore_left": _shore_left,
+		"perched_on": String(perched_on.get_path()) if is_instance_valid(perched_on) else "",
+		"hostage": String(hostage.get_path()) if is_instance_valid(hostage) else "",
 	})
 	return data
 
@@ -2909,7 +2931,57 @@ func load_state(data: Dictionary) -> void:
 		lamp_on = lamp
 		_model.lamp_on = lamp
 		weapon_changed.emit(using_secondary)
+	_reload_left = data.get("reload_left", 0.0)
+	# À la nage, et sous la surface s'il plongeait.
+	_swimming = data.get("swimming", false)
+	_wade = data.get("wade", 0.0)
+	_drip_left = data.get("drip_left", 0.0)
+	_shore_left = data.get("shore_left", 0.0)
+	_set_diving(_swimming and data.get("diving", false))
+	air = data.get("air", 1.0)
 	EventBus.unit_ammo_changed.emit(self)
+
+
+## Liens avec d'autres nœuds, une fois tous les états rendus (`QuickSave`) :
+## l'objet où il est perché, son otage.
+func relink_state(data: Dictionary) -> void:
+	if is_instance_valid(perched_on) and perched_on.occupant == self:
+		perched_on.occupant = null
+	perched_on = null
+	if is_dead:
+		return
+	var perch: String = data.get("perched_on", "")
+	if not perch.is_empty():
+		perched_on = get_node_or_null(NodePath(perch)) as Climbable
+		if perched_on:
+			perched_on.occupant = self
+	var held: String = data.get("hostage", "")
+	if not held.is_empty():
+		take_hostage(get_node_or_null(NodePath(held)) as Enemy)
+
+
+## Ce qui empêche de sauvegarder en ce moment (geste ou trajet scripté, qui
+## ne se reprendrait pas à mi-chemin), ou vide.
+func save_blocker() -> String:
+	if is_dead or is_evacuated:
+		return ""
+	if _hopping or _climbing or is_traversing():
+		return "%s grimpe" % display_name
+	if _gesture != null and not _gesture.as_call().is_valid():
+		return "%s finit son geste" % display_name
+	if is_instance_valid(airborne_in) and airborne_in.is_moving:
+		return "%s est en vol" % display_name
+	return ""
+
+
+## Ordre ou geste en cours, sous la forme de l'appel qui le redonnerait
+## (invalide : aucun).
+func current_call() -> Callable:
+	if is_dead:
+		return Callable()
+	if _gesture != null and _gesture.as_call().is_valid():
+		return _gesture.as_call()
+	return _order.as_call() if _order != null else Callable()
 
 
 ## Signale, pendant un ordre, pourquoi l'opérateur ne tire pas ou ne lance

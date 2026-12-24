@@ -20,6 +20,17 @@ func _init(owner: Commando, obstacle: Climbable, access_point: Vector3, after: C
 	run = running
 
 
+func as_call() -> Callable:
+	if not is_instance_valid(target):
+		return Callable()
+	# Première étape vers une corniche (`Commando._continue_across`) : c'est
+	# elle, le but.
+	var goal := target
+	if then.is_valid() and not then.get_bound_arguments().is_empty():
+		goal = then.get_bound_arguments()[0] as Climbable
+	return unit.climb.bind(goal, run)
+
+
 func start() -> void:
 	unit._running = run
 	unit._agent.target_position = point

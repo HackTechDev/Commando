@@ -36,7 +36,14 @@ func has_landed() -> bool:
 	return _landed
 
 
+## Vrai tant que le caillou vole : la sauvegarde rapide attend (retombé, il
+## n'est plus qu'un décor, qu'elle ne garde pas).
+func is_in_flight() -> bool:
+	return not _landed
+
+
 func _ready() -> void:
+	add_to_group(QuickSave.SPAWNED)
 	_stone = MeshInstance3D.new()
 	var sphere := SphereMesh.new()
 	sphere.radius = 0.035

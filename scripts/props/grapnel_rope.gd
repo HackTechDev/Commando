@@ -149,6 +149,37 @@ static func launch(parent: Node, hand: Vector3, route: Dictionary) -> GrapnelRop
 	return rope
 
 
+## Vrai pendant le vol du grappin : la sauvegarde rapide attend.
+func is_in_flight() -> bool:
+	return _flight >= 0.0
+
+
+## Sauvegarde rapide (`QuickSave`) : trajet de la corde accrochée.
+func save_spawned(_root: Node) -> Dictionary:
+	return {"type": &"rope", "plan": _plan}
+
+
+## Raccroche la corde `data` d'une sauvegarde, aussitôt praticable.
+static func load_spawned(root: Node, data: Dictionary) -> void:
+	var rope := GrapnelRope.new()
+	rope.name = "GrapnelRope"
+	rope._plan = data["plan"]
+	var faces: Array[Vector4] = []
+	faces.assign(rope._plan["faces"])
+	rope._plan["faces"] = faces
+	rope.anchor = rope._plan["anchor"]
+	root.add_child(rope)
+	rope._hook = rope._build_hook()
+	rope.add_child(rope._hook)
+	rope._hook.global_position = rope.anchor + Vector3.UP * 0.05
+	rope._draw_rope(rope.rope_points())
+	rope._add_link()
+
+
+func _enter_tree() -> void:
+	add_to_group(QuickSave.SPAWNED)
+
+
 func _start_flight() -> void:
 	_hook = _build_hook()
 	add_child(_hook)

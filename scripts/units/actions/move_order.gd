@@ -20,6 +20,10 @@ func _init(owner: Commando, to: Vector3, running: bool) -> void:
 	run = running
 
 
+func as_call() -> Callable:
+	return unit.move_to.bind(target, run)
+
+
 func start() -> void:
 	unit._running = run
 	unit._agent.target_position = target

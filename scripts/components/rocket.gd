@@ -41,6 +41,15 @@ static func launch(parent: Node, from: Vector3, toward: Vector3, exclude: Array[
 	return rocket
 
 
+func _enter_tree() -> void:
+	add_to_group(QuickSave.SPAWNED)
+
+
+## Toujours en vol : la sauvegarde rapide attend l'impact.
+func is_in_flight() -> bool:
+	return true
+
+
 func _build() -> void:
 	look_at(global_position + _velocity, Vector3.UP if absf(_velocity.normalized().y) < 0.99 else Vector3.FORWARD)
 	var body := MeshInstance3D.new()

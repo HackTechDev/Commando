@@ -84,13 +84,28 @@ static func wind_of(tree: SceneTree) -> Vector3:
 	return Vector3(level.wind.x, 0.0, level.wind.z)
 
 
+## Sauvegarde rapide (`QuickSave`) : place et âge du nuage.
+func save_spawned(_root: Node) -> Dictionary:
+	return {"type": &"gas" if self is GasCloud else &"smoke", "at": global_position, "time": _time}
+
+
+## Rend le nuage `data` d'une sauvegarde, aussi formé qu'il l'était.
+static func load_spawned(root: Node, data: Dictionary) -> void:
+	var cloud: SmokeCloud = GasCloud.new() if data["type"] == &"gas" else SmokeCloud.new()
+	cloud._time = data["time"]
+	root.add_child(cloud)
+	cloud.global_position = data["at"]
+
+
 func _ready() -> void:
 	add_to_group(GROUP)
+	add_to_group(QuickSave.SPAWNED)
 	drift = wind_of(get_tree())
 	_particles = CPUParticles3D.new()
 	_particles.amount = 90
 	_particles.lifetime = 4.0
-	_particles.preprocess = 0.0
+	# Nuage repris d'une sauvegarde : déjà formé.
+	_particles.preprocess = minf(_time, _particles.lifetime)
 	_particles.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
 	_particles.emission_sphere_radius = 0.6
 	_particles.direction = Vector3.UP
@@ -126,8 +141,9 @@ func _ready() -> void:
 	# Les bouffées, transparentes, ne projettent pas d'ombre.
 	_particles.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(_particles)
-	Sfx.play_at(&"whoosh", global_position, -4.0)
-	EventBus.noise_emitted.emit(global_position, 4.0, &"smoke")
+	if _time <= 0.0:
+		Sfx.play_at(&"whoosh", global_position, -4.0)
+		EventBus.noise_emitted.emit(global_position, 4.0, &"smoke")
 
 
 func _physics_process(delta: float) -> void:

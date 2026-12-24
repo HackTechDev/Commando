@@ -17,6 +17,10 @@ func _init(owner: Commando, plan: Dictionary, running: bool) -> void:
 	run = running
 
 
+func as_call() -> Callable:
+	return unit.grapple.bind(route["anchor"], run)
+
+
 func start() -> void:
 	unit._running = run
 	unit._agent.target_position = route["foot"]

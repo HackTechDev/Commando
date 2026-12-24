@@ -23,6 +23,12 @@ func _init(owner: Commando, target: Door, running: bool) -> void:
 	run = running
 
 
+func as_call() -> Callable:
+	if not is_instance_valid(door):
+		return Callable()
+	return unit.use_door.bind(door, run)
+
+
 func start() -> void:
 	unit._running = run
 	spot = door.near_side(unit.global_position)

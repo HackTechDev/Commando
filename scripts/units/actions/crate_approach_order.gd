@@ -16,6 +16,12 @@ func _init(owner: Commando, target: Climbable, toward: Vector3) -> void:
 	side = toward
 
 
+func as_call() -> Callable:
+	if not is_instance_valid(crate):
+		return Callable()
+	return unit.handle_crate.bind(crate, crate.global_position + side * 2.0)
+
+
 func start() -> void:
 	unit._agent.target_position = crate.get_access_point(side)
 

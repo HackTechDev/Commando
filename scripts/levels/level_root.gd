@@ -52,6 +52,7 @@ var _was_paused: bool = false
 ## Avant les unités : graine des tirages de la mission (`GameRng`).
 func _enter_tree() -> void:
 	if not Engine.is_editor_hint():
+		QuickSave.keep_for(scene_file_path)
 		print("Graine de la mission : %d" % GameRng.begin_mission())
 		_enlist_added_operators()
 
@@ -259,6 +260,8 @@ func _on_bake_finished() -> void:
 		_loading_screen.queue_free()
 		_loading_screen = null
 		level_ready.emit()
+		# Chargement d'une sauvegarde rapide demandé (`QuickSave.load_level`).
+		QuickSave.resume(self)
 		LevelPreview.capture_if_missing(self, level_key())
 	if _bake_pending:
 		_bake_pending = false

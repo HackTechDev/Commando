@@ -42,6 +42,7 @@ Les touches sont définies par position physique (`project.godot`, section `[inp
 | ù (appuis suivants : obus fumigène, lacrymogène) | Lance-grenades M320 |
 | ² | Jumelles, puis vue thermique |
 | F1 / F2 / F3 / F4 | Aide / objectifs / minicarte / astuce |
+| F5 / F9 | Sauvegarde rapide / charger |
 | 7 / 8 / 9 / 0 | Trousse de soins / grappin / Taser / bouclier |
 | 1 à 6 (Ctrl : centrer) | Sélection des opérateurs |
 | Espace | Pause tactique |
@@ -59,7 +60,7 @@ Les touches sont définies par position physique (`project.godot`, section `[inp
 
 - **)** et **=** (à droite de 0).
 - **^** et **$** (à droite de P), **;** (libéré par le cycle des grenades).
-- **F5 à F12**.
+- **F6 à F8, F10 à F12**.
 - **4, 6, 7, 8 et 9 du pavé numérique**.
 - **Inser**, **Suppr**, **Fin**.
 - Plus aucune lettre : une nouvelle action de mission doit rejoindre une famille (2.1), un menu au clic du milieu, ou une touche ci-dessus.

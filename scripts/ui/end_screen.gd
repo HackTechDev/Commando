@@ -18,6 +18,7 @@ extends Control
 ## Échap (`skip_cinematic`) ou un clic sur le texte le tapent d'un coup.
 
 signal restart_requested
+signal load_requested
 signal menu_requested
 
 ## Délai avant l'affichage : on voit la chute de l'opérateur ou l'arrivée du
@@ -45,6 +46,9 @@ var _duration: Label
 var _report: Label
 var _map: DebriefMap
 var _restart: Button
+## Vrai s'il y a une sauvegarde à charger (`QuickSaver.has_save`).
+var can_load: Callable
+var _load: Button
 var _was_paused: bool = false
 var _shown_chars: float = 0.0
 var _type_time: float = 0.0
@@ -108,6 +112,7 @@ func show_result() -> void:
 		_map.setup(level, report)
 	_was_paused = get_tree().paused
 	get_tree().paused = true
+	_load.visible = can_load.is_valid() and can_load.call()
 	visible = true
 	Sfx.play_ui(&"radio")
 	_restart.grab_focus()
@@ -281,6 +286,11 @@ func _build() -> void:
 		visible = false
 		restart_requested.emit())
 	buttons.add_child(_restart)
+	_load = Button.new()
+	_load.name = "Load"
+	_load.text = "Charger la sauvegarde"
+	_load.pressed.connect(func() -> void: load_requested.emit())
+	buttons.add_child(_load)
 	var keep := Button.new()
 	keep.name = "Continue"
 	keep.text = "Continuer à jouer"
