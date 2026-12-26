@@ -171,7 +171,8 @@ func _ready() -> void:
 	if time_flow > 0.0:
 		day_cycle = DayCycle.new(self)
 		add_child(day_cycle)
-	_loading_screen = LoadingScreen.new(LevelCatalog.title_of(scene_file_path))
+	var mood := &"night" if night else LevelCatalog.suggested_camo(LevelCatalog.find(level_key()))
+	_loading_screen = LoadingScreen.new(LevelCatalog.title_of(scene_file_path), mood)
 	add_child(_loading_screen)
 	_was_paused = get_tree().paused
 	get_tree().paused = true

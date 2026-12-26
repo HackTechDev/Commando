@@ -69,3 +69,15 @@ func test_sandbox_is_ready_quickly() -> void:
 	await load_level(SANDBOX)
 	assert_true((level as LevelRoot).is_level_ready)
 	assert_false(get_tree().paused)
+
+
+func test_background_picture_matches_the_mission_mood() -> void:
+	for mood: StringName in LoadingScreen.BACKGROUNDS:
+		var screen := LoadingScreen.new("Essai", mood)
+		assert_has(LoadingScreen.BACKGROUNDS[mood], screen.background_file, "fond de l'ambiance %s" % mood)
+		var picture := screen.find_child("Background", true, false) as TextureRect
+		assert_not_null(picture.texture, "image chargée (%s)" % mood)
+		screen.free()
+	var unknown := LoadingScreen.new("Essai", &"woodland")
+	assert_has(LoadingScreen.BACKGROUNDS[&"desert"], unknown.background_file, "ambiance sans image : fond du désert")
+	unknown.free()

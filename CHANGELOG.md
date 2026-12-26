@@ -3600,3 +3600,8 @@
 - Chaque tourelle tourne autour de son axe vers sa cible ; champ de tir selon sa place (dessus : de l'horizon à un peu dessous ; dessous : vers le bas ; flancs : de leur côté).
 - Carte d'essai : champ de tir de six gardes désarmés et immobiles, objectif « Abattre les six cibles » (`targets_objective`), aide mise à jour.
 - Tests `test_operator_at_a_gun_station_mans_its_turrets`, `test_turrets_cover_only_their_side`.
+
+## Image de fond de l'écran de chargement
+
+- L'écran de chargement d'une mission montre l'équipe en opération au lieu d'un fond uni : cinq scènes rendues dans le jeu (`assets/ui/loading/`), choisies selon l'ambiance de la carte (désert, ville, neige, nuit ; une ambiance sans image prend le désert), assombries, avec le titre et l'étape dans un bandeau en bas de l'écran.
+- Test `test_background_picture_matches_the_mission_mood`.
