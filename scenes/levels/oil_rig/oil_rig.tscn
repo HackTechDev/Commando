@@ -7,6 +7,7 @@
 [ext_resource type="Script" path="res://scripts/props/water.gd" id="water"]
 [ext_resource type="Script" path="res://scripts/props/hovercraft.gd" id="hovercraft"]
 [ext_resource type="Script" path="res://scripts/props/oil_rig.gd" id="rig"]
+[ext_resource type="Script" path="res://scripts/props/tiltrotor.gd" id="tiltrotor"]
 [ext_resource type="PackedScene" path="res://scenes/enemies/enemy.tscn" id="enemy"]
 
 [sub_resource type="Environment" id="env"]
@@ -128,6 +129,15 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 35.0, 0.0, 150.0)
 script = ExtResource("hovercraft")
 hull_number = "614"
 
+[node name="Extraction" type="StaticBody3D" parent="NavigationRegion3D"]
+transform = Transform3D(0.0000, 0, 1.0000, 0, 1, 0, -1.0000, 0, 0.0000, -43.0, 31.0, 0.0)
+script = ExtResource("tiltrotor")
+airframe = 2
+livery = 1
+tail_number = "31"
+objective_id = &"rig_extracted"
+extraction = true
+
 [node name="Units" type="Node3D" parent="."]
 
 [node name="Alpha" parent="Units" instance=ExtResource("unit")]
@@ -205,7 +215,7 @@ transform = Transform3D(0.0000, 0, 1.0000, 0, 1, 0, -1.0000, 0, 0.0000, -21, 26,
 stationary = true
 
 [node name="HeliLookout" parent="Enemies" instance=ExtResource("enemy")]
-transform = Transform3D(-1.0000, 0, -0.0000, 0, 1, 0, 0.0000, 0, -1.0000, -43, 31, 3)
+transform = Transform3D(-1.0000, 0, -0.0000, 0, 1, 0, 0.0000, 0, -1.0000, -36, 31, 8)
 stationary = true
 
 [node name="CameraRig" parent="." instance=ExtResource("cam")]

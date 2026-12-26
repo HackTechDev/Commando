@@ -30,7 +30,7 @@ func test_map_holds_the_rig_the_hovercraft_and_the_garrison() -> void:
 	assert_not_null(_rig().control_room, "salle de contrôle")
 	var level_info := LevelCatalog.find((level as LevelRoot).level_key())
 	var ids := LevelCatalog.objectives_of(level_info).map(func(objective: Dictionary) -> String: return objective["id"])
-	for id: String in ["rig_landing", "rig_control", "all_enemies_down", "no_operator_lost"]:
+	for id: String in ["rig_landing", "rig_control", "all_enemies_down", "rig_extracted", "no_operator_lost"]:
 		assert_has(ids, id)
 
 
@@ -126,3 +126,22 @@ func test_hovercraft_berths_and_the_team_walks_off_onto_the_pontoon() -> void:
 	var path := _path(bravo.global_position, PONTOON)
 	assert_gt(path.size(), 1)
 	assert_lt(path[path.size() - 1].distance_to(PONTOON), 1.0, "du pont de l'aéroglisseur au ponton à pied")
+
+
+func test_extraction_helicopter_lands_on_the_helideck() -> void:
+	await load_level(MAP)
+	_freeze_enemies()
+	var heli := node("NavigationRegion3D/Extraction") as Tiltrotor
+	assert_true(heli.extraction)
+	assert_eq(heli.objective_id, &"rig_extracted")
+	assert_eq(_rig().level_of(heli.global_position + Vector3.UP * 0.3), 4, "sa place est sur l'hélipont")
+	assert_true(heli.call_in())
+	Engine.time_scale = 3.0
+	var landed := await frames_until(func() -> bool: return not heli.is_inbound, 4000)
+	Engine.time_scale = 1.0
+	assert_gt(landed, -1, "posé")
+	assert_almost_eq(heli.global_position.y, OilRig.HELI_Y, 0.05, "sur l'hélipont")
+	await frames(120)
+	var path := _path(Vector3(-10, OilRig.UPPER_Y, 0), heli.global_position)
+	assert_gt(path.size(), 1)
+	assert_lt(path[path.size() - 1].distance_to(heli.global_position), 2.0, "on le rejoint à pied")

@@ -18,6 +18,11 @@ script = ExtResource("1_obj")
 id = "all_enemies_down"
 text = "Neutraliser toute la garnison de la plateforme"
 
+[sub_resource type="Resource" id="rig_extracted"]
+script = ExtResource("1_obj")
+id = "rig_extracted"
+text = "Repartir par l'hélicoptère d'extraction, appelé par radio sur l'hélipont"
+
 [sub_resource type="Resource" id="no_loss"]
 script = ExtResource("1_obj")
 id = "no_operator_lost"
@@ -26,7 +31,7 @@ text = "Ne perdre aucun opérateur"
 [resource]
 script = ExtResource("2_info")
 title = "Plateforme pétrolière"
-description = "Une grande plateforme pétrolière en pleine mer, tenue par une garnison armée. L'équipe arrive à bord d'un aéroglisseur de débarquement, à 150 m au sud. Clic droit sur l'aéroglisseur pour prendre les commandes, puis clic droit sur la mer pour le mener au ponton d'accostage, au pied de la plateforme : arrêtez-le l'avant sur la zone hachurée jaune, la rampe s'y pose. Il s'entend de loin : le régime lent (menu de bord) le rend plus discret, et son canon peut couvrir le débarquement. Du ponton, un escalier extérieur monte au pont inférieur (têtes de puits, réservoirs, pompes), deux autres au pont principal (halle de procédé, derrick, conteneurs, grue), un quatrième au pont supérieur (salle de contrôle, local radio) et le dernier à l'hélipont. Quand un opérateur est sur un pont couvert, les ponts au-dessus s'effacent ; Page suiv. / Page préc. choisissent le pont affiché. Prenez la salle de contrôle et neutralisez toute la garnison."
+description = "Une grande plateforme pétrolière en pleine mer, tenue par une garnison armée. L'équipe arrive à bord d'un aéroglisseur de débarquement, à 150 m au sud. Clic droit sur l'aéroglisseur pour prendre les commandes, puis clic droit sur la mer pour le mener au ponton d'accostage, au pied de la plateforme : arrêtez-le l'avant sur la zone hachurée jaune, la rampe s'y pose. Il s'entend de loin : le régime lent (menu de bord) le rend plus discret, et son canon peut couvrir le débarquement. Du ponton, un escalier extérieur monte au pont inférieur (têtes de puits, réservoirs, pompes), deux autres au pont principal (halle de procédé, derrick, conteneurs, grue), un quatrième au pont supérieur (salle de contrôle, local radio) et le dernier à l'hélipont. Quand un opérateur est sur un pont couvert, les ponts au-dessus s'effacent ; Page suiv. / Page préc. choisissent le pont affiché. Prenez la salle de contrôle et neutralisez toute la garnison, puis appelez l'extraction par radio : un hélicoptère arrive de l'ouest et se pose sur l'hélipont ; montez-y toute l'équipe."
 camo = "urban"
 order = 240
-objectives = Array[ExtResource("1_obj")]([SubResource("rig_landing"), SubResource("rig_control"), SubResource("all_down"), SubResource("no_loss")])
+objectives = Array[ExtResource("1_obj")]([SubResource("rig_landing"), SubResource("rig_control"), SubResource("all_down"), SubResource("rig_extracted"), SubResource("no_loss")])

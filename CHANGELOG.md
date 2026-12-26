@@ -3614,3 +3614,8 @@
 - Coupe : sur un pont couvert, les ponts au-dessus s'effacent avec leurs gardes, et les clics les traversent ; les touches d'étage choisissent le pont affiché.
 - Palette de l'éditeur de mission : « Plateforme pétrolière ».
 - Tests `tests/levels/test_oil_rig.gd`.
+
+### Extraction sur l'hélipont
+
+- L'hélipont de la plateforme devient une vraie aire d'atterrissage : un MH-60L DAP d'extraction, appelé par radio, arrive de l'ouest par la mer et s'y pose ; nouvel objectif « Repartir par l'hélicoptère d'extraction ».
+- Test `test_extraction_helicopter_lands_on_the_helideck`.
