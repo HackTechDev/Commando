@@ -283,3 +283,20 @@ func test_recon_outfit_wears_its_kit() -> void:
 	assert_eq((tape.mesh as TextMesh).text, "NEK-667", "bande de l'opérateur")
 	for part in ["FrontPlate", "NeckGuard", "GroinGuard", "ArmGuard", "Radio"]:
 		assert_null(soldier.find_child(part, true, false), "pas de " + part)
+
+
+## Rotation sur place : arrêté, il piétine (petits pas alternés) tant
+## qu'il tourne, puis repose les pieds.
+func test_turning_in_place_steps() -> void:
+	_run(0.5)
+	var rest := [model._leg_l.rotation.x, model._leg_r.rotation.x]
+	var lifted := 0.0
+	for i in 60:
+		model.rotation.y += 2.4 / 60.0
+		model._process(1.0 / 60.0)
+		lifted = maxf(lifted, maxf(model._leg_l.rotation.x - rest[0], model._leg_r.rotation.x - rest[1]))
+	assert_gt(model._turn_step, 0.5, "il piétine en tournant")
+	assert_gt(lifted, 0.1, "une jambe se lève")
+	_run(1.0)
+	assert_lt(model._turn_step, 0.01, "arrêté, il ne piétine plus")
+	assert_almost_eq(model._leg_l.rotation.x, rest[0], 0.05, "pied reposé")

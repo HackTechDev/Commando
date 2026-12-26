@@ -857,6 +857,15 @@ var _motion := Vector2.ZERO
 ## de l'engin.
 var motion_frame: Node3D
 var _last_position := Vector3.INF
+## Rotation sur place : vitesse de lacet mesurée (rad/s, positive vers la
+## gauche), dernier lacet relevé, poids du piétinement (0 à 1) et phase des
+## petits pas.
+var _turn_rate: float = 0.0
+var _last_yaw: float = NAN
+var _turn_step: float = 0.0
+var _pivot_phase: float = 0.0
+## Lacet (rad/s) à partir duquel un opérateur arrêté piétine pour tourner.
+const PIVOT_RATE := 0.5
 var _pickup_time: float = 10.0
 ## Travail des mains en cours (`HandWork`), sur soi-même (soins) ; part de
 ## la pose (0 à 1) et dernier travail (pour revenir en douceur).
@@ -1723,6 +1732,45 @@ func _animate_alive(delta: float) -> void:
 		hips_y -= crouch
 		thigh += Vector2.ONE * _knee_bend(crouch)
 		knee -= Vector2.ONE * 2.0 * _knee_bend(crouch)
+	# Rotation sur place : petits pas alternés dans le sens du virage, les
+	# épaules en avance et le bassin en retard ; accroupi, il pivote sur le
+	# genou à terre (seul le pied avant se décale) ; couché, il se décale
+	# sur les coudes. Les pieds se reposent à plat quand il s'arrête.
+	var pivoting := absf(_turn_rate) > PIVOT_RATE and moving < 0.15 and not sitting and swim <= 0.0 \
+			and grip <= 0.0 and strike == 0.0 and not throwing and not grabbed
+	_turn_step = move_toward(_turn_step, 1.0 if pivoting else 0.0, delta * 6.0)
+	var pivot := smoothstep(0.0, 1.0, _turn_step)
+	var pivot_lead := 0.0
+	var pivot_head := 0.0
+	if pivot > 0.0:
+		var turn_dir := signf(_turn_rate)
+		_pivot_phase += delta * clampf(absf(_turn_rate) * 2.5, 4.0, 9.0)
+		var step_s := sin(_pivot_phase)
+		var lift := Vector2(maxf(step_s, 0.0), maxf(-step_s, 0.0))
+		match posture:
+			Posture.STANDING:
+				thigh += lift * 0.32 * pivot
+				knee -= lift * 0.65 * pivot
+				# Le pied levé s'écarte et se pose tourné vers le virage.
+				spread += Vector2(-lift.x, lift.y) * 0.08 * pivot
+				twist += lift * 0.3 * turn_dir * pivot
+				hips_y -= 0.015 * absf(step_s) * pivot
+				hip_yaw -= 0.1 * turn_dir * pivot
+				pivot_lead = 0.14 * turn_dir * pivot
+				pivot_head = 0.22 * turn_dir * pivot
+			Posture.CROUCHED:
+				var front := lift.x * pivot
+				thigh.x += 0.2 * front
+				knee.x -= 0.3 * front
+				twist.x += 0.25 * turn_dir * front
+				hip_yaw -= 0.06 * turn_dir * pivot
+				pivot_lead = 0.1 * turn_dir * pivot
+				pivot_head = 0.18 * turn_dir * pivot
+			Posture.PRONE:
+				body_yaw += 0.05 * step_s * pivot
+				chest_turn += 0.06 * step_s * pivot
+				thigh += lift * 0.25 * pivot
+				knee -= lift * 0.5 * pivot
 	lean += 0.4 * hit * _hit_push * _hit_strength
 	head_pitch += 0.12 * aim - 0.4 * hit * _hit_push * _hit_strength
 	if not prone:
@@ -1767,7 +1815,7 @@ func _animate_alive(delta: float) -> void:
 		punch_twist = sample_keys(BUTT_TWIST, punch_t)
 	elif throwing:
 		punch_twist = _track(toss, "torso_yaw", throw_t)
-	_torso_yaw = lerp_angle(_torso_yaw, chest_roll * (1.0 - aim) + AIM_TWIST * aim + punch_twist, limbs)
+	_torso_yaw = lerp_angle(_torso_yaw, chest_roll * (1.0 - aim) + AIM_TWIST * aim + punch_twist + pivot_lead * (1.0 - aim), limbs)
 	_torso.rotation = Vector3(_lean, _torso_yaw, 0.12 * hit * _hit_side + chest_turn + side_lean + shake)
 	var head_yaw := sin(_time * 0.6) * 0.25 * (1.0 - moving) * (1.0 - aim) - AIM_TWIST * aim
 	if prone:
@@ -1780,6 +1828,7 @@ func _animate_alive(delta: float) -> void:
 		var look := _look_yaw(1.0)
 		if not is_nan(look):
 			head_yaw = lerpf(look, head_yaw, aim)
+	head_yaw += pivot_head * (1.0 - aim)
 	_head.rotation.x = lerp_angle(_head.rotation.x, head_pitch, fast)
 	_head.rotation.y = lerp_angle(_head.rotation.y, head_yaw, blend)
 	# La tête reste tournée vers l'avant malgré le balancement des épaules.
@@ -2016,6 +2065,17 @@ func _measure_motion(delta: float) -> void:
 		moved = motion_frame.global_basis.orthonormalized() * moved
 	var local := global_basis.inverse() * (moved / delta)
 	_motion = _motion.lerp(Vector2(local.x, -local.z), 1.0 - exp(-12.0 * delta))
+	# Lacet dans le repère où il se déplace (un véhicule qui vire ne le fait
+	# pas piétiner) ; un saut d'orientation (placement) est ignoré.
+	var heading := global_basis.orthonormalized()
+	if framed:
+		heading = motion_frame.global_basis.orthonormalized().inverse() * heading
+	var yaw := heading.get_euler().y
+	var turned := 0.0 if is_nan(_last_yaw) else wrapf(yaw - _last_yaw, -PI, PI)
+	_last_yaw = yaw
+	if absf(turned) > 1.0:
+		turned = 0.0
+	_turn_rate = lerpf(_turn_rate, turned / delta, 1.0 - exp(-10.0 * delta))
 
 
 ## Part du déplacement vers l'arrière (0 à 1).

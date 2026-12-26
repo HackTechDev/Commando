@@ -3559,3 +3559,8 @@
 - La caméra ne pivote ni n'avance pendant ce temps ; A et Z seuls la commandent toujours.
 - Touches modifiables dans les options ; aide (F1), README.
 - Test `test_selected_operator_turns_in_place`.
+
+## Animation de rotation sur place
+
+- Un soldat (opérateur ou ennemi) qui tourne sans avancer piétine : petits pas alternés dans le sens du virage, pied levé tourné vers le virage, épaules et tête en avance, bassin en retard ; accroupi, il pivote sur le genou à terre (le pied avant se décale) ; couché, il se décale sur les coudes. Les pieds se reposent à plat dès qu'il s'arrête. Mesuré sur la vitesse de lacet du modèle (dans le repère de l'engin qui le porte) : vaut pour Ctrl + A / Ctrl + Z comme pour un soldat qui se tourne vers une cible.
+- Test `test_turning_in_place_steps`.
