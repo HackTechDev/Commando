@@ -3548,3 +3548,7 @@
 
 - Script `build_website.sh` : exporte la version Linux, vérifie qu'elle se lance, met le site à jour (`update_website.sh`), puis contrôle l'empreinte, les liens et les images de la page. Options `--no-export` et `--serve [port]` ; refuse d'exporter des changements non commités.
 - `export_linux.sh --check` ne prend plus pour une erreur les messages de Godot à la fermeture du jeu.
+
+## Correctif : plantage à la fermeture du jeu
+
+- Chaque porte gardait une poignée modèle jamais ajoutée ni libérée (dupliquée pour les deux côtés du battant) : ces nœuds orphelins laissaient leurs ressources de rendu (maillage, matériau, instance) en vie jusqu'à la fermeture, d'où les fuites signalées à la sortie et une corruption du tas (« corrupted size vs. prev_size », arrêt brutal). Les deux poignées partagent maintenant maillage et matériau, sans modèle. Vérifié : plus aucune fuite à la fermeture sur les 31 missions et le menu.

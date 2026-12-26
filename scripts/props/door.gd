@@ -112,17 +112,19 @@ func _build_panel() -> void:
 	material.metallic = 0.4 if locked else 0.0
 	_lower = _panel_part(material, 0.0, minf(CUT_HEIGHT, height))
 	_upper = _panel_part(material, CUT_HEIGHT, height)
-	var knob := MeshInstance3D.new()
+	# Poignée de chaque côté : maillage et matériau partagés. (Un modèle
+	# dupliqué puis jamais ajouté restait orphelin et faisait fuir ses
+	# ressources de rendu jusqu'à la fermeture du jeu.)
 	var sphere := SphereMesh.new()
 	sphere.radius = 0.04
 	sphere.height = 0.08
-	knob.mesh = sphere
 	var brass := StandardMaterial3D.new()
 	brass.albedo_color = Color(0.75, 0.62, 0.3)
 	brass.metallic = 0.8
-	knob.material_override = brass
 	for side: float in [-1.0, 1.0]:
-		var handle := knob.duplicate() as MeshInstance3D
+		var handle := MeshInstance3D.new()
+		handle.mesh = sphere
+		handle.material_override = brass
 		handle.position = Vector3(width - 0.12, 1.0, side * (thickness * 0.5 + 0.03))
 		_pivot.add_child(handle)
 
