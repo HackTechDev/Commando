@@ -1,0 +1,128 @@
+extends LevelTest
+## Plateforme pétrolière : niveaux et escaliers praticables, coupe des
+## ponts couvrants, accostage en aéroglisseur, objectifs.
+
+const MAP := "res://scenes/levels/oil_rig/oil_rig.tscn"
+const PONTOON := Vector3(24.0, OilRig.PONTOON_Y, 34.0)
+const CONTROL_ROOM := Vector3(-14.0, OilRig.UPPER_Y, -14.0)
+
+
+func _rig() -> OilRig:
+	return node("NavigationRegion3D/OilRig") as OilRig
+
+
+## Gardes figés sur place : ils ne tirent pas et ne bougent pas.
+func _freeze_enemies() -> void:
+	for enemy in get_tree().get_nodes_in_group(&"enemies"):
+		(enemy as Node).process_mode = Node.PROCESS_MODE_DISABLED
+
+
+func _path(from: Vector3, to: Vector3) -> PackedVector3Array:
+	var map := level.get_world_3d().navigation_map
+	return NavigationServer3D.map_get_path(map, NavigationServer3D.map_get_closest_point(map, from), to, true)
+
+
+func test_map_holds_the_rig_the_hovercraft_and_the_garrison() -> void:
+	await load_level(MAP)
+	assert_not_null(_rig())
+	assert_not_null(node("NavigationRegion3D/Hovercraft") as Hovercraft)
+	assert_eq(get_tree().get_nodes_in_group(&"enemies").size(), 12, "douze gardes")
+	assert_not_null(_rig().control_room, "salle de contrôle")
+	var level_info := LevelCatalog.find((level as LevelRoot).level_key())
+	var ids := LevelCatalog.objectives_of(level_info).map(func(objective: Dictionary) -> String: return objective["id"])
+	for id: String in ["rig_landing", "rig_control", "all_enemies_down", "no_operator_lost"]:
+		assert_has(ids, id)
+
+
+func test_levels_are_told_apart_by_height() -> void:
+	await load_level(MAP)
+	var rig := _rig()
+	assert_eq(rig.level_of(PONTOON), 0)
+	assert_eq(rig.level_of(Vector3(0, OilRig.CELLAR_Y, 0)), 1)
+	assert_eq(rig.level_of(Vector3(0, OilRig.MAIN_Y, 0)), 2)
+	assert_eq(rig.level_of(CONTROL_ROOM), 3)
+	assert_eq(rig.level_of(Vector3(-43, OilRig.HELI_Y, 0)), 4)
+	assert_eq(rig.level_of(Vector3(0, 0, 150)), -1, "en mer, hors de la plateforme")
+
+
+func test_every_level_is_reached_on_foot_from_the_pontoon() -> void:
+	await load_level(MAP)
+	for goal: Vector3 in [Vector3(0, OilRig.CELLAR_Y, 10), Vector3(-26, OilRig.MAIN_Y, 8), CONTROL_ROOM, Vector3(-43, OilRig.HELI_Y, 0)]:
+		var path := _path(PONTOON, goal)
+		assert_gt(path.size(), 1, "chemin vers %s" % goal)
+		assert_lt(path[path.size() - 1].distance_to(goal), 1.0, "jusqu'au bout (%s)" % goal)
+
+
+func test_covering_decks_fade_above_the_lowest_operator() -> void:
+	await load_level(MAP)
+	_freeze_enemies()
+	var rig := _rig()
+	var alpha := node("Units/Alpha") as Commando
+	var main_guard := node("Enemies/CraneGuard") as Enemy
+	alpha.global_position = Vector3(0, OilRig.CELLAR_Y, 10)
+	await frames(20)
+	assert_eq(rig.cut_level, 1)
+	assert_true(rig.is_hidden_level(2), "pont principal effacé")
+	assert_true(rig.is_hidden_level(3), "pont supérieur effacé")
+	assert_false(main_guard.visible, "garde du pont principal masqué")
+	assert_true(OilRig.is_revealed_body(rig.get_node(^"MainDeck")), "les clics traversent le pont effacé")
+	alpha.global_position = Vector3(-10, OilRig.UPPER_Y, 0)
+	await frames(20)
+	assert_eq(rig.cut_level, -1, "rien au-dessus du pont supérieur")
+	assert_true(main_guard.visible)
+	assert_false(OilRig.is_revealed_body(rig.get_node(^"MainDeck")))
+
+
+func test_view_keys_pick_the_deck_shown() -> void:
+	await load_level(MAP)
+	assert_eq(Roof.storey_count(get_tree()), OilRig.view_count())
+	Roof.view_level = 1
+	await frames(10)
+	assert_eq(_rig().cut_level, 2, "niveau de vue 1 : pont principal")
+	Roof.view_level = -1
+
+
+func test_stepping_on_the_pontoon_completes_the_landing() -> void:
+	await load_level(MAP)
+	_freeze_enemies()
+	var done: Array[StringName] = []
+	EventBus.objective_completed.connect(func(id: StringName) -> void: done.append(id))
+	(node("Units/Alpha") as Commando).global_position = PONTOON
+	await frames(20)
+	assert_has(done, &"rig_landing")
+
+
+func test_control_room_is_taken_once_its_guards_are_down() -> void:
+	await load_level(MAP)
+	_freeze_enemies()
+	var done: Array[StringName] = []
+	EventBus.objective_completed.connect(func(id: StringName) -> void: done.append(id))
+	var alpha := node("Units/Alpha") as Commando
+	alpha.global_position = CONTROL_ROOM
+	await frames(20)
+	assert_does_not_have(done, &"rig_control", "gardes encore debout")
+	for guard: String in ["ControlGuard", "ControlOperator"]:
+		node("Enemies/" + guard).queue_free()
+	await frames(20)
+	assert_has(done, &"rig_control")
+
+
+func test_hovercraft_berths_and_the_team_walks_off_onto_the_pontoon() -> void:
+	await load_level(MAP)
+	_freeze_enemies()
+	var craft := node("NavigationRegion3D/Hovercraft") as Hovercraft
+	var bravo := node("Units/Bravo") as Commando
+	assert_true(craft.seat(node("Units/Alpha") as Commando, Hovercraft.HELM_SEAT))
+	assert_eq(craft.drive_to(Vector3(35, 0, 85)), "")
+	Engine.time_scale = 4.0
+	await frames_until(func() -> bool: return craft.is_driving, 300)
+	var arrived := await frames_until(func() -> bool: return not craft.is_driving and craft.ramp_down(), 6000)
+	Engine.time_scale = 1.0
+	assert_gt(arrived, -1, "arrivé, rampe baissée")
+	var tip := craft.to_global(HovercraftModel.at(HovercraftModel.RAMP_TIP, 0.0, 0.0))
+	assert_true(OilRig.PONTOON.has_point(Vector2(tip.x, tip.z)), "rampe posée sur le ponton")
+	await frames_until(func() -> bool: return (level as LevelRoot).is_level_ready, 600)
+	await frames(30)
+	var path := _path(bravo.global_position, PONTOON)
+	assert_gt(path.size(), 1)
+	assert_lt(path[path.size() - 1].distance_to(PONTOON), 1.0, "du pont de l'aéroglisseur au ponton à pied")

@@ -3605,3 +3605,12 @@
 
 - L'écran de chargement d'une mission montre l'équipe en opération au lieu d'un fond uni : cinq scènes rendues dans le jeu (`assets/ui/loading/`), choisies selon l'ambiance de la carte (désert, ville, neige, nuit ; une ambiance sans image prend le désert), assombries, avec le titre et l'étape dans un bandeau en bas de l'écran.
 - Test `test_background_picture_matches_the_mission_mood`.
+
+## Plateforme pétrolière
+
+- Nouvelle mission « Plateforme pétrolière » (`scenes/levels/oil_rig`) : en pleine mer, l'équipe part d'un aéroglisseur de débarquement à 150 m, le mène au ponton d'accostage (rampe posée sur la zone hachurée) et investit la plateforme tenue par douze gardes. Objectifs : accoster et débarquer, prendre la salle de contrôle, neutraliser toute la garnison, ne perdre personne.
+- `OilRig`, plateforme procédurale tout acier : quatre jambes en treillis (zone de marnage jaune, anodes, conduites montantes), ponton au ras de l'eau (défenses, bittes, fret), pont inférieur (têtes de puits, réservoirs, séparateurs verticaux, pompes, groupe électrogène, manifold, rack de tuyauterie), pont principal (halle de procédé avec séparateurs, compresseur, module glycol et bardage ; derrick sur son plancher de forage, râtelier de tiges, traiteur vertical, conteneurs, grue du ponton, torchère au bout de sa flèche, canots de sauvetage suspendus), pont supérieur (salle de contrôle et local radio, cheminées des turbines, mât d'antennes, grue), hélipont en porte-à-faux. Caillebotis, garde-corps jaunes, nappes de tuyaux sous les plafonds.
+- Cinq escaliers extérieurs à deux volées et palier, dans leur cage, relient les niveaux ; la navigation les suit.
+- Coupe : sur un pont couvert, les ponts au-dessus s'effacent avec leurs gardes, et les clics les traversent ; les touches d'étage choisissent le pont affiché.
+- Palette de l'éditeur de mission : « Plateforme pétrolière ».
+- Tests `tests/levels/test_oil_rig.gd`.

@@ -2296,6 +2296,7 @@ func _raycast(screen_position: Vector2, mask: int) -> Dictionary:
 	while not hit.is_empty() and (Roof.is_revealed_body(hit["collider"], hit["position"]) \
 			or Building.is_revealed_body(hit["collider"], hit["position"]) \
 			or Tower.is_revealed_body(hit["collider"], hit["position"]) \
+			or OilRig.is_revealed_body(hit["collider"]) \
 			or Tiltrotor.is_revealed_body(hit["collider"]) \
 			or Mantis.is_revealed_body(hit["collider"]) \
 			or Prometheus.is_revealed_body(hit["collider"]) \

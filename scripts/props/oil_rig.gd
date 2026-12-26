@@ -1,0 +1,1281 @@
+@tool
+class_name OilRig
+extends Node3D
+## Grande plateforme pétrolière en mer, toute d'acier : quatre jambes en
+## treillis plantées dans l'eau, un ponton d'accostage au ras des flots et
+## quatre niveaux superposés reliés par des escaliers extérieurs à volées
+## alternées, cages comprises.
+##
+## - Ponton (`PONTOON_Y`) : on y accoste avec l'aéroglisseur, rampe posée
+##   sur la zone hachurée ; un escalier monte au pont inférieur.
+## - Pont inférieur (`CELLAR_Y`) : têtes de puits sous le derrick, réservoirs,
+##   pompes, groupe électrogène, rack de tuyauterie.
+## - Pont principal (`MAIN_Y`) : sous le pont supérieur, une halle de
+##   procédé (séparateurs, compresseur) ; à l'est, le derrick sur son
+##   plancher de forage, les conteneurs, la grue du ponton ; la torchère au
+##   bout de sa flèche, les canots de sauvetage suspendus au nord.
+## - Pont supérieur (`UPPER_Y`, moitié ouest) : salle de contrôle et local
+##   radio (des `Building`), cheminées des turbines, mât d'antennes, grue.
+## - Hélipont (`HELI_Y`), en porte-à-faux à l'ouest.
+##
+## Coupe : quand un opérateur est sur un pont couvert, les ponts au-dessus
+## (pont principal, pont supérieur) s'effacent en fondu, avec leurs gardes
+## et ce qu'ils portent ; les touches d'étage choisissent aussi le pont
+## affiché (`Roof.view_level` 0 : pont inférieur, 1 : principal,
+## 2 : supérieur). Les parties effacées laissent passer les clics
+## (`is_revealed_body`) mais restent solides (vue, balles, marche).
+##
+## Objectifs : `landing_objective` quand un opérateur pose le pied sur le
+## ponton, `control_objective` quand un opérateur est dans la salle de
+## contrôle et qu'aucun ennemi n'y tient debout.
+##
+## Repère : centre de la plateforme, au niveau de la mer ; le ponton au sud
+## (+Z), la torchère au nord-est, l'hélipont à l'ouest (-X).
+
+const GROUP := &"oil_rigs"
+const LAYER_FLOOR := 0b11
+const LAYER_SOLID := 0b10
+const LEVEL_META := &"oil_rig_level"
+const RIG_META := &"oil_rig"
+
+## Dessus de chaque niveau (m) : ponton, pont inférieur, principal,
+## supérieur, hélipont.
+const PONTOON_Y := 0.25
+const CELLAR_Y := 10.0
+const MAIN_Y := 18.0
+const UPPER_Y := 26.0
+const HELI_Y := 31.0
+const LEVEL_Y: Array[float] = [PONTOON_Y, CELLAR_Y, MAIN_Y, UPPER_Y, HELI_Y]
+const LEVEL_NAMES: Array[String] = ["ponton", "pont inférieur", "pont principal", "pont supérieur", "hélipont"]
+## Niveaux qui en couvrent un autre, donc effacés en coupe.
+const CUT_LEVELS: Array[int] = [2, 3]
+## Emprises (x, z) : ponts inférieur et principal, pont supérieur,
+## hélipont, ponton ; zone de la plateforme (escaliers et flèches compris).
+const DECK := Rect2(-32, -24, 64, 48)
+const UPPER := Rect2(-32, -24, 36, 48)
+const HELI := Rect2(-54, -11, 22, 22)
+const PONTOON := Rect2(0, 24, 48, 20)
+const ZONE := Rect2(-58, -28, 122, 74)
+## Zone hachurée du ponton où poser la rampe de l'aéroglisseur.
+const BERTH := Rect2(28, 31, 14, 13)
+const LEGS: Array[Vector2] = [Vector2(-22, -16), Vector2(22, -16), Vector2(-22, 16), Vector2(22, 16)]
+const LEG_RADIUS := 2.0
+const SLAB := 0.4
+const GIRDER := 1.1
+const RAIL_HEIGHT := 1.1
+## Escaliers : largeur d'une volée, profondeur des paliers (m), pente (°).
+const LANE := 1.7
+const LANDING := 1.8
+const STAIR_SLOPE := 32.0
+## Escaliers : [bas, haut, départ au bord du pont (x, z), sens de la montée
+## de la première volée, côté où il déborde, niveau]. Première volée dans
+## le couloir extérieur, palier, seconde volée qui revient contre le pont.
+const STAIRS: Array = [
+	[PONTOON_Y, CELLAR_Y, Vector2(2, 24), Vector2(1, 0), Vector2(0, 1), 0],
+	[CELLAR_Y, MAIN_Y, Vector2(32, -4), Vector2(0, -1), Vector2(1, 0), 1],
+	[CELLAR_Y, MAIN_Y, Vector2(-32, 4), Vector2(0, 1), Vector2(-1, 0), 1],
+	[MAIN_Y, UPPER_Y, Vector2(4, -20), Vector2(0, 1), Vector2(1, 0), 2],
+	[UPPER_Y, HELI_Y, Vector2(-32, -9), Vector2(0, 1), Vector2(1, 0), 3],
+]
+const FADE_TIME := 0.3
+const CHECK_INTERVAL := 0.1
+## Contenu masqué sur un pont effacé ; les opérateurs restent affichés.
+const CONTENT_GROUPS: Array[StringName] = [&"climbables", &"hiding_spots", &"all_enemies"]
+
+## Objectifs remplis en accostant (un opérateur sur le ponton) et en
+## prenant la salle de contrôle ; vides : aucun.
+@export var landing_objective: StringName = &""
+@export var control_objective: StringName = &""
+
+## Niveau affiché en coupe (au-dessus, les ponts couvrants s'effacent), ou -1.
+var cut_level: int = -1
+var control_room: Building
+var radio_room: Building
+
+var _materials: Dictionary = {}
+## Lots de géométrie : {node, level, tools: {matière: SurfaceTool}, shadow}.
+var _sinks: Array[Dictionary] = []
+## Par niveau : maillages et bâtiments qui s'effacent.
+var _level_meshes: Array = [[], [], [], [], []]
+var _level_nodes: Array = [[], [], [], [], []]
+var _fades: Array[float] = [0.0, 0.0, 0.0, 0.0, 0.0]
+## Par niveau : ouvertures du garde-corps (arrivées d'escalier).
+var _gaps: Dictionary = {}
+var _decor: Array[int] = []
+var _check_left: float = 0.0
+var _settled: bool = true
+var _hidden_content: Array[Node3D] = []
+
+
+## Plateforme dont la zone contient `point`, ou null.
+static func at(tree: SceneTree, point: Vector3) -> OilRig:
+	for node in tree.get_nodes_in_group(GROUP):
+		var rig := node as OilRig
+		if rig and rig.level_of(point) >= 0:
+			return rig
+	return null
+
+
+## Vrai si `collider` est une partie d'un pont effacé (les clics passent).
+static func is_revealed_body(collider: Object) -> bool:
+	var body := collider as Node
+	if body == null or not body.has_meta(LEVEL_META):
+		return false
+	var rig := body.get_meta(RIG_META) as OilRig
+	return rig != null and rig.is_hidden_level(int(body.get_meta(LEVEL_META)))
+
+
+## Nombre de niveaux de vue (touches d'étage) : pont inférieur, principal,
+## supérieur.
+static func view_count() -> int:
+	return 3
+
+
+## Niveau (0 ponton … 4 hélipont) où se trouve `point`, ou -1 hors de la
+## plateforme.
+func level_of(point: Vector3) -> int:
+	var local := to_local(point)
+	if not ZONE.has_point(Vector2(local.x, local.z)):
+		return -1
+	if local.y >= HELI_Y - 0.6 and HELI.grow(1.0).has_point(Vector2(local.x, local.z)):
+		return 4
+	if local.y >= UPPER_Y - 0.6:
+		return 3
+	if local.y >= MAIN_Y - 0.6:
+		return 2
+	if local.y >= CELLAR_Y - 0.6:
+		return 1
+	return 0
+
+
+## Vrai si le niveau `level` est effacé par la coupe en cours.
+func is_hidden_level(level: int) -> bool:
+	return cut_level >= 0 and level > cut_level and CUT_LEVELS.has(level)
+
+
+func _enter_tree() -> void:
+	if not Engine.is_editor_hint():
+		add_to_group(GROUP)
+
+
+func _ready() -> void:
+	_make_materials()
+	for level in 5:
+		var node := Node3D.new()
+		node.name = "Decor%d" % level
+		add_child(node)
+		_decor.append(_new_sink(node, level))
+	for spec: Array in STAIRS:
+		_build_stair(spec)
+	_build_legs()
+	_build_pontoon()
+	_build_deck(1, DECK, CELLAR_Y, "CellarDeck")
+	_build_deck(2, DECK, MAIN_Y, "MainDeck")
+	_build_deck(3, UPPER, UPPER_Y, "UpperDeck")
+	_build_helideck()
+	_build_columns()
+	_build_cellar()
+	_build_main()
+	_build_derrick()
+	_build_flare()
+	_build_cranes()
+	_build_lifeboats()
+	_build_upper()
+	_build_pipework()
+	_finalize()
+
+
+# --- Matières --------------------------------------------------------------------
+
+func _make_materials() -> void:
+	_materials["steel"] = _plain(Color(0.46, 0.47, 0.47), 0.55, 0.5)
+	_materials["dark"] = _plain(Color(0.2, 0.21, 0.22), 0.7, 0.4)
+	_materials["yellow"] = _plain(Color(0.88, 0.66, 0.08), 0.6, 0.2)
+	_materials["red"] = _plain(Color(0.66, 0.14, 0.08), 0.6, 0.2)
+	_materials["derrick"] = _plain(Color(0.78, 0.3, 0.1), 0.6, 0.3)
+	_materials["orange"] = _plain(Color(0.96, 0.46, 0.06), 0.5, 0.0)
+	_materials["white"] = _plain(Color(0.84, 0.85, 0.83), 0.7, 0.0)
+	_materials["green"] = _plain(Color(0.24, 0.4, 0.3), 0.7, 0.2)
+	_materials["blue"] = _plain(Color(0.18, 0.32, 0.55), 0.7, 0.2)
+	_materials["rust"] = _plain(Color(0.42, 0.25, 0.15), 0.9, 0.3)
+	_materials["black"] = _plain(Color(0.06, 0.06, 0.06), 0.8, 0.0)
+	_materials["pipe"] = _plain(Color(0.6, 0.55, 0.42), 0.5, 0.4)
+	_materials["leg"] = _plain(Color(0.5, 0.5, 0.46), 0.7, 0.4)
+	_materials["heli"] = _plain(Color(0.2, 0.27, 0.22), 0.9, 0.0)
+	var screen := _plain(Color(0.1, 0.3, 0.35), 0.3, 0.0)
+	screen.emission_enabled = true
+	screen.emission = Color(0.2, 0.75, 0.8)
+	screen.emission_energy_multiplier = 0.8
+	_materials["screen"] = screen
+	var lamp := _plain(Color(1.0, 0.95, 0.8), 0.3, 0.0)
+	lamp.emission_enabled = true
+	lamp.emission = Color(1.0, 0.9, 0.7)
+	lamp.emission_energy_multiplier = 1.5
+	_materials["lamp"] = lamp
+	var flame := StandardMaterial3D.new()
+	flame.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	flame.albedo_color = Color(1.0, 0.42, 0.05, 0.75)
+	flame.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	flame.cull_mode = BaseMaterial3D.CULL_DISABLED
+	_materials["flame"] = flame
+	# Caillebotis : barreaux croisés, plaqués sur le monde.
+	var grating := _plain(Color(0.5, 0.51, 0.5), 0.8, 0.5)
+	grating.albedo_texture = _grating_texture()
+	grating.uv1_triplanar = true
+	grating.uv1_world_triplanar = true
+	grating.uv1_scale = Vector3(0.7, 0.7, 0.7)
+	_materials["grating"] = grating
+
+
+func _plain(color: Color, roughness: float, metallic: float) -> StandardMaterial3D:
+	var material := StandardMaterial3D.new()
+	material.albedo_color = color
+	material.roughness = roughness
+	material.metallic = metallic
+	return material
+
+
+func _grating_texture() -> ImageTexture:
+	var image := Image.create(32, 32, false, Image.FORMAT_RGB8)
+	image.fill(Color(0.32, 0.33, 0.33))
+	for i in 32:
+		for j in 32:
+			if i % 4 == 0 or j % 8 == 0:
+				image.set_pixel(i, j, Color(0.7, 0.71, 0.7))
+	return ImageTexture.create_from_image(image)
+
+
+# --- Géométrie --------------------------------------------------------------------
+
+func _new_sink(node: Node3D, level: int, shadow: bool = true) -> int:
+	_sinks.append({"node": node, "level": level, "tools": {}, "shadow": shadow})
+	return _sinks.size() - 1
+
+
+func _tool(sink: int, material: String) -> SurfaceTool:
+	var tools: Dictionary = _sinks[sink]["tools"]
+	if not tools.has(material):
+		var st := SurfaceTool.new()
+		st.begin(Mesh.PRIMITIVE_TRIANGLES)
+		tools[material] = st
+	return tools[material]
+
+
+## Quadrilatère tourné vers `normal` (sens horaire, faces avant de Godot).
+func _quad(st: SurfaceTool, a: Vector3, b: Vector3, c: Vector3, d: Vector3, normal: Vector3) -> void:
+	if (b - a).cross(c - a).dot(normal) > 0.0:
+		var swap := b
+		b = d
+		d = swap
+	for vertex: Vector3 in [a, b, c, a, c, d]:
+		st.set_normal(normal)
+		st.add_vertex(vertex)
+
+
+func _tri(st: SurfaceTool, a: Vector3, b: Vector3, c: Vector3, normal: Vector3) -> void:
+	if (b - a).cross(c - a).dot(normal) > 0.0:
+		var swap := b
+		b = c
+		c = swap
+	for vertex: Vector3 in [a, b, c]:
+		st.set_normal(normal)
+		st.add_vertex(vertex)
+
+
+## Boîte de taille `size` centrée en `center`, orientée par `basis`.
+func _box(sink: int, material: String, center: Vector3, size: Vector3, basis: Basis = Basis.IDENTITY) -> void:
+	var st := _tool(sink, material)
+	var h := size * 0.5
+	var x := basis.x * h.x
+	var y := basis.y * h.y
+	var z := basis.z * h.z
+	for face: Array in [[x, y, z], [-x, y, z], [y, z, x], [-y, z, x], [z, x, y], [-z, x, y]]:
+		var n: Vector3 = face[0]
+		var u: Vector3 = face[1]
+		var v: Vector3 = face[2]
+		var c := center + n
+		_quad(st, c - u - v, c + u - v, c + u + v, c - u + v, n.normalized())
+
+
+## Repère dont l'axe y suit `axis`.
+func _axis_basis(axis: Vector3) -> Basis:
+	var y := axis.normalized()
+	var reference := Vector3.RIGHT if absf(y.x) < 0.9 else Vector3.BACK
+	var x := y.cross(reference).normalized()
+	var z := x.cross(y).normalized()
+	return Basis(x, y, z)
+
+
+## Poutre de section carrée `width` de `a` à `b`.
+func _beam(sink: int, material: String, a: Vector3, b: Vector3, width: float) -> void:
+	if a.distance_to(b) < 0.01:
+		return
+	_box(sink, material, (a + b) * 0.5, Vector3(width, a.distance_to(b), width), _axis_basis(b - a))
+
+
+## Cylindre de rayon `radius` de `a` à `b`.
+func _cyl(sink: int, material: String, a: Vector3, b: Vector3, radius: float, sides: int = 12, caps: bool = true) -> void:
+	if a.distance_to(b) < 0.01:
+		return
+	var st := _tool(sink, material)
+	var basis := _axis_basis(b - a)
+	for i in sides:
+		var t0 := TAU * i / sides
+		var t1 := TAU * (i + 1) / sides
+		var d0 := basis.x * cos(t0) + basis.z * sin(t0)
+		var d1 := basis.x * cos(t1) + basis.z * sin(t1)
+		_quad(st, a + d0 * radius, a + d1 * radius, b + d1 * radius, b + d0 * radius, (d0 + d1).normalized())
+		if caps:
+			_tri(st, a, a + d0 * radius, a + d1 * radius, -basis.y)
+			_tri(st, b, b + d1 * radius, b + d0 * radius, basis.y)
+
+
+## Cône de base `radius` en `base`, pointe en `tip`.
+func _cone(sink: int, material: String, base: Vector3, tip: Vector3, radius: float, sides: int = 10) -> void:
+	var st := _tool(sink, material)
+	var basis := _axis_basis(tip - base)
+	for i in sides:
+		var t0 := TAU * i / sides
+		var t1 := TAU * (i + 1) / sides
+		var d0 := basis.x * cos(t0) + basis.z * sin(t0)
+		var d1 := basis.x * cos(t1) + basis.z * sin(t1)
+		_tri(st, base + d0 * radius, base + d1 * radius, tip, (d0 + d1).normalized())
+
+
+func _body(body_name: String, level: int, layer: int) -> StaticBody3D:
+	var body := StaticBody3D.new()
+	body.name = body_name
+	body.collision_layer = layer
+	body.collision_mask = 0
+	body.set_meta(LEVEL_META, level)
+	body.set_meta(RIG_META, self)
+	add_child(body)
+	return body
+
+
+func _shape(body: StaticBody3D, center: Vector3, size: Vector3, basis: Basis = Basis.IDENTITY) -> void:
+	var shape := CollisionShape3D.new()
+	var box := BoxShape3D.new()
+	box.size = size
+	shape.shape = box
+	shape.transform = Transform3D(basis, center)
+	body.add_child(shape)
+
+
+func _cyl_shape(body: StaticBody3D, center: Vector3, radius: float, height: float) -> void:
+	var shape := CollisionShape3D.new()
+	var cylinder := CylinderShape3D.new()
+	cylinder.radius = radius
+	cylinder.height = height
+	shape.shape = cylinder
+	shape.position = center
+	body.add_child(shape)
+
+
+## Équipement solide : son corps porte son maillage (l'occlusion l'estompe
+## quand il cache un opérateur).
+func _item(item_name: String, level: int) -> int:
+	return _new_sink(_body(item_name, level, LAYER_SOLID), level)
+
+
+func _item_body(sink: int) -> StaticBody3D:
+	return _sinks[sink]["node"] as StaticBody3D
+
+
+## Boîte solide et dessinée d'un équipement.
+func _solid_box(sink: int, material: String, center: Vector3, size: Vector3) -> void:
+	_box(sink, material, center, size)
+	_shape(_item_body(sink), center, size)
+
+
+func _finalize() -> void:
+	for sink in _sinks:
+		var tools: Dictionary = sink["tools"]
+		if tools.is_empty():
+			continue
+		var mesh := ArrayMesh.new()
+		for key: String in tools:
+			(tools[key] as SurfaceTool).commit(mesh)
+			mesh.surface_set_material(mesh.get_surface_count() - 1, _materials[key])
+		var instance := MeshInstance3D.new()
+		instance.name = "Mesh"
+		instance.mesh = mesh
+		if not sink["shadow"]:
+			instance.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		(sink["node"] as Node3D).add_child(instance)
+		(_level_meshes[int(sink["level"])] as Array).append(instance)
+	_sinks.clear()
+
+
+# --- Garde-corps -----------------------------------------------------------------
+
+## Tronçon de garde-corps de `a` à `b` (au sol) : poteaux, lisses, plinthe.
+func _rail(sink: int, a: Vector3, b: Vector3) -> void:
+	var up := Vector3.UP
+	_beam(sink, "yellow", a, a + up * RAIL_HEIGHT, 0.06)
+	_beam(sink, "yellow", b, b + up * RAIL_HEIGHT, 0.06)
+	_beam(sink, "yellow", a + up * RAIL_HEIGHT, b + up * RAIL_HEIGHT, 0.06)
+	_beam(sink, "yellow", a + up * RAIL_HEIGHT * 0.5, b + up * RAIL_HEIGHT * 0.5, 0.04)
+	var flat := Vector3(b.x - a.x, 0.0, b.z - a.z)
+	if flat.length() > 0.05:
+		_box(sink, "yellow", (a + b) * 0.5 + up * 0.08, Vector3(0.03, 0.16, flat.length()), Basis.looking_at(flat.normalized(), Vector3.UP))
+
+
+func _in_gap(level: int, point: Vector2) -> bool:
+	for gap: Rect2 in _gaps.get(level, []):
+		if gap.has_point(point):
+			return true
+	return false
+
+
+## Garde-corps sur le pourtour de `rect` à la hauteur `y`, sauf aux
+## arrivées d'escalier.
+func _edge_rails(sink: int, rect: Rect2, y: float, level: int) -> void:
+	var corners: Array[Vector2] = [rect.position, Vector2(rect.end.x, rect.position.y), rect.end, Vector2(rect.position.x, rect.end.y)]
+	for i in 4:
+		var p0 := corners[i]
+		var p1 := corners[(i + 1) % 4]
+		var count := ceili(p0.distance_to(p1) / 2.0)
+		for k in count:
+			var a := p0.lerp(p1, float(k) / count)
+			var b := p0.lerp(p1, float(k + 1) / count)
+			if _in_gap(level, (a + b) * 0.5):
+				continue
+			_rail(sink, Vector3(a.x, y, a.y), Vector3(b.x, y, b.y))
+
+
+# --- Escaliers ------------------------------------------------------------------
+
+func _sp(start: Vector2, along: Vector2, out: Vector2, a: float, o: float, y: float) -> Vector3:
+	return Vector3(start.x + along.x * a + out.x * o, y, start.y + along.y * a + out.y * o)
+
+
+## Rectangle (x, z) du repère d'escalier [a0, a1] × [o0, o1].
+func _stair_rect(start: Vector2, along: Vector2, out: Vector2, a0: float, a1: float, o0: float, o1: float) -> Rect2:
+	var p := _sp(start, along, out, a0, o0, 0.0)
+	var q := _sp(start, along, out, a1, o1, 0.0)
+	return Rect2(minf(p.x, q.x), minf(p.z, q.z), absf(q.x - p.x), absf(q.z - p.z))
+
+
+## Palier : dalle solide et caillebotis.
+func _landing(body: StaticBody3D, sink: int, start: Vector2, along: Vector2, out: Vector2, a0: float, a1: float, o0: float, o1: float, y: float) -> void:
+	var rect := _stair_rect(start, along, out, a0, a1, o0, o1)
+	var center := Vector3(rect.get_center().x, y - 0.15, rect.get_center().y)
+	var size := Vector3(rect.size.x, 0.3, rect.size.y)
+	_shape(body, center, size)
+	_box(sink, "grating", center, size)
+
+
+## Volée de `a0` (hauteur `y0`) à `a1` (`y1`) dans le couloir [o0, o1] :
+## rampe solide, marches, limons et mains courantes.
+func _flight(body: StaticBody3D, sink: int, start: Vector2, along: Vector2, out: Vector2, a0: float, y0: float, a1: float, y1: float, o0: float, o1: float) -> void:
+	var oc := (o0 + o1) * 0.5
+	var low := _sp(start, along, out, a0, oc, y0)
+	var high := _sp(start, along, out, a1, oc, y1)
+	var direction := (high - low).normalized()
+	var side := Vector3(out.x, 0.0, out.y)
+	var up := direction.cross(side).normalized()
+	if up.y < 0.0:
+		up = -up
+	var basis := Basis(direction, up, direction.cross(up).normalized())
+	_shape(body, (low + high) * 0.5 - up * 0.1, Vector3(low.distance_to(high) + 0.3, 0.2, o1 - o0), basis)
+	var steps := maxi(4, ceili(absf(a1 - a0) / 0.27))
+	var rise := (y1 - y0) / steps
+	var tread := (a1 - a0) / steps
+	for i in steps:
+		var at := _sp(start, along, out, a0 + tread * (i + 0.5), oc, y0 + rise * (i + 1) - 0.03)
+		var size := Vector3(absf(along.x) * (absf(tread) + 0.02) + absf(out.x) * (o1 - o0 - 0.1), 0.06, absf(along.y) * (absf(tread) + 0.02) + absf(out.y) * (o1 - o0 - 0.1))
+		_box(sink, "grating", at, size)
+	for o: float in [o0 + 0.06, o1 - 0.06]:
+		_beam(sink, "steel", _sp(start, along, out, a0, o, y0 - 0.15), _sp(start, along, out, a1, o, y1 - 0.15), 0.16)
+		_beam(sink, "yellow", _sp(start, along, out, a0, o, y0 + 1.0), _sp(start, along, out, a1, o, y1 + 1.0), 0.05)
+		for k in 4:
+			var t := k / 3.0
+			var foot := _sp(start, along, out, lerpf(a0, a1, t), o, lerpf(y0, y1, t))
+			_beam(sink, "yellow", foot, foot + Vector3.UP * 1.0, 0.05)
+
+
+func _build_stair(spec: Array) -> void:
+	var lower: float = spec[0]
+	var upper: float = spec[1]
+	var start: Vector2 = spec[2]
+	var along: Vector2 = spec[3]
+	var out: Vector2 = spec[4]
+	var level: int = spec[5]
+	var half := (upper - lower) * 0.5
+	var run := half / tan(deg_to_rad(STAIR_SLOPE))
+	var w := LANE
+	var sink := _decor[level]
+	var body := _body("Stair%d_%d" % [level, _gaps.size()], level, LAYER_FLOOR)
+	_landing(body, sink, start, along, out, -LANDING, 0.0, 0.0, 2.0 * w, lower)
+	_flight(body, sink, start, along, out, 0.0, lower, run, lower + half, w, 2.0 * w)
+	_landing(body, sink, start, along, out, run, run + LANDING, 0.0, 2.0 * w, lower + half)
+	_flight(body, sink, start, along, out, run, lower + half, 0.0, upper, 0.0, w)
+	_landing(body, sink, start, along, out, -LANDING, 0.0, 0.0, w, upper)
+	# Garde-corps des paliers, côté vide.
+	var mid := lower + half
+	_rail(sink, _sp(start, along, out, run + LANDING, 0.0, mid), _sp(start, along, out, run + LANDING, 2.0 * w, mid))
+	_rail(sink, _sp(start, along, out, run, 2.0 * w, mid), _sp(start, along, out, run + LANDING, 2.0 * w, mid))
+	_rail(sink, _sp(start, along, out, -LANDING, 0.0, upper), _sp(start, along, out, -LANDING, w, upper))
+	_rail(sink, _sp(start, along, out, -LANDING, w, upper), _sp(start, along, out, 0.0, w, upper))
+	_rail(sink, _sp(start, along, out, -LANDING, w, lower), _sp(start, along, out, -LANDING, 2.0 * w, lower))
+	_rail(sink, _sp(start, along, out, -LANDING, 2.0 * w, lower), _sp(start, along, out, 0.0, 2.0 * w, lower))
+	# Cage : poteaux d'angle et ceintures.
+	for a: float in [-LANDING, run + LANDING]:
+		for o: float in [0.0, 2.0 * w]:
+			_beam(sink, "steel", _sp(start, along, out, a, o, lower - GIRDER), _sp(start, along, out, a, o, upper + RAIL_HEIGHT + 0.6), 0.22)
+	for y: float in [mid - 0.3, upper + RAIL_HEIGHT + 0.6]:
+		var c0 := _sp(start, along, out, -LANDING, 2.0 * w, y)
+		var c1 := _sp(start, along, out, run + LANDING, 2.0 * w, y)
+		var c2 := _sp(start, along, out, run + LANDING, 0.0, y)
+		_beam(sink, "steel", c0, c1, 0.16)
+		_beam(sink, "steel", c1, c2, 0.16)
+	# Arrivées : ouvertures dans les garde-corps des ponts.
+	var top_gap := _stair_rect(start, along, out, -LANDING - 0.1, 0.1, -0.8, w)
+	var bottom_gap := _stair_rect(start, along, out, -LANDING - 0.1, 0.1, -0.8, 2.0 * w)
+	var upper_level := LEVEL_Y.find(upper)
+	if not _gaps.has(upper_level):
+		_gaps[upper_level] = []
+	(_gaps[upper_level] as Array).append(top_gap)
+	if not _gaps.has(level):
+		_gaps[level] = []
+	(_gaps[level] as Array).append(bottom_gap)
+
+
+# --- Structure ------------------------------------------------------------------
+
+func _build_legs() -> void:
+	var low := _decor[0]
+	var cellar := _decor[1]
+	var below := _body("LegsBelow", 0, LAYER_SOLID)
+	var between := _body("LegsCellar", 1, LAYER_SOLID)
+	var top := MAIN_Y - SLAB - GIRDER
+	for leg in LEGS:
+		_cyl(low, "leg", Vector3(leg.x, -3.0, leg.y), Vector3(leg.x, CELLAR_Y - SLAB, leg.y), LEG_RADIUS, 16)
+		# Zone de marnage peinte en jaune, anodes.
+		_cyl(low, "yellow", Vector3(leg.x, -0.6, leg.y), Vector3(leg.x, 3.2, leg.y), LEG_RADIUS + 0.05, 16, false)
+		for k in 4:
+			var angle := TAU * k / 4.0 + 0.4
+			var at := Vector3(leg.x + cos(angle) * (LEG_RADIUS + 0.2), -0.4, leg.y + sin(angle) * (LEG_RADIUS + 0.2))
+			_box(low, "dark", at, Vector3(0.3, 0.8, 0.3))
+		_cyl(cellar, "leg", Vector3(leg.x, CELLAR_Y, leg.y), Vector3(leg.x, top, leg.y), LEG_RADIUS * 0.85, 16)
+		_cyl(cellar, "steel", Vector3(leg.x, CELLAR_Y, leg.y), Vector3(leg.x, CELLAR_Y + 0.5, leg.y), LEG_RADIUS + 0.25, 16)
+		_cyl_shape(below, Vector3(leg.x, (CELLAR_Y - SLAB) * 0.5, leg.y), LEG_RADIUS, CELLAR_Y - SLAB)
+		_cyl_shape(between, Vector3(leg.x, (CELLAR_Y + top) * 0.5, leg.y), LEG_RADIUS * 0.85, top - CELLAR_Y)
+	# Treillis entre les jambes : ceintures et croix de Saint-André.
+	var faces: Array[Vector2i] = [Vector2i(0, 1), Vector2i(2, 3), Vector2i(0, 2), Vector2i(1, 3), Vector2i(0, 3), Vector2i(1, 2)]
+	for face in faces:
+		var a := LEGS[face.x]
+		var b := LEGS[face.y]
+		var diagonal := face.x == 0 and face.y == 3 or face.x == 1 and face.y == 2
+		for y: float in [1.5, 8.6]:
+			if diagonal and y < 2.0:
+				continue
+			_cyl(low, "leg", Vector3(a.x, y, a.y), Vector3(b.x, y, b.y), 0.45, 10, false)
+		if diagonal:
+			continue
+		_cyl(low, "leg", Vector3(a.x, 1.5, a.y), Vector3(b.x, 8.6, b.y), 0.38, 10, false)
+		_cyl(low, "leg", Vector3(b.x, 1.5, b.y), Vector3(a.x, 8.6, a.y), 0.38, 10, false)
+	# Conduites montantes (risers) le long d'une jambe.
+	for k in 3:
+		var x := 22.0 + 2.6 + k * 0.6
+		_cyl(low, "pipe", Vector3(x, -2.0, -16.0), Vector3(x, CELLAR_Y - SLAB, -16.0), 0.22, 8, false)
+		for y: float in [2.0, 5.0, 8.0]:
+			_box(low, "steel", Vector3(x - 0.3, y, -16.0), Vector3(1.4, 0.2, 0.3))
+
+
+func _build_pontoon() -> void:
+	var sink := _decor[0]
+	var body := _body("Pontoon", 0, LAYER_FLOOR)
+	var center := Vector3(PONTOON.get_center().x, (PONTOON_Y - 0.9) * 0.5, PONTOON.get_center().y)
+	var size := Vector3(PONTOON.size.x, PONTOON_Y + 0.9, PONTOON.size.y)
+	_shape(body, center, size)
+	_box(sink, "dark", center, size)
+	_box(sink, "grating", Vector3(center.x, PONTOON_Y - 0.02, center.z), Vector3(size.x - 0.6, 0.06, size.z - 0.6))
+	# Bandes jaunes au bord, défenses noires.
+	var p := PONTOON
+	for edge: Array in [[Vector2(p.position.x, p.end.y), Vector2(p.end.x, p.end.y)], [Vector2(p.position.x, p.position.y), Vector2(p.position.x, p.end.y)], [Vector2(p.end.x, p.position.y), Vector2(p.end.x, p.end.y)]]:
+		var a: Vector2 = edge[0]
+		var b: Vector2 = edge[1]
+		var inward := (p.get_center() - (a + b) * 0.5).normalized()
+		var stripe_a := a + inward * 0.35
+		var stripe_b := b + inward * 0.35
+		_beam(sink, "yellow", Vector3(stripe_a.x, PONTOON_Y, stripe_a.y), Vector3(stripe_b.x, PONTOON_Y, stripe_b.y), 0.3)
+		var count := int(a.distance_to(b) / 4.0)
+		for k in count + 1:
+			var at := a.lerp(b, float(k) / count) - inward * 0.35
+			_cyl(sink, "black", Vector3(at.x, -0.7, at.y), Vector3(at.x, 0.6, at.y), 0.4, 10)
+	# Bittes d'amarrage.
+	var bollards := _item("Bollards", 0)
+	for at: Vector2 in [Vector2(3, 42.5), Vector2(25, 42.5), Vector2(46.5, 42.5), Vector2(46.5, 27)]:
+		_cyl(bollards, "black", Vector3(at.x, PONTOON_Y, at.y), Vector3(at.x, PONTOON_Y + 0.6, at.y), 0.25, 10)
+		_cyl(bollards, "black", Vector3(at.x, PONTOON_Y + 0.6, at.y), Vector3(at.x, PONTOON_Y + 0.7, at.y), 0.38, 10)
+		_shape(_item_body(bollards), Vector3(at.x, PONTOON_Y + 0.35, at.y), Vector3(0.6, 0.7, 0.6))
+	# Zone hachurée où poser la rampe.
+	var b0 := BERTH
+	for edge: Array in [[b0.position, Vector2(b0.end.x, b0.position.y)], [Vector2(b0.position.x, b0.position.y), Vector2(b0.position.x, b0.end.y)], [Vector2(b0.end.x, b0.position.y), b0.end]]:
+		var a: Vector2 = edge[0]
+		var b: Vector2 = edge[1]
+		_beam(sink, "yellow", Vector3(a.x, PONTOON_Y + 0.01, a.y), Vector3(b.x, PONTOON_Y + 0.01, b.y), 0.3)
+	for k in 6:
+		var x := b0.position.x + 1.5 + k * 2.2
+		_box(sink, "yellow", Vector3(x, PONTOON_Y + 0.01, b0.position.y + 1.2), Vector3(1.6, 0.03, 0.3), Basis(Vector3.UP, 0.6))
+	# Fret : caisses et fûts.
+	var cargo := _item("PontoonCargo", 0)
+	_solid_box(cargo, "rust", Vector3(42, PONTOON_Y + 0.6, 26.6), Vector3(2.4, 1.2, 1.6))
+	_solid_box(cargo, "blue", Vector3(44.6, PONTOON_Y + 0.6, 26.6), Vector3(2.4, 1.2, 1.6))
+	_solid_box(cargo, "rust", Vector3(43.3, PONTOON_Y + 1.8, 26.6), Vector3(2.4, 1.2, 1.6))
+	for k in 5:
+		var at := Vector3(16.0 + (k % 3) * 0.75, PONTOON_Y, 26.2 + (k / 3) * 0.75)
+		_cyl(cargo, "red" if k % 2 == 0 else "blue", at, at + Vector3.UP * 1.0, 0.32, 10)
+	_shape(_item_body(cargo), Vector3(16.75, PONTOON_Y + 0.5, 26.6), Vector3(2.3, 1.0, 1.6))
+	# Suspentes vers le pont inférieur.
+	for x: float in [16.0, 30.0]:
+		_beam(sink, "steel", Vector3(x, PONTOON_Y, 24.3), Vector3(x, CELLAR_Y - SLAB, 24.3), 0.35)
+		_beam(sink, "steel", Vector3(x, PONTOON_Y + 0.5, 24.3), Vector3(x + 6.0, CELLAR_Y - SLAB - 0.5, 23.6), 0.22)
+	# Lampadaires.
+	for at: Vector2 in [Vector2(1, 43), Vector2(47, 43)]:
+		_beam(sink, "steel", Vector3(at.x, PONTOON_Y, at.y), Vector3(at.x, PONTOON_Y + 5.0, at.y), 0.14)
+		_box(sink, "lamp", Vector3(at.x, PONTOON_Y + 5.0, at.y), Vector3(0.5, 0.25, 0.5))
+
+
+## Pont : dalle solide en caillebotis, poutres maîtresses dessous,
+## garde-corps sur le pourtour.
+func _build_deck(level: int, rect: Rect2, top: float, deck_name: String) -> void:
+	var sink := _decor[level]
+	var body := _body(deck_name, level, LAYER_FLOOR)
+	var center := Vector3(rect.get_center().x, top - SLAB * 0.5, rect.get_center().y)
+	_shape(body, center, Vector3(rect.size.x, SLAB, rect.size.y))
+	_box(sink, "grating", center, Vector3(rect.size.x, SLAB, rect.size.y))
+	var under := top - SLAB - GIRDER * 0.5
+	for edge: Array in [[rect.position, Vector2(rect.end.x, rect.position.y)], [Vector2(rect.position.x, rect.end.y), rect.end], [rect.position, Vector2(rect.position.x, rect.end.y)], [Vector2(rect.end.x, rect.position.y), rect.end]]:
+		var a: Vector2 = edge[0]
+		var b: Vector2 = edge[1]
+		_beam(sink, "steel", Vector3(a.x, under, a.y), Vector3(b.x, under, b.y), GIRDER)
+	var x := rect.position.x + 8.0
+	while x < rect.end.x - 1.0:
+		_box(sink, "steel", Vector3(x, under, rect.get_center().y), Vector3(0.5, GIRDER, rect.size.y))
+		x += 8.0
+	var z := rect.position.y + 8.0
+	while z < rect.end.y - 1.0:
+		_box(sink, "steel", Vector3(rect.get_center().x, under + 0.2, z), Vector3(rect.size.x, GIRDER * 0.6, 0.4))
+		z += 8.0
+	# Allées peintes.
+	_box(sink, "yellow", Vector3(rect.get_center().x, top + 0.01, rect.position.y + 1.2), Vector3(rect.size.x - 2.0, 0.02, 0.15))
+	_box(sink, "yellow", Vector3(rect.get_center().x, top + 0.01, rect.end.y - 1.2), Vector3(rect.size.x - 2.0, 0.02, 0.15))
+	_edge_rails(sink, rect, top, level)
+
+
+func _build_columns() -> void:
+	var cellar := _body("ColumnsCellar", 1, LAYER_SOLID)
+	var main := _body("ColumnsMain", 2, LAYER_SOLID)
+	var bottom := CELLAR_Y
+	var top := MAIN_Y - SLAB - GIRDER
+	for at: Vector2 in [Vector2(-31.4, -23.4), Vector2(31.4, -23.4), Vector2(-31.4, 23.4), Vector2(31.4, 23.4),
+			Vector2(-11, -23.4), Vector2(11, -23.4), Vector2(-11, 23.4), Vector2(11, 23.4),
+			Vector2(-31.4, -8), Vector2(31.4, -8), Vector2(-31.4, 8), Vector2(31.4, 8)]:
+		_column(_decor[1], cellar, at, bottom, top)
+	for x: float in [-31.4, -14.0, 3.4]:
+		for z: float in [-23.4, -8.0, 8.0, 23.4]:
+			_column(_decor[2], main, Vector2(x, z), MAIN_Y, UPPER_Y - SLAB - GIRDER)
+	# Contreventements du pont principal, sous le pont supérieur.
+	for z: float in [-23.4, 23.4]:
+		_beam(_decor[2], "steel", Vector3(-31.4, MAIN_Y + 0.5, z), Vector3(-14, UPPER_Y - SLAB - GIRDER, z), 0.2)
+		_beam(_decor[2], "steel", Vector3(-14, MAIN_Y + 0.5, z), Vector3(3.4, UPPER_Y - SLAB - GIRDER, z), 0.2)
+
+
+## Poteau en H du sol `bottom` à `top`.
+func _column(sink: int, body: StaticBody3D, at: Vector2, bottom: float, top: float) -> void:
+	var height := top - bottom
+	var center := Vector3(at.x, bottom + height * 0.5, at.y)
+	_box(sink, "steel", center, Vector3(0.12, height, 0.5))
+	_box(sink, "steel", center + Vector3(0.22, 0, 0), Vector3(0.08, height, 0.6))
+	_box(sink, "steel", center - Vector3(0.22, 0, 0), Vector3(0.08, height, 0.6))
+	_box(sink, "steel", Vector3(at.x, bottom + 0.05, at.y), Vector3(0.9, 0.1, 0.9))
+	_shape(body, center, Vector3(0.6, height, 0.6))
+
+
+# --- Pont inférieur ---------------------------------------------------------------
+
+func _build_cellar() -> void:
+	var y := CELLAR_Y
+	# Têtes de puits (arbres de Noël) sous le derrick, et tubes guides
+	# jusqu'à la mer.
+	var wells := _item("Wellheads", 1)
+	for x: float in [15.0, 18.0, 21.0]:
+		for z: float in [-12.0, -9.0, -6.0]:
+			_cyl(_decor[0], "pipe", Vector3(x, -2.0, z), Vector3(x, y - SLAB, z), 0.45, 10, false)
+			_cyl(wells, "steel", Vector3(x, y, z), Vector3(x, y + 0.5, z), 0.55, 12)
+			_cyl(wells, "red", Vector3(x, y + 0.5, z), Vector3(x, y + 2.3, z), 0.28, 10)
+			_box(wells, "red", Vector3(x, y + 1.3, z), Vector3(1.4, 0.3, 0.3))
+			_cyl(wells, "yellow", Vector3(x + 0.75, y + 1.3, z - 0.2), Vector3(x + 0.75, y + 1.3, z + 0.2), 0.3, 10)
+			_cyl(wells, "yellow", Vector3(x, y + 2.0, z - 0.4), Vector3(x, y + 2.0, z - 0.2), 0.3, 10)
+			_shape(_item_body(wells), Vector3(x, y + 1.15, z), Vector3(1.0, 2.3, 1.0))
+	# Réservoirs horizontaux sur berceaux.
+	for z: float in [-13.0, 13.0]:
+		var tank := _item("Tank%d" % int(z), 1)
+		_cyl(tank, "white" if z < 0 else "green", Vector3(-22.5, y + 1.9, z), Vector3(-13.5, y + 1.9, z), 1.4, 16)
+		for x: float in [-21.0, -15.0]:
+			_box(tank, "dark", Vector3(x, y + 0.5, z), Vector3(0.5, 1.0, 2.6))
+		_cyl(tank, "steel", Vector3(-18.0, y + 3.2, z), Vector3(-18.0, y + 3.8, z), 0.35, 8)
+		_beam(tank, "yellow", Vector3(-13.3, y, z + 1.0), Vector3(-13.3, y + 3.4, z + 1.0), 0.08)
+		_shape(_item_body(tank), Vector3(-18.0, y + 1.6, z), Vector3(9.4, 3.3, 2.9))
+	# Pompes : socle, moteur, corps de pompe.
+	for at: Vector2 in [Vector2(-2, -12), Vector2(6, 12), Vector2(-8, 12)]:
+		var pump := _item("Pump", 1)
+		_solid_box(pump, "dark", Vector3(at.x, y + 0.2, at.y), Vector3(4.0, 0.4, 2.0))
+		_cyl(pump, "blue", Vector3(at.x - 1.6, y + 1.0, at.y), Vector3(at.x + 0.2, y + 1.0, at.y), 0.55, 12)
+		_cyl(pump, "red", Vector3(at.x + 0.4, y + 1.0, at.y), Vector3(at.x + 1.6, y + 1.0, at.y), 0.45, 12)
+		_cyl(pump, "pipe", Vector3(at.x + 1.0, y + 1.0, at.y), Vector3(at.x + 1.0, y + 2.6, at.y), 0.2, 8)
+		_shape(_item_body(pump), Vector3(at.x, y + 0.9, at.y), Vector3(4.0, 1.4, 1.4))
+	# Groupe électrogène.
+	var generator := _item("Generator", 1)
+	_solid_box(generator, "green", Vector3(25.0, y + 1.3, 10.0), Vector3(6.0, 2.6, 3.0))
+	for k in 6:
+		_box(generator, "dark", Vector3(22.6 + k * 0.9, y + 1.6, 11.52), Vector3(0.4, 1.6, 0.05))
+	_cyl(generator, "dark", Vector3(27.0, y + 2.6, 9.4), Vector3(27.0, y + 5.0, 9.4), 0.3, 8)
+	# Rack de tuyauterie est-ouest (on passe dessous).
+	_pipe_rack(1, y, 0.0, -28.0, 28.0)
+	# Fûts et caisses.
+	var drums := _item("CellarDrums", 1)
+	for k in 6:
+		var at := Vector3(26.5 + (k % 3) * 0.75, y, 19.5 + (k / 3) * 0.75)
+		_cyl(drums, "blue" if k % 2 else "red", at, at + Vector3.UP * 1.0, 0.32, 10)
+	_shape(_item_body(drums), Vector3(27.25, y + 0.5, 19.9), Vector3(2.3, 1.0, 1.6))
+	# Lampes sous le pont principal.
+	for x: float in [-24.0, -8.0, 8.0, 24.0]:
+		for z: float in [-12.0, 12.0]:
+			_box(_decor[1], "lamp", Vector3(x, MAIN_Y - SLAB - GIRDER - 0.1, z), Vector3(1.2, 0.12, 0.3))
+
+
+## Rack de tuyauterie le long de x, centré en `z` : portiques solides,
+## tuyaux et chemin de câbles en hauteur.
+func _pipe_rack(level: int, y: float, z: float, x0: float, x1: float) -> void:
+	var rack := _item("PipeRack%d" % level, level)
+	var body := _item_body(rack)
+	var x := x0
+	while x <= x1 + 0.01:
+		for side: float in [-1.0, 1.0]:
+			_box(rack, "steel", Vector3(x, y + 1.4, z + side), Vector3(0.3, 2.8, 0.3))
+			_shape(body, Vector3(x, y + 1.4, z + side), Vector3(0.3, 2.8, 0.3))
+		_box(rack, "steel", Vector3(x, y + 2.7, z), Vector3(0.3, 0.3, 2.6))
+		x += 7.0
+	var colors: Array[String] = ["pipe", "green", "blue", "red", "pipe"]
+	for k in colors.size():
+		var radius := 0.14 + (k % 3) * 0.06
+		_cyl(rack, colors[k], Vector3(x0, y + 2.85 + radius, z - 0.9 + k * 0.45), Vector3(x1, y + 2.85 + radius, z - 0.9 + k * 0.45), radius, 8, false)
+	_box(rack, "dark", Vector3((x0 + x1) * 0.5, y + 3.6, z), Vector3(x1 - x0, 0.08, 0.6))
+
+
+# --- Pont principal ---------------------------------------------------------------
+
+func _build_main() -> void:
+	var y := MAIN_Y
+	# Séparateurs horizontaux, sous la halle.
+	for z: float in [-16.0, -4.0]:
+		var vessel := _item("Separator%d" % int(z), 2)
+		_cyl(vessel, "white", Vector3(-23.0, y + 2.0, z), Vector3(-13.0, y + 2.0, z), 1.5, 16)
+		_cyl(vessel, "steel", Vector3(-23.6, y + 2.0, z), Vector3(-23.0, y + 2.0, z), 1.2, 16)
+		_cyl(vessel, "steel", Vector3(-13.0, y + 2.0, z), Vector3(-12.4, y + 2.0, z), 1.2, 16)
+		for x: float in [-21.0, -15.0]:
+			_box(vessel, "dark", Vector3(x, y + 0.5, z), Vector3(0.6, 1.0, 2.8))
+		for x: float in [-20.0, -17.0, -14.0]:
+			_cyl(vessel, "pipe", Vector3(x, y + 3.3, z), Vector3(x, y + 5.0, z), 0.2, 8)
+		_beam(vessel, "yellow", Vector3(-24.0, y, z - 1.6), Vector3(-24.0, y + 3.6, z - 1.6), 0.08)
+		_shape(_item_body(vessel), Vector3(-18.0, y + 1.75, z), Vector3(11.2, 3.5, 3.1))
+	# Compresseur sous capot à persiennes.
+	var compressor := _item("Compressor", 2)
+	_solid_box(compressor, "steel", Vector3(-6.0, y + 2.0, 13.5), Vector3(8.0, 4.0, 7.0))
+	for k in 9:
+		_box(compressor, "dark", Vector3(-9.4 + k * 0.85, y + 2.3, 17.02), Vector3(0.45, 2.6, 0.05))
+	_box(compressor, "red", Vector3(-6.0, y + 4.05, 13.5), Vector3(8.2, 0.1, 7.2))
+	_cyl(compressor, "dark", Vector3(-3.0, y + 4.0, 11.0), Vector3(-3.0, UPPER_Y - SLAB - GIRDER, 11.0), 0.5, 10)
+	# Rack de tuyauterie de la halle.
+	_pipe_rack(2, y, 4.0, -27.0, 1.0)
+	# Pupitre local.
+	var panel := _item("ProcessPanel", 2)
+	_solid_box(panel, "dark", Vector3(-30.5, y + 0.8, -13.0), Vector3(0.6, 1.6, 2.0))
+	_box(panel, "screen", Vector3(-30.18, y + 1.1, -13.0), Vector3(0.04, 0.6, 1.4))
+	# Plancher de forage (sous le derrick) et cabine du foreur.
+	var floor_box := _item("DrillFloor", 2)
+	_solid_box(floor_box, "dark", Vector3(18.0, y + 1.5, -9.0), Vector3(10.0, 3.0, 10.0))
+	_box(floor_box, "grating", Vector3(18.0, y + 3.05, -9.0), Vector3(10.4, 0.1, 10.4))
+	for k in 5:
+		_beam(floor_box, "steel", Vector3(13.0 + k * 2.5, y, -14.0), Vector3(13.0 + k * 2.5, y + 3.0, -14.0), 0.25)
+	_solid_box(floor_box, "white", Vector3(26.0, y + 1.6, -12.0), Vector3(4.0, 3.2, 4.0))
+	_box(floor_box, "screen", Vector3(24.0, y + 2.0, -12.0), Vector3(0.05, 1.0, 2.6))
+	# Râtelier de tiges de forage.
+	var pipes := _item("PipeDeck", 2)
+	for k in 12:
+		var z := 2.0 + (k % 6) * 0.42
+		var layer := float(k / 6)
+		_cyl(pipes, "rust", Vector3(10.5, y + 0.3 + layer * 0.4, z), Vector3(22.5, y + 0.3 + layer * 0.4, z), 0.2, 8)
+	for x: float in [11.5, 16.5, 21.5]:
+		_box(pipes, "dark", Vector3(x, y + 0.05, 3.1), Vector3(0.4, 0.1, 3.0))
+	_shape(_item_body(pipes), Vector3(16.5, y + 0.5, 3.05), Vector3(12.0, 1.0, 2.9))
+	# Bacs à boue.
+	var mud := _item("MudTanks", 2)
+	_solid_box(mud, "rust", Vector3(27.0, y + 1.5, -18.5), Vector3(6.0, 3.0, 3.0))
+	_beam(mud, "yellow", Vector3(24.0, y + 3.0, -17.0), Vector3(30.0, y + 3.0, -17.0), 0.06)
+	# Conteneurs.
+	_container("ContainerA", Vector3(26.5, y, 4.0), "blue", 0)
+	_container("ContainerB", Vector3(26.5, y + 2.6, 4.0), "red", 0)
+	_container("ContainerC", Vector3(15.0, y, 14.0), "green", 1)
+	# Projecteurs.
+	for at: Vector2 in [Vector2(31.5, 23.5), Vector2(31.5, -23.5), Vector2(4.5, 23.5)]:
+		_beam(_decor[2], "steel", Vector3(at.x, y, at.y), Vector3(at.x, y + 6.0, at.y), 0.16)
+		_box(_decor[2], "lamp", Vector3(at.x, y + 6.0, at.y), Vector3(0.7, 0.4, 0.4))
+
+
+func _container(container_name: String, base: Vector3, color: String, axis: int) -> void:
+	var sink := _item(container_name, 2)
+	var size := Vector3(6.0, 2.6, 2.4) if axis == 0 else Vector3(2.4, 2.6, 6.0)
+	var center := base + Vector3.UP * 1.3
+	_solid_box(sink, color, center, size)
+	var long := 6.0
+	for k in 11:
+		var offset := -long * 0.5 + 0.3 + k * 0.54
+		var rib := Vector3(offset, 0, size.z * 0.5 + 0.02) if axis == 0 else Vector3(size.x * 0.5 + 0.02, 0, offset)
+		var rib_size := Vector3(0.12, 2.4, 0.04) if axis == 0 else Vector3(0.04, 2.4, 0.12)
+		_box(sink, color, center + rib, rib_size)
+		_box(sink, color, center - rib, rib_size)
+
+
+func _build_derrick() -> void:
+	var sink := _decor[2]
+	var base := MAIN_Y + 3.0
+	var top := MAIN_Y + 34.0
+	var center := Vector2(18.0, -9.0)
+	var half_low := 4.6
+	var half_high := 1.3
+	var bays := 8
+	var corners: Array[Vector2] = [Vector2(-1, -1), Vector2(1, -1), Vector2(1, 1), Vector2(-1, 1)]
+	var point := func(corner: Vector2, t: float) -> Vector3:
+		var half := lerpf(half_low, half_high, t)
+		return Vector3(center.x + corner.x * half, lerpf(base, top, t), center.y + corner.y * half)
+	for corner in corners:
+		_beam(sink, "derrick", point.call(corner, 0.0), point.call(corner, 1.0), 0.35)
+	for bay in bays:
+		var t0 := float(bay) / bays
+		var t1 := float(bay + 1) / bays
+		for i in 4:
+			var c0 := corners[i]
+			var c1 := corners[(i + 1) % 4]
+			_beam(sink, "derrick", point.call(c0, t1), point.call(c1, t1), 0.2)
+			# Une face reste ouverte en bas (porte en V).
+			if i == 2 and bay < 2:
+				continue
+			_beam(sink, "derrick", point.call(c0, t0), point.call(c1, t1), 0.14)
+			_beam(sink, "derrick", point.call(c1, t0), point.call(c0, t1), 0.14)
+	# Moufle fixe, moufle mobile, plate-forme d'accrochage.
+	_box(sink, "yellow", Vector3(center.x, top + 0.8, center.y), Vector3(3.4, 1.6, 3.4))
+	_cyl(sink, "yellow", Vector3(center.x, base + 12.0, center.y), Vector3(center.x, base + 14.5, center.y), 0.7, 12)
+	_beam(sink, "dark", Vector3(center.x - 0.3, base + 14.5, center.y), Vector3(center.x - 0.3, top, center.y), 0.05)
+	_beam(sink, "dark", Vector3(center.x + 0.3, base + 14.5, center.y), Vector3(center.x + 0.3, top, center.y), 0.05)
+	_cyl(sink, "steel", Vector3(center.x, base, center.y), Vector3(center.x, base + 12.0, center.y), 0.18, 8)
+	var board := base + 20.0
+	var half := lerpf(half_low, half_high, 20.0 / (top - base))
+	_box(sink, "grating", Vector3(center.x + half + 0.8, board, center.y), Vector3(1.6, 0.1, half * 2.0))
+	# Feu d'obstacle au sommet.
+	_box(sink, "red", Vector3(center.x, top + 1.8, center.y), Vector3(0.4, 0.4, 0.4))
+
+
+func _build_flare() -> void:
+	var sink := _decor[2]
+	var root := Vector3(32.0, MAIN_Y + 1.0, -18.0)
+	var tip := Vector3(58.0, MAIN_Y + 20.0, -32.0)
+	var axis := (tip - root).normalized()
+	var side := axis.cross(Vector3.UP).normalized()
+	var up := side.cross(axis).normalized()
+	var chords: Array[Vector3] = [side * 0.9, -side * 0.9, up * 1.3]
+	for chord in chords:
+		_beam(sink, "steel", root + chord, tip + chord * 0.5, 0.18)
+	var count := 12
+	for k in count:
+		var t0 := float(k) / count
+		var t1 := float(k + 1) / count
+		for i in 3:
+			var a := root.lerp(tip, t0) + chords[i] * lerpf(1.0, 0.5, t0)
+			var b := root.lerp(tip, t1) + chords[(i + 1) % 3] * lerpf(1.0, 0.5, t1)
+			_beam(sink, "steel", a, b, 0.09)
+	_cyl(sink, "pipe", root + up * 0.4, tip + up * 0.2, 0.25, 8, false)
+	_cyl(sink, "dark", tip, tip + Vector3.UP * 2.5, 0.5, 10)
+	_box(sink, "grating", tip + Vector3.UP * 0.2, Vector3(3.0, 0.1, 3.0))
+	# Flamme : cônes additifs, sans ombre, et lumière.
+	var flame := _new_sink(_decor_node(2), 2, false)
+	var mouth := tip + Vector3.UP * 2.5
+	_cone(flame, "flame", mouth, mouth + Vector3(1.5, 7.0, -0.8), 1.4)
+	_cone(flame, "flame", mouth, mouth + Vector3(2.4, 5.0, 0.6), 1.0)
+	_cone(flame, "flame", mouth, mouth + Vector3(0.6, 9.0, 0.2), 0.8)
+	var light := OmniLight3D.new()
+	light.name = "FlareLight"
+	light.light_color = Color(1.0, 0.6, 0.25)
+	light.light_energy = 3.0
+	light.omni_range = 40.0
+	light.position = mouth + Vector3.UP * 4.0
+	add_child(light)
+
+
+func _decor_node(level: int) -> Node3D:
+	return get_node(NodePath("Decor%d" % level)) as Node3D
+
+
+func _build_cranes() -> void:
+	_crane("CraneSouth", 2, Vector2(26.0, 18.0), Vector3(40.0, MAIN_Y + 18.0, 40.0))
+	_crane("CraneUpper", 3, Vector2(-2.0, 16.0), Vector3(-26.0, UPPER_Y + 16.0, 40.0))
+
+
+## Grue : fût solide, cabine, flèche en treillis vers `boom_tip`, câble.
+func _crane(crane_name: String, level: int, at: Vector2, boom_tip: Vector3) -> void:
+	var y := LEVEL_Y[level]
+	var sink := _item(crane_name, level)
+	var top := y + 7.0
+	_cyl(sink, "yellow", Vector3(at.x, y, at.y), Vector3(at.x, top, at.y), 1.4, 16)
+	_cyl(sink, "dark", Vector3(at.x, top, at.y), Vector3(at.x, top + 0.6, at.y), 1.8, 16)
+	_cyl_shape(_item_body(sink), Vector3(at.x, y + 3.5, at.y), 1.4, 7.0)
+	var heading := Vector2(boom_tip.x - at.x, boom_tip.z - at.y).normalized()
+	var side := Vector2(-heading.y, heading.x)
+	var cab := Vector3(at.x + side.x * 1.6, top + 1.9, at.y + side.y * 1.6)
+	_box(sink, "yellow", cab, Vector3(2.4, 2.6, 2.4), Basis(Vector3.UP, atan2(heading.x, heading.y)))
+	_box(sink, "screen", cab + Vector3(heading.x, 0.3, heading.y) * 1.22, Vector3(1.8, 1.0, 0.05), Basis(Vector3.UP, atan2(heading.x, heading.y)))
+	_box(sink, "yellow", Vector3(at.x - heading.x * 2.0, top + 1.2, at.y - heading.y * 2.0), Vector3(2.6, 1.8, 2.6), Basis(Vector3.UP, atan2(heading.x, heading.y)))
+	var foot := Vector3(at.x + heading.x * 1.0, top + 1.0, at.y + heading.y * 1.0)
+	# Chevalet (A) et haubans.
+	var apex := Vector3(at.x - heading.x * 0.5, top + 6.0, at.y - heading.y * 0.5)
+	for s: float in [-1.0, 1.0]:
+		_beam(sink, "yellow", Vector3(at.x + side.x * s * 1.2, top + 0.6, at.y + side.y * s * 1.2), apex, 0.25)
+	_beam(sink, "dark", apex, boom_tip, 0.06)
+	# Flèche : quatre membrures et treillis.
+	var axis := (boom_tip - foot).normalized()
+	var across := Vector3(side.x, 0, side.y)
+	var lift := across.cross(axis).normalized()
+	if lift.y < 0.0:
+		lift = -lift
+	var chords: Array[Vector3] = [across * 0.7 + lift * 0.7, -across * 0.7 + lift * 0.7, -across * 0.7 - lift * 0.7, across * 0.7 - lift * 0.7]
+	for chord in chords:
+		_beam(sink, "yellow", foot + chord, boom_tip + chord * 0.4, 0.14)
+	var count := int(foot.distance_to(boom_tip) / 2.5)
+	for k in count:
+		var t0 := float(k) / count
+		var t1 := float(k + 1) / count
+		for i in 4:
+			var a := foot.lerp(boom_tip, t0) + chords[i] * lerpf(1.0, 0.4, t0)
+			var b := foot.lerp(boom_tip, t1) + chords[(i + 1) % 4] * lerpf(1.0, 0.4, t1)
+			_beam(sink, "yellow", a, b, 0.07)
+	# Câble et crochet.
+	var hook := Vector3(boom_tip.x, maxf(y - 6.0, PONTOON_Y + 4.0), boom_tip.z)
+	_beam(sink, "dark", boom_tip, hook, 0.05)
+	_box(sink, "red", hook, Vector3(0.6, 0.8, 0.4))
+
+
+func _build_lifeboats() -> void:
+	var sink := _decor[2]
+	for x: float in [-26.0, -16.0, -6.0]:
+		var z := -26.0
+		var y := MAIN_Y - 2.0
+		_cyl(sink, "orange", Vector3(x - 3.2, y, z), Vector3(x + 3.2, y, z), 1.25, 14)
+		_box(sink, "orange", Vector3(x, y - 0.6, z), Vector3(6.8, 1.2, 2.3))
+		_box(sink, "white", Vector3(x - 1.5, y + 1.25, z), Vector3(1.6, 0.6, 1.4))
+		_box(sink, "dark", Vector3(x, y - 0.1, z + 1.26), Vector3(4.0, 0.4, 0.04))
+		for s: float in [-2.6, 2.6]:
+			_beam(sink, "steel", Vector3(x + s, MAIN_Y, -23.8), Vector3(x + s, MAIN_Y + 2.2, -25.0), 0.3)
+			_beam(sink, "steel", Vector3(x + s, MAIN_Y + 2.2, -25.0), Vector3(x + s, MAIN_Y + 2.2, -26.4), 0.3)
+			_beam(sink, "dark", Vector3(x + s, MAIN_Y + 2.2, -26.0), Vector3(x + s, y + 1.2, z), 0.04)
+
+
+# --- Tuyauterie et modules ------------------------------------------------------
+
+func _build_pipework() -> void:
+	# Nappes de tuyaux sous les plafonds (au-dessus des têtes).
+	var colors: Array[String] = ["pipe", "green", "blue", "pipe", "red", "steel"]
+	for level in [1, 2]:
+		var ceiling: float = (MAIN_Y if level == 1 else UPPER_Y) - SLAB - GIRDER - 0.45
+		var x0 := -31.0
+		var x1 := 31.0 if level == 1 else 3.0
+		for k in colors.size():
+			var z := -20.0 + k * 0.7
+			_cyl(_decor[level], colors[k], Vector3(x0, ceiling, z), Vector3(x1, ceiling, z), 0.16 + (k % 2) * 0.08, 8, false)
+			_cyl(_decor[level], colors[(k + 2) % colors.size()], Vector3(x0, ceiling - 0.15, 16.0 + k * 0.7), Vector3(x1, ceiling - 0.15, 16.0 + k * 0.7), 0.14 + (k % 3) * 0.05, 8, false)
+		var x := x0 + 3.0
+		while x < x1:
+			for z: float in [-17.0, 19.5]:
+				_beam(_decor[level], "steel", Vector3(x, ceiling + 0.45, z), Vector3(x, ceiling - 0.4, z), 0.1)
+				_box(_decor[level], "steel", Vector3(x, ceiling - 0.4, z), Vector3(0.12, 0.08, 4.6))
+			x += 6.0
+	# Colonnes montantes le long des poteaux, du pont inférieur au supérieur.
+	for at: Vector2 in [Vector2(-11.0, -22.6), Vector2(11.0, -22.6), Vector2(-11.0, 22.6), Vector2(-30.6, -8.0)]:
+		for k in 3:
+			var p := Vector3(at.x + 0.6 + k * 0.45, 0.0, at.y)
+			_cyl(_decor[1], colors[k + 1], Vector3(p.x, CELLAR_Y, p.z), Vector3(p.x, MAIN_Y - SLAB, p.z), 0.15, 8, false)
+			if at.x < 4.0:
+				_cyl(_decor[2], colors[k + 1], Vector3(p.x, MAIN_Y, p.z), Vector3(p.x, UPPER_Y - SLAB, p.z), 0.15, 8, false)
+	# Pont inférieur : séparateurs verticaux, skid d'injection, manifold.
+	var y := CELLAR_Y
+	var scrubbers := _item("Scrubbers", 1)
+	for at: Vector2 in [Vector2(-10.0, -16.0), Vector2(-6.5, -16.0)]:
+		_cyl(scrubbers, "white", Vector3(at.x, y + 0.6, at.y), Vector3(at.x, y + 5.6, at.y), 1.2, 16)
+		_cyl(scrubbers, "steel", Vector3(at.x, y + 5.6, at.y), Vector3(at.x, y + 6.0, at.y), 0.9, 16)
+		for leg: Vector2 in [Vector2(0.8, 0.8), Vector2(-0.8, 0.8), Vector2(0.8, -0.8), Vector2(-0.8, -0.8)]:
+			_beam(scrubbers, "steel", Vector3(at.x + leg.x, y, at.y + leg.y), Vector3(at.x + leg.x, y + 0.8, at.y + leg.y), 0.18)
+		_beam(scrubbers, "yellow", Vector3(at.x + 1.3, y, at.y), Vector3(at.x + 1.3, y + 5.8, at.y), 0.06)
+		_shape(_item_body(scrubbers), Vector3(at.x, y + 3.0, at.y), Vector3(2.5, 6.0, 2.5))
+	_cyl(scrubbers, "pipe", Vector3(-10.0, y + 4.8, -16.0), Vector3(-6.5, y + 4.8, -16.0), 0.2, 8, false)
+	var skid := _item("InjectionSkid", 1)
+	_solid_box(skid, "dark", Vector3(-12.0, y + 0.15, 7.0), Vector3(5.0, 0.3, 2.6))
+	for k in 4:
+		var x := -13.8 + k * 1.2
+		_cyl(skid, "blue" if k % 2 == 0 else "white", Vector3(x, y + 0.3, 7.0), Vector3(x, y + 2.1, 7.0), 0.45, 12)
+	_cyl(skid, "pipe", Vector3(-14.4, y + 2.4, 6.2), Vector3(-9.6, y + 2.4, 6.2), 0.08, 6, false)
+	_shape(_item_body(skid), Vector3(-12.0, y + 1.1, 7.0), Vector3(5.0, 2.2, 2.6))
+	var manifold := _item("Manifold", 1)
+	_solid_box(manifold, "dark", Vector3(14.0, y + 0.15, 8.0), Vector3(4.4, 0.3, 2.4))
+	for k in 3:
+		var z := 7.2 + k * 0.8
+		_cyl(manifold, "red", Vector3(12.0, y + 0.9, z), Vector3(16.0, y + 0.9, z), 0.22, 10)
+		for x: float in [12.8, 14.0, 15.2]:
+			_cyl(manifold, "yellow", Vector3(x, y + 1.1, z), Vector3(x, y + 1.55, z), 0.07, 6)
+			_cyl(manifold, "yellow", Vector3(x - 0.22, y + 1.55, z), Vector3(x + 0.22, y + 1.55, z), 0.18, 10)
+	_shape(_item_body(manifold), Vector3(14.0, y + 0.8, 8.0), Vector3(4.4, 1.6, 2.4))
+	# Pont principal : module de déshydratation au glycol, colonne de
+	# régénération, traiteur vertical, bardage pare-vent à l'ouest.
+	y = MAIN_Y
+	var glycol := _item("GlycolModule", 2)
+	_solid_box(glycol, "white", Vector3(-22.0, y + 2.0, 16.0), Vector3(8.0, 4.0, 5.0))
+	for k in 7:
+		_box(glycol, "steel", Vector3(-25.4 + k * 1.15, y + 2.0, 13.48), Vector3(0.12, 4.0, 0.05))
+	_box(glycol, "blue", Vector3(-22.0, y + 4.05, 16.0), Vector3(8.2, 0.1, 5.2))
+	_cyl(glycol, "steel", Vector3(-19.0, y + 4.0, 17.5), Vector3(-19.0, UPPER_Y - SLAB - GIRDER, 17.5), 0.6, 12)
+	_beam(glycol, "yellow", Vector3(-26.1, y, 14.0), Vector3(-26.1, y + 4.0, 14.0), 0.08)
+	var treater := _item("Treater", 2)
+	_cyl(treater, "green", Vector3(19.0, y + 0.5, 9.0), Vector3(19.0, y + 7.5, 9.0), 1.3, 16)
+	_cyl(treater, "steel", Vector3(19.0, y, 9.0), Vector3(19.0, y + 0.5, 9.0), 1.5, 16)
+	_cyl(treater, "steel", Vector3(19.0, y + 7.5, 9.0), Vector3(19.0, y + 8.0, 9.0), 0.8, 12)
+	for h: float in [2.5, 5.0, 7.0]:
+		_box(treater, "grating", Vector3(19.0, y + h, 10.6), Vector3(2.4, 0.08, 0.8))
+	_beam(treater, "yellow", Vector3(20.3, y, 9.0), Vector3(20.3, y + 7.6, 9.0), 0.07)
+	_cyl(treater, "pipe", Vector3(19.0, y + 6.5, 7.7), Vector3(19.0, y + 6.5, 4.0), 0.2, 8, false)
+	_shape(_item_body(treater), Vector3(19.0, y + 4.0, 9.0), Vector3(3.0, 8.0, 3.0))
+	var cladding := _item("WindWall", 2)
+	var wall_top := UPPER_Y - SLAB - GIRDER
+	_solid_box(cladding, "steel", Vector3(-31.85, (y + wall_top) * 0.5, -15.0), Vector3(0.2, wall_top - y, 17.0))
+	for k in 18:
+		_box(cladding, "dark", Vector3(-31.72, (y + wall_top) * 0.5, -23.0 + k * 0.95), Vector3(0.06, wall_top - y, 0.12))
+	# Pont supérieur : chemins de câbles et tuyaux vers les locaux.
+	y = UPPER_Y
+	for k in 3:
+		_cyl(_decor[3], colors[k + 2], Vector3(-6.5, y + 2.4 + k * 0.3, -9.5), Vector3(-6.5, y + 2.4 + k * 0.3, 8.0), 0.12, 8, false)
+	for z: float in [-8.0, -2.0, 4.0]:
+		_beam(_decor[3], "steel", Vector3(-6.5, y, z), Vector3(-6.5, y + 3.2, z), 0.12)
+
+
+# --- Pont supérieur et hélipont ---------------------------------------------------
+
+func _build_upper() -> void:
+	var y := UPPER_Y
+	var windows_ctrl: Array[Vector2] = [Vector2(2, -4.0), Vector2(2, 0.0), Vector2(2, 4.0), Vector2(0, -4.5), Vector2(0, 4.5), Vector2(1, -2.5), Vector2(1, 2.5), Vector2(3, 0.0)]
+	var doors_ctrl: Array[Vector3] = [Vector3(0, 0, 0)]
+	control_room = _building("ControlRoom", Vector3(-14.0, y, -16.0), Vector2(14.0, 10.0), doors_ctrl, windows_ctrl)
+	var windows_radio: Array[Vector2] = [Vector2(0, 0.0), Vector2(2, -2.0), Vector2(2, 2.0)]
+	var doors_radio: Array[Vector3] = [Vector3(1, 0, 0)]
+	radio_room = _building("RadioRoom", Vector3(-20.0, y, 12.0), Vector2(10.0, 8.0), doors_radio, windows_radio)
+	# Pupitres de la salle de contrôle, face aux baies nord.
+	var desks := _item("ControlDesks", 3)
+	_solid_box(desks, "dark", Vector3(-14.0, y + 0.45, -19.6), Vector3(10.0, 0.9, 1.0))
+	for k in 6:
+		_box(desks, "screen", Vector3(-18.2 + k * 1.7, y + 1.25, -19.85), Vector3(1.3, 0.7, 0.05), Basis(Vector3.RIGHT, -0.25))
+	_solid_box(desks, "dark", Vector3(-14.0, y + 0.4, -15.0), Vector3(3.0, 0.8, 1.4))
+	_box(desks, "screen", Vector3(-14.0, y + 0.82, -15.0), Vector3(2.4, 0.03, 1.0))
+	# Local radio : baies et poste.
+	var radio := _item("RadioRacks", 3)
+	_solid_box(radio, "dark", Vector3(-23.5, y + 1.0, 12.0), Vector3(0.8, 2.0, 4.0))
+	for k in 3:
+		_box(radio, "screen", Vector3(-23.08, y + 1.2 + k * 0.4, 12.0), Vector3(0.04, 0.2, 3.0))
+	# Cheminées des turbines.
+	var stacks := _item("TurbineStacks", 3)
+	for z: float in [-5.0, 1.0]:
+		_cyl(stacks, "steel", Vector3(-4.0, y, z), Vector3(-4.0, y + 9.0, z), 1.1, 14)
+		_cyl(stacks, "black", Vector3(-4.0, y + 9.0, z), Vector3(-4.0, y + 10.0, z), 1.15, 14)
+		_box(stacks, "dark", Vector3(-4.0, y + 0.6, z), Vector3(3.0, 1.2, 3.0))
+		_shape(_item_body(stacks), Vector3(-4.0, y + 1.5, z), Vector3(3.0, 3.0, 3.0))
+	# Groupes de ventilation.
+	var hvac := _item("Hvac", 3)
+	for z: float in [-2.0, 3.0]:
+		_solid_box(hvac, "white", Vector3(-24.0, y + 1.0, z), Vector3(3.0, 2.0, 2.4))
+		_cyl(hvac, "dark", Vector3(-24.0, y + 2.0, z), Vector3(-24.0, y + 2.1, z), 0.9, 12)
+	# Mât d'antennes en treillis, paraboles.
+	var mast := _item("Mast", 3)
+	var mast_at := Vector2(0.0, -14.0)
+	for corner: Vector2 in [Vector2(-0.6, -0.6), Vector2(0.6, -0.6), Vector2(0.6, 0.6), Vector2(-0.6, 0.6)]:
+		_beam(mast, "white", Vector3(mast_at.x + corner.x, y, mast_at.y + corner.y), Vector3(mast_at.x + corner.x * 0.3, y + 14.0, mast_at.y + corner.y * 0.3), 0.1)
+	for k in 7:
+		var h := y + 1.0 + k * 2.0
+		var s := lerpf(0.6, 0.3, (h - y) / 14.0)
+		_box(mast, "white", Vector3(mast_at.x, h, mast_at.y), Vector3(s * 2.0, 0.06, s * 2.0))
+	_beam(mast, "white", Vector3(mast_at.x, y + 14.0, mast_at.y), Vector3(mast_at.x, y + 18.0, mast_at.y), 0.06)
+	_box(mast, "red", Vector3(mast_at.x, y + 18.1, mast_at.y), Vector3(0.3, 0.3, 0.3))
+	_shape(_item_body(mast), Vector3(mast_at.x, y + 1.0, mast_at.y), Vector3(1.4, 2.0, 1.4))
+	for at: Vector3 in [Vector3(-22.0, y + 3.6, 14.5), Vector3(-17.0, y + 3.6, 14.5)]:
+		_cyl(_decor[3], "white", at, at + Vector3(0.0, 0.5, 0.7), 1.0, 14)
+		_beam(_decor[3], "steel", at - Vector3(0, 0.5, 0), at, 0.1)
+	# Chemins de câbles vers la salle de contrôle.
+	_box(_decor[3], "dark", Vector3(-4.0, y + 2.8, -11.5), Vector3(0.6, 0.08, 6.0))
+
+
+func _building(building_name: String, at: Vector3, size: Vector2, doors: Array[Vector3], windows: Array[Vector2]) -> Building:
+	var building := Building.new()
+	building.name = building_name
+	building.size = size
+	building.wall_height = 3.2
+	building.doors = doors
+	building.windows = windows
+	building.wall_color = Color(0.8, 0.81, 0.79)
+	building.wall_texture = ""
+	building.roof_color = Color(0.34, 0.36, 0.37)
+	building.floor_color = Color(0.36, 0.38, 0.38)
+	building.position = at
+	add_child(building)
+	(_level_nodes[3] as Array).append(building)
+	for child in building.find_children("*", "CollisionObject3D", true, false):
+		child.set_meta(LEVEL_META, 3)
+		child.set_meta(RIG_META, self)
+	return building
+
+
+func _build_helideck() -> void:
+	var sink := _decor[4]
+	var body := _body("Helideck", 4, LAYER_FLOOR)
+	var center := Vector3(HELI.get_center().x, HELI_Y - SLAB * 0.5, HELI.get_center().y)
+	_shape(body, center, Vector3(HELI.size.x, SLAB, HELI.size.y))
+	_box(sink, "heli", center, Vector3(HELI.size.x, SLAB, HELI.size.y))
+	var mid := Vector3(center.x, HELI_Y + 0.01, center.z)
+	# Cercle jaune, H blanc, bordure.
+	var segments := 28
+	for k in segments:
+		var a0 := TAU * k / segments
+		var a1 := TAU * (k + 1) / segments
+		_beam(sink, "yellow", mid + Vector3(cos(a0), 0, sin(a0)) * 7.0, mid + Vector3(cos(a1), 0, sin(a1)) * 7.0, 0.5)
+	_box(sink, "white", mid + Vector3(-1.6, 0, 0), Vector3(0.6, 0.02, 4.6))
+	_box(sink, "white", mid + Vector3(1.6, 0, 0), Vector3(0.6, 0.02, 4.6))
+	_box(sink, "white", mid, Vector3(3.2, 0.02, 0.6))
+	for edge: Array in [[HELI.position, Vector2(HELI.end.x, HELI.position.y)], [Vector2(HELI.position.x, HELI.end.y), HELI.end], [HELI.position, Vector2(HELI.position.x, HELI.end.y)], [Vector2(HELI.end.x, HELI.position.y), HELI.end]]:
+		var a: Vector2 = edge[0]
+		var b: Vector2 = edge[1]
+		var inward := (HELI.get_center() - (a + b) * 0.5).normalized()
+		var sa := a + inward * 0.4
+		var sb := b + inward * 0.4
+		_beam(sink, "white", Vector3(sa.x, HELI_Y + 0.01, sa.y), Vector3(sb.x, HELI_Y + 0.01, sb.y), 0.3)
+		# Filet de sécurité incliné, sauf à l'arrivée de l'escalier.
+		var outward := -inward
+		var count := ceili(a.distance_to(b) / 2.0)
+		for k in count:
+			var p0 := a.lerp(b, float(k) / count)
+			var p1 := a.lerp(b, float(k + 1) / count)
+			if _in_gap(4, (p0 + p1) * 0.5):
+				continue
+			var m := (p0 + p1) * 0.5 + outward * 0.75
+			_box(sink, "dark", Vector3(m.x, HELI_Y - 0.1, m.y), Vector3(1.5, 0.03, p0.distance_to(p1)), Basis(Vector3.UP, atan2(p1.x - p0.x, p1.y - p0.y)))
+			_box(sink, "green", Vector3(p0.x + outward.x * 0.2, HELI_Y + 0.08, p0.y + outward.y * 0.2), Vector3(0.18, 0.12, 0.18))
+	# Jambes de force jusqu'au pont principal.
+	for z: float in [HELI.position.y + 0.5, HELI.end.y - 0.5, 0.0]:
+		_beam(sink, "steel", Vector3(HELI.position.x + 0.5, HELI_Y - SLAB - 0.2, z), Vector3(DECK.position.x, MAIN_Y - 0.5, z), 0.5)
+		_beam(sink, "steel", Vector3(HELI.position.x + 11.0, HELI_Y - SLAB - 0.2, z), Vector3(DECK.position.x, UPPER_Y - SLAB - GIRDER, z), 0.4)
+		_beam(sink, "steel", Vector3(HELI.position.x + 0.5, HELI_Y - SLAB - 0.3, z), Vector3(HELI.end.x, HELI_Y - SLAB - 0.3, z), 0.6)
+	# Manche à air.
+	var pole := Vector3(HELI.position.x + 1.0, HELI_Y, HELI.end.y - 1.0)
+	_beam(sink, "white", pole, pole + Vector3.UP * 4.0, 0.08)
+	_cone(sink, "orange", pole + Vector3(0.2, 4.0, 0), pole + Vector3(2.6, 3.7, 0.4), 0.4)
+
+
+# --- Coupe et objectifs ----------------------------------------------------------
+
+func _physics_process(delta: float) -> void:
+	if Engine.is_editor_hint():
+		return
+	_check_left -= delta
+	if _check_left <= 0.0:
+		_check_left = CHECK_INTERVAL
+		var level := _wanted_cut()
+		if level != cut_level:
+			cut_level = level
+			_settled = false
+		_update_content()
+		_check_objectives()
+	if not _settled:
+		_update_fades(delta)
+
+
+## Niveau à afficher en coupe : le plus bas pont couvert où se trouve un
+## opérateur, borné par le niveau de vue choisi ; -1 : aucun.
+func _wanted_cut() -> int:
+	var level := -1
+	for node in get_tree().get_nodes_in_group(&"commandos"):
+		var unit := node as Commando
+		if unit == null or unit.is_dead:
+			continue
+		var at := level_of(unit.global_position + Vector3.UP * 0.3)
+		if at >= 1 and at <= 2 and (level < 0 or at < level):
+			level = at
+	if Roof.view_level >= 0:
+		var view := mini(Roof.view_level + 1, 3)
+		level = view if level < 0 else mini(level, view)
+	return level
+
+
+func _update_content() -> void:
+	var still: Array[Node3D] = []
+	if cut_level >= 0:
+		for group in CONTENT_GROUPS:
+			for node in get_tree().get_nodes_in_group(group):
+				var item := node as Node3D
+				if item and is_hidden_level(level_of(item.global_position + Vector3.UP * 0.3)):
+					item.visible = false
+					still.append(item)
+	for item in _hidden_content:
+		if is_instance_valid(item) and not still.has(item):
+			item.visible = true
+	_hidden_content = still
+
+
+func _update_fades(delta: float) -> void:
+	var settled := true
+	for level in CUT_LEVELS:
+		var goal := 1.0 if is_hidden_level(level) else 0.0
+		var fade := _fades[level]
+		if is_equal_approx(fade, goal):
+			continue
+		fade = move_toward(fade, goal, delta / FADE_TIME)
+		_fades[level] = fade
+		for mesh: MeshInstance3D in _level_meshes[level]:
+			MeshFade.apply(mesh, fade)
+			mesh.visible = fade < 0.999
+		for node: Node3D in _level_nodes[level]:
+			node.visible = fade < 0.5
+		if not is_equal_approx(fade, goal):
+			settled = false
+	_settled = settled
+
+
+func _check_objectives() -> void:
+	if landing_objective == &"" and control_objective == &"":
+		return
+	for node in get_tree().get_nodes_in_group(&"commandos"):
+		var unit := node as Commando
+		if unit == null or unit.is_dead:
+			continue
+		var local := to_local(unit.global_position)
+		if landing_objective != &"" and PONTOON.has_point(Vector2(local.x, local.z)) and local.y < PONTOON_Y + 1.5:
+			EventBus.objective_completed.emit(landing_objective)
+			EventBus.radio_message.emit("%s : « Sur le ponton. On monte. »" % unit.display_name)
+			landing_objective = &""
+		if control_objective != &"" and control_room and control_room.contains(unit.global_position + Vector3.UP * 0.3) and not _enemy_in(control_room):
+			EventBus.objective_completed.emit(control_objective)
+			EventBus.radio_message.emit("%s : « Salle de contrôle prise. La plateforme est à nous. »" % unit.display_name)
+			control_objective = &""
+
+
+func _enemy_in(building: Building) -> bool:
+	for node in get_tree().get_nodes_in_group(&"enemies"):
+		var enemy := node as Enemy
+		if enemy and not enemy.is_dead and building.contains(enemy.global_position + Vector3.UP * 0.3):
+			return true
+	return false

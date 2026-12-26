@@ -1,0 +1,218 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/levels/level_root.gd" id="root"]
+[ext_resource type="PackedScene" path="res://scenes/camera/camera_rig.tscn" id="cam"]
+[ext_resource type="PackedScene" path="res://scenes/units/commando.tscn" id="unit"]
+[ext_resource type="PackedScene" path="res://scenes/ui/hud.tscn" id="hud"]
+[ext_resource type="Script" path="res://scripts/props/water.gd" id="water"]
+[ext_resource type="Script" path="res://scripts/props/hovercraft.gd" id="hovercraft"]
+[ext_resource type="Script" path="res://scripts/props/oil_rig.gd" id="rig"]
+[ext_resource type="PackedScene" path="res://scenes/enemies/enemy.tscn" id="enemy"]
+
+[sub_resource type="Environment" id="env"]
+background_mode = 1
+background_color = Color(0.58, 0.66, 0.74, 1)
+ambient_light_source = 2
+ambient_light_color = Color(0.72, 0.74, 0.76, 1)
+ambient_light_energy = 0.65
+tonemap_mode = 2
+ssao_enabled = true
+fog_enabled = true
+fog_light_color = Color(0.62, 0.69, 0.76, 1)
+fog_density = 0.0006
+
+[sub_resource type="NavigationMesh" id="nav"]
+resource_local_to_scene = true
+geometry_parsed_geometry_type = 1
+geometry_collision_mask = 3
+agent_height = 1.75
+agent_radius = 0.5
+filter_baking_aabb = AABB(-75, -3, -40, 150, 70, 250)
+
+[sub_resource type="BoxShape3D" id="ground_shape"]
+size = Vector3(440.0, 1, 440.0)
+
+[sub_resource type="StandardMaterial3D" id="ground_mat"]
+albedo_color = Color(0.16, 0.22, 0.26, 1)
+roughness = 1.0
+
+[sub_resource type="BoxMesh" id="ground_mesh"]
+material = SubResource("ground_mat")
+size = Vector3(440.0, 1, 440.0)
+
+[sub_resource type="Curve3D" id="PatrolCellar"]
+_data = {
+"points": PackedVector3Array(0, 0, 0, 0, 0, 0, -26, 10, -20, 0, 0, 0, 0, 0, 0, 10, 10, -20, 0, 0, 0, 0, 0, 0, 10, 10, 20, 0, 0, 0, 0, 0, 0, -26, 10, 20, 0, 0, 0, 0, 0, 0, -26, 10, -20),
+"tilts": PackedFloat32Array(0, 0, 0, 0, 0)
+}
+point_count = 5
+
+[sub_resource type="Curve3D" id="PatrolMainEast"]
+_data = {
+"points": PackedVector3Array(0, 0, 0, 0, 0, 0, 8.5, 18, -18, 0, 0, 0, 0, 0, 0, 8.5, 18, 14),
+"tilts": PackedFloat32Array(0, 0)
+}
+point_count = 2
+
+[sub_resource type="Curve3D" id="PatrolMainHall"]
+_data = {
+"points": PackedVector3Array(0, 0, 0, 0, 0, 0, -27, 18, -10, 0, 0, 0, 0, 0, 0, -2, 18, -10),
+"tilts": PackedFloat32Array(0, 0)
+}
+point_count = 2
+
+[sub_resource type="Curve3D" id="PatrolUpper"]
+_data = {
+"points": PackedVector3Array(0, 0, 0, 0, 0, 0, -27, 26, 5.5, 0, 0, 0, 0, 0, 0, 0, 26, 5.5),
+"tilts": PackedFloat32Array(0, 0)
+}
+point_count = 2
+
+[node name="OilRigLevel" type="Node3D"]
+script = ExtResource("root")
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="."]
+environment = SubResource("env")
+
+[node name="Sun" type="DirectionalLight3D" parent="."]
+transform = Transform3D(0.866, 0.383, -0.3214, 0, 0.6428, 0.766, 0.5, -0.6634, 0.5567, 0, 40, 0)
+light_energy = 1.1
+shadow_enabled = true
+directional_shadow_max_distance = 260.0
+
+[node name="NavigationRegion3D" type="NavigationRegion3D" parent="."]
+navigation_mesh = SubResource("nav")
+
+[node name="Ground" type="StaticBody3D" parent="NavigationRegion3D"]
+collision_mask = 0
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="NavigationRegion3D/Ground"]
+position = Vector3(0, -0.5, 0)
+shape = SubResource("ground_shape")
+
+[node name="MeshInstance3D" type="MeshInstance3D" parent="NavigationRegion3D/Ground"]
+position = Vector3(0, -0.5, 0)
+mesh = SubResource("ground_mesh")
+
+[node name="SeaNorth" type="Node3D" parent="NavigationRegion3D"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -98)
+script = ExtResource("water")
+size = Vector2(440, 244)
+depth = 20.0
+
+[node name="SeaSouth" type="Node3D" parent="NavigationRegion3D"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 132)
+script = ExtResource("water")
+size = Vector2(440, 176)
+depth = 20.0
+
+[node name="SeaWest" type="Node3D" parent="NavigationRegion3D"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -110, 0, 34)
+script = ExtResource("water")
+size = Vector2(220, 20)
+depth = 20.0
+
+[node name="SeaEast" type="Node3D" parent="NavigationRegion3D"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 134, 0, 34)
+script = ExtResource("water")
+size = Vector2(172, 20)
+depth = 20.0
+
+[node name="OilRig" type="Node3D" parent="NavigationRegion3D"]
+script = ExtResource("rig")
+landing_objective = &"rig_landing"
+control_objective = &"rig_control"
+
+[node name="Hovercraft" type="StaticBody3D" parent="NavigationRegion3D"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 35.0, 0.0, 150.0)
+script = ExtResource("hovercraft")
+hull_number = "614"
+
+[node name="Units" type="Node3D" parent="."]
+
+[node name="Alpha" parent="Units" instance=ExtResource("unit")]
+position = Vector3(32.0, 7.6, 138.9)
+display_name = "Alpha"
+
+[node name="Bravo" parent="Units" instance=ExtResource("unit")]
+position = Vector3(35.0, 7.6, 138.0)
+unit_index = 2
+display_name = "Bravo"
+
+[node name="Charlie" parent="Units" instance=ExtResource("unit")]
+position = Vector3(38.0, 7.6, 138.9)
+unit_index = 3
+display_name = "Charlie"
+
+[node name="PatrolPaths" type="Node3D" parent="."]
+
+[node name="PatrolCellar" type="Path3D" parent="PatrolPaths"]
+curve = SubResource("PatrolCellar")
+
+[node name="PatrolMainEast" type="Path3D" parent="PatrolPaths"]
+curve = SubResource("PatrolMainEast")
+
+[node name="PatrolMainHall" type="Path3D" parent="PatrolPaths"]
+curve = SubResource("PatrolMainHall")
+
+[node name="PatrolUpper" type="Path3D" parent="PatrolPaths"]
+curve = SubResource("PatrolUpper")
+
+[node name="Enemies" type="Node3D" parent="."]
+
+[node name="PontoonGuard" parent="Enemies" instance=ExtResource("enemy")]
+transform = Transform3D(-1.0000, 0, -0.0000, 0, 1, 0, 0.0000, 0, -1.0000, 10, 0.25, 34)
+stationary = true
+
+[node name="CellarPatrol" parent="Enemies" node_paths=PackedStringArray("patrol_path") instance=ExtResource("enemy")]
+transform = Transform3D(0.0000, 0, 1.0000, 0, 1, 0, -1.0000, 0, 0.0000, -26, 10, -20)
+patrol_path = NodePath("../../PatrolPaths/PatrolCellar")
+
+[node name="CellarGuard" parent="Enemies" instance=ExtResource("enemy")]
+transform = Transform3D(1.0000, 0, -0.0000, 0, 1, 0, 0.0000, 0, 1.0000, -2, 10, -8)
+stationary = true
+
+[node name="MainEastPatrol" parent="Enemies" node_paths=PackedStringArray("patrol_path") instance=ExtResource("enemy")]
+transform = Transform3D(-1.0000, 0, -0.0000, 0, 1, 0, 0.0000, 0, -1.0000, 8.5, 18, -18)
+patrol_path = NodePath("../../PatrolPaths/PatrolMainEast")
+
+[node name="MainHallPatrol" parent="Enemies" node_paths=PackedStringArray("patrol_path") instance=ExtResource("enemy")]
+transform = Transform3D(0.0000, 0, 1.0000, 0, 1, 0, -1.0000, 0, 0.0000, -27, 18, -10)
+patrol_path = NodePath("../../PatrolPaths/PatrolMainHall")
+
+[node name="CraneGuard" parent="Enemies" instance=ExtResource("enemy")]
+transform = Transform3D(-1.0000, 0, -0.0000, 0, 1, 0, 0.0000, 0, -1.0000, 22, 18, 20.5)
+stationary = true
+
+[node name="StairGuard" parent="Enemies" instance=ExtResource("enemy")]
+transform = Transform3D(0.0000, 0, 1.0000, 0, 1, 0, -1.0000, 0, 0.0000, 30, 18, -10)
+stationary = true
+
+[node name="UpperPatrol" parent="Enemies" node_paths=PackedStringArray("patrol_path") instance=ExtResource("enemy")]
+transform = Transform3D(0.0000, 0, 1.0000, 0, 1, 0, -1.0000, 0, 0.0000, -27, 26, 5.5)
+patrol_path = NodePath("../../PatrolPaths/PatrolUpper")
+
+[node name="ControlGuard" parent="Enemies" instance=ExtResource("enemy")]
+transform = Transform3D(-1.0000, 0, -0.0000, 0, 1, 0, 0.0000, 0, -1.0000, -17, 26, -13.5)
+stationary = true
+
+[node name="ControlOperator" parent="Enemies" instance=ExtResource("enemy")]
+transform = Transform3D(1.0000, 0, -0.0000, 0, 1, 0, 0.0000, 0, 1.0000, -11, 26, -18.4)
+stationary = true
+
+[node name="RadioGuard" parent="Enemies" instance=ExtResource("enemy")]
+transform = Transform3D(0.0000, 0, 1.0000, 0, 1, 0, -1.0000, 0, 0.0000, -21, 26, 12.5)
+stationary = true
+
+[node name="HeliLookout" parent="Enemies" instance=ExtResource("enemy")]
+transform = Transform3D(-1.0000, 0, -0.0000, 0, 1, 0, 0.0000, 0, -1.0000, -43, 31, 3)
+stationary = true
+
+[node name="CameraRig" parent="." instance=ExtResource("cam")]
+position = Vector3(35.0, 0, 120.0)
+distance = 160.0
+max_size = 90.0
+start_size = 40.0
+bounds = AABB(-90, 0, -70, 180, 0, 290)
+
+[node name="HUD" parent="." instance=ExtResource("hud")]

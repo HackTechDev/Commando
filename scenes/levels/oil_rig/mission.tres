@@ -1,0 +1,32 @@
+[gd_resource type="Resource" script_class="MissionInfo" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/mission_objective.gd" id="1_obj"]
+[ext_resource type="Script" path="res://scripts/resources/mission_info.gd" id="2_info"]
+
+[sub_resource type="Resource" id="rig_landing"]
+script = ExtResource("1_obj")
+id = "rig_landing"
+text = "Accoster le ponton de la plateforme avec l'aéroglisseur et y débarquer"
+
+[sub_resource type="Resource" id="rig_control"]
+script = ExtResource("1_obj")
+id = "rig_control"
+text = "Prendre la salle de contrôle (pont supérieur)"
+
+[sub_resource type="Resource" id="all_down"]
+script = ExtResource("1_obj")
+id = "all_enemies_down"
+text = "Neutraliser toute la garnison de la plateforme"
+
+[sub_resource type="Resource" id="no_loss"]
+script = ExtResource("1_obj")
+id = "no_operator_lost"
+text = "Ne perdre aucun opérateur"
+
+[resource]
+script = ExtResource("2_info")
+title = "Plateforme pétrolière"
+description = "Une grande plateforme pétrolière en pleine mer, tenue par une garnison armée. L'équipe arrive à bord d'un aéroglisseur de débarquement, à 150 m au sud. Clic droit sur l'aéroglisseur pour prendre les commandes, puis clic droit sur la mer pour le mener au ponton d'accostage, au pied de la plateforme : arrêtez-le l'avant sur la zone hachurée jaune, la rampe s'y pose. Il s'entend de loin : le régime lent (menu de bord) le rend plus discret, et son canon peut couvrir le débarquement. Du ponton, un escalier extérieur monte au pont inférieur (têtes de puits, réservoirs, pompes), deux autres au pont principal (halle de procédé, derrick, conteneurs, grue), un quatrième au pont supérieur (salle de contrôle, local radio) et le dernier à l'hélipont. Quand un opérateur est sur un pont couvert, les ponts au-dessus s'effacent ; Page suiv. / Page préc. choisissent le pont affiché. Prenez la salle de contrôle et neutralisez toute la garnison."
+camo = "urban"
+order = 240
+objectives = Array[ExtResource("1_obj")]([SubResource("rig_landing"), SubResource("rig_control"), SubResource("all_down"), SubResource("no_loss")])

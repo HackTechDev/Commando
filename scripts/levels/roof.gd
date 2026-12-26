@@ -78,6 +78,9 @@ static func storey_count(tree: SceneTree) -> int:
 	# Immeubles à étages (`Tower`) : un niveau de vue par étage.
 	for node in tree.get_nodes_in_group(Tower.GROUP):
 		count = maxi(count, (node as Tower).storeys)
+	# Plateforme pétrolière : pont inférieur, principal, supérieur.
+	if not tree.get_nodes_in_group(OilRig.GROUP).is_empty():
+		count = maxi(count, OilRig.view_count())
 	return count
 
 
