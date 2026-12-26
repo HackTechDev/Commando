@@ -51,7 +51,7 @@ Les touches sont définies par position physique (`project.godot`, section `[inp
 | Pavé 1 / 3 | Vue à la 1re / à la 3e personne |
 | Pavé 2 / 5 | Vue subjective : changer d'épaule / regard libre |
 | Maj | Ajout à la sélection, variante d'action |
-| Ctrl | Sélection et centrage ; vue subjective : viser |
+| Ctrl | Sélection et centrage ; vue subjective : viser ; Ctrl + A / Ctrl + Z : un opérateur seul se tourne sur place (vue tactique) |
 | Origine | Centrer la caméra |
 | Page préc. / Page suiv. | Étage affiché |
 | Flèches | Caméra |

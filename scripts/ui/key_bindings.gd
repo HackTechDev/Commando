@@ -28,6 +28,7 @@ const GROUPS: Array = [
 		[&"select_unit_1", "Opérateur 1"], [&"select_unit_2", "Opérateur 2"], [&"select_unit_3", "Opérateur 3"],
 		[&"select_unit_4", "Opérateur 4"], [&"select_unit_5", "Opérateur 5"], [&"select_unit_6", "Opérateur 6"],
 		[&"select_unit_7", "Opérateur 7"],
+		[&"unit_turn_left", "Se tourner à gauche sur place (un seul opérateur)"], [&"unit_turn_right", "Se tourner à droite sur place (un seul opérateur)"],
 		[&"stop", "Stop"], [&"posture_crouch", "Accroupi"], [&"posture_prone", "Rampé"], [&"dive", "Roulade"],
 		[&"reload", "Recharger"], [&"switch_weapon", "Arme secondaire (Maj : lampe)"], [&"action_sling", "Bretelle"],
 		[&"parry", "Parer"],

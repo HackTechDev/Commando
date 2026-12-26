@@ -2016,6 +2016,26 @@ func stop() -> void:
 	_set_order(null)
 
 
+## Vitesse (rad/s) de l'opérateur qui se tourne sur place à la touche
+## (`unit_turn_left`, `unit_turn_right`).
+const TURN_IN_PLACE_SPEED := 2.4
+
+
+## Se tourne sur place de `angle` radians (positif : vers la gauche), sans
+## bouger : un ordre en cours (marche, tir…) est annulé. Renvoie faux s'il
+## ne le peut pas (mort, à bord, en train de grimper, de franchir, de tenir
+## une caisse ou un otage, ou occupé par un geste).
+func turn_in_place(angle: float) -> bool:
+	if is_dead or riding or is_instance_valid(airborne_in) or is_instance_valid(deck_of):
+		return false
+	if _hopping or _climbing or is_traversing() or is_handling_crate() or hostage != null or _gesture != null:
+		return false
+	if _order != null:
+		stop()
+	rotation.y = wrapf(rotation.y + angle, -PI, PI)
+	return true
+
+
 ## Ordonne de pousser ou tirer `crate` : l'unité rejoint le côté le plus
 ## proche de `near`, passe son arme à la bretelle et pose les mains dessus.
 ## Ensuite, un ordre de déplacement fait glisser la caisse dans l'axe de ce

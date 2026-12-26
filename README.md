@@ -138,6 +138,7 @@ Le script copie les cartes choisies et les seules textures qu'elles utilisent (p
 |---|---|
 | Sélectionner | Clic gauche, rectangle, touches 1 à 6, 7 du pavé numérique pour un septième opérateur (Maj : ajouter ; Ctrl : centrer aussi la caméra sur l'opérateur) |
 | Marcher / courir (la course s'entend à 2,5 m ; la marche est silencieuse) | Clic droit / double clic droit |
+| Se tourner sur place à gauche / à droite, tant que la touche est tenue (un seul opérateur sélectionné ; vue tactique ; un ordre en cours est annulé ; la caméra ne bouge pas) | Ctrl + A / Ctrl + Z |
 | Arrêter une unité en route (puis choisir une autre destination) | Clic droit pendant qu'elle marche |
 | Interrompre une course (vers un point, une caisse, un ennemi, un véhicule) ; les opérateurs restent sélectionnés | Clic gauche ou clic droit sur la carte pendant qu'ils courent |
 | Tirer sur un ennemi (de sa place : hors de portée ou derrière un obstacle, l'opérateur le garde en joue et attend qu'on le rapproche) | Clic droit sur l'ennemi |

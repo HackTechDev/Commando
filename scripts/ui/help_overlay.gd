@@ -12,6 +12,7 @@ const SECTIONS: Array = [
 		[["Clic gauche", "rectangle"], "Sélectionner (Maj : ajouter)"],
 		[["1 à 6"], "Sélectionner un opérateur (rangée des chiffres ; 7 du pavé numérique pour le septième ; Ctrl : centrer la caméra sur lui)"],
 		[["Clic droit"], "Marcher (double clic : courir)"],
+		[[&"unit_turn_left", &"unit_turn_right"], "Se tourner sur place à gauche / à droite (un seul opérateur sélectionné, touche tenue)"],
 		[["Clic droit en route"], "S'arrêter (le clic suivant : nouvelle destination)"],
 		[["Clic droit sur une caisse"], "Grimper dessus"],
 		[["Clic droit sur une porte"], "L'ouvrir, la fermer ou la crocheter"],

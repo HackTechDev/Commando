@@ -314,6 +314,7 @@ func cancel_pending_action() -> void:
 
 
 func _process(delta: float) -> void:
+	_turn_selected(delta)
 	if SelectionManager.planning or not SelectionManager.planned_orders().is_empty() \
 			or not SelectionManager.running_chains().is_empty() or _chains_drawn:
 		_chains_drawn = not SelectionManager.running_chains().is_empty()
@@ -801,6 +802,21 @@ func _unhandled_input(event: InputEvent) -> void:
 			if event.is_action_pressed("select_unit_%d" % index):
 				_select_by_index(index)
 				break
+
+
+## Ctrl + A / Ctrl + Z (`unit_turn_left`, `unit_turn_right`) : l'opérateur
+## sélectionné, s'il est seul, se tourne sur place tant que la touche est
+## tenue. En vue tactique seulement (en vue subjective, Ctrl vise et Z
+## avance), et pas pendant la pause.
+func _turn_selected(delta: float) -> void:
+	var turn := Input.get_axis(&"unit_turn_right", &"unit_turn_left")
+	if turn == 0.0 or get_tree().paused or SelectionManager.selected.size() != 1:
+		return
+	if get_tree().get_first_node_in_group(&"first_person_view"):
+		return
+	var unit := SelectionManager.selected[0]
+	if is_instance_valid(unit):
+		unit.turn_in_place(turn * Commando.TURN_IN_PLACE_SPEED * delta)
 
 
 ## Vrai si `event` donne un ordre direct aux unités sélectionnées (clic

@@ -3552,3 +3552,10 @@
 ## Correctif : plantage à la fermeture du jeu
 
 - Chaque porte gardait une poignée modèle jamais ajoutée ni libérée (dupliquée pour les deux côtés du battant) : ces nœuds orphelins laissaient leurs ressources de rendu (maillage, matériau, instance) en vie jusqu'à la fermeture, d'où les fuites signalées à la sortie et une corruption du tas (« corrupted size vs. prev_size », arrêt brutal). Les deux poignées partagent maintenant maillage et matériau, sans modèle. Vérifié : plus aucune fuite à la fermeture sur les 31 missions et le menu.
+
+## Se tourner sur place (Ctrl + A / Ctrl + Z)
+
+- Un opérateur seul sélectionné se tourne sur place à gauche (Ctrl + A) ou à droite (Ctrl + Z) tant que la touche est tenue, sans bouger ; un ordre en cours (marche, tir) est annulé. Rien si plusieurs opérateurs sont sélectionnés, en vue subjective ou pendant la pause.
+- La caméra ne pivote ni n'avance pendant ce temps ; A et Z seuls la commandent toujours.
+- Touches modifiables dans les options ; aide (F1), README.
+- Test `test_selected_operator_turns_in_place`.

@@ -80,7 +80,10 @@ func _ready() -> void:
 
 
 func _process(delta: float) -> void:
-	var input := Input.get_vector(&"camera_left", &"camera_right", &"camera_forward", &"camera_back")
+	# Ctrl + A / Ctrl + Z tournent l'opérateur sélectionné : ni A ni Z ne
+	# bougent alors la caméra.
+	var turning_unit := Input.is_action_pressed(&"unit_turn_left") or Input.is_action_pressed(&"unit_turn_right")
+	var input := Vector2.ZERO if turning_unit else Input.get_vector(&"camera_left", &"camera_right", &"camera_forward", &"camera_back")
 	input += _edge_scroll()
 	if input != Vector2.ZERO:
 		var move := basis.x * input.x + basis.z * input.y
@@ -89,7 +92,7 @@ func _process(delta: float) -> void:
 	_follow_vehicle()
 	if not (_followed and not _follow_released and _followed == followed_ship()):
 		_clamp_target()
-	var turn := Input.get_axis(&"camera_rotate_left", &"camera_rotate_right")
+	var turn := 0.0 if turning_unit else Input.get_axis(&"camera_rotate_left", &"camera_rotate_right")
 	_target_yaw += turn * deg_to_rad(rotation_speed) * delta
 
 	var tilt := Input.get_axis(&"camera_tilt_down", &"camera_tilt_up")
