@@ -92,7 +92,8 @@ static func designation_alive(node: Node3D) -> bool:
 	var enemy := node as Enemy
 	if enemy:
 		return not enemy.is_dead and enemy.state != Enemy.State.STUNNED
-	if node.get(&"is_broken") == true or node.get(&"is_destroyed") == true or node.get(&"is_wrecked") == true:
+	if node.get(&"is_broken") == true or node.get(&"is_destroyed") == true or node.get(&"is_wrecked") == true \
+			or node.get(&"is_neutralized") == true:
 		return false
 	return true
 
@@ -173,11 +174,13 @@ func _excluded() -> Array[RID]:
 
 
 ## Ennemi debout le plus proche que l'arme peut atteindre, ou null.
-## Véhicule ennemi debout le plus proche à portée et en vue, ou null.
+## Véhicule ennemi debout le plus proche à portée et en vue (pick-up armé,
+## canot de patrouille), ou null.
 func _find_vehicle() -> Node3D:
 	var best: Node3D = null
 	var best_distance := INF
-	for node in vehicle.get_tree().get_nodes_in_group(Technical.GROUP):
+	var candidates := vehicle.get_tree().get_nodes_in_group(Technical.GROUP) + vehicle.get_tree().get_nodes_in_group(BoatPatrol.GROUP)
+	for node in candidates:
 		var other := node as Node3D
 		if other == null or other == vehicle or not designation_alive(other):
 			continue

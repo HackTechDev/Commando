@@ -158,3 +158,13 @@ func test_night_searchlights_sweep_the_sea_below_their_deck() -> void:
 		assert_almost_eq(light.spot_point().y, 0.0, 0.01, "tache sur la mer (%s)" % light.name)
 	assert_eq(count, 4)
 	assert_gt(_rig().find_children("*", "OmniLight3D", true, false).size(), 10, "plateforme éclairée")
+
+
+func test_patrol_boat_circles_the_rig_and_the_cannon_can_take_it() -> void:
+	await load_level(MAP)
+	var boat := node("Enemies/BoatPatrol") as BoatPatrol
+	assert_not_null(boat)
+	assert_true(Water.at(get_tree(), boat.global_position) != null, "sur l'eau")
+	assert_true(MountedGun.designation_alive(boat), "cible pour les armes montées")
+	boat.is_neutralized = true
+	assert_false(MountedGun.designation_alive(boat), "neutralisé : plus une cible")

@@ -3626,3 +3626,9 @@
 - Quatre projecteurs balaient la mer depuis les ponts : un opérateur pris dans leur tache, même à bord de l'aéroglisseur, donne l'alerte.
 - `Searchlight.spot_drop` : un projecteur posé sur un pont éclaire la surface en contrebas.
 - Test `test_night_searchlights_sweep_the_sea_below_their_deck`.
+
+## Plateforme pétrolière : canot de patrouille
+
+- Un canot armé (`BoatPatrol`) fait la navette autour de la plateforme, au nord, à l'est et à l'ouest, phare allumé : il repère qui est à découvert dans son cône et donne l'alerte.
+- Les armes montées (canon de l'aéroglisseur, tourelles) prennent aussi les canots de patrouille pour cible, faute d'ennemi à pied, comme les pick-ups armés ; un canot neutralisé n'en est plus une.
+- Test `test_patrol_boat_circles_the_rig_and_the_cannon_can_take_it`.
