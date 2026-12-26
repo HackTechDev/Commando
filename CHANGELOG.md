@@ -3584,3 +3584,8 @@
 - Deux pupitres dans la soute : monte-charge (pastille jaune, à l'avant) et décollage (pastille bleue, au fond). À l'atterrissage, le monte-charge reste en haut ; ceux de la soute la retrouvent.
 - Vue de dessus coupée au ras du sol : la soute laisse passer les clics vers le sol.
 - Carte d'essai : pupitres de la soute, objectif « Monter dans la soute », aide et fiche mises à jour. Tests adaptés, test de la navigation de la soute.
+
+## La croix de la fenêtre ouvre le menu pause
+
+- Pendant une mission, cliquer sur la croix de la fenêtre ouvre le menu pause au lieu de fermer le jeu : on quitte par son bouton « Quitter ». Menu déjà ouvert : il reste. Mission terminée (écran de fin) ou hors mission : la croix ferme le jeu comme avant.
+- Test `test_window_close_button_opens_the_pause_menu_during_a_mission`.

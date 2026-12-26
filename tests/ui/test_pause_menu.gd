@@ -35,6 +35,15 @@ func test_escape_opens_and_closes_the_pause_menu() -> void:
 	assert_false(get_tree().paused, "la partie reprend")
 
 
+func test_window_close_button_opens_the_pause_menu_during_a_mission() -> void:
+	await _setup()
+	hud._notification(Node.NOTIFICATION_WM_CLOSE_REQUEST)
+	assert_true(hud.pause_menu.is_open())
+	assert_true(get_tree().paused)
+	hud._notification(Node.NOTIFICATION_WM_CLOSE_REQUEST)
+	assert_true(hud.pause_menu.is_open(), "déjà ouvert : il reste")
+
+
 func test_escape_first_cancels_an_armed_action() -> void:
 	await _setup()
 	SelectionManager.select([node("Units/Alpha")] as Array[Commando])

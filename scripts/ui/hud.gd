@@ -299,6 +299,30 @@ func _label_keys() -> void:
 		(entry[0] as Button).text = "%s  [%s]" % [entry[1], entry[2]]
 
 
+## Pendant la mission, la croix de la fenêtre ouvre le menu pause au lieu de
+## fermer le jeu (on quitte par son bouton « Quitter ») ; hors mission, elle
+## ferme le jeu comme avant.
+func _enter_tree() -> void:
+	get_tree().set_auto_accept_quit(false)
+
+
+func _exit_tree() -> void:
+	get_tree().set_auto_accept_quit(true)
+
+
+func _notification(what: int) -> void:
+	if what != NOTIFICATION_WM_CLOSE_REQUEST or pause_menu == null:
+		return
+	# Mission terminée : rien à perdre, le jeu se ferme.
+	if end_screen and end_screen.is_open():
+		get_tree().quit()
+		return
+	# Menu déjà ouvert, ou remplacé par une de ses pages : il reste.
+	if pause_menu.is_open() or pause_menu.is_suspended():
+		return
+	pause_menu.open()
+
+
 ## Une page ouverte depuis le menu pause (aide, confirmation annulée) se
 ## referme : le menu revient.
 func _back_to_pause_menu() -> void:
