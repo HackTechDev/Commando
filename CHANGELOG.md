@@ -3619,3 +3619,10 @@
 
 - L'hélipont de la plateforme devient une vraie aire d'atterrissage : un MH-60L DAP d'extraction, appelé par radio, arrive de l'ouest par la mer et s'y pose ; nouvel objectif « Repartir par l'hélicoptère d'extraction ».
 - Test `test_extraction_helicopter_lands_on_the_helideck`.
+
+## Plateforme pétrolière : approche de nuit
+
+- La mission se joue à 2 h 30 : lune, brume sombre, plateforme éclairée (`OilRig.lamps` : plafonniers du pont inférieur, projecteurs des ponts, lampadaires du ponton, balisage vert de l'hélipont), torchère qui se voit de loin.
+- Quatre projecteurs balaient la mer depuis les ponts : un opérateur pris dans leur tache, même à bord de l'aéroglisseur, donne l'alerte.
+- `Searchlight.spot_drop` : un projecteur posé sur un pont éclaire la surface en contrebas.
+- Test `test_night_searchlights_sweep_the_sea_below_their_deck`.

@@ -33,6 +33,9 @@ const BREAK_NOISE := 10.0
 @export_range(0.0, 180.0) var sweep: float = 80.0
 @export var period: float = 16.0
 @export var color := Color(1.0, 0.96, 0.82)
+## Dénivelé (m) entre le pied du mât et la surface balayée : un projecteur
+## posé sur un pont éclaire la mer en contrebas.
+@export var spot_drop: float = 0.0
 
 ## Lanterne brisée par une balle.
 var broken: bool = false
@@ -119,9 +122,9 @@ func is_lit() -> bool:
 func spot_point() -> Vector3:
 	if _locked != null and is_instance_valid(_locked):
 		var at := _locked.global_position
-		return Vector3(at.x, global_position.y, at.z)
+		return Vector3(at.x, at.y if spot_drop > 0.0 else global_position.y, at.z)
 	var angle := deg_to_rad(sweep) * 0.5 * sin(TAU * _time / maxf(period, 0.1))
-	return global_position + global_basis * (Vector3.FORWARD.rotated(Vector3.UP, angle) * reach)
+	return global_position + global_basis * (Vector3.FORWARD.rotated(Vector3.UP, angle) * reach) + Vector3.DOWN * spot_drop
 
 
 ## Vrai si `point` est dans la tache de lumière.

@@ -8,19 +8,21 @@
 [ext_resource type="Script" path="res://scripts/props/hovercraft.gd" id="hovercraft"]
 [ext_resource type="Script" path="res://scripts/props/oil_rig.gd" id="rig"]
 [ext_resource type="Script" path="res://scripts/props/tiltrotor.gd" id="tiltrotor"]
+[ext_resource type="Script" path="res://scripts/props/searchlight.gd" id="searchlight"]
 [ext_resource type="PackedScene" path="res://scenes/enemies/enemy.tscn" id="enemy"]
 
 [sub_resource type="Environment" id="env"]
 background_mode = 1
-background_color = Color(0.58, 0.66, 0.74, 1)
+background_color = Color(0.01, 0.015, 0.03, 1)
 ambient_light_source = 2
-ambient_light_color = Color(0.72, 0.74, 0.76, 1)
-ambient_light_energy = 0.65
+ambient_light_color = Color(0.2, 0.25, 0.4, 1)
+ambient_light_energy = 0.25
 tonemap_mode = 2
 ssao_enabled = true
+glow_enabled = true
 fog_enabled = true
-fog_light_color = Color(0.62, 0.69, 0.76, 1)
-fog_density = 0.0006
+fog_light_color = Color(0.03, 0.04, 0.07, 1)
+fog_density = 0.004
 
 [sub_resource type="NavigationMesh" id="nav"]
 resource_local_to_scene = true
@@ -71,13 +73,15 @@ point_count = 2
 
 [node name="OilRigLevel" type="Node3D"]
 script = ExtResource("root")
+night = true
 
 [node name="WorldEnvironment" type="WorldEnvironment" parent="."]
 environment = SubResource("env")
 
-[node name="Sun" type="DirectionalLight3D" parent="."]
+[node name="Moon" type="DirectionalLight3D" parent="."]
 transform = Transform3D(0.866, 0.383, -0.3214, 0, 0.6428, 0.766, 0.5, -0.6634, 0.5567, 0, 40, 0)
-light_energy = 1.1
+light_color = Color(0.6, 0.7, 1, 1)
+light_energy = 0.2
 shadow_enabled = true
 directional_shadow_max_distance = 260.0
 
@@ -123,6 +127,7 @@ depth = 20.0
 script = ExtResource("rig")
 landing_objective = &"rig_landing"
 control_objective = &"rig_control"
+lamps = true
 
 [node name="Hovercraft" type="StaticBody3D" parent="NavigationRegion3D"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 35.0, 0.0, 150.0)
@@ -137,6 +142,48 @@ livery = 1
 tail_number = "31"
 objective_id = &"rig_extracted"
 extraction = true
+
+[node name="Searchlights" type="Node3D" parent="."]
+
+[node name="SearchlightSouth" type="Node3D" parent="Searchlights"]
+transform = Transform3D(-1.0000, 0, 0.0000, 0, 1, 0, -0.0000, 0, -1.0000, 24.0, 18.0, 23.0)
+script = ExtResource("searchlight")
+height = 3.0
+reach = 34.0
+radius = 5.0
+sweep = 110.0
+period = 22.0
+spot_drop = 18.0
+
+[node name="SearchlightSouthWest" type="Node3D" parent="Searchlights"]
+transform = Transform3D(-0.8575, 0, -0.5145, 0, 1, 0, 0.5145, 0, -0.8575, -27.5, 18.0, 23.0)
+script = ExtResource("searchlight")
+height = 3.0
+reach = 30.0
+radius = 5.0
+sweep = 110.0
+period = 22.0
+spot_drop = 18.0
+
+[node name="SearchlightEast" type="Node3D" parent="Searchlights"]
+transform = Transform3D(-0.2873, 0, 0.9578, 0, 1, 0, -0.9578, 0, -0.2873, 31.0, 10.0, 6.0)
+script = ExtResource("searchlight")
+height = 3.0
+reach = 26.0
+radius = 5.0
+sweep = 110.0
+period = 22.0
+spot_drop = 10.0
+
+[node name="SearchlightNorth" type="Node3D" parent="Searchlights"]
+transform = Transform3D(1.0000, 0, 0.0000, 0, 1, 0, -0.0000, 0, 1.0000, -6.0, 26.0, -23.0)
+script = ExtResource("searchlight")
+height = 3.0
+reach = 36.0
+radius = 5.0
+sweep = 110.0
+period = 22.0
+spot_drop = 26.0
 
 [node name="Units" type="Node3D" parent="."]
 

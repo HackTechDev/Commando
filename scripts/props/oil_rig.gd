@@ -86,6 +86,9 @@ const CONTENT_GROUPS: Array[StringName] = [&"climbables", &"hiding_spots", &"all
 ## prenant la salle de contrôle ; vides : aucun.
 @export var landing_objective: StringName = &""
 @export var control_objective: StringName = &""
+## Lampes allumées (éclairage de nuit) : plafonniers du pont inférieur,
+## projecteurs des ponts, lampadaires du ponton.
+@export var lamps: bool = false
 
 ## Niveau affiché en coupe (au-dessus, les ponts couvrants s'effacent), ou -1.
 var cut_level: int = -1
@@ -182,6 +185,8 @@ func _ready() -> void:
 	_build_lifeboats()
 	_build_upper()
 	_build_pipework()
+	if lamps:
+		_build_lamps()
 	_finalize()
 
 
@@ -212,6 +217,11 @@ func _make_materials() -> void:
 	lamp.emission = Color(1.0, 0.9, 0.7)
 	lamp.emission_energy_multiplier = 1.5
 	_materials["lamp"] = lamp
+	var beacon := _plain(Color(0.2, 0.9, 0.4), 0.3, 0.0)
+	beacon.emission_enabled = true
+	beacon.emission = Color(0.2, 1.0, 0.4)
+	beacon.emission_energy_multiplier = 2.0
+	_materials["beacon"] = beacon
 	var flame := StandardMaterial3D.new()
 	flame.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	flame.albedo_color = Color(1.0, 0.42, 0.05, 0.75)
@@ -983,6 +993,40 @@ func _build_lifeboats() -> void:
 			_beam(sink, "dark", Vector3(x + s, MAIN_Y + 2.2, -26.0), Vector3(x + s, y + 1.2, z), 0.04)
 
 
+# --- Éclairage ------------------------------------------------------------------
+
+## Lumière de `level` en `at` (sans ombre, pour rester léger).
+func _lamp(level: int, at: Vector3, energy: float, reach: float, color: Color = Color(1.0, 0.86, 0.62)) -> void:
+	var light := OmniLight3D.new()
+	light.light_color = color
+	light.light_energy = energy
+	light.omni_range = reach
+	light.position = at
+	_decor_node(level).add_child(light)
+
+
+func _build_lamps() -> void:
+	var ceiling := MAIN_Y - SLAB - GIRDER - 0.4
+	for x: float in [-24.0, 0.0, 24.0]:
+		for z: float in [-12.0, 12.0]:
+			_lamp(1, Vector3(x, ceiling, z), 1.6, 15.0)
+	for at: Vector2 in [Vector2(1, 43), Vector2(47, 43)]:
+		_lamp(0, Vector3(at.x, PONTOON_Y + 4.6, at.y), 2.0, 16.0)
+	_lamp(0, Vector3(6.0, 6.0, 26.0), 1.2, 10.0)
+	for at: Vector2 in [Vector2(31.5, 23.5), Vector2(31.5, -23.5), Vector2(4.5, 23.5)]:
+		_lamp(2, Vector3(at.x - signf(at.x) * 1.5, MAIN_Y + 5.6, at.y - signf(at.y) * 1.5), 2.4, 22.0)
+	var hall := UPPER_Y - SLAB - GIRDER - 0.4
+	for z: float in [-12.0, 10.0]:
+		_lamp(2, Vector3(-16.0, hall, z), 1.4, 14.0)
+	var y := UPPER_Y
+	for at: Vector2 in [Vector2(-30.5, -22.5), Vector2(2.5, 22.5), Vector2(2.5, -6.0)]:
+		_beam(_decor[3], "steel", Vector3(at.x, y, at.y), Vector3(at.x, y + 4.5, at.y), 0.14)
+		_box(_decor[3], "lamp", Vector3(at.x, y + 4.5, at.y), Vector3(0.5, 0.25, 0.5))
+		_lamp(3, Vector3(at.x, y + 4.2, at.y), 1.8, 16.0)
+	# Balisage de l'hélipont.
+	_lamp(4, Vector3(HELI.get_center().x, HELI_Y + 1.5, HELI.get_center().y), 1.0, 14.0, Color(0.6, 1.0, 0.7))
+
+
 # --- Tuyauterie et modules ------------------------------------------------------
 
 func _build_pipework() -> void:
@@ -1174,7 +1218,7 @@ func _build_helideck() -> void:
 				continue
 			var m := (p0 + p1) * 0.5 + outward * 0.75
 			_box(sink, "dark", Vector3(m.x, HELI_Y - 0.1, m.y), Vector3(1.5, 0.03, p0.distance_to(p1)), Basis(Vector3.UP, atan2(p1.x - p0.x, p1.y - p0.y)))
-			_box(sink, "green", Vector3(p0.x + outward.x * 0.2, HELI_Y + 0.08, p0.y + outward.y * 0.2), Vector3(0.18, 0.12, 0.18))
+			_box(sink, "beacon", Vector3(p0.x + outward.x * 0.2, HELI_Y + 0.08, p0.y + outward.y * 0.2), Vector3(0.18, 0.12, 0.18))
 	# Jambes de force jusqu'au pont principal.
 	for z: float in [HELI.position.y + 0.5, HELI.end.y - 0.5, 0.0]:
 		_beam(sink, "steel", Vector3(HELI.position.x + 0.5, HELI_Y - SLAB - 0.2, z), Vector3(DECK.position.x, MAIN_Y - 0.5, z), 0.5)

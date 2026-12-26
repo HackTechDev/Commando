@@ -145,3 +145,16 @@ func test_extraction_helicopter_lands_on_the_helideck() -> void:
 	var path := _path(Vector3(-10, OilRig.UPPER_Y, 0), heli.global_position)
 	assert_gt(path.size(), 1)
 	assert_lt(path[path.size() - 1].distance_to(heli.global_position), 2.0, "on le rejoint à pied")
+
+
+func test_night_searchlights_sweep_the_sea_below_their_deck() -> void:
+	await load_level(MAP)
+	assert_true(LevelRoot.is_night(level), "de nuit")
+	var count := 0
+	for node in level.find_children("*", "Searchlight", true, false):
+		var light := node as Searchlight
+		count += 1
+		assert_true(light.is_lit())
+		assert_almost_eq(light.spot_point().y, 0.0, 0.01, "tache sur la mer (%s)" % light.name)
+	assert_eq(count, 4)
+	assert_gt(_rig().find_children("*", "OmniLight3D", true, false).size(), 10, "plateforme éclairée")

@@ -24,7 +24,7 @@ godot --path . scenes/levels/guard_yard/guard_yard.tscn    # terrain d'essai gar
 godot --path . scenes/levels/walker_valley/walker_valley.tscn  # vallée des marcheurs (hexapode)
 godot --path . scenes/levels/mobile_command/mobile_command.tscn  # centre mobile 07 (centres de commandement déployé et replié)
 godot --path . scenes/levels/mantis_lz/mantis_lz.tscn  # le Mantis (transporteur lourd, véhicules dans la soute)
-godot --path . scenes/levels/oil_rig/oil_rig.tscn  # plateforme pétrolière en mer : approche en aéroglisseur jusqu'au ponton, quatre niveaux d'acier reliés par des escaliers extérieurs (pont inférieur, pont principal et derrick, pont supérieur et salle de contrôle, hélipont), douze gardes, extraction par hélicoptère sur l'hélipont
+godot --path . scenes/levels/oil_rig/oil_rig.tscn  # plateforme pétrolière en mer, de nuit, balayée par quatre projecteurs : approche en aéroglisseur jusqu'au ponton, quatre niveaux d'acier reliés par des escaliers extérieurs (pont inférieur, pont principal et derrick, pont supérieur et salle de contrôle, hélipont), douze gardes, extraction par hélicoptère sur l'hélipont
 godot --path . scenes/levels/prometheus_raid/prometheus_raid.tscn  # pont du Prometheus : insertion de nuit par le vaisseau, deux sabotages, extraction
 godot --path . scenes/levels/test_mantis/test_mantis.tscn  # essai du Mantis, sans ennemis (Sabre, hexapode, décollage)
 godot --path . scenes/levels/test_wardog/test_wardog.tscn  # essai du Wardog (robot quadrupède géant, quatre places), sans ennemis
