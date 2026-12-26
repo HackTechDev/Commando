@@ -168,3 +168,31 @@ func test_patrol_boat_circles_the_rig_and_the_cannon_can_take_it() -> void:
 	assert_true(MountedGun.designation_alive(boat), "cible pour les armes montées")
 	boat.is_neutralized = true
 	assert_false(MountedGun.designation_alive(boat), "neutralisé : plus une cible")
+
+
+func test_swimmers_leave_the_hovercraft_at_sea_and_climb_a_leg_ladder() -> void:
+	await load_level(MAP)
+	_freeze_enemies()
+	var craft := node("NavigationRegion3D/Hovercraft") as Hovercraft
+	assert_not_null(craft.swim_link, "rampe baissée en mer : passage vers l'eau")
+	assert_eq(_rig().find_children("SwimLadder*", "Ladder", true, false).size(), 2)
+	await frames(120)
+	var map := level.get_world_3d().navigation_map
+	var deck := (node("Units/Bravo") as Node3D).global_position
+	var goal := Vector3(-28, OilRig.CELLAR_Y, -10)
+	var start := NavigationServer3D.map_get_closest_point(map, deck)
+	var swim := NavigationServer3D.map_get_path(map, start, goal, true, 0b11)
+	assert_gt(swim.size(), 1)
+	assert_lt(swim[swim.size() - 1].distance_to(goal), 1.0, "un nageur va du pont au pont inférieur")
+	var walk := NavigationServer3D.map_get_path(map, start, goal, true, 0b01)
+	assert_true(walk.is_empty() or walk[walk.size() - 1].distance_to(goal) > 5.0, "à pied, pas de chemin")
+
+
+func test_driving_off_removes_the_swim_link() -> void:
+	await load_level(MAP)
+	_freeze_enemies()
+	var craft := node("NavigationRegion3D/Hovercraft") as Hovercraft
+	assert_true(craft.seat(node("Units/Alpha") as Commando, Hovercraft.HELM_SEAT))
+	assert_eq(craft.drive_to(Vector3(35, 0, 110)), "")
+	await frames(5)
+	assert_null(craft.swim_link, "rampe relevée : plus de passage")

@@ -38,7 +38,10 @@ extends Sabre
 ##   tourne en rond ; les deux : plus de poussée) ou met le feu au pont.
 ##   Immobilisé ou détruit, il remplit `objective_id` (cible de sabotage) ;
 ## - le bruit : entendu à `LOUD_NOISE` m en marche, `SLOW_NOISE` au régime
-##   lent (`set_slow`).
+##   lent (`set_slow`) ;
+## - à l'arrêt en mer, rampe baissée : un passage (`TraversalLink`, échelle)
+##   relie le bas de la rampe à l'eau, devant elle ; seuls les nageurs, qui
+##   ont la navigation de l'eau, l'empruntent (`SWIM_LINK_ALONG`).
 ## Ni plateau, ni transport aérien, ni VIP.
 ##
 ## Repère : l'avant vers -Z, l'origine au sol au milieu de l'engin.
@@ -61,6 +64,11 @@ const PIVOT_ANGLE := 0.8
 ## Jupe : hauteur gagnée gonflée (m), durée du gonflage (s).
 const LIFT_HEIGHT := 0.6
 const LIFT_TIME := 2.5
+## Passage vers l'eau : point de la rampe où il part (part de la rampe, de
+## la charnière au bout), et distance devant le bout de la rampe où il
+## arrive dans l'eau (m).
+const SWIM_LINK_ALONG := 0.7
+const SWIM_LINK_REACH := 1.6
 ## Rayon (m) autour d'un point de passage intermédiaire.
 const BEND_REACH := 9.0
 const SPRAY_COLOR := Color(0.92, 0.95, 0.97, 0.8)
@@ -173,6 +181,8 @@ var _relief: Array[RID] = []
 var _parts: Array[CollisionObject3D] = []
 var _floor: StaticBody3D
 var _ramp_body: StaticBody3D
+## Passage de la rampe à l'eau (à l'arrêt en mer), ou null.
+var swim_link: TraversalLink
 var _bow_tween: Tween
 ## Vitesse le long du cap (m/s, négative en marche arrière), route réelle
 ## (elle chasse), gonflage de la jupe (0 à 1), hauteur au repos, fin de
@@ -263,6 +273,7 @@ func _ready() -> void:
 	_craft().lift_height = LIFT_HEIGHT
 	_build_effects()
 	_update_lights()
+	_update_swim_link.call_deferred()
 	# Aire de rangement et radeaux de la plage arrière.
 	var gear := _parts[2] as VehiclePart
 	gear.add_box(plan_box(-33.0, -26.3, -14.3, -12.3, HovercraftModel.DECK, HovercraftModel.DECK + 1.2))
@@ -918,14 +929,37 @@ func _move_ramp(angle: float) -> void:
 	if _bow_tween:
 		_bow_tween.kill()
 	_ramp_body.collision_layer = 0
+	_remove_swim_link()
 	_bow_tween = create_tween()
 	_bow_tween.tween_property(model, "ramp_angle", angle, RAMP_TIME * absf(_craft().ramp_angle - angle) / HovercraftModel.RAMP_UP)
 	if angle <= 0.0:
 		_bow_tween.tween_callback(func() -> void:
 			_ramp_body.collision_layer = LAYER_FLOOR
+			_update_swim_link()
 			EventBus.navigation_obstacle_moved.emit())
 	elif not is_driving:
 		_bow_tween.tween_callback(func() -> void: EventBus.navigation_obstacle_moved.emit())
+
+
+## Passage de la rampe à l'eau : posé à l'arrêt en mer, rampe baissée.
+func _update_swim_link() -> void:
+	_remove_swim_link()
+	if not is_inside_tree() or is_driving or _settling or not ramp_down() or not on_water():
+		return
+	var top := HovercraftModel.RAMP_HINGE + (HovercraftModel.RAMP_TIP - HovercraftModel.RAMP_HINGE) * SWIM_LINK_ALONG
+	swim_link = TraversalLink.new()
+	swim_link.name = "SwimLink"
+	swim_link.kind = TraversalLink.Kind.LADDER
+	swim_link.face_distance = 0.6
+	swim_link.start_position = HovercraftModel.at(HovercraftModel.RAMP_TIP + SWIM_LINK_REACH, 0.0, 0.2)
+	swim_link.end_position = HovercraftModel.at(top, 0.0, lerpf(HovercraftModel.DECK, HovercraftModel.RAMP_TIP_HEIGHT, SWIM_LINK_ALONG))
+	add_child(swim_link)
+
+
+func _remove_swim_link() -> void:
+	if swim_link and is_instance_valid(swim_link):
+		swim_link.queue_free()
+	swim_link = null
 
 
 ## Point d'appontage (monde) : milieu de l'hélipont.

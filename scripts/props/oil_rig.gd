@@ -56,6 +56,9 @@ const UPPER := Rect2(-32, -24, 36, 48)
 const HELI := Rect2(-54, -11, 22, 22)
 const PONTOON := Rect2(0, 24, 48, 20)
 const ZONE := Rect2(-58, -28, 122, 74)
+## Échelles des nageurs, de l'eau au bord du pont inférieur : (x, z) du
+## pied du bord, direction vers l'intérieur du pont.
+const LADDERS: Array = [[Vector2(-32, -14), Vector2(1, 0)], [Vector2(8, -24), Vector2(0, 1)]]
 ## Zone hachurée du ponton où poser la rampe de l'aéroglisseur.
 const BERTH := Rect2(28, 31, 14, 13)
 const LEGS: Array[Vector2] = [Vector2(-22, -16), Vector2(22, -16), Vector2(-22, 16), Vector2(22, 16)]
@@ -170,6 +173,7 @@ func _ready() -> void:
 		_decor.append(_new_sink(node, level))
 	for spec: Array in STAIRS:
 		_build_stair(spec)
+	_build_ladders()
 	_build_legs()
 	_build_pontoon()
 	_build_deck(1, DECK, CELLAR_Y, "CellarDeck")
@@ -550,6 +554,26 @@ func _build_stair(spec: Array) -> void:
 	if not _gaps.has(level):
 		_gaps[level] = []
 	(_gaps[level] as Array).append(bottom_gap)
+
+
+## Échelles de l'eau au pont inférieur, contre la poutre de rive : les
+## nageurs y montent depuis la mer (leur pied est dans la zone de nage).
+func _build_ladders() -> void:
+	for spec: Array in LADDERS:
+		var edge: Vector2 = spec[0]
+		var inward: Vector2 = spec[1]
+		var foot := edge - inward * (GIRDER * 0.5 + 0.1)
+		var ladder := Ladder.new()
+		ladder.name = "SwimLadder%d" % LADDERS.find(spec)
+		ladder.height = CELLAR_Y
+		ladder.top_inset = GIRDER * 0.5 + 0.8
+		ladder.foot_distance = 0.8
+		ladder.transform = Transform3D(Basis.looking_at(Vector3(inward.x, 0, inward.y), Vector3.UP), Vector3(foot.x, 0.0, foot.y))
+		add_child(ladder)
+		var gap_center := edge + inward * 0.3
+		if not _gaps.has(1):
+			_gaps[1] = []
+		(_gaps[1] as Array).append(Rect2(gap_center - Vector2(0.9, 0.9), Vector2(1.8, 1.8)))
 
 
 # --- Structure ------------------------------------------------------------------

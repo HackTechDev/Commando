@@ -3632,3 +3632,10 @@
 - Un canot armé (`BoatPatrol`) fait la navette autour de la plateforme, au nord, à l'est et à l'ouest, phare allumé : il repère qui est à découvert dans son cône et donne l'alerte.
 - Les armes montées (canon de l'aéroglisseur, tourelles) prennent aussi les canots de patrouille pour cible, faute d'ennemi à pied, comme les pick-ups armés ; un canot neutralisé n'en est plus une.
 - Test `test_patrol_boat_circles_the_rig_and_the_cannon_can_take_it`.
+
+## Plateforme pétrolière : accès à la nage
+
+- Aéroglisseur arrêté en mer, rampe baissée : un passage (échelle) relie le bas de la rampe à l'eau ; seuls les nageurs l'empruntent. Il disparaît quand la rampe se relève.
+- Deux échelles montent de la mer au pont inférieur (côtés ouest et nord de la plateforme) : les nageurs abordent sans passer par le ponton.
+- Nappes d'eau de la carte recentrées sur le ponton, pour que leur zone de nage se raccorde à son bord.
+- Tests `test_swimmers_leave_the_hovercraft_at_sea_and_climb_a_leg_ladder`, `test_driving_off_removes_the_swim_link`.
