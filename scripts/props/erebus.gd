@@ -34,7 +34,14 @@ extends FlyingShip
 ## prendre de la vitesse sur ses trois tuyères arrière, fait un grand tour à
 ## gauche et revient se poser à sa place en les redressant. Ceux de la
 ## soute sont emportés figés et la retrouvent à l'atterrissage ; le
-## monte-charge reste en haut. Une zone à méta
+## monte-charge reste en haut.
+##
+## Postes de tir (`GUN_STATIONS`) : trois pupitres rouges dans la soute. Un
+## opérateur qui s'y tient sert un groupe de tourelles (dessus, flancs,
+## dessous) : elles cherchent seules l'ennemi le plus proche dans leur champ
+## (`MountedGun`), au sol comme en vol (il reste à son poste, emporté). La
+## tourelle tourne autour de son axe ; la visée complète est portée par un
+## nœud invisible (`_aims`). Une zone à méta
 ## `erebus_objective` remplit l'objectif de cet identifiant.
 
 ## Poussière soulevée : rayon au sol, hauteur au-delà de laquelle elle cesse
@@ -67,8 +74,37 @@ const HOLD_GEAR: Array[AABB] = [
 	AABB(Vector3(-14.65, 9.0, 42.15), Vector3(0.5, 12.0, 0.5)),
 	AABB(Vector3(14.15, 9.0, 42.15), Vector3(0.5, 12.0, 0.5)),
 ]
+## Postes de tir : nom affiché, pupitre (repère du nœud, au plancher),
+## tourelles servies (`ErebusModel.GUN_MOUNTS`).
+const GUN_STATIONS := [
+	["tourelles du dessus", Vector3(-15.6, ErebusModel.DECK, 16.0), [&"TopFrontL", &"TopFrontR", &"TopRear"]],
+	["tourelles des flancs", Vector3(-15.6, ErebusModel.DECK, 27.0), [&"SideFrontL", &"SideFrontR", &"SideRearL", &"SideRearR"]],
+	["tourelles du dessous", Vector3(15.6, ErebusModel.DECK, 22.0), [&"BellyFront", &"BellyRear"]],
+]
+## Distance (horizontale) au pupitre pour le servir (m).
+const STATION_REACH := 1.3
+## Mitrailleuses lourdes : portée (m), dégâts, rafale, écart, bruit.
+const GUN_RANGE := 120.0
+const GUN_DAMAGE := 60.0
+const GUN_BURST := 8
+const GUN_SPREAD := 0.02
+const GUN_NOISE := 90.0
+## Bouche dans le repère de visée, et hauteur des armes sur la tourelle (m).
+const GUN_MUZZLE := Vector3(0.0, 0.0, -4.9)
+const GUN_HEIGHT := 1.35
+## Champ de tir : abaissement le plus fort des tourelles du dessus, angle
+## minimal vers le bas de celles du dessous, vers l'extérieur de celles des
+## flancs (cosinus).
+const TOP_DEPRESSION := -0.5
+const BELLY_DEPRESSION := 0.08
+const SIDE_OUTWARD := 0.1
+
 ## Couches : sol, occultants.
 const LAYER_OBSTACLE := 1 << 1
+
+## Objectif rempli quand plus aucun ennemi de la carte ne tient debout
+## (champ de tir de la carte d'essai) ; "" : aucun.
+@export var targets_objective: StringName = &""
 
 var model: ErebusModel
 
@@ -85,6 +121,11 @@ var _lift_deck: StaticBody3D
 var _hold_bodies: Array[StaticBody3D] = []
 ## Pastilles des pupitres (cachées sous la coupe).
 var _marks: Array[Node3D] = []
+## Tourelles : nom → arme (`MountedGun`), nœud de visée ; servant de chaque
+## poste (ou null).
+var guns: Dictionary = {}
+var _aims: Dictionary = {}
+var gunners: Array = [null, null, null]
 
 
 func _init() -> void:
@@ -130,6 +171,7 @@ func _ready() -> void:
 		_dust = Downwash.make(DUST_RADIUS, DUST_HEIGHT)
 		add_child(_dust)
 		_build_hold.call_deferred()
+		_build_guns()
 	_set_tilt(_tilt)
 	_pose_ramp()
 	_apply_door(cargo_open >= 1.0)
@@ -228,6 +270,28 @@ func _build_lift_console() -> void:
 	_marks.append(_mark(lift, Vector3(LIFT_CONSOLE, ErebusModel.DECK + 0.03, 0.0), blue))
 	_marks.append(_mark(airframe, HOLD_CARGO + Vector3.UP * 0.03, Color(0.92, 0.82, 0.2)))
 	_marks.append(_mark(airframe, HOLD_CIRCUIT + Vector3.UP * 0.03, blue))
+	var red := Color(0.85, 0.18, 0.12)
+	for station: Array in GUN_STATIONS:
+		var at: Vector3 = station[1]
+		_marks.append(_mark(airframe, at + Vector3.UP * 0.03, red))
+		# Pupitre contre la paroi, écran rouge.
+		var wall := signf(at.x) * (ErebusModel.HOLD.z - 0.1)
+		var desk := _mark(airframe, Vector3(wall, at.y + 0.6, at.z), Color(0.3, 0.31, 0.32))
+		var box := BoxMesh.new()
+		box.size = Vector3(0.6, 1.2, 1.4)
+		box.material = (desk.mesh as CylinderMesh).material
+		desk.mesh = box
+		var screen := _mark(desk, Vector3(-signf(at.x) * 0.31, 0.35, 0.0), red)
+		var face := BoxMesh.new()
+		face.size = Vector3(0.02, 0.4, 1.0)
+		var glow := StandardMaterial3D.new()
+		glow.albedo_color = red
+		glow.emission_enabled = true
+		glow.emission = red
+		glow.emission_energy_multiplier = 2.0
+		face.material = glow
+		screen.mesh = face
+		_marks.append(desk)
 
 
 func _mark(parent: Node3D, at: Vector3, color: Color) -> MeshInstance3D:
@@ -399,6 +463,98 @@ func _unload() -> void:
 	_riders.clear()
 
 
+# --- Postes de tir ------------------------------------------------------------
+
+## Une arme par tourelle, visée par un nœud invisible à la hauteur des
+## armes ; champ de tir selon la place de la tourelle.
+func _build_guns() -> void:
+	for mount: Array in ErebusModel.GUN_MOUNTS:
+		var turret := model.gun_turrets[mount[0]] as Node3D
+		var up: Vector3 = mount[2]
+		var aim := Node3D.new()
+		aim.name = "Aim%s" % mount[0]
+		aim.position = turret.position + up * GUN_HEIGHT
+		aim.basis = Basis.looking_at(-turret.basis.z, Vector3.UP)
+		model.add_child(aim)
+		_aims[mount[0]] = aim
+		var gun := MountedGun.new(self, aim, GUN_MUZZLE)
+		gun.reach = GUN_RANGE
+		gun.damage = GUN_DAMAGE
+		gun.burst = GUN_BURST
+		gun.spread = GUN_SPREAD
+		gun.noise = GUN_NOISE
+		gun.sound = &"shot"
+		gun.excluded = _own_rids
+		gun.covers = _gun_covers.bind(mount)
+		guns[mount[0]] = gun
+
+
+## Corps du vaisseau, que ses balles traversent.
+func _own_rids() -> Array[RID]:
+	var rids: Array[RID] = [get_rid()]
+	for body in _hold_bodies:
+		rids.append(body.get_rid())
+	return rids
+
+
+## Vrai si la tourelle `mount` peut viser `point` (monde) : au-dessus de
+## l'horizon (ou un peu dessous) pour celles du dessus, vers le bas pour
+## celles du dessous, de son côté pour celles des flancs.
+func _gun_covers(point: Vector3, mount: Array) -> bool:
+	var aim := _aims[mount[0]] as Node3D
+	var direction := model.global_basis.inverse() * (point - aim.global_position).normalized()
+	var up: Vector3 = mount[2]
+	var at: Vector3 = mount[1]
+	# À la verticale, la visée (`MountedGun`, haut du monde) n'a plus de sens.
+	if absf(direction.y) > 0.97:
+		return false
+	if up.y < 0.0:
+		return direction.dot(Vector3.DOWN) > BELLY_DEPRESSION
+	if String(mount[0]).begins_with("Side"):
+		return direction.z * signf(at.z) > SIDE_OUTWARD
+	return direction.y > TOP_DEPRESSION
+
+
+## Opérateur vivant qui se tient au pupitre `at` (repère du nœud), ou null ;
+## en vol aussi (il est emporté à sa place).
+func _gunner_at(at: Vector3) -> Commando:
+	for node in get_tree().get_nodes_in_group(&"commandos"):
+		var unit := node as Commando
+		if unit == null or unit.is_dead:
+			continue
+		var local := airframe.to_local(unit.global_position)
+		if absf(local.y - at.y) < 1.0 and Vector2(local.x - at.x, local.z - at.z).length() < STATION_REACH:
+			return unit
+	return null
+
+
+## Servants des postes, armes, tourelles tournées vers leur visée.
+func _update_guns(delta: float) -> void:
+	for index in GUN_STATIONS.size():
+		var station: Array = GUN_STATIONS[index]
+		var unit := _gunner_at(station[1])
+		if unit != gunners[index]:
+			gunners[index] = unit
+			if unit:
+				EventBus.radio_message.emit("%s : « Aux %s. »" % [unit.display_name, station[0]])
+		for name: StringName in station[2]:
+			(guns[name] as MountedGun).update(delta, unit != null)
+	for mount: Array in ErebusModel.GUN_MOUNTS:
+		_turn_turret(mount)
+
+
+## La tourelle tourne autour de son axe vers la visée (sans se cabrer).
+func _turn_turret(mount: Array) -> void:
+	var turret := model.gun_turrets[mount[0]] as Node3D
+	var up: Vector3 = mount[2]
+	var forward := -(_aims[mount[0]] as Node3D).basis.z
+	forward -= up * forward.dot(up)
+	if forward.length_squared() < 0.0001:
+		return
+	var z := -forward.normalized()
+	turret.basis = Basis(up.cross(z), up, z)
+
+
 # --- Vol --------------------------------------------------------------------
 
 ## Vrai si `at` (repère du nœud) est sous la coque, ou dans son ombre vue de
@@ -416,6 +572,19 @@ func _process(delta: float) -> void:
 	if _check_left <= 0.0:
 		_check_left = CHECK_INTERVAL
 		_update_cut()
+		_watch_targets()
+
+
+## Plus d'ennemi debout : `targets_objective` rempli, une fois.
+func _watch_targets() -> void:
+	if targets_objective == &"":
+		return
+	for node in get_tree().get_nodes_in_group(&"enemies"):
+		var enemy := node as Enemy
+		if enemy and not enemy.is_dead:
+			return
+	EventBus.objective_completed.emit(targets_objective)
+	targets_objective = &""
 
 
 ## Coupe vue de dessus, posé seulement (en vol, on voit le vaisseau entier) :
@@ -451,9 +620,11 @@ func _holds(at: Vector3) -> bool:
 
 ## En vol, la navigation de la soute est coupée (ceux qui y sont sont
 ## emportés, figés).
-func _tick(_delta: float) -> void:
+func _tick(delta: float) -> void:
 	if hold_nav and hold_nav.enabled == is_flying():
 		hold_nav.enabled = not is_flying()
+	if not guns.is_empty():
+		_update_guns(delta)
 
 
 ## Posé : comme `FlyingShip`, mais le monte-charge reste en haut (ceux de la

@@ -136,3 +136,38 @@ func test_hull_is_cut_over_an_operator_beneath() -> void:
 	alpha.global_position = ship.to_global(Vector3(-90.0, 0.0, 0.0))
 	await frames(12)
 	assert_false(is_finite(ship.model.cut_height))
+
+
+func test_operator_at_a_gun_station_mans_its_turrets() -> void:
+	await load_level(MAP)
+	var ship := _ship()
+	var alpha := node("Units/Alpha") as Commando
+	var target := node("Enemies/Target0") as Enemy
+	var start: float = target.health.health
+	assert_eq(ship.guns.size(), ErebusModel.GUN_MOUNTS.size(), "une arme par tourelle")
+	assert_null(ship.gunners[0])
+	alpha.global_position = ship.to_global(Erebus.GUN_STATIONS[0][1] + Vector3.UP * 0.05)
+	await frames(5)
+	assert_eq(ship.gunners[0], alpha, "poste des tourelles du dessus servi")
+	await frames_until(func() -> bool: return target.is_dead or target.health.health < start, 900)
+	assert_true(target.is_dead or target.health.health < start, "la cible devant le nez est touchée")
+	alpha.global_position = ship.to_global(Vector3(0.0, ErebusModel.DECK, 25.0))
+	await frames(5)
+	assert_null(ship.gunners[0], "poste quitté")
+
+
+func test_turrets_cover_only_their_side() -> void:
+	await load_level(MAP)
+	var ship := _ship()
+	var mounts := {}
+	for mount: Array in ErebusModel.GUN_MOUNTS:
+		mounts[mount[0]] = mount
+	var port := ship.to_global(Vector3(-100.0, 0.0, 0.0))
+	var starboard := ship.to_global(Vector3(100.0, 0.0, 0.0))
+	# Bâbord : +Z du modèle, donc -X du nœud.
+	assert_true(ship._gun_covers(port, mounts[&"SideFrontL"]))
+	assert_false(ship._gun_covers(starboard, mounts[&"SideFrontL"]))
+	assert_true(ship._gun_covers(starboard, mounts[&"SideFrontR"]))
+	var above := ship.to_global(Vector3(0.0, 120.0, -150.0))
+	assert_true(ship._gun_covers(above, mounts[&"TopFrontL"]))
+	assert_false(ship._gun_covers(above, mounts[&"BellyFront"]), "le dessous ne tire pas en l'air")

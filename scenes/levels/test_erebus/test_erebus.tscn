@@ -12,6 +12,7 @@
 [ext_resource type="PackedScene" path="res://scenes/props/low_wall.tscn" id="low_wall"]
 [ext_resource type="Script" path="res://scripts/levels/flyover_scenery.gd" id="scenery"]
 [ext_resource type="Script" path="res://scripts/levels/tutorial_station.gd" id="station"]
+[ext_resource type="PackedScene" path="res://scenes/enemies/enemy.tscn" id="enemy"]
 
 [sub_resource type="Environment" id="env"]
 background_mode = 1
@@ -124,6 +125,7 @@ mesh = SubResource("ground_mesh")
 [node name="Erebus" type="StaticBody3D" parent="NavigationRegion3D"]
 script = ExtResource("erebus")
 flight_objective = &"erebus_flight"
+targets_objective = &"erebus_guns"
 
 [node name="HillNorthEast" type="Node3D" parent="NavigationRegion3D"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 200.13, 0, -190.29)
@@ -429,6 +431,8 @@ text = "[b]Depuis le sol[/b] : envoyez un opérateur sur le [color=#6fa8ff]cercl
 
 [b]Dans la soute[/b] : la [color=#ffd966]pastille jaune[/color], à l'avant, manœuvre le monte-charge ; la [color=#6fa8ff]pastille bleue[/color], au fond, fait décoller. Après le tour, l'Erebus se pose, monte-charge en haut : redescendez par le plateau.
 
+[b]Postes de tir[/b] : les trois [color=#ff6a50]pastilles rouges[/color] de la soute servent les tourelles du dessus, des flancs et du dessous. Un opérateur sur une pastille : ses tourelles tirent seules sur les cibles à portée, même en vol.
+
 [b]Il ne part pas ?[/b] Sortez du repère et revenez-y."
 size = Vector2(4, 4)
 show_at_start = true
@@ -501,6 +505,38 @@ no_depth_test = true
 text = "DÉCOLLAGE"
 font_size = 96
 outline_size = 24
+
+[node name="Enemies" type="Node3D" parent="."]
+
+[node name="Target0" parent="Enemies" instance=ExtResource("enemy")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -25, 0, -140)
+armed = false
+stationary = true
+
+[node name="Target1" parent="Enemies" instance=ExtResource("enemy")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 25, 0, -150)
+armed = false
+stationary = true
+
+[node name="Target2" parent="Enemies" instance=ExtResource("enemy")]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, -115, 0, 0)
+armed = false
+stationary = true
+
+[node name="Target3" parent="Enemies" instance=ExtResource("enemy")]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 115, 0, 25)
+armed = false
+stationary = true
+
+[node name="Target4" parent="Enemies" instance=ExtResource("enemy")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -30, 0, 125)
+armed = false
+stationary = true
+
+[node name="Target5" parent="Enemies" instance=ExtResource("enemy")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 35, 0, 118)
+armed = false
+stationary = true
 
 [node name="Units" type="Node3D" parent="."]
 

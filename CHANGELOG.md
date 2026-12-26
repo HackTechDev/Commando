@@ -3593,3 +3593,10 @@
 ## Correctif : avertissement de navigation sur la carte de l'Erebus
 
 - Au chargement de `test_erebus`, Godot signalait 11 erreurs d'arêtes dans la navigation (« Navigation region synchronization had 11 edge error(s) »). Elles venaient des pieds des collines, placées à des coordonnées rondes, en combinaison entre elles et avec les bâtiments. Les collines sont décalées de quelques centimètres : plus aucun avertissement.
+
+## Postes de tir de l'Erebus
+
+- Trois pupitres rouges dans la soute : un opérateur qui s'y tient sert les tourelles du dessus (3), des flancs (4) ou du dessous (2). Elles cherchent seules l'ennemi le plus proche dans leur champ (mitrailleuses lourdes, 120 m, rafales, bruit) et tirent au sol comme en vol : le servant reste à son poste, emporté.
+- Chaque tourelle tourne autour de son axe vers sa cible ; champ de tir selon sa place (dessus : de l'horizon à un peu dessous ; dessous : vers le bas ; flancs : de leur côté).
+- Carte d'essai : champ de tir de six gardes désarmés et immobiles, objectif « Abattre les six cibles » (`targets_objective`), aide mise à jour.
+- Tests `test_operator_at_a_gun_station_mans_its_turrets`, `test_turrets_cover_only_their_side`.

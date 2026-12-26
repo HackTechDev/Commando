@@ -18,6 +18,11 @@ script = ExtResource("1_obj")
 id = "erebus_flight"
 text = "Faire un tour à bord (pastille bleue au fond de la soute, ou sur le plateau du monte-charge)"
 
+[sub_resource type="Resource" id="erebus_guns"]
+script = ExtResource("1_obj")
+id = "erebus_guns"
+text = "Abattre les six cibles du champ de tir depuis les postes de tir de la soute"
+
 [sub_resource type="Resource" id="erebus_hamlet"]
 script = ExtResource("1_obj")
 id = "erebus_hamlet"
@@ -31,9 +36,9 @@ text = "Monter au sommet de la grande colline, au nord-est (cercle jaune)"
 [resource]
 script = ExtResource("2_info")
 title = "Essai de l'Erebus"
-description = "Carte d'essai de l'Erebus, remorqueur lourd à décollage vertical, sans ennemis. Le vaisseau, 122 m de long et 113 m d'envergure aux propulseurs, est posé sur une aire bétonnée au milieu d'une grande plaine de 640 m de côté : collines tout autour, un hameau à l'est, un poste au nord-ouest, une ferme au sud-ouest. Sa coque est solide : on passe sous le ventre et entre les quatre jambes. Le cercle jaune, à gauche du vaisseau, descend le monte-charge ventral jusqu'au sol (ou le remonte) ; vu de dessus, la coque se coupe quand un opérateur est dessous. Le cercle bleu voisin le fait décoller à vide. Montez sur le plateau du monte-charge et rappelez-le au cercle jaune : il emporte l'équipe dans la soute, qui se visite à pied (établi, caisses, fûts). Dans la soute, la pastille jaune de l'avant manœuvre le monte-charge et la pastille bleue du fond fait décoller ; la pastille bleue du plateau fait partir tout de suite ceux qui sont dessus. Les propulseurs latéraux se dressent, l'Erebus s'élève, les recouche pour prendre de la vitesse, fait un grand tour d'environ deux minutes et revient se poser à sa place, monte-charge en haut : on redescend par le plateau."
+description = "Carte d'essai de l'Erebus, remorqueur lourd à décollage vertical. Pas d'ennemi armé : six gardes désarmés et immobiles servent de cibles aux tourelles. Le vaisseau, 122 m de long et 113 m d'envergure aux propulseurs, est posé sur une aire bétonnée au milieu d'une grande plaine de 640 m de côté : collines tout autour, un hameau à l'est, un poste au nord-ouest, une ferme au sud-ouest. Sa coque est solide : on passe sous le ventre et entre les quatre jambes. Le cercle jaune, à gauche du vaisseau, descend le monte-charge ventral jusqu'au sol (ou le remonte) ; vu de dessus, la coque se coupe quand un opérateur est dessous. Le cercle bleu voisin le fait décoller à vide. Montez sur le plateau du monte-charge et rappelez-le au cercle jaune : il emporte l'équipe dans la soute, qui se visite à pied (établi, caisses, fûts). Ses trois pupitres rouges sont des postes de tir : un opérateur qui s'y tient sert les tourelles du dessus, des flancs ou du dessous, qui tirent seules sur l'ennemi à portée, au sol comme en vol. Dans la soute, la pastille jaune de l'avant manœuvre le monte-charge et la pastille bleue du fond fait décoller ; la pastille bleue du plateau fait partir tout de suite ceux qui sont dessus. Les propulseurs latéraux se dressent, l'Erebus s'élève, les recouche pour prendre de la vitesse, fait un grand tour d'environ deux minutes et revient se poser à sa place, monte-charge en haut : on redescend par le plateau."
 camo = "desert"
 time = "10:00"
 order = 36
 test = true
-objectives = Array[ExtResource("1_obj")]([SubResource("erebus_lift"), SubResource("erebus_hold"), SubResource("erebus_flight"), SubResource("erebus_hamlet"), SubResource("erebus_hill")])
+objectives = Array[ExtResource("1_obj")]([SubResource("erebus_lift"), SubResource("erebus_hold"), SubResource("erebus_flight"), SubResource("erebus_guns"), SubResource("erebus_hamlet"), SubResource("erebus_hill")])
