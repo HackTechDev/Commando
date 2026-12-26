@@ -380,6 +380,29 @@ event = NodePath("../NavigationRegion3D/Erebus")
 repeat = true
 metadata/erebus_action = "circuit"
 
+[node name="HoldCargo" type="Area3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -6, 9, 6)
+script = ExtResource("zone")
+size = Vector2(2, 2)
+event = NodePath("../NavigationRegion3D/Erebus")
+repeat = true
+metadata/erebus_action = "cargo"
+
+[node name="HoldCircuit" type="Area3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 9, 44)
+script = ExtResource("zone")
+size = Vector2(2, 2)
+event = NodePath("../NavigationRegion3D/Erebus")
+repeat = true
+metadata/erebus_action = "circuit"
+
+[node name="Hold" type="Area3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 9, 25)
+script = ExtResource("zone")
+size = Vector2(30, 30)
+event = NodePath("../NavigationRegion3D/Erebus")
+metadata/erebus_objective = "erebus_hold"
+
 [node name="HillTop" type="Area3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 200, 10, -190)
 script = ExtResource("zone")
@@ -400,11 +423,11 @@ script = ExtResource("station")
 title = "Faire décoller l'Erebus"
 text = "[b]Depuis le sol[/b] : envoyez un opérateur sur le [color=#6fa8ff]cercle bleu[/color], à gauche du vaisseau. Il décolle à vide.
 
-[b]Avec l'équipe à bord[/b] :
+[b]Monter à bord[/b] :
 1. Un opérateur sur le [color=#ffd966]cercle jaune[/color] : le monte-charge descend sous le ventre.
-2. Toute l'équipe sur le plateau.
-3. Un opérateur sur la [color=#6fa8ff]pastille bleue[/color], au fond du plateau.
-Le monte-charge remonte avec ceux qui sont dessus, puis l'Erebus décolle, fait un grand tour et se repose ; le monte-charge redescend les déposer.
+2. L'équipe sur le plateau, puis le [color=#ffd966]cercle jaune[/color] à nouveau (ou la [color=#6fa8ff]pastille bleue[/color] du plateau pour partir tout de suite) : le monte-charge remonte avec elle. La soute se visite à pied.
+
+[b]Dans la soute[/b] : la [color=#ffd966]pastille jaune[/color], à l'avant, manœuvre le monte-charge ; la [color=#6fa8ff]pastille bleue[/color], au fond, fait décoller. Après le tour, l'Erebus se pose, monte-charge en haut : redescendez par le plateau.
 
 [b]Il ne part pas ?[/b] Sortez du repère et revenez-y."
 size = Vector2(4, 4)

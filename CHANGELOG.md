@@ -3575,3 +3575,12 @@
 - Carte d'essai `test_erebus` : plaine de 640 m, huit collines, un hameau, un poste, une ferme, aire bétonnée ; pupitres du monte-charge et du décollage, pastille de décollage sur le plateau ; quatre objectifs.
 - Palette de l'éditeur de mission : « Erebus (remorqueur lourd) ».
 - Tests `test_erebus.gd`.
+
+## Soute de l'Erebus praticable
+
+- La soute se visite à pied : plancher autour du puits, plateau du monte-charge quand il est en haut, établi, caisses, fûts, cage d'ascenseur et glissières solides ; coque creusée autour (toit et flancs).
+- Navigation propre à la soute, recalculée à chaque manœuvre du monte-charge (trou quand il est en bas), coupée en vol ; celle de la carte n'est toujours jamais recalculée.
+- Le monte-charge porte dans les deux sens : ceux qui sont sur le plateau voyagent figés et repartent à pied à l'arrivée, en haut comme en bas.
+- Deux pupitres dans la soute : monte-charge (pastille jaune, à l'avant) et décollage (pastille bleue, au fond). À l'atterrissage, le monte-charge reste en haut ; ceux de la soute la retrouvent.
+- Vue de dessus coupée au ras du sol : la soute laisse passer les clics vers le sol.
+- Carte d'essai : pupitres de la soute, objectif « Monter dans la soute », aide et fiche mises à jour. Tests adaptés, test de la navigation de la soute.

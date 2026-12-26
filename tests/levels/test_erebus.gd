@@ -1,6 +1,6 @@
 extends LevelTest
-## Erebus : coque solide, monte-charge qui emporte l'équipe, vol complet,
-## coupe vue de dessus.
+## Erebus : coque solide, monte-charge qui emporte l'équipe, soute
+## praticable, vol complet, coupe vue de dessus.
 
 const MAP := "res://scenes/levels/test_erebus/test_erebus.tscn"
 
@@ -60,9 +60,9 @@ func test_lift_takes_the_team_up_and_brings_it_down() -> void:
 	await frames(5)
 	ship.toggle_cargo()
 	await frames_until(func() -> bool: return ship.cargo_open <= 0.0, 120)
-	await frames(2)
+	await frames(10)
 	assert_almost_eq(ship.to_local(alpha.global_position).y, ErebusModel.DECK, 0.3, "monté dans la soute")
-	assert_eq(alpha.process_mode, Node.PROCESS_MODE_DISABLED, "figé dans la soute")
+	assert_ne(alpha.process_mode, Node.PROCESS_MODE_DISABLED, "libre dans la soute")
 	assert_false(ship.passengers().is_empty())
 	ship.toggle_cargo()
 	await frames_until(func() -> bool: return ship.ramp_down(), 120)
@@ -71,7 +71,30 @@ func test_lift_takes_the_team_up_and_brings_it_down() -> void:
 	assert_ne(alpha.process_mode, Node.PROCESS_MODE_DISABLED, "libre une fois au sol")
 
 
-func test_flies_a_circuit_with_the_team_and_drops_it_off() -> void:
+func test_hold_has_its_own_navigation_with_a_hole_when_the_lift_is_down() -> void:
+	await load_level(MAP)
+	var ship := _ship()
+	_quick(ship)
+	await frames_until(func() -> bool: return ship.hold_nav.navigation_mesh.get_polygon_count() > 0, 120)
+	assert_false(ship.hold_nav.is_ancestor_of(ship), "hors de la navigation de la carte")
+	assert_false(node("NavigationRegion3D").is_ancestor_of(ship.hold_nav))
+	var map := ship.get_world_3d().navigation_map
+	var start := ship.to_global(Vector3(0.0, ErebusModel.DECK, 25.0))
+	for goal_local: Vector3 in [Erebus.HOLD_CARGO, Erebus.HOLD_CIRCUIT, Vector3(-10.0, ErebusModel.DECK, 40.0)]:
+		var goal := ship.to_global(goal_local)
+		var path := NavigationServer3D.map_get_path(map, start, goal, true)
+		assert_gt(path.size(), 0)
+		assert_lt(path[path.size() - 1].distance_to(goal), 1.0, "chemin dans la soute jusqu'à %s" % goal_local)
+	var closed := ship.hold_nav.navigation_mesh.get_polygon_count()
+	ship.toggle_cargo()
+	await frames_until(func() -> bool: return ship.ramp_down(), 120)
+	await frames(10)
+	var hole := NavigationServer3D.map_get_closest_point(map, start)
+	assert_gt(hole.distance_to(start), 1.0, "trou du monte-charge descendu")
+	assert_ne(ship.hold_nav.navigation_mesh.get_polygon_count(), closed)
+
+
+func test_flies_a_circuit_with_the_team_in_the_hold() -> void:
 	await load_level(MAP)
 	var ship := _ship()
 	_quick(ship)
@@ -86,16 +109,18 @@ func test_flies_a_circuit_with_the_team_and_drops_it_off() -> void:
 	await frames_until(func() -> bool: return ship.flight == FlyingShip.Flight.LIFTING, 240)
 	assert_almost_eq(ship.model.thrust, 1.0, 0.05, "propulseurs dressés pour décoller")
 	assert_eq(ship.collision_layer, 0, "pas de collision en vol")
+	assert_false(ship.hold_nav.enabled, "navigation de la soute coupée en vol")
 	await frames_until(func() -> bool: return ship.flight == FlyingShip.Flight.CRUISING and ship.airframe.position.y > 5.0, 240)
 	assert_gt(ship.model.burn, 0.5, "réacteurs allumés")
 	assert_gt(alpha.global_position.y, 10.0, "emporté")
 	await frames_until(func() -> bool: return ship.flight == FlyingShip.Flight.PARKED, 1200)
 	assert_eq(ship.flight, FlyingShip.Flight.PARKED)
 	assert_has(done, &"erebus_flight")
-	await frames_until(func() -> bool: return ship.ramp_down(), 120)
-	await frames(2)
-	assert_lt(ship.to_local(alpha.global_position).y, 0.3, "déposé au sol")
+	await frames(5)
+	assert_almost_eq(ship.to_local(alpha.global_position).y, ErebusModel.DECK, 0.3, "de retour dans la soute")
 	assert_ne(alpha.process_mode, Node.PROCESS_MODE_DISABLED)
+	assert_eq(ship.cargo_open, 0.0, "monte-charge resté en haut")
+	assert_true(ship.hold_nav.enabled)
 	assert_eq(ship.collision_layer, FlyingShip.LAYER_OCCLUDERS, "coque solide une fois posé")
 
 

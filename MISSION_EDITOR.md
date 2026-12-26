@@ -288,7 +288,7 @@ Les textures externes s'affichent dans l'éditeur mais ne sont jamais enregistr�
 | | KA-50 Stingray (6 places) | 1 clic | `NavigationRegion3D` | Convertible, cellule Stingray (`airframe`) : `extracted`, insertion. |
 | | Pelican d'extraction (vaisseau à soute) | 1 clic | `NavigationRegion3D` | Vaisseau posé, soute et ponts aménagés : `extraction`, `extraction_objective` = `extracted`. |
 | | Serenity (vaisseau à ponts) | 1 clic | `NavigationRegion3D` | Vaisseau à trois ponts, porte-rampe ; modèle hors du dépôt (pavé gris « Modèle manquant » sans `../CommandoAsset`). Objectifs (`zone_objective`, `flight_objective`) à régler à la main. |
-| | Erebus (remorqueur lourd) | 1 clic | `NavigationRegion3D` | Vaisseau de 122 m posé sur quatre jambes, monte-charge ventral au ras du sol, tour de piste (zones à méta `erebus_action` = "cargo" ou "circuit" à ajouter à la main). Prévoir une aire libre d'environ 120 × 140 m. |
+| | Erebus (remorqueur lourd) | 1 clic | `NavigationRegion3D` | Vaisseau de 122 m posé sur quatre jambes, monte-charge ventral au ras du sol, soute praticable, tour de piste (zones à méta `erebus_action` = "cargo" ou "circuit" à ajouter à la main). Prévoir une aire libre d'environ 120 × 140 m. |
 | | HCA-40 Sky Master d'extraction | 1 clic | `NavigationRegion3D` | Avion de transport posé, soute traversante : `extraction`, `extraction_objective` = `extracted` (présent dès le début ; `start_away`, `arrive_after` à régler pour qu'il arrive plus tard). |
 | | Sabre | 1 clic | `NavigationRegion3D` | |
 | | Hexapode | 1 clic | `NavigationRegion3D` | Marcheur ; `arrival_objective` comme le Sabre. |

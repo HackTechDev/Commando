@@ -6,26 +6,35 @@ extends FlyingShip
 ## de tour dans la cellule).
 ##
 ## Sa coque est solide (boîtes sur la couche des occultants) : on passe sous
-## le ventre, entre les quatre jambes, pas à travers. L'intérieur se voit
-## (coupe de `ErebusModel`) mais ne se visite pas encore. Vue de dessus,
+## le ventre, entre les quatre jambes, pas à travers. La soute se visite à
+## pied (le reste de l'intérieur ne se voit qu'en coupe) : plancher,
+## établi, caisses, fûts et cage d'ascenseur solides, et sa propre
+## navigation (`HoldNav`), petite et recalculée à chaque manœuvre du
+## monte-charge. Elle vit hors de la navigation de la carte (nœud
+## `ErebusHold`, frère de la `NavigationRegion3D`), dont le calcul dure
+## plusieurs secondes sur une grande carte. Vue de dessus,
 ## posé, la coque est coupée quand elle cacherait un opérateur : sous le
 ## ventre, au ras du sol (`CUT_GROUND`) ; dans la soute, au-dessus de son
 ## plancher (`CUT_HOLD`).
 ##
 ## Monte-charge ventral (`cargo_open`, pupitre `TriggerZone` à méta
 ## `erebus_action` = "cargo") : il descend au ras du sol, on y entre de
-## plain-pied. Ce qui s'y tient quand il remonte (opérateurs, ennemis) monte
-## avec lui et reste dans la soute, figé, jusqu'à ce qu'il redescende. Ni ses
-## manœuvres ni le vol ne recalculent la navigation (sur une grande carte, le
-## calcul dure plusieurs secondes) : le sol sous le ventre est toujours
-## praticable, seuls les pieds des jambes y font des trous.
+## plain-pied. Ce qui s'y tient quand il part (opérateurs, ennemis) voyage
+## avec lui, figé, et repart à pied à l'arrivée : dans la soute en haut, au
+## sol en bas. En haut, son plateau complète le plancher de la soute ; en
+## bas, il y laisse un trou. Deux pupitres dans la soute (`HOLD_CARGO`,
+## `HOLD_CIRCUIT`, zones de la carte) le manœuvrent et font décoller. Ni ses
+## manœuvres ni le vol ne recalculent la navigation de la carte : le sol sous
+## le ventre est toujours praticable, seuls les pieds des jambes y font des
+## trous.
 ##
 ## Vol (`FlyingShip`, méta `erebus_action` = "circuit") : le monte-charge
 ## remonte, les deux propulseurs latéraux se dressent tuyère vers le sol
 ## (`ErebusModel.thrust`), il s'élève à la verticale, les recouche pour
 ## prendre de la vitesse sur ses trois tuyères arrière, fait un grand tour à
-## gauche et revient se poser à sa place en les redressant. S'il emportait
-## des opérateurs, le monte-charge redescend les déposer. Une zone à méta
+## gauche et revient se poser à sa place en les redressant. Ceux de la
+## soute sont emportés figés et la retrouvent à l'atterrissage ; le
+## monte-charge reste en haut. Une zone à méta
 ## `erebus_objective` remplit l'objectif de cet identifiant.
 
 ## Poussière soulevée : rayon au sol, hauteur au-delà de laquelle elle cesse
@@ -42,6 +51,24 @@ const CUT_HOLD := ErebusModel.DECK + 2.4
 ## Pastille du pupitre de décollage, sur le plateau du monte-charge (z,
 ## repère du nœud).
 const LIFT_CONSOLE := 38.0
+## Pupitres de la soute (repère du nœud, au plancher) : monte-charge
+## (jaune, à l'avant), décollage (bleu, au fond).
+const HOLD_CARGO := Vector3(-6.0, ErebusModel.DECK, 6.0)
+const HOLD_CIRCUIT := Vector3(0.0, ErebusModel.DECK, 44.0)
+## Équipements solides de la soute (repère du nœud) : établi, caisses, fûts,
+## cage d'ascenseur, glissières du monte-charge.
+const HOLD_GEAR: Array[AABB] = [
+	AABB(Vector3(14.8, 9.0, 4.5), Vector3(1.6, 2.6, 5.0)),
+	AABB(Vector3(-15.7, 9.0, 41.3), Vector3(1.6, 2.4, 3.0)),
+	AABB(Vector3(14.9, 9.0, 37.1), Vector3(1.0, 1.3, 5.4)),
+	AABB(Vector3(11.2, 9.0, 4.3), Vector3(2.6, 3.0, 2.6)),
+	AABB(Vector3(-14.65, 9.0, 7.35), Vector3(0.5, 12.0, 0.5)),
+	AABB(Vector3(14.15, 9.0, 7.35), Vector3(0.5, 12.0, 0.5)),
+	AABB(Vector3(-14.65, 9.0, 42.15), Vector3(0.5, 12.0, 0.5)),
+	AABB(Vector3(14.15, 9.0, 42.15), Vector3(0.5, 12.0, 0.5)),
+]
+## Couches : sol, occultants.
+const LAYER_OBSTACLE := 1 << 1
 
 var model: ErebusModel
 
@@ -50,6 +77,14 @@ var _dust: Downwash
 ## traitement d'origine]. Restent figés tant qu'il n'est pas redescendu.
 var _riders: Dictionary = {}
 var _check_left: float = 0.0
+## Soute praticable (hors de l'éditeur) : nœud racine, navigation, plateau
+## du monte-charge en haut, plancher et équipements.
+var _hold_root: Node3D
+var hold_nav: NavigationRegion3D
+var _lift_deck: StaticBody3D
+var _hold_bodies: Array[StaticBody3D] = []
+## Pastilles des pupitres (cachées sous la coupe).
+var _marks: Array[Node3D] = []
 
 
 func _init() -> void:
@@ -94,6 +129,7 @@ func _ready() -> void:
 		_build_engine_sound(Vector3(0.0, 20.0, 62.0))
 		_dust = Downwash.make(DUST_RADIUS, DUST_HEIGHT)
 		add_child(_dust)
+		_build_hold.call_deferred()
 	_set_tilt(_tilt)
 	_pose_ramp()
 	_apply_door(cargo_open >= 1.0)
@@ -110,13 +146,30 @@ static func from_model(at: Vector3) -> Vector3:
 ## des flancs chanfreinés ; bloc moteur, jambes, propulseurs couchés.
 func _build_collision() -> void:
 	var hull: Array = ErebusModel.HULL
+	var hold := ErebusModel.HOLD
 	for i in hull.size() - 1:
 		var a: Array = hull[i]
 		var b: Array = hull[i + 1]
 		var half := minf(a[1], b[1]) * 0.9
 		var bottom := maxf(a[2], b[2])
 		var top := minf(a[3], b[3])
-		_add_box(AABB(Vector3(-half, bottom, a[0]), Vector3(half * 2.0, top - bottom, float(b[0]) - float(a[0]))))
+		var z0 := float(a[0])
+		var z1 := float(b[0])
+		# Hors de la soute : un bloc plein.
+		for span: Vector2 in [Vector2(z0, minf(z1, hold.x)), Vector2(maxf(z0, hold.y), z1)]:
+			if span.y > span.x:
+				_add_box(AABB(Vector3(-half, bottom, span.x), Vector3(half * 2.0, top - bottom, span.y - span.x)))
+		# Autour de la soute : toit et flancs, pas de ventre (son dessus
+		# serait un sol dans la navigation de la carte).
+		var inside := Vector2(maxf(z0, hold.x), minf(z1, hold.y))
+		if inside.y > inside.x:
+			var length := inside.y - inside.x
+			half = minf(ErebusModel.section(inside.x).x, ErebusModel.section(inside.y).x) * 0.9
+			_add_box(AABB(Vector3(-half, hold.w, inside.x), Vector3(half * 2.0, top - hold.w, length)))
+			var wall := hold.z + 0.3
+			for side: float in [-1.0, 1.0]:
+				var x0 := wall if side > 0.0 else -half
+				_add_box(AABB(Vector3(x0, ErebusModel.DECK - 0.3, inside.x), Vector3(half - wall, hold.w - ErebusModel.DECK + 0.3, length)))
 	var engines := ErebusModel.ENGINE_RADIUS
 	_add_box(AABB(Vector3(-31.0, ErebusModel.ENGINE_Y - engines, 61.0), Vector3(62.0, engines * 2.0, 8.0)))
 	for leg: Vector2 in ErebusModel.LEGS:
@@ -166,24 +219,117 @@ func _set_solid(solid: bool) -> void:
 	_apply_door(solid and cargo_open >= 1.0)
 
 
-## Pastille bleue du pupitre de décollage, peinte sur le plateau : elle
-## monte et descend avec lui (la zone de la carte reste au sol).
+## Pastilles des pupitres : décollage sur le plateau du monte-charge (elle
+## monte et descend avec lui ; la zone de la carte reste au sol), monte-charge
+## et décollage dans la soute.
 func _build_lift_console() -> void:
 	var lift := model.get_node("Lift") as Node3D
+	var blue := Color(0.2, 0.45, 0.95)
+	_marks.append(_mark(lift, Vector3(LIFT_CONSOLE, ErebusModel.DECK + 0.03, 0.0), blue))
+	_marks.append(_mark(airframe, HOLD_CARGO + Vector3.UP * 0.03, Color(0.92, 0.82, 0.2)))
+	_marks.append(_mark(airframe, HOLD_CIRCUIT + Vector3.UP * 0.03, blue))
+
+
+func _mark(parent: Node3D, at: Vector3, color: Color) -> MeshInstance3D:
 	var disc := MeshInstance3D.new()
 	disc.name = "ConsoleMark"
 	var mesh := CylinderMesh.new()
-	mesh.top_radius = 1.5
-	mesh.bottom_radius = 1.5
+	mesh.top_radius = 1.0
+	mesh.bottom_radius = 1.0
 	mesh.height = 0.04
 	mesh.radial_segments = 32
 	var material := StandardMaterial3D.new()
-	material.albedo_color = Color(0.2, 0.45, 0.95)
+	material.albedo_color = color
 	material.roughness = 0.9
 	mesh.material = material
 	disc.mesh = mesh
-	disc.position = Vector3(LIFT_CONSOLE, ErebusModel.DECK + 0.03, 0.0)
-	lift.add_child(disc)
+	disc.position = at
+	parent.add_child(disc)
+	return disc
+
+
+# --- Soute ------------------------------------------------------------------
+
+## Soute praticable, hors de la navigation de la carte : à côté de la
+## `NavigationRegion3D` qui contient le vaisseau (ou de son parent), à sa
+## place. Plancher et équipements dans une navigation à elle.
+func _build_hold() -> void:
+	var holder := get_parent()
+	var region: Node = self
+	while region and not region is NavigationRegion3D:
+		region = region.get_parent()
+	if region and region.get_parent():
+		holder = region.get_parent()
+	_hold_root = Node3D.new()
+	_hold_root.name = "ErebusHold"
+	holder.add_child(_hold_root)
+	_hold_root.global_transform = global_transform
+	hold_nav = NavigationRegion3D.new()
+	hold_nav.name = "HoldNav"
+	var mesh := NavigationMesh.new()
+	mesh.geometry_parsed_geometry_type = NavigationMesh.PARSED_GEOMETRY_STATIC_COLLIDERS
+	mesh.geometry_collision_mask = LAYER_FLOOR | LAYER_OBSTACLE
+	mesh.agent_height = 1.75
+	mesh.agent_radius = 0.5
+	if region is NavigationRegion3D and (region as NavigationRegion3D).navigation_mesh:
+		var ground := (region as NavigationRegion3D).navigation_mesh
+		mesh.cell_size = ground.cell_size
+		mesh.cell_height = ground.cell_height
+	hold_nav.navigation_mesh = mesh
+	_hold_root.add_child(hold_nav)
+	var hold := ErebusModel.HOLD
+	var lift := ErebusModel.LIFT
+	var deck := ErebusModel.DECK
+	var planks := _hold_body("HoldFloor", LAYER_FLOOR)
+	# Plancher en quatre bandes autour du puits.
+	for box: AABB in [
+		AABB(Vector3(-hold.z, deck - 0.3, hold.x), Vector3(hold.z * 2.0, 0.3, lift.x - hold.x)),
+		AABB(Vector3(-hold.z, deck - 0.3, lift.y), Vector3(hold.z * 2.0, 0.3, hold.y - lift.y)),
+		AABB(Vector3(-hold.z, deck - 0.3, lift.x), Vector3(hold.z - lift.z, 0.3, lift.y - lift.x)),
+		AABB(Vector3(lift.z, deck - 0.3, lift.x), Vector3(hold.z - lift.z, 0.3, lift.y - lift.x)),
+	]:
+		_body_box(planks, box)
+	var gear := _hold_body("HoldGear", LAYER_OBSTACLE)
+	for box in HOLD_GEAR:
+		_body_box(gear, box)
+	_lift_deck = _hold_body("LiftDeck", LAYER_FLOOR)
+	_body_box(_lift_deck, AABB(Vector3(-lift.z, deck - 0.3, lift.x), Vector3(lift.z * 2.0, 0.3, lift.y - lift.x)))
+	_set_deck(cargo_open <= 0.0)
+	_rebake_hold()
+
+
+func _hold_body(body_name: String, layer: int) -> StaticBody3D:
+	var body := StaticBody3D.new()
+	body.name = body_name
+	body.collision_layer = layer
+	body.collision_mask = 0
+	body.set_meta(&"erebus", self)
+	hold_nav.add_child(body)
+	_hold_bodies.append(body)
+	return body
+
+
+static func _body_box(body: StaticBody3D, box: AABB) -> void:
+	var shape := CollisionShape3D.new()
+	var box_shape := BoxShape3D.new()
+	box_shape.size = box.size
+	shape.shape = box_shape
+	shape.position = box.get_center()
+	body.add_child(shape)
+
+
+## Plateau du monte-charge praticable dans la soute (il est en haut).
+func _set_deck(up: bool) -> void:
+	if _lift_deck:
+		_lift_deck.collision_layer = LAYER_FLOOR if up else 0
+
+
+## Navigation de la soute recalculée (quelques centièmes de seconde).
+func _rebake_hold() -> void:
+	if hold_nav and hold_nav.is_inside_tree() and not hold_nav.is_baking():
+		hold_nav.bake_navigation_mesh(true)
+	elif hold_nav:
+		_rebake_hold.call_deferred()
 
 
 # --- Monte-charge -------------------------------------------------------------
@@ -216,11 +362,12 @@ func _pose_ramp() -> void:
 			node.global_position = to_global(at)
 
 
-## Le monte-charge part : en montant, il prend ce qui est sur le plateau ; en
-## descendant, il ramène ce qu'il avait monté, libéré une fois au sol.
+## Le monte-charge part : il prend ce qui est sur son plateau, figé pendant
+## le trajet, libéré à l'arrivée ; la soute perd son plateau en attendant.
 func _animate(goal: float) -> void:
-	if goal < cargo_open and cargo_open >= 0.99:
+	if not is_equal_approx(goal, cargo_open):
 		_board()
+	_set_deck(false)
 	super(goal)
 	_tween.tween_callback(_lift_stopped.bind(goal))
 
@@ -239,8 +386,9 @@ func _board() -> void:
 
 
 func _lift_stopped(goal: float) -> void:
-	if goal >= 1.0:
-		_unload()
+	_unload()
+	_set_deck(goal <= 0.0)
+	_rebake_hold()
 
 
 ## Rend leur liberté à ceux qu'il portait.
@@ -289,11 +437,38 @@ func _update_cut() -> void:
 	var cut := CUT_GROUND if under else (CUT_HOLD if aboard else INF)
 	if cut != model.cut_height:
 		model.cut_height = cut
+	for mark in _marks:
+		mark.visible = to_local(mark.global_position).y < cut
+	# Coupée au ras du sol, la soute laisse passer les clics vers le sol.
+	for body in _hold_bodies:
+		body.set_meta(OcclusionFader.FADED_META, under)
 
 
 func _holds(at: Vector3) -> bool:
 	var hold := ErebusModel.HOLD
 	return absf(at.x) < hold.z and at.z > hold.x and at.z < hold.y and at.y > ErebusModel.DECK - 1.5 and at.y < hold.w
+
+
+## En vol, la navigation de la soute est coupée (ceux qui y sont sont
+## emportés, figés).
+func _tick(_delta: float) -> void:
+	if hold_nav and hold_nav.enabled == is_flying():
+		hold_nav.enabled = not is_flying()
+
+
+## Posé : comme `FlyingShip`, mais le monte-charge reste en haut (ceux de la
+## soute repartent à pied).
+func _land() -> void:
+	airframe.transform = Transform3D.IDENTITY
+	flight = Flight.PARKED
+	_grace_left = LANDING_GRACE
+	_set_solid(true)
+	var travelled := _carried.keys().any(func(node: Variant) -> bool: return is_instance_valid(node) and node is Commando)
+	_release()
+	if travelled:
+		EventBus.radio_message.emit("Pilote : « Posé. Le monte-charge est à votre disposition. »")
+		if flight_objective != &"":
+			EventBus.objective_completed.emit(flight_objective)
 
 
 ## 0 : propulseurs dressés, 1 : couchés vers l'arrière.
@@ -331,13 +506,9 @@ func trigger(zone: Node) -> void:
 
 # --- Sauvegarde rapide ------------------------------------------------------
 
-## Ceux que portait le monte-charge sont déposés au sol, sous la soute.
+## Le monte-charge reprend sa place, sans personne à porter ; la soute suit.
 func load_state(data: Dictionary) -> void:
-	for body: Variant in _riders:
-		if is_instance_valid(body):
-			var node := body as Node3D
-			var at := to_local(node.global_position)
-			at.y = ErebusModel.LIFT_LOW
-			node.global_position = to_global(at)
 	_unload()
 	super(data)
+	_set_deck(cargo_open <= 0.0)
+	_rebake_hold()
