@@ -3589,3 +3589,7 @@
 
 - Pendant une mission, cliquer sur la croix de la fenêtre ouvre le menu pause au lieu de fermer le jeu : on quitte par son bouton « Quitter ». Menu déjà ouvert : il reste. Mission terminée (écran de fin) ou hors mission : la croix ferme le jeu comme avant.
 - Test `test_window_close_button_opens_the_pause_menu_during_a_mission`.
+
+## Correctif : avertissement de navigation sur la carte de l'Erebus
+
+- Au chargement de `test_erebus`, Godot signalait 11 erreurs d'arêtes dans la navigation (« Navigation region synchronization had 11 edge error(s) »). Elles venaient des pieds des collines, placées à des coordonnées rondes, en combinaison entre elles et avec les bâtiments. Les collines sont décalées de quelques centimètres : plus aucun avertissement.

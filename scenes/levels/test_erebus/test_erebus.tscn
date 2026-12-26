@@ -126,7 +126,7 @@ script = ExtResource("erebus")
 flight_objective = &"erebus_flight"
 
 [node name="HillNorthEast" type="Node3D" parent="NavigationRegion3D"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 200, 0, -190)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 200.13, 0, -190.29)
 script = ExtResource("hill")
 radius = 70.0
 plateau = 14.0
@@ -135,7 +135,7 @@ color = Color(0.8, 0.72, 0.58, 1)
 texture = "tex_nature/desert009.png"
 
 [node name="HillNorthWest" type="Node3D" parent="NavigationRegion3D"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -215, 0, -170)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -214.87, 0, -170.29)
 script = ExtResource("hill")
 radius = 55.0
 plateau = 10.0
@@ -144,7 +144,7 @@ color = Color(0.8, 0.72, 0.58, 1)
 texture = "tex_nature/desert009.png"
 
 [node name="HillSouthWest" type="Node3D" parent="NavigationRegion3D"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -215, 0, 215)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -214.87, 0, 214.71)
 script = ExtResource("hill")
 radius = 60.0
 plateau = 12.0
@@ -153,7 +153,7 @@ color = Color(0.8, 0.72, 0.58, 1)
 texture = "tex_nature/desert009.png"
 
 [node name="HillSouthEast" type="Node3D" parent="NavigationRegion3D"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 225, 0, 195)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 225.13, 0, 194.71)
 script = ExtResource("hill")
 radius = 50.0
 plateau = 9.0
@@ -162,7 +162,7 @@ color = Color(0.8, 0.72, 0.58, 1)
 texture = "tex_nature/desert009.png"
 
 [node name="HillNorth" type="Node3D" parent="NavigationRegion3D"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 40, 0, -255)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 40.13, 0, -255.29)
 script = ExtResource("hill")
 radius = 45.0
 plateau = 8.0
@@ -171,7 +171,7 @@ color = Color(0.8, 0.72, 0.58, 1)
 texture = "tex_nature/desert009.png"
 
 [node name="HillSouth" type="Node3D" parent="NavigationRegion3D"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -20, 0, 260)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -19.87, 0, 259.71)
 script = ExtResource("hill")
 radius = 42.0
 plateau = 8.0
@@ -180,7 +180,7 @@ color = Color(0.8, 0.72, 0.58, 1)
 texture = "tex_nature/desert009.png"
 
 [node name="HillEast" type="Node3D" parent="NavigationRegion3D"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 270, 0, 10)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 270.13, 0, 9.71)
 script = ExtResource("hill")
 radius = 38.0
 plateau = 6.0
@@ -189,7 +189,7 @@ color = Color(0.8, 0.72, 0.58, 1)
 texture = "tex_nature/desert009.png"
 
 [node name="HillWest" type="Node3D" parent="NavigationRegion3D"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -270, 0, 30)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -269.87, 0, 29.71)
 script = ExtResource("hill")
 radius = 40.0
 plateau = 7.0
