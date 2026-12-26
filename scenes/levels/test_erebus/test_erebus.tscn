@@ -1,0 +1,503 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/levels/level_root.gd" id="root"]
+[ext_resource type="PackedScene" path="res://scenes/camera/camera_rig.tscn" id="cam"]
+[ext_resource type="PackedScene" path="res://scenes/units/commando.tscn" id="unit"]
+[ext_resource type="PackedScene" path="res://scenes/ui/hud.tscn" id="hud"]
+[ext_resource type="Script" path="res://scripts/props/erebus.gd" id="erebus"]
+[ext_resource type="Script" path="res://scripts/levels/trigger_zone.gd" id="zone"]
+[ext_resource type="Script" path="res://scripts/props/building.gd" id="building"]
+[ext_resource type="Script" path="res://scripts/props/hill.gd" id="hill"]
+[ext_resource type="Script" path="res://scripts/props/tower.gd" id="tower"]
+[ext_resource type="PackedScene" path="res://scenes/props/low_wall.tscn" id="low_wall"]
+[ext_resource type="Script" path="res://scripts/levels/flyover_scenery.gd" id="scenery"]
+[ext_resource type="Script" path="res://scripts/levels/tutorial_station.gd" id="station"]
+
+[sub_resource type="Environment" id="env"]
+background_mode = 1
+background_color = Color(0.6, 0.67, 0.75, 1)
+ambient_light_source = 2
+ambient_light_color = Color(0.74, 0.72, 0.68, 1)
+ambient_light_energy = 0.6
+tonemap_mode = 2
+ssao_enabled = true
+
+[sub_resource type="NavigationMesh" id="nav"]
+resource_local_to_scene = true
+geometry_parsed_geometry_type = 1
+geometry_collision_mask = 3
+agent_height = 1.75
+agent_radius = 0.5
+
+[sub_resource type="BoxShape3D" id="ground_shape"]
+size = Vector3(640, 1, 640)
+
+[sub_resource type="StandardMaterial3D" id="ground_mat"]
+albedo_color = Color(0.6, 0.54, 0.42, 1)
+roughness = 1.0
+uv1_scale = Vector3(0.3, 0.3, 0.3)
+uv1_triplanar = true
+uv1_world_triplanar = true
+texture_filter = 5
+metadata/albedo_source = "tex_nature/dirt002.png"
+
+[sub_resource type="BoxMesh" id="ground_mesh"]
+material = SubResource("ground_mat")
+size = Vector3(640, 1, 640)
+
+[sub_resource type="StandardMaterial3D" id="pad_mat"]
+albedo_color = Color(0.36, 0.36, 0.37, 1)
+roughness = 0.95
+
+[sub_resource type="BoxMesh" id="pad_mesh"]
+material = SubResource("pad_mat")
+size = Vector3(150, 0.04, 170)
+
+[sub_resource type="StandardMaterial3D" id="line_mat"]
+albedo_color = Color(0.9, 0.9, 0.86, 1)
+roughness = 0.9
+
+[sub_resource type="BoxMesh" id="line_long"]
+material = SubResource("line_mat")
+size = Vector3(1, 0.04, 166)
+
+[sub_resource type="BoxMesh" id="line_wide"]
+material = SubResource("line_mat")
+size = Vector3(146, 0.04, 1)
+
+[sub_resource type="StandardMaterial3D" id="mark_mat"]
+albedo_color = Color(0.92, 0.82, 0.2, 1)
+roughness = 0.9
+
+[sub_resource type="CylinderMesh" id="goal_mesh"]
+material = SubResource("mark_mat")
+top_radius = 1.5
+bottom_radius = 1.5
+height = 0.04
+radial_segments = 40
+
+[sub_resource type="StandardMaterial3D" id="blue_mat"]
+albedo_color = Color(0.2, 0.45, 0.95, 1)
+roughness = 0.9
+
+[sub_resource type="CylinderMesh" id="blue_mesh"]
+material = SubResource("blue_mat")
+top_radius = 1.5
+bottom_radius = 1.5
+height = 0.04
+radial_segments = 40
+
+[sub_resource type="StandardMaterial3D" id="field_mat"]
+albedo_color = Color(0.44, 0.43, 0.3, 1)
+roughness = 1.0
+
+[sub_resource type="PlaneMesh" id="field_mesh"]
+material = SubResource("field_mat")
+size = Vector2(5000, 5000)
+
+[node name="TestErebus" type="Node3D"]
+script = ExtResource("root")
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="."]
+environment = SubResource("env")
+
+[node name="Sun" type="DirectionalLight3D" parent="."]
+transform = Transform3D(0.866, 0.383, -0.3214, 0, 0.6428, 0.766, 0.5, -0.6634, 0.5567, 0, 10, 0)
+light_energy = 1.1
+shadow_enabled = true
+directional_shadow_max_distance = 260.0
+
+[node name="NavigationRegion3D" type="NavigationRegion3D" parent="."]
+navigation_mesh = SubResource("nav")
+
+[node name="Ground" type="StaticBody3D" parent="NavigationRegion3D"]
+collision_mask = 0
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="NavigationRegion3D/Ground"]
+position = Vector3(0, -0.5, 0)
+shape = SubResource("ground_shape")
+
+[node name="MeshInstance3D" type="MeshInstance3D" parent="NavigationRegion3D/Ground"]
+position = Vector3(0, -0.5, 0)
+mesh = SubResource("ground_mesh")
+
+[node name="Erebus" type="StaticBody3D" parent="NavigationRegion3D"]
+script = ExtResource("erebus")
+flight_objective = &"erebus_flight"
+
+[node name="HillNorthEast" type="Node3D" parent="NavigationRegion3D"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 200, 0, -190)
+script = ExtResource("hill")
+radius = 70.0
+plateau = 14.0
+height = 10.0
+color = Color(0.8, 0.72, 0.58, 1)
+texture = "tex_nature/desert009.png"
+
+[node name="HillNorthWest" type="Node3D" parent="NavigationRegion3D"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -215, 0, -170)
+script = ExtResource("hill")
+radius = 55.0
+plateau = 10.0
+height = 7.0
+color = Color(0.8, 0.72, 0.58, 1)
+texture = "tex_nature/desert009.png"
+
+[node name="HillSouthWest" type="Node3D" parent="NavigationRegion3D"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -215, 0, 215)
+script = ExtResource("hill")
+radius = 60.0
+plateau = 12.0
+height = 8.0
+color = Color(0.8, 0.72, 0.58, 1)
+texture = "tex_nature/desert009.png"
+
+[node name="HillSouthEast" type="Node3D" parent="NavigationRegion3D"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 225, 0, 195)
+script = ExtResource("hill")
+radius = 50.0
+plateau = 9.0
+height = 6.0
+color = Color(0.8, 0.72, 0.58, 1)
+texture = "tex_nature/desert009.png"
+
+[node name="HillNorth" type="Node3D" parent="NavigationRegion3D"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 40, 0, -255)
+script = ExtResource("hill")
+radius = 45.0
+plateau = 8.0
+height = 5.0
+color = Color(0.8, 0.72, 0.58, 1)
+texture = "tex_nature/desert009.png"
+
+[node name="HillSouth" type="Node3D" parent="NavigationRegion3D"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -20, 0, 260)
+script = ExtResource("hill")
+radius = 42.0
+plateau = 8.0
+height = 5.0
+color = Color(0.8, 0.72, 0.58, 1)
+texture = "tex_nature/desert009.png"
+
+[node name="HillEast" type="Node3D" parent="NavigationRegion3D"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 270, 0, 10)
+script = ExtResource("hill")
+radius = 38.0
+plateau = 6.0
+height = 4.0
+color = Color(0.8, 0.72, 0.58, 1)
+texture = "tex_nature/desert009.png"
+
+[node name="HillWest" type="Node3D" parent="NavigationRegion3D"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -270, 0, 30)
+script = ExtResource("hill")
+radius = 40.0
+plateau = 7.0
+height = 5.0
+color = Color(0.8, 0.72, 0.58, 1)
+texture = "tex_nature/desert009.png"
+
+[node name="HamletA" type="Node3D" parent="NavigationRegion3D"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 150, 0, 40)
+script = ExtResource("building")
+size = Vector2(8, 6)
+wall_height = 3.0
+doors = Array[Vector3]([Vector3(3, 0, 0)])
+windows = Array[Vector2]([Vector2(0, 0), Vector2(2, 0)])
+
+[node name="HamletB" type="Node3D" parent="NavigationRegion3D"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 166, 0, 40)
+script = ExtResource("building")
+size = Vector2(9, 7)
+wall_height = 3.0
+doors = Array[Vector3]([Vector3(3, 0, 0)])
+windows = Array[Vector2]([Vector2(0, 0), Vector2(1, 0)])
+
+[node name="HamletC" type="Node3D" parent="NavigationRegion3D"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 150, 0, 60)
+script = ExtResource("building")
+size = Vector2(7, 8)
+wall_height = 3.0
+doors = Array[Vector3]([Vector3(3, 0, 0)])
+windows = Array[Vector2]([Vector2(2, 0), Vector2(1, 0)])
+
+[node name="HamletD" type="Node3D" parent="NavigationRegion3D"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 168, 0, 62)
+script = ExtResource("building")
+size = Vector2(8, 7)
+wall_height = 3.0
+doors = Array[Vector3]([Vector3(2, 0, 0)])
+windows = Array[Vector2]([Vector2(0, 0), Vector2(3, 0)])
+
+[node name="HamletE" type="Node3D" parent="NavigationRegion3D"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 186, 0, 50)
+script = ExtResource("building")
+size = Vector2(10, 8)
+wall_height = 3.5
+doors = Array[Vector3]([Vector3(3, 0, 0)])
+windows = Array[Vector2]([Vector2(0, -2), Vector2(0, 2)])
+
+[node name="HamletShop" type="Node3D" parent="NavigationRegion3D"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 158, 0, 82)
+script = ExtResource("building")
+size = Vector2(12, 8)
+wall_height = 3.5
+doors = Array[Vector3]([Vector3(2, -3, 0), Vector3(2, 3, 0)])
+windows = Array[Vector2]([Vector2(0, 0), Vector2(1, 0), Vector2(3, 0)])
+
+[node name="OutpostBarracks" type="Node3D" parent="NavigationRegion3D"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -150, 0, -100)
+script = ExtResource("building")
+size = Vector2(14, 7)
+wall_height = 3.0
+doors = Array[Vector3]([Vector3(0, 0, 0)])
+windows = Array[Vector2]([Vector2(0, -4), Vector2(0, 4), Vector2(2, -3), Vector2(2, 3)])
+
+[node name="OutpostOffice" type="Node3D" parent="NavigationRegion3D"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -128, 0, -116)
+script = ExtResource("building")
+size = Vector2(7, 6)
+wall_height = 3.0
+doors = Array[Vector3]([Vector3(3, 0, 0)])
+windows = Array[Vector2]([Vector2(1, 0), Vector2(0, 0)])
+
+[node name="OutpostStore" type="Node3D" parent="NavigationRegion3D"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -170, 0, -120)
+script = ExtResource("building")
+size = Vector2(8, 8)
+wall_height = 3.5
+doors = Array[Vector3]([Vector3(1, 0, 1)])
+windows = Array[Vector2]([Vector2(0, 0)])
+
+[node name="FarmHouse" type="Node3D" parent="NavigationRegion3D"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -130, 0, 150)
+script = ExtResource("building")
+size = Vector2(9, 7)
+wall_height = 3.0
+doors = Array[Vector3]([Vector3(1, 0, 0)])
+windows = Array[Vector2]([Vector2(0, 0), Vector2(2, 0), Vector2(3, 0)])
+
+[node name="FarmBarn" type="Node3D" parent="NavigationRegion3D"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -150, 0, 172)
+script = ExtResource("building")
+size = Vector2(14, 10)
+wall_height = 5.0
+doors = Array[Vector3]([Vector3(1, 0, 0)])
+windows = Array[Vector2]([Vector2(0, -3), Vector2(0, 3)])
+
+[node name="FarmShed" type="Node3D" parent="NavigationRegion3D"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -112, 0, 170)
+script = ExtResource("building")
+size = Vector2(6, 5)
+wall_height = 2.8
+doors = Array[Vector3]([Vector3(3, 0, 0)])
+windows = Array[Vector2]([])
+
+[node name="Control" type="Node3D" parent="NavigationRegion3D"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -100, 0, -55)
+script = ExtResource("building")
+size = Vector2(8, 6)
+wall_height = 3.0
+doors = Array[Vector3]([Vector3(1, 0, 0)])
+windows = Array[Vector2]([Vector2(0, 0), Vector2(2, 0), Vector2(3, 0)])
+
+[node name="Workshop" type="Node3D" parent="NavigationRegion3D"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 100, 0, -60)
+script = ExtResource("building")
+size = Vector2(14, 10)
+wall_height = 4.5
+doors = Array[Vector3]([Vector3(3, 0, 0)])
+windows = Array[Vector2]([Vector2(0, -3), Vector2(0, 3), Vector2(2, 0)])
+
+[node name="FuelHut" type="Node3D" parent="NavigationRegion3D"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 98, 0, 70)
+script = ExtResource("building")
+size = Vector2(6, 5)
+wall_height = 2.8
+doors = Array[Vector3]([Vector3(3, 0, 0)])
+windows = Array[Vector2]([Vector2(0, 0)])
+
+[node name="HamletTower" type="Node3D" parent="NavigationRegion3D"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 186, 0, 76)
+script = ExtResource("tower")
+size = Vector2(12, 10)
+
+[node name="LowWall0" parent="NavigationRegion3D" instance=ExtResource("low_wall")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 140, 0, 30)
+
+[node name="LowWall1" parent="NavigationRegion3D" instance=ExtResource("low_wall")]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 196, 0, 64)
+
+[node name="LowWall2" parent="NavigationRegion3D" instance=ExtResource("low_wall")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -160, 0, -88)
+
+[node name="LowWall3" parent="NavigationRegion3D" instance=ExtResource("low_wall")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -140, 0, -88)
+
+[node name="LowWall4" parent="NavigationRegion3D" instance=ExtResource("low_wall")]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, -184, 0, -106)
+
+[node name="LowWall5" parent="NavigationRegion3D" instance=ExtResource("low_wall")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -118, 0, 140)
+
+[node name="LowWall6" parent="NavigationRegion3D" instance=ExtResource("low_wall")]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, -104, 0, 160)
+
+[node name="LowWall7" parent="NavigationRegion3D" instance=ExtResource("low_wall")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -164, 0, 186)
+
+[node name="LowWall8" parent="NavigationRegion3D" instance=ExtResource("low_wall")]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, -90, 0, -45)
+
+[node name="LowWall9" parent="NavigationRegion3D" instance=ExtResource("low_wall")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 88, 0, -50)
+
+[node name="LowWall10" parent="NavigationRegion3D" instance=ExtResource("low_wall")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 112, 0, -50)
+
+[node name="LiftConsole" type="Area3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -66, 0, 22)
+script = ExtResource("zone")
+size = Vector2(3, 3)
+event = NodePath("../NavigationRegion3D/Erebus")
+repeat = true
+metadata/erebus_action = "cargo"
+metadata/erebus_objective = "erebus_lift"
+
+[node name="CircuitConsole" type="Area3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -66, 0, 30)
+script = ExtResource("zone")
+size = Vector2(3, 3)
+event = NodePath("../NavigationRegion3D/Erebus")
+repeat = true
+metadata/erebus_action = "circuit"
+
+[node name="LiftCircuit" type="Area3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 38)
+script = ExtResource("zone")
+size = Vector2(3, 3)
+event = NodePath("../NavigationRegion3D/Erebus")
+repeat = true
+metadata/erebus_action = "circuit"
+
+[node name="HillTop" type="Area3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 200, 10, -190)
+script = ExtResource("zone")
+size = Vector2(6, 6)
+event = NodePath("../NavigationRegion3D/Erebus")
+metadata/erebus_objective = "erebus_hill"
+
+[node name="Hamlet" type="Area3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 168, 0, 52)
+script = ExtResource("zone")
+size = Vector2(8, 8)
+event = NodePath("../NavigationRegion3D/Erebus")
+metadata/erebus_objective = "erebus_hamlet"
+
+[node name="FlightHelp" type="Area3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -82, 0, 10)
+script = ExtResource("station")
+title = "Faire décoller l'Erebus"
+text = "[b]Depuis le sol[/b] : envoyez un opérateur sur le [color=#6fa8ff]cercle bleu[/color], à gauche du vaisseau. Il décolle à vide.
+
+[b]Avec l'équipe à bord[/b] :
+1. Un opérateur sur le [color=#ffd966]cercle jaune[/color] : le monte-charge descend sous le ventre.
+2. Toute l'équipe sur le plateau.
+3. Un opérateur sur la [color=#6fa8ff]pastille bleue[/color], au fond du plateau.
+Le monte-charge remonte avec ceux qui sont dessus, puis l'Erebus décolle, fait un grand tour et se repose ; le monte-charge redescend les déposer.
+
+[b]Il ne part pas ?[/b] Sortez du repère et revenez-y."
+size = Vector2(4, 4)
+show_at_start = true
+remember_as = &"erebus_flight"
+
+[node name="Decor" type="Node3D" parent="."]
+
+[node name="Field" type="MeshInstance3D" parent="Decor"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.06, 0)
+mesh = SubResource("field_mesh")
+
+[node name="Scenery" type="Node3D" parent="Decor"]
+script = ExtResource("scenery")
+clear_half = 330.0
+reach = 1400.0
+trees = 2400
+
+[node name="Pad" type="MeshInstance3D" parent="Decor"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.02, 4)
+mesh = SubResource("pad_mesh")
+
+[node name="PadLine0" type="MeshInstance3D" parent="Decor"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -73, 0.03, 4)
+mesh = SubResource("line_long")
+
+[node name="PadLine1" type="MeshInstance3D" parent="Decor"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 73, 0.03, 4)
+mesh = SubResource("line_long")
+
+[node name="PadEdge0" type="MeshInstance3D" parent="Decor"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.03, -79)
+mesh = SubResource("line_wide")
+
+[node name="PadEdge1" type="MeshInstance3D" parent="Decor"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.03, 87)
+mesh = SubResource("line_wide")
+
+[node name="LiftMark" type="MeshInstance3D" parent="Decor"]
+transform = Transform3D(0.5, 0, 0, 0, 1, 0, 0, 0, 0.5, -66, 0.03, 22)
+mesh = SubResource("goal_mesh")
+
+[node name="CircuitMark" type="MeshInstance3D" parent="Decor"]
+transform = Transform3D(0.5, 0, 0, 0, 1, 0, 0, 0, 0.5, -66, 0.03, 30)
+mesh = SubResource("blue_mesh")
+
+[node name="HillMark" type="MeshInstance3D" parent="Decor"]
+transform = Transform3D(2, 0, 0, 0, 1, 0, 0, 0, 2, 200, 10.03, -190)
+mesh = SubResource("goal_mesh")
+
+[node name="HamletMark" type="MeshInstance3D" parent="Decor"]
+transform = Transform3D(2, 0, 0, 0, 1, 0, 0, 0, 2, 168, 0.03, 52)
+mesh = SubResource("goal_mesh")
+
+[node name="LiftLabel" type="Label3D" parent="Decor"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -66, 2.6, 22)
+pixel_size = 0.012
+billboard = 1
+modulate = Color(1, 0.85, 0.4, 1)
+no_depth_test = true
+text = "MONTE-CHARGE"
+font_size = 96
+outline_size = 24
+
+[node name="CircuitLabel" type="Label3D" parent="Decor"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -66, 2.6, 30)
+pixel_size = 0.012
+billboard = 1
+modulate = Color(0.55, 0.75, 1, 1)
+no_depth_test = true
+text = "DÉCOLLAGE"
+font_size = 96
+outline_size = 24
+
+[node name="Units" type="Node3D" parent="."]
+
+[node name="Alpha" parent="Units" instance=ExtResource("unit")]
+position = Vector3(-86, 0, 18)
+display_name = "Alpha"
+
+[node name="Bravo" parent="Units" instance=ExtResource("unit")]
+position = Vector3(-84, 0, 20)
+unit_index = 2
+display_name = "Bravo"
+
+[node name="Charlie" parent="Units" instance=ExtResource("unit")]
+position = Vector3(-86, 0, 22)
+unit_index = 3
+display_name = "Charlie"
+
+[node name="CameraRig" parent="." instance=ExtResource("cam")]
+position = Vector3(-60, 0, 20)
+max_size = 160.0
+bounds = AABB(-310, 0, -310, 620, 0, 620)
+
+[node name="HUD" parent="." instance=ExtResource("hud")]

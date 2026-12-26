@@ -107,6 +107,7 @@ static func entries() -> Array[Dictionary]:
 		{"id": "stingray", "label": "KA-50 Stingray (6 places)", "category": "Extraction et véhicules", "parent": "NavigationRegion3D", "tool": "point"},
 		{"id": "pelican", "label": "Pelican d'extraction (vaisseau à soute)", "category": "Extraction et véhicules", "parent": "NavigationRegion3D", "tool": "point"},
 		{"id": "serenity", "label": "Serenity (vaisseau à ponts)", "category": "Extraction et véhicules", "parent": "NavigationRegion3D", "tool": "point"},
+		{"id": "erebus", "label": "Erebus (remorqueur lourd)", "category": "Extraction et véhicules", "parent": "NavigationRegion3D", "tool": "point"},
 		{"id": "sky_master", "label": "HCA-40 Sky Master d'extraction", "category": "Extraction et véhicules", "parent": "NavigationRegion3D", "tool": "point"},
 		{"id": "sabre", "label": "Sabre", "category": "Extraction et véhicules", "parent": "NavigationRegion3D", "tool": "point"},
 		{"id": "hexapod", "label": "Hexapode", "category": "Extraction et véhicules", "parent": "NavigationRegion3D", "tool": "point"},
@@ -442,6 +443,8 @@ static func make(id: String, at: Vector3, facing: float, to: Vector3, scene_root
 			nodes.append(pelican)
 		"serenity":
 			nodes.append(_scripted("StaticBody3D", "res://scripts/props/serenity.gd", "Serenity"))
+		"erebus":
+			nodes.append(_scripted("StaticBody3D", "res://scripts/props/erebus.gd", "Erebus"))
 		"sky_master":
 			var sky := _scripted("StaticBody3D", "res://scripts/props/sky_master.gd", "SkyMaster")
 			sky.set("extraction", true)

@@ -1,0 +1,113 @@
+extends LevelTest
+## Erebus : coque solide, monte-charge qui emporte l'équipe, vol complet,
+## coupe vue de dessus.
+
+const MAP := "res://scenes/levels/test_erebus/test_erebus.tscn"
+
+
+func _ship() -> Erebus:
+	return node("NavigationRegion3D/Erebus") as Erebus
+
+
+## Vol écourté : mêmes étapes, en quelques secondes.
+func _quick(ship: Erebus) -> void:
+	ship.open_time = 0.5
+	ship.spool_time = 0.3
+	ship.lift_time = 0.8
+	ship.descent_time = 0.8
+	ship.hover_height = 6.0
+	ship.circuit_height = 10.0
+	ship.leg = 20.0
+	ship.turn_radius = 15.0
+	ship.top_speed = 30.0
+	ship.accel = 20.0
+	ship.brake = 20.0
+	ship.tilt_rate = 4.0
+
+
+func test_model_to_node_frame_puts_the_nose_forward() -> void:
+	assert_eq(Erebus.from_model(Vector3(-62.0, 10.0, 0.0)), Vector3(0.0, 10.0, -62.0))
+	assert_eq(Erebus.from_model(Vector3(30.0, 32.0, 49.0)), Vector3(-49.0, 32.0, 30.0))
+
+
+func test_map_has_the_ship_hills_and_buildings() -> void:
+	await load_level(MAP)
+	var ship := _ship()
+	assert_not_null(ship.model)
+	assert_eq(ship.model.rotation.y, -PI * 0.5)
+	assert_gt(get_tree().current_scene.find_children("*", "Hill", true, false).size(), 5, "collines")
+	assert_gt(get_tree().current_scene.find_children("*", "Building", true, false).size(), 10, "petits bâtiments")
+	# Coque solide au-dessus des têtes : la navigation passe sous le ventre.
+	assert_eq(ship.collision_layer, FlyingShip.LAYER_OCCLUDERS)
+	var map := ship.get_world_3d().navigation_map
+	var alpha := node("Units/Alpha") as Commando
+	var under := ship.to_global(Vector3(0.0, 0.0, 30.0))
+	var path := NavigationServer3D.map_get_path(map, alpha.global_position, under, true)
+	assert_gt(path.size(), 1)
+	assert_lt(path[path.size() - 1].distance_to(under), 1.0, "chemin jusque sous la soute")
+
+
+func test_lift_takes_the_team_up_and_brings_it_down() -> void:
+	await load_level(MAP)
+	var ship := _ship()
+	_quick(ship)
+	var alpha := node("Units/Alpha") as Commando
+	ship.toggle_cargo()
+	await frames_until(func() -> bool: return ship.ramp_down(), 120)
+	assert_true(ship.ramp_down())
+	assert_almost_eq(ship.model.lift_down, 1.0, 0.001)
+	alpha.global_position = ship.to_global(Vector3(0.0, ErebusModel.LIFT_LOW, 30.0))
+	await frames(5)
+	ship.toggle_cargo()
+	await frames_until(func() -> bool: return ship.cargo_open <= 0.0, 120)
+	await frames(2)
+	assert_almost_eq(ship.to_local(alpha.global_position).y, ErebusModel.DECK, 0.3, "monté dans la soute")
+	assert_eq(alpha.process_mode, Node.PROCESS_MODE_DISABLED, "figé dans la soute")
+	assert_false(ship.passengers().is_empty())
+	ship.toggle_cargo()
+	await frames_until(func() -> bool: return ship.ramp_down(), 120)
+	await frames(2)
+	assert_lt(ship.to_local(alpha.global_position).y, 0.3, "redescendu")
+	assert_ne(alpha.process_mode, Node.PROCESS_MODE_DISABLED, "libre une fois au sol")
+
+
+func test_flies_a_circuit_with_the_team_and_drops_it_off() -> void:
+	await load_level(MAP)
+	var ship := _ship()
+	_quick(ship)
+	var alpha := node("Units/Alpha") as Commando
+	var done: Array[StringName] = []
+	EventBus.objective_completed.connect(func(id: StringName) -> void: done.append(id))
+	ship.toggle_cargo()
+	await frames_until(func() -> bool: return ship.ramp_down(), 120)
+	alpha.global_position = ship.to_global(Vector3(0.0, ErebusModel.LIFT_LOW, 30.0))
+	await frames(5)
+	assert_true(ship.fly_circuit())
+	await frames_until(func() -> bool: return ship.flight == FlyingShip.Flight.LIFTING, 240)
+	assert_almost_eq(ship.model.thrust, 1.0, 0.05, "propulseurs dressés pour décoller")
+	assert_eq(ship.collision_layer, 0, "pas de collision en vol")
+	await frames_until(func() -> bool: return ship.flight == FlyingShip.Flight.CRUISING and ship.airframe.position.y > 5.0, 240)
+	assert_gt(ship.model.burn, 0.5, "réacteurs allumés")
+	assert_gt(alpha.global_position.y, 10.0, "emporté")
+	await frames_until(func() -> bool: return ship.flight == FlyingShip.Flight.PARKED, 1200)
+	assert_eq(ship.flight, FlyingShip.Flight.PARKED)
+	assert_has(done, &"erebus_flight")
+	await frames_until(func() -> bool: return ship.ramp_down(), 120)
+	await frames(2)
+	assert_lt(ship.to_local(alpha.global_position).y, 0.3, "déposé au sol")
+	assert_ne(alpha.process_mode, Node.PROCESS_MODE_DISABLED)
+	assert_eq(ship.collision_layer, FlyingShip.LAYER_OCCLUDERS, "coque solide une fois posé")
+
+
+func test_hull_is_cut_over_an_operator_beneath() -> void:
+	await load_level(MAP)
+	var ship := _ship()
+	var alpha := node("Units/Alpha") as Commando
+	await frames(10)
+	assert_false(is_finite(ship.model.cut_height), "personne dessous : coque entière")
+	alpha.global_position = ship.to_global(Vector3(0.0, 0.0, -20.0))
+	await frames(12)
+	assert_eq(ship.model.cut_height, Erebus.CUT_GROUND)
+	alpha.global_position = ship.to_global(Vector3(-90.0, 0.0, 0.0))
+	await frames(12)
+	assert_false(is_finite(ship.model.cut_height))

@@ -3564,3 +3564,14 @@
 
 - Un soldat (opérateur ou ennemi) qui tourne sans avancer piétine : petits pas alternés dans le sens du virage, pied levé tourné vers le virage, épaules et tête en avance, bassin en retard ; accroupi, il pivote sur le genou à terre (le pied avant se décale) ; couché, il se décale sur les coudes. Les pieds se reposent à plat dès qu'il s'arrête. Mesuré sur la vitesse de lacet du modèle (dans le repère de l'engin qui le porte) : vaut pour Ctrl + A / Ctrl + Z comme pour un soldat qui se tourne vers une cible.
 - Test `test_turning_in_place_steps`.
+
+## Erebus, remorqueur lourd, et sa carte d'essai
+
+- Nouveau vaisseau `Erebus` (`scripts/props/erebus.gd`) sur le modèle `ErebusModel` : 122 m de long, 113 m d'envergure aux propulseurs, inspiré du remorqueur du film « Alien » mais nom, plan et détails propres au jeu. Coque à facettes très détaillée : face avant en caisson à bec, cou, corps élargi vers l'arrière, trois tuyères, bosse dorsale (poste de commandement, modules de vie), quatre jambes, deux propulseurs latéraux pivotants, neuf postes de mitrailleuse lourde (dessus, flancs, dessous).
+- Intérieur visible en coupe : poste de pilotage aménagé, centre de commandement, ordinateur central, infirmerie, cuisine et salle de repos, soute à quatre Stingray sur monte-charge ventral, machineries, salle des machines ; pont haut avec armurerie, salle de conférence et douze chambres avec salle d'eau ; passerelle du poste de commandement.
+- Vol (`FlyingShip`) : les propulseurs se dressent, il décolle à la verticale (flammes, poussière, bruit qui intrigue les gardes), les recouche pour la croisière sur ses tuyères arrière, fait un grand tour et se repose à sa place.
+- Monte-charge ventral au ras du sol : ce qui est dessus quand il remonte part dans la soute et voyage avec le vaisseau ; il redescend le déposer après l'atterrissage.
+- Vue de dessus, la coque se coupe quand elle cacherait un opérateur (dessous ou dans la soute).
+- Carte d'essai `test_erebus` : plaine de 640 m, huit collines, un hameau, un poste, une ferme, aire bétonnée ; pupitres du monte-charge et du décollage, pastille de décollage sur le plateau ; quatre objectifs.
+- Palette de l'éditeur de mission : « Erebus (remorqueur lourd) ».
+- Tests `test_erebus.gd`.
