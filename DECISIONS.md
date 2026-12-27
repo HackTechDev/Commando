@@ -699,3 +699,5 @@ Une carte va dans l'onglet « Mission » si elle raconte une opération : un con
 - **Plateforme : sirène retardée.** L'alarme générale part 4 s après le premier garde en alerte, et seulement si la salle de contrôle n'est pas prise : abattre vite celui qui a vu, ou tenir la salle de contrôle, évite la sirène.
 
 - **Plateforme : sabotage en bonus.** Faire sauter la plateforme reste facultatif (objectif bonus) : la mission se gagne en la prenant ; le sabotage ajoute un compte à rebours d'évacuation de 3 min, qui tue quiconque reste dessus, opérateurs compris (échec si l'un d'eux y est encore).
+
+- **Plateforme : cinématique filmée en jeu.** L'ouverture de la plateforme utilise `ShipCinematic` (le jeu tourne, la caméra filme) plutôt qu'`IntroCinematic`, faite pour un convertible : le vrai aéroglisseur fait les derniers 26 m piloté par Alpha (`HovercraftApproach`), assez loin des projecteurs et des gardes pour ne pas donner l'alerte.

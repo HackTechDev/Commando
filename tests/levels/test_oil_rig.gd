@@ -421,3 +421,20 @@ func test_view_banner_names_the_decks() -> void:
 	assert_eq(PlayerController.view_level_name(1, get_tree()), "pont principal")
 	assert_eq(PlayerController.view_level_name(2, get_tree()), "pont supérieur")
 	assert_eq(PlayerController.view_level_name(1), "étage 1", "ailleurs : étages")
+
+
+func test_opening_cinematic_films_the_hovercraft_approach() -> void:
+	var state := (load(MAP) as PackedScene).get_state()
+	var names: Array[String] = []
+	for i in state.get_node_count():
+		names.append(String(state.get_node_path(i)))
+	assert_has(names, "./ShipCinematic", "cinématique d'ouverture")
+	assert_has(names, "./HovercraftApproach", "approche de l'aéroglisseur")
+	for shot in ["Large", "Torchere", "Approche", "Pont"]:
+		assert_has(names, "./ShipCinematic/Shots/" + shot)
+	await load_level(MAP)
+	# Sans cinématique (tests) : l'engin reste à sa place, personne à la barre.
+	assert_null(level.find_child("HovercraftApproach", false, false))
+	var craft := node("NavigationRegion3D/Hovercraft") as Hovercraft
+	assert_almost_eq(craft.global_position.z, 150.0, 0.01)
+	assert_eq(craft.seat_of(node("Units/Alpha") as Commando), -1)

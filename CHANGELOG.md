@@ -3726,3 +3726,9 @@
 
 - Sur la plateforme, le bandeau d'étage de vue nomme le pont affiché (« pont inférieur », « pont principal », « pont supérieur ») au lieu de « rez-de-chaussée », « étage 1 »… (`OilRig.VIEW_NAMES`, `PlayerController.view_level_name`).
 - Test `test_view_banner_names_the_decks`.
+
+## Plateforme pétrolière : cinématique d'ouverture
+
+- Cinématique filmée en jeu (`ShipCinematic`, 26 s) : la plateforme éclairée dans la nuit et la pluie, la torchère et le derrick, puis l'aéroglisseur qui arrive du large au ralenti, vu de côté puis de haut derrière la poupe ; deux messages radio.
+- `HovercraftApproach` : pendant la cinématique, l'aéroglisseur et l'équipe reculent de 26 m vers le large, Alpha prend la barre et le ramène à sa place au régime lent, puis la quitte. Sans cinématique (option, tests, reprise), rien ne bouge.
+- Test `test_opening_cinematic_films_the_hovercraft_approach`.

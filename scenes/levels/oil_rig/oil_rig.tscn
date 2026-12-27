@@ -16,6 +16,10 @@
 [ext_resource type="Script" path="res://scripts/resources/enemy_stats.gd" id="enemy_stats"]
 [ext_resource type="PackedScene" path="res://scenes/units/vip.tscn" id="vip"]
 [ext_resource type="Script" path="res://scripts/levels/rainfall.gd" id="rain"]
+[ext_resource type="Script" path="res://scripts/levels/ship_cinematic.gd" id="ship_cine"]
+[ext_resource type="Script" path="res://scripts/levels/cinematic_shot.gd" id="cine_shot"]
+[ext_resource type="Script" path="res://scripts/resources/cinematic_line.gd" id="cine_line"]
+[ext_resource type="Script" path="res://scripts/levels/hovercraft_approach.gd" id="approach"]
 [ext_resource type="Script" path="res://scripts/resources/vision_config.gd" id="vision_config"]
 [ext_resource type="PackedScene" path="res://scenes/enemies/enemy.tscn" id="enemy"]
 
@@ -51,6 +55,20 @@ script = ExtResource("vision_config")
 fov_degrees = 56.0
 near_range = 12.0
 far_range = 64.0
+
+[sub_resource type="Resource" id="cine_line_0"]
+script = ExtResource("cine_line")
+start = 8.0
+end = 13.0
+text = "PC : « Plateforme en vue. Quatre projecteurs, une vedette autour. Approchez au ralenti. »"
+radio = true
+
+[sub_resource type="Resource" id="cine_line_1"]
+script = ExtResource("cine_line")
+start = 20.0
+end = 23.5
+text = "Alpha : « Bien reçu. La tempête couvre nos moteurs. »"
+radio = true
 
 [sub_resource type="NavigationMesh" id="nav"]
 resource_local_to_scene = true
@@ -425,6 +443,88 @@ delay = 75.0
 count = 4
 technical = false
 aircraft = 2
+
+[node name="ShipCinematic" type="Node3D" parent="."]
+script = ExtResource("ship_cine")
+ship = NodePath("../NavigationRegion3D/Hovercraft")
+duration = 26.0
+fade_out = 24.5
+subtitles = Array[ExtResource("cine_line")]([SubResource("cine_line_0"), SubResource("cine_line_1")])
+
+[node name="Shots" type="Node3D" parent="ShipCinematic"]
+
+[node name="Large" type="Camera3D" parent="ShipCinematic/Shots"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 78.0, 3.0, 140.0)
+fov = 38.0
+far = 4000.0
+script = ExtResource("cine_shot")
+start = 0.0
+frame = 0
+aim = 3
+aim_offset = Vector3(0.0, 18.0, -10.0)
+end_fov = 30.0
+cut_to_black = false
+
+[node name="End" type="Marker3D" parent="ShipCinematic/Shots/Large"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -16.0, 1.0, -28.0)
+
+[node name="Torchere" type="Camera3D" parent="ShipCinematic/Shots"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 88.0, 30.0, 12.0)
+fov = 45.0
+far = 4000.0
+script = ExtResource("cine_shot")
+start = 7.0
+frame = 0
+aim = 3
+aim_offset = Vector3(52.0, 37.0, -29.0)
+aim_end = 3
+aim_end_offset = Vector3(18.0, 34.0, -9.0)
+aim_blend = Vector2(0.45, 1)
+end_fov = 0.0
+cut_to_black = true
+
+[node name="End" type="Marker3D" parent="ShipCinematic/Shots/Torchere"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -6.0, 3.0, -16.0)
+
+[node name="Approche" type="Camera3D" parent="ShipCinematic/Shots"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 92.0, 4.0, 214.0)
+fov = 45.0
+far = 4000.0
+script = ExtResource("cine_shot")
+start = 13.0
+frame = 0
+aim = 1
+aim_offset = Vector3(0.0, 6.0, 0.0)
+aim_end = 3
+aim_end_offset = Vector3(5.0, 14.0, 0.0)
+aim_blend = Vector2(0.45, 1)
+end_fov = 0.0
+cut_to_black = true
+
+[node name="End" type="Marker3D" parent="ShipCinematic/Shots/Approche"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -8.0, 1.0, -18.0)
+
+[node name="Pont" type="Camera3D" parent="ShipCinematic/Shots"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 26.0, 24.0, 48.0)
+fov = 50.0
+far = 4000.0
+script = ExtResource("cine_shot")
+start = 19.5
+frame = 1
+aim = 3
+aim_offset = Vector3(5.0, 18.0, 0.0)
+end_fov = 44.0
+cut_to_black = true
+
+[node name="End" type="Marker3D" parent="ShipCinematic/Shots/Pont"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -8.0, -3.0, -14.0)
+
+[node name="HovercraftApproach" type="Node" parent="."]
+script = ExtResource("approach")
+hovercraft = NodePath("../NavigationRegion3D/Hovercraft")
+driver = NodePath("../Units/Alpha")
+distance = 26.0
+drive_at = 2.0
 
 [node name="CameraRig" parent="." instance=ExtResource("cam")]
 position = Vector3(35.0, 0, 120.0)
