@@ -3773,3 +3773,7 @@
 
 - `HangarTow` : un opérateur sur le disque jaune du poste, contre le mur du hangar de l'annexe, fait rentrer ou sortir le convertible par le tracteur de piste (qui s'attelle au nez, remorque, puis revient se garer). L'équipe à bord voyage dans la soute. Le passage doit être libre.
 - Un décollage ou un vol stationnaire ordonné dans le hangar sort d'abord l'appareil (`Tiltrotor.hangar`), puis il part.
+
+## Tourelles tenues par l'ennemi
+
+- `DefenseTurret` : un garde posté sur le disque du servant sert la tourelle dès qu'il est en alerte ; elle tire des rafales sur l'opérateur visible le plus proche dans son champ (portée réduite de nuit, moitié moins loin sur un homme couché, chance de toucher selon la distance et le couvert). Pour la neutraliser : abattre ou assommer le servant, ou la faire sauter (charge, grenade : canon affaissé, plus personne ne la sert). Détruite, elle le reste à la sauvegarde.

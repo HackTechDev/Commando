@@ -9,6 +9,15 @@ extends Node3D
 ## pivote vers lui et tire des rafales (`MountedGun`). Elle se tait dès
 ## qu'il quitte le poste.
 ##
+## Tenue par l'ennemi : un garde au poste (`crew`, de préférence
+## `stationary`) la sert dès qu'il est en alerte. Elle cherche alors
+## l'opérateur visible le plus proche dans son champ (portée réduite de
+## nuit, moitié moins loin s'il est couché), vise `ENEMY_AIM` s et tire des
+## rafales (chance de toucher selon la distance et le couvert). Il faut
+## l'approcher sans être vu, abattre ou assommer le servant, ou faire
+## sauter la tourelle : une charge ou une grenade tout près la détruit
+## (`blast`), canon affaissé, et plus personne ne la sert.
+##
 ## Repère : au sol, avant vers -Z.
 
 const GROUP := &"defense_turrets"
@@ -26,6 +35,19 @@ const GUN_DAMAGE := 55.0
 const GUN_BURST := 6
 const GUN_SPREAD := 0.025
 const GUN_NOISE := 85.0
+## Servie par l'ennemi : portée de nuit (m), visée avant la première
+## rafale (s), cadence, pause entre rafales (s), dégâts, chance de toucher
+## (près, à portée max), recherche de cible (s).
+const ENEMY_NIGHT_RANGE := 50.0
+const ENEMY_AIM := 1.2
+const ENEMY_ROUND_INTERVAL := 0.1
+const ENEMY_BURST_PAUSE := 1.1
+const ENEMY_DAMAGE := 40.0
+const ENEMY_HIT_NEAR := 0.55
+const ENEMY_HIT_FAR := 0.12
+const ENEMY_SCAN := 0.3
+## Distance (m) en plus du rayon d'une explosion qui détruit la tourelle.
+const BLAST_MARGIN := 1.0
 ## Muret : rayon, hauteur, épaisseur (m).
 const RING_RADIUS := 1.5
 const RING_HEIGHT := 1.05
@@ -37,14 +59,26 @@ const RING_THICKNESS := 0.25
 var gun: MountedGun
 ## Servant au poste, ou null.
 var gunner: Commando
+## Garde au poste (tourelle tenue par l'ennemi), ou null.
+var crew: Enemy
+## Détruite par une explosion : plus personne ne la sert.
+var is_destroyed: bool = false
 var _pivot: Node3D
 var _body: StaticBody3D
+var _station_mark: MeshInstance3D
+var _target: Unit
+var _aim_left: float = 0.0
+var _rounds_left: int = 0
+var _cooldown: float = 0.0
+var _scan_left: float = 0.0
 
 
 func _enter_tree() -> void:
 	if not Engine.is_editor_hint():
 		add_to_group(GROUP)
 		add_to_group(&"cut_content")
+		add_to_group(Explosion.VEHICLES_GROUP)
+		add_to_group(QuickSave.GROUP)
 
 
 func _ready() -> void:
@@ -80,8 +114,21 @@ func gunner_at_station() -> Commando:
 	return null
 
 
+## Garde vivant, debout et libre au poste du servant, ou null.
+func crew_at_station() -> Enemy:
+	var station := to_global(STATION)
+	for node in get_tree().get_nodes_in_group(&"enemies"):
+		var enemy := node as Enemy
+		if enemy == null or enemy.is_dead or enemy.state == Enemy.State.STUNNED or enemy.state == Enemy.State.GRABBED:
+			continue
+		var offset := enemy.global_position - station
+		if absf(offset.y) < 1.0 and Vector2(offset.x, offset.z).length() < STATION_REACH + 0.4:
+			return enemy
+	return null
+
+
 func _physics_process(delta: float) -> void:
-	if Engine.is_editor_hint():
+	if Engine.is_editor_hint() or is_destroyed:
 		return
 	var unit := gunner_at_station()
 	if unit != gunner:
@@ -89,6 +136,111 @@ func _physics_process(delta: float) -> void:
 		if unit:
 			EventBus.radio_message.emit("%s : « À la mitrailleuse. »" % unit.display_name)
 	gun.update(delta, unit != null)
+	if unit:
+		crew = null
+		return
+	_cooldown = maxf(_cooldown - delta, 0.0)
+	_scan_left -= delta
+	if _scan_left <= 0.0:
+		_scan_left = ENEMY_SCAN
+		crew = crew_at_station()
+		var seen: Unit = _visible_target() if crew and crew.state == Enemy.State.ALERT else null
+		if seen != _target:
+			if seen and _target == null:
+				_aim_left = ENEMY_AIM
+				_rounds_left = 0
+				EventBus.noise_emitted.emit(global_position, 40.0, &"help")
+			_target = seen
+	if _target == null or not is_instance_valid(_target) or _target.is_dead:
+		_target = null
+		return
+	var local := to_local(_target.global_position)
+	_pivot.rotation.y = lerp_angle(_pivot.rotation.y, atan2(-local.x, -local.z), minf(1.0, delta * 4.0))
+	_aim_left -= delta
+	if _aim_left > 0.0 or _cooldown > 0.0:
+		return
+	if _rounds_left <= 0:
+		_rounds_left = GUN_BURST
+		EventBus.noise_emitted.emit(global_position, GUN_NOISE, &"gunshot")
+	_rounds_left -= 1
+	_cooldown = ENEMY_ROUND_INTERVAL if _rounds_left > 0 else ENEMY_BURST_PAUSE
+	_fire_at(_target)
+
+
+## Opérateur (ou VIP) le plus proche en vue, dans le champ et à portée.
+func _visible_target() -> Unit:
+	var best: Unit = null
+	var best_distance := INF
+	var reach := ENEMY_NIGHT_RANGE if LevelRoot.is_night(self) else GUN_RANGE
+	var space := get_world_3d().direct_space_state
+	var eye := to_global(Vector3.UP * GUN_HEIGHT)
+	for unit in Unit.targets(get_tree()):
+		var limit := reach * (0.5 if unit.posture == SoldierModel.Posture.PRONE else 1.0)
+		var aim := unit.global_position + Vector3.UP * 1.0
+		var distance := eye.distance_to(aim)
+		if distance > limit or distance >= best_distance or not covers(aim):
+			continue
+		var query := PhysicsRayQueryParameters3D.create(eye, aim, 0b10, [_body.get_rid()])
+		if not space.intersect_ray(query).is_empty():
+			continue
+		best = unit
+		best_distance = distance
+	return best
+
+
+func _fire_at(target: Unit) -> void:
+	var from := _pivot.to_global(GUN_MUZZLE)
+	var aim := target.global_position + Vector3.UP * 1.0
+	var distance := from.distance_to(aim)
+	var chance := lerpf(ENEMY_HIT_NEAR, ENEMY_HIT_FAR, clampf(distance / GUN_RANGE, 0.0, 1.0))
+	chance *= Cover.measure(get_world_3d(), from, target.global_position, target.posture, [target.get_rid()]).hit_factor()
+	var scene := get_tree().current_scene as Node3D
+	if scene == null:
+		scene = get_parent() as Node3D
+	var rng := GameRng.of(self)
+	var end := aim + Vector3(rng.randf_range(-1, 1), rng.randf_range(-0.4, 0.6), rng.randf_range(-1, 1)) * 0.9
+	if rng.randf() < chance:
+		end = aim
+		ShotImpact.hit(scene, target, aim, from, ENEMY_DAMAGE, false)
+		target.health.take_damage(ENEMY_DAMAGE)
+	Tracer.spawn(scene, from, end, Color(1.0, 0.55, 0.3))
+	Sfx.play_at(&"shot", from, 2.0)
+
+
+## Explosion de rayon `radius` en `at` : tout près, la tourelle est
+## détruite.
+func blast(at: Vector3, radius: float) -> void:
+	if is_destroyed or at.distance_to(to_global(Vector3.UP * 0.8)) > radius + BLAST_MARGIN:
+		return
+	destroy()
+
+
+func destroy() -> void:
+	is_destroyed = true
+	gunner = null
+	crew = null
+	_target = null
+	if gun:
+		gun.reset()
+	_show_wreck()
+
+
+func _show_wreck() -> void:
+	_pivot.rotation = Vector3(-0.45, _pivot.rotation.y, 0.25)
+	if _station_mark:
+		_station_mark.visible = false
+	var soot := _material(Color(0.08, 0.08, 0.08), 1.0, 0.0)
+	for mesh in _pivot.find_children("*", "MeshInstance3D", true, false):
+		(mesh as MeshInstance3D).material_override = soot
+
+
+func save_state() -> Dictionary:
+	return {"destroyed": is_destroyed}
+
+
+func load_state(data: Dictionary) -> void:
+	if data.get("destroyed", false) and not is_destroyed:
+		destroy()
 
 
 # --- Modèle ---------------------------------------------------------------------
@@ -142,6 +294,7 @@ func _build() -> void:
 	mark.material_override = red
 	mark.position = STATION + Vector3.UP * 0.02
 	add_child(mark)
+	_station_mark = mark
 
 
 func _material(color: Color, roughness: float, metallic: float) -> StandardMaterial3D:

@@ -118,6 +118,25 @@ func test_hovercraft_rests_at_its_dock_with_the_ramp_on_the_berth() -> void:
 	assert_lt(_reach(tip), 1.0, "bas de la rampe")
 
 
+func test_enemy_crew_fires_the_turret_until_it_is_blown_up() -> void:
+	await load_level(MAP)
+	var turret := node("NavigationRegion3D/TurretMainSE") as DefenseTurret
+	var guard := (load("res://scenes/enemies/enemy.tscn") as PackedScene).instantiate() as Enemy
+	guard.stationary = true
+	guard.armed = false
+	level.add_child(guard)
+	guard.global_position = turret.to_global(DefenseTurret.STATION)
+	await frames(30)
+	assert_eq(turret.crew_at_station(), guard, "garde au poste")
+	var alpha := node("Units/Alpha") as Commando
+	alpha.global_position = Vector3(60.0, 0.0, 70.0)
+	guard.hear_alarm(alpha.global_position)
+	await frames_until(func() -> bool: return alpha.health.health < 100.0, 600)
+	assert_lt(alpha.health.health, 100.0, "la tourelle tire sur l'opérateur")
+	turret.blast(turret.global_position + Vector3(1.0, 0.5, 1.0), 3.0)
+	assert_true(turret.is_destroyed, "détruite par l'explosion")
+
+
 func test_convertible_waits_on_the_annex_helideck() -> void:
 	await load_level(MAP)
 	var craft := node("NavigationRegion3D/Convertible") as Tiltrotor
