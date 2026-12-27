@@ -3847,3 +3847,7 @@
 
 - `SecurityCamera` : caméra sur potence qui balaie un cône rouge translucide ; un opérateur à découvert dedans 1,2 s donne l'alerte. Éteinte par la coupure de courant de la plateforme ; coupée pour de bon par un opérateur dans la salle de commandement ou les transmissions du bloc (`OilRig.cut_cameras`) ; une explosion la détruit.
 - Une caméra sur la passerelle de la carte d'essai, trois dans la mission de l'otage.
+
+## Brouilleur aux transmissions
+
+- `Commando.use_jammer` dans la salle des transmissions du bloc ou le local radio d'une plateforme (`OilRig.jam_radio`) : un boîtier est posé, la radio de la plateforme est coupée quatre minutes. L'appel de renforts en cours tombe, l'alerte générale ne peut plus en lancer, sans avoir à prendre la salle de commandement.

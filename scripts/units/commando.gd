@@ -1605,14 +1605,22 @@ func use_medkit() -> bool:
 	return true
 
 
-## Brouilleur : aveugle et fige `SurveillanceDrone.JAM_TIME` s les drones à
-## moins de `JAMMER_RANGE` m. Une charge, même sans drone à portée (refusé
+## Brouilleur : posé aux transmissions d'une plateforme pétrolière, il coupe
+## sa radio (`OilRig.jam_radio`) ; sinon il aveugle et fige
+## `SurveillanceDrone.JAM_TIME` s les drones à moins de `JAMMER_RANGE` m. Une charge, même sans drone à portée (refusé
 ## sans charge). Renvoie vrai si la charge est partie.
 func use_jammer() -> bool:
 	if is_dead or jammers <= 0:
 		if not is_dead:
 			flash_message("Pas de brouilleur (à équiper : écran Opérateurs)")
 		return false
+	for node in get_tree().get_nodes_in_group(OilRig.JAM_GROUP):
+		if node.call(&"jam_radio", self):
+			jammers -= 1
+			flash_message("Brouilleur posé : radio ennemie coupée")
+			Sfx.play_at(&"zap", global_position + Vector3.UP, -8.0)
+			EventBus.unit_ammo_changed.emit(self)
+			return true
 	jammers -= 1
 	var hit := 0
 	for node in get_tree().get_nodes_in_group(SurveillanceDrone.GROUP):

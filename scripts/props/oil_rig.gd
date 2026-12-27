@@ -162,6 +162,11 @@ const GENERATOR_CUT_TIME := 180.0
 const SWITCHBOARD_REACH := 0.7
 ## Salle de commandement prise : durée (s) du repérage des gardes.
 const COMMAND_REVEAL_TIME := 60.0
+## Groupe des installations qu'un brouilleur peut couper (`jam_radio`).
+const JAM_GROUP := &"radio_jammable"
+## Durée (s) pendant laquelle un brouilleur posé aux transmissions coupe la
+## radio de la plateforme.
+const RADIO_JAM_TIME := 240.0
 const MACHINERY := Rect2(73, 3, 20, 12)
 ## Salle des pompes et local de plongée (pont inférieur de l'annexe, bord
 ## ouest) ; puits de l'échelle vers la mer, devant sa porte ouest.
@@ -257,6 +262,10 @@ var command_taken: bool = false
 ## Caméras de surveillance coupées depuis le poste de garde (salle de
 ## commandement ou transmissions du bloc).
 var cameras_cut: bool = false
+## Temps (s) restant au brouilleur posé aux transmissions : aucun appel de
+## renforts ne passe.
+var radio_jam_left: float = 0.0
+var _jam_box: Node3D
 
 var _materials: Dictionary = {}
 ## Lots de géométrie : {node, level, tools: {matière: SurfaceTool}, shadow}.
@@ -372,6 +381,8 @@ func _enter_tree() -> void:
 
 func _ready() -> void:
 	_make_materials()
+	if not Engine.is_editor_hint():
+		add_to_group(JAM_GROUP)
 	for level in 5:
 		var node := Node3D.new()
 		node.name = "Decor%d" % level
@@ -1808,6 +1819,10 @@ func _physics_process(delta: float) -> void:
 		_check_objectives()
 		_check_valve()
 	_animate_motion(delta)
+	if radio_jam_left > 0.0:
+		radio_jam_left = maxf(radio_jam_left - delta, 0.0)
+		if radio_jam_left <= 0.0:
+			_end_jam()
 	if power_left > 0.0:
 		power_left = maxf(power_left - delta, 0.0)
 		if power_left <= 0.0:
@@ -1881,7 +1896,9 @@ func raise_general_alarm(at: Vector3) -> void:
 		if is_instance_valid(group):
 			group.trigger(marker)
 	EventBus.radio_message.emit("Radio ennemie : « Alerte générale sur la plateforme ! Tout le monde à son poste ! »")
-	if radio_call and not _radio_taken and not command_taken:
+	if radio_jam_left > 0.0 and radio_call and not _radio_taken and not command_taken:
+		EventBus.radio_message.emit("Radio ennemie : « Plateforme attaquée, demandons ren… » (brouillé)")
+	elif radio_call and not _radio_taken and not command_taken:
 		radio_call.trigger(marker)
 		EventBus.radio_message.emit("Radio ennemie : « Plateforme attaquée, demandons renforts par hélicoptère ! »")
 	marker.queue_free()
@@ -2018,7 +2035,8 @@ func _build_fire(center: Vector3, half: Vector2) -> void:
 func save_state() -> Dictionary:
 	return {"flare": flare_lit, "valve_objective": valve_objective, "sabotaged": sabotaged.duplicate(), "evacuation": evacuation_left, "blown": is_blown,
 		"landing": landing_objective, "control": control_objective, "taken": _control_taken, "radio": _radio_taken, "alarm": alarm_raised, "alarm_left": _alarm_left, "siren": _siren_left,
-		"power_left": power_left, "command": command_taken, "cameras_cut": cameras_cut}
+		"power_left": power_left, "command": command_taken, "cameras_cut": cameras_cut,
+		"radio_jam": radio_jam_left, "jam_at": _jam_box.global_position if _jam_box else Vector3.ZERO}
 
 
 func load_state(data: Dictionary) -> void:
@@ -2044,6 +2062,12 @@ func load_state(data: Dictionary) -> void:
 	power_left = data.get("power_left", 0.0)
 	command_taken = data.get("command", command_taken)
 	cameras_cut = data.get("cameras_cut", cameras_cut)
+	radio_jam_left = data.get("radio_jam", 0.0)
+	if _jam_box:
+		_jam_box.queue_free()
+		_jam_box = null
+	if radio_jam_left > 0.0:
+		_place_jam_box(data.get("jam_at", Vector3.ZERO))
 	_apply_power(power_left <= 0.0)
 
 
@@ -2823,6 +2847,71 @@ func _check_camera_desk() -> void:
 			return
 	cut_cameras()
 	EventBus.radio_message.emit("%s : « Caméras de surveillance coupées. »" % taker.display_name)
+
+
+## Brouilleur utilisé par `unit` (`Commando.use_jammer`) : dans la salle des
+## transmissions du bloc ou le local radio, il pose un boîtier qui coupe la
+## radio `RADIO_JAM_TIME` s (l'appel de renforts en cours tombe). Vrai si
+## la charge a servi ici.
+func jam_radio(unit: Commando) -> bool:
+	var at := unit.global_position + Vector3.UP * 0.3
+	var inside := quarters_block != null and quarters_block.room_at(at) == "transmissions" \
+			or radio_room != null and radio_room.contains(at)
+	if not inside:
+		return false
+	radio_jam_left = RADIO_JAM_TIME
+	var cut := ""
+	if radio_call and radio_call.is_counting():
+		radio_call.cancel()
+		cut = " L'appel de renforts est tombé."
+	_place_jam_box(unit.global_position)
+	EventBus.radio_message.emit("%s : « Brouilleur posé aux transmissions, leur radio est sourde pour quatre minutes.%s »" % [unit.display_name, cut])
+	return true
+
+
+func _place_jam_box(at: Vector3) -> void:
+	if _jam_box:
+		_jam_box.queue_free()
+	_jam_box = Node3D.new()
+	_jam_box.name = "RadioJammer"
+	add_child(_jam_box)
+	_jam_box.global_position = at
+	var case := MeshInstance3D.new()
+	var box := BoxMesh.new()
+	box.size = Vector3(0.4, 0.22, 0.3)
+	case.mesh = box
+	case.material_override = _materials.get("steel")
+	case.position = Vector3(0, 0.11, 0)
+	_jam_box.add_child(case)
+	var light := MeshInstance3D.new()
+	var dot := SphereMesh.new()
+	dot.radius = 0.035
+	dot.height = 0.07
+	light.mesh = dot
+	var glow := StandardMaterial3D.new()
+	glow.albedo_color = Color(0.2, 1.0, 0.3)
+	glow.emission_enabled = true
+	glow.emission = Color(0.2, 1.0, 0.3)
+	glow.emission_energy_multiplier = 3.0
+	light.material_override = glow
+	light.position = Vector3(0.12, 0.24, 0)
+	_jam_box.add_child(light)
+	var antenna := MeshInstance3D.new()
+	var rod := CylinderMesh.new()
+	rod.top_radius = 0.008
+	rod.bottom_radius = 0.008
+	rod.height = 0.5
+	antenna.mesh = rod
+	antenna.material_override = _materials.get("steel")
+	antenna.position = Vector3(-0.14, 0.47, 0.08)
+	_jam_box.add_child(antenna)
+
+
+func _end_jam() -> void:
+	if _jam_box:
+		_jam_box.queue_free()
+		_jam_box = null
+	EventBus.radio_message.emit("Le brouilleur des transmissions est à plat : leur radio refonctionne.")
 
 
 ## Coupe toutes les caméras de surveillance de la carte.

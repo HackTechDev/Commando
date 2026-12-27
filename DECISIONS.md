@@ -716,3 +716,7 @@ Une carte va dans l'onglet « Mission » si elle raconte une opération : un con
 - **Tourelle ennemie : elle tire quand son servant est en alerte.** Elle ne voit pas à la place du garde : tant qu'il est au calme, elle se tait. On peut donc approcher une plateforme armée à la nage, dans son dos ou de nuit, et neutraliser le servant avant qu'il donne l'alerte.
 - **Coupure de courant temporaire.** Même une charge sur les turbogénérateurs ne coupe le courant que 3 min (groupe de secours) : c'est une fenêtre d'infiltration à saisir, pas une neutralisation définitive ; les plateformes armées en mer ont leur propre courant.
 - **Salle de commandement : repérage dans la vue.** La minicarte montre déjà tous les gardes ; la salle de commandement les signale donc dans la vue 3D (repères à travers murs et étages) pendant 60 s, et coupe l'appel de renforts.
+
+## Brouilleur de la plateforme
+
+Le brouilleur de drones sert aussi aux transmissions d'une plateforme : la même charge coupe la radio quatre minutes au lieu d'aveugler les drones. Coupure temporaire, contrairement à la salle de commandement prise, pour que la prise reste la solution durable.
