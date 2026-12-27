@@ -105,6 +105,17 @@ const VALVE_REACH := 0.9
 ## emprise (x, z) dans le repère de la plateforme.
 const QUARTERS := Rect2(-12.2, -7.6, 10.8, 6.8)
 const WORKSHOP := Rect2(-20.0, -9.0, 11.0, 5.5)
+## Grues : amplitude du pivotement (rad) et période (s) ; balancement de
+## la charge (rad) et période (s).
+const CRANE_SLEW := 0.45
+const CRANE_PERIOD := 70.0
+const LOAD_SWING := 0.06
+const LOAD_PERIOD := 5.5
+## Monte-charge du ponton au pont inférieur : emprise (x, z) du puits,
+## trajet (s), attente à chaque bout (s).
+const LIFT := Rect2(28.0, 24.4, 3.0, 2.6)
+const LIFT_TRAVEL := 9.0
+const LIFT_WAIT := 14.0
 ## Plate-forme d'accrochage du derrick (pieds du tireur posté).
 const MONKEY_BOARD := Vector3(14.0, 41.0, -9.0)
 const FADE_TIME := 0.3
@@ -174,6 +185,11 @@ var sabotaged: Array[int] = []
 var evacuation_left: float = -1.0
 ## Torchère allumée (gaz ouvert) ; temps déjà passé au pupitre (s).
 var flare_lit: bool = true
+## Grues : [{"slew", "swing", "phase"}] ; temps écoulé (s) pour leurs
+## mouvements et le monte-charge.
+var _cranes: Array[Dictionary] = []
+var _motion_time: float = 0.0
+var _lift_cage: Node3D
 var _valve_hold: float = 0.0
 var is_blown: bool = false
 var _evac_layer: CanvasLayer
@@ -264,6 +280,7 @@ func _ready() -> void:
 	_build_derrick()
 	_build_flare()
 	_build_cranes()
+	_build_lift()
 	_build_lifeboats()
 	_build_upper()
 	_build_pipework()
@@ -1222,51 +1239,143 @@ func _decor_node(level: int) -> Node3D:
 
 
 func _build_cranes() -> void:
-	_crane("CraneSouth", 2, Vector2(26.0, 18.0), Vector3(40.0, MAIN_Y + 18.0, 40.0))
-	_crane("CraneUpper", 3, Vector2(-2.0, 16.0), Vector3(-26.0, UPPER_Y + 16.0, 40.0))
+	_crane("CraneSouth", 2, Vector2(26.0, 18.0), Vector3(40.0, MAIN_Y + 18.0, 40.0), true)
+	_crane("CraneUpper", 3, Vector2(-2.0, 16.0), Vector3(-26.0, UPPER_Y + 16.0, 40.0), false)
 
 
-## Grue : fût solide, cabine, flèche en treillis vers `boom_tip`, câble.
-func _crane(crane_name: String, level: int, at: Vector2, boom_tip: Vector3) -> void:
+## Grue : fût solide, et partie tournante (`Slew`, qui pivote lentement
+## sur le fût, `CRANE_SLEW`) : cabine, contrepoids, chevalet, flèche en
+## treillis vers `boom_tip`, câble et crochet ; avec `load`, une charge
+## (palette de fûts) pend au crochet et se balance.
+func _crane(crane_name: String, level: int, at: Vector2, boom_tip: Vector3, load: bool) -> void:
 	var y := LEVEL_Y[level]
 	var sink := _item(crane_name, level)
 	var top := y + 7.0
 	_cyl(sink, "yellow", Vector3(at.x, y, at.y), Vector3(at.x, top, at.y), 1.4, 16)
 	_cyl(sink, "dark", Vector3(at.x, top, at.y), Vector3(at.x, top + 0.6, at.y), 1.8, 16)
 	_cyl_shape(_item_body(sink), Vector3(at.x, y + 3.5, at.y), 1.4, 7.0)
-	var heading := Vector2(boom_tip.x - at.x, boom_tip.z - at.y).normalized()
+	# Partie tournante, en coordonnées locales autour de l'axe du fût.
+	var slew := Node3D.new()
+	slew.name = "Slew"
+	slew.position = Vector3(at.x, 0.0, at.y)
+	_item_body(sink).add_child(slew)
+	var turning := _new_sink(slew, level)
+	var tip := boom_tip - Vector3(at.x, 0.0, at.y)
+	var heading := Vector2(tip.x, tip.z).normalized()
 	var side := Vector2(-heading.y, heading.x)
-	var cab := Vector3(at.x + side.x * 1.6, top + 1.9, at.y + side.y * 1.6)
-	_box(sink, "yellow", cab, Vector3(2.4, 2.6, 2.4), Basis(Vector3.UP, atan2(heading.x, heading.y)))
-	_box(sink, "screen", cab + Vector3(heading.x, 0.3, heading.y) * 1.22, Vector3(1.8, 1.0, 0.05), Basis(Vector3.UP, atan2(heading.x, heading.y)))
-	_box(sink, "yellow", Vector3(at.x - heading.x * 2.0, top + 1.2, at.y - heading.y * 2.0), Vector3(2.6, 1.8, 2.6), Basis(Vector3.UP, atan2(heading.x, heading.y)))
-	var foot := Vector3(at.x + heading.x * 1.0, top + 1.0, at.y + heading.y * 1.0)
+	var yaw := Basis(Vector3.UP, atan2(heading.x, heading.y))
+	var cab := Vector3(side.x * 1.6, top + 1.9, side.y * 1.6)
+	_box(turning, "yellow", cab, Vector3(2.4, 2.6, 2.4), yaw)
+	_box(turning, "screen", cab + Vector3(heading.x, 0.3, heading.y) * 1.22, Vector3(1.8, 1.0, 0.05), yaw)
+	_box(turning, "yellow", Vector3(-heading.x * 2.0, top + 1.2, -heading.y * 2.0), Vector3(2.6, 1.8, 2.6), yaw)
+	var foot := Vector3(heading.x * 1.0, top + 1.0, heading.y * 1.0)
 	# Chevalet (A) et haubans.
-	var apex := Vector3(at.x - heading.x * 0.5, top + 6.0, at.y - heading.y * 0.5)
+	var apex := Vector3(-heading.x * 0.5, top + 6.0, -heading.y * 0.5)
 	for s: float in [-1.0, 1.0]:
-		_beam(sink, "yellow", Vector3(at.x + side.x * s * 1.2, top + 0.6, at.y + side.y * s * 1.2), apex, 0.25)
-	_beam(sink, "dark", apex, boom_tip, 0.06)
+		_beam(turning, "yellow", Vector3(side.x * s * 1.2, top + 0.6, side.y * s * 1.2), apex, 0.25)
+	_beam(turning, "dark", apex, tip, 0.06)
 	# Flèche : quatre membrures et treillis.
-	var axis := (boom_tip - foot).normalized()
+	var axis := (tip - foot).normalized()
 	var across := Vector3(side.x, 0, side.y)
 	var lift := across.cross(axis).normalized()
 	if lift.y < 0.0:
 		lift = -lift
 	var chords: Array[Vector3] = [across * 0.7 + lift * 0.7, -across * 0.7 + lift * 0.7, -across * 0.7 - lift * 0.7, across * 0.7 - lift * 0.7]
 	for chord in chords:
-		_beam(sink, "yellow", foot + chord, boom_tip + chord * 0.4, 0.14)
-	var count := int(foot.distance_to(boom_tip) / 2.5)
+		_beam(turning, "yellow", foot + chord, tip + chord * 0.4, 0.14)
+	var count := int(foot.distance_to(tip) / 2.5)
 	for k in count:
 		var t0 := float(k) / count
 		var t1 := float(k + 1) / count
 		for i in 4:
-			var a := foot.lerp(boom_tip, t0) + chords[i] * lerpf(1.0, 0.4, t0)
-			var b := foot.lerp(boom_tip, t1) + chords[(i + 1) % 4] * lerpf(1.0, 0.4, t1)
-			_beam(sink, "yellow", a, b, 0.07)
-	# Câble et crochet.
-	var hook := Vector3(boom_tip.x, maxf(y - 6.0, PONTOON_Y + 4.0), boom_tip.z)
-	_beam(sink, "dark", boom_tip, hook, 0.05)
-	_box(sink, "red", hook, Vector3(0.6, 0.8, 0.4))
+			var a := foot.lerp(tip, t0) + chords[i] * lerpf(1.0, 0.4, t0)
+			var b := foot.lerp(tip, t1) + chords[(i + 1) % 4] * lerpf(1.0, 0.4, t1)
+			_beam(turning, "yellow", a, b, 0.07)
+	# Câble, crochet et charge : pendule accroché au bout de la flèche.
+	var swing := Node3D.new()
+	swing.name = "Swing"
+	swing.position = tip
+	slew.add_child(swing)
+	var hanging := _new_sink(swing, level)
+	var drop := tip.y - maxf(y - 6.0, PONTOON_Y + 4.0)
+	_beam(hanging, "dark", Vector3.ZERO, Vector3(0, -drop, 0), 0.05)
+	_box(hanging, "red", Vector3(0, -drop, 0), Vector3(0.6, 0.8, 0.4))
+	if load:
+		for corner: Vector3 in [Vector3(-0.9, 0, -0.7), Vector3(0.9, 0, -0.7), Vector3(0.9, 0, 0.7), Vector3(-0.9, 0, 0.7)]:
+			_beam(hanging, "dark", Vector3(0, -drop - 0.4, 0), Vector3(0, -drop - 2.2, 0) + corner, 0.03)
+		_box(hanging, "rust", Vector3(0, -drop - 2.3, 0), Vector3(2.0, 0.15, 1.6))
+		for i in 6:
+			var drum := Vector3(-0.6 + (i % 3) * 0.6, -drop - 2.2, -0.35 + (i / 3) * 0.7)
+			_cyl(hanging, "blue", drum, drum + Vector3(0, 0.9, 0), 0.28, 10)
+	_cranes.append({"slew": slew, "swing": swing, "phase": float(_cranes.size()) * 2.1})
+
+
+## Monte-charge contre le bord du pont inférieur, sur le ponton : puits en
+## treillis (solide : on n'y entre pas), cabine ouverte chargée de caisses
+## qui monte et descend (`_animate_motion`).
+func _build_lift() -> void:
+	var sink := _item("GoodsLift", 0)
+	var x0 := LIFT.position.x
+	var x1 := LIFT.end.x
+	var z0 := LIFT.position.y
+	var z1 := LIFT.end.y
+	var top := CELLAR_Y + 3.0
+	for corner: Vector2 in [Vector2(x0, z0), Vector2(x1, z0), Vector2(x1, z1), Vector2(x0, z1)]:
+		_beam(sink, "yellow", Vector3(corner.x, PONTOON_Y, corner.y), Vector3(corner.x, top, corner.y), 0.16)
+	var h := PONTOON_Y + 2.0
+	while h < top:
+		for pair: Array in [[Vector2(x0, z0), Vector2(x1, z0)], [Vector2(x1, z0), Vector2(x1, z1)], [Vector2(x0, z1), Vector2(x1, z1)], [Vector2(x0, z0), Vector2(x0, z1)]]:
+			var a: Vector2 = pair[0]
+			var b: Vector2 = pair[1]
+			_beam(sink, "yellow", Vector3(a.x, h, a.y), Vector3(b.x, h, b.y), 0.08)
+		h += 2.0
+	_box(sink, "dark", Vector3(LIFT.get_center().x, top + 0.4, LIFT.get_center().y), Vector3(LIFT.size.x + 0.3, 0.8, LIFT.size.y + 0.3))
+	_shape(_item_body(sink), Vector3(LIFT.get_center().x, (PONTOON_Y + top) * 0.5, LIFT.get_center().y), Vector3(LIFT.size.x, top - PONTOON_Y, LIFT.size.y))
+	# Cabine mobile.
+	_lift_cage = Node3D.new()
+	_lift_cage.name = "LiftCage"
+	_lift_cage.position = Vector3(LIFT.get_center().x, PONTOON_Y + 0.05, LIFT.get_center().y)
+	_item_body(sink).add_child(_lift_cage)
+	var cage := _new_sink(_lift_cage, 0)
+	var w := LIFT.size.x - 0.4
+	var d := LIFT.size.y - 0.4
+	_box(cage, "grating", Vector3(0, 0.05, 0), Vector3(w, 0.1, d))
+	for corner: Vector3 in [Vector3(-w, 0, -d), Vector3(w, 0, -d), Vector3(w, 0, d), Vector3(-w, 0, d)]:
+		_beam(cage, "steel", corner * 0.5, corner * 0.5 + Vector3.UP * 2.4, 0.06)
+	_box(cage, "steel", Vector3(0, 2.45, 0), Vector3(w, 0.08, d))
+	_box(cage, "rust", Vector3(-0.5, 0.45, -0.3), Vector3(0.9, 0.7, 0.9))
+	_box(cage, "rust", Vector3(0.6, 0.35, 0.4), Vector3(0.8, 0.5, 0.7))
+	_box(cage, "green", Vector3(0.5, 0.9, 0.4), Vector3(0.6, 0.4, 0.6))
+
+
+## Mouvements du décor : grues qui pivotent lentement, charge qui se
+## balance, monte-charge qui va et vient.
+func _animate_motion(delta: float) -> void:
+	_motion_time += delta
+	for crane in _cranes:
+		var phase: float = crane["phase"]
+		(crane["slew"] as Node3D).rotation.y = CRANE_SLEW * sin(TAU * _motion_time / CRANE_PERIOD + phase)
+		var swing := crane["swing"] as Node3D
+		swing.rotation.x = LOAD_SWING * sin(TAU * _motion_time / LOAD_PERIOD + phase)
+		swing.rotation.z = LOAD_SWING * 0.6 * sin(TAU * _motion_time / (LOAD_PERIOD * 1.3) + phase)
+	if _lift_cage:
+		var cycle := 2.0 * (LIFT_TRAVEL + LIFT_WAIT)
+		var t := fmod(_motion_time, cycle)
+		var rise: float
+		if t < LIFT_WAIT:
+			rise = 0.0
+		elif t < LIFT_WAIT + LIFT_TRAVEL:
+			rise = smoothstep(0.0, 1.0, (t - LIFT_WAIT) / LIFT_TRAVEL)
+		elif t < 2.0 * LIFT_WAIT + LIFT_TRAVEL:
+			rise = 1.0
+		else:
+			rise = 1.0 - smoothstep(0.0, 1.0, (t - 2.0 * LIFT_WAIT - LIFT_TRAVEL) / LIFT_TRAVEL)
+		_lift_cage.position.y = lerpf(PONTOON_Y + 0.05, CELLAR_Y + 0.05, rise)
+
+
+## Hauteur (repère) du plancher de la cabine du monte-charge.
+func lift_height() -> float:
+	return _lift_cage.position.y if _lift_cage else PONTOON_Y
 
 
 func _build_lifeboats() -> void:
@@ -1537,6 +1646,7 @@ func _physics_process(delta: float) -> void:
 		_update_content()
 		_check_objectives()
 		_check_valve()
+	_animate_motion(delta)
 	if alarm:
 		_update_alarm(delta)
 	if evacuation_left >= 0.0 and not is_blown:

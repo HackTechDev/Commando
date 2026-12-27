@@ -73,7 +73,7 @@ void fragment() {
 		plane.size = Vector2(FOAM_OUTER, FOAM_OUTER) * 2.0
 		disc.mesh = plane
 		disc.material_override = material
-		disc.position = Vector3(leg.x, 0.36, leg.y)
+		disc.position = Vector3(leg.x, 0.5, leg.y)
 		disc.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		add_child(disc)
 

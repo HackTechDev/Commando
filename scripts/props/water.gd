@@ -173,7 +173,9 @@ func _build() -> void:
 		plane.subdivide_depth = mini(int(size.y / SWELL_STEP), 200)
 	surface.mesh = plane
 	surface.material_override = _surface_material()
-	surface.position.y = SURFACE
+	# Houle : la surface monte d'autant, pour que le creux des vagues reste
+	# au-dessus du fond.
+	surface.position.y = SURFACE + swell
 	surface.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(surface)
 	if is_deep():

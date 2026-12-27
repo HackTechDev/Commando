@@ -138,28 +138,28 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 24, 0, -98)
 script = ExtResource("water")
 size = Vector2(440, 244)
 depth = 20.0
-swell = 0.3
+swell = 0.2
 
 [node name="SeaSouth" type="Node3D" parent="NavigationRegion3D"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 24, 0, 132)
 script = ExtResource("water")
 size = Vector2(440, 176)
 depth = 20.0
-swell = 0.3
+swell = 0.2
 
 [node name="SeaWest" type="Node3D" parent="NavigationRegion3D"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -98, 0, 34)
 script = ExtResource("water")
 size = Vector2(196, 20)
 depth = 20.0
-swell = 0.3
+swell = 0.2
 
 [node name="SeaEast" type="Node3D" parent="NavigationRegion3D"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 146, 0, 34)
 script = ExtResource("water")
 size = Vector2(196, 20)
 depth = 20.0
-swell = 0.3
+swell = 0.2
 
 [node name="OilRig" type="Node3D" parent="NavigationRegion3D" node_paths=PackedStringArray("reinforcements", "radio_call")]
 script = ExtResource("rig")

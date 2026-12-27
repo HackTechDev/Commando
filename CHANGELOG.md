@@ -3698,7 +3698,7 @@
 
 ## Plateforme pétrolière : houle, écume, mouettes et sons
 
-- `Water.swell` : la surface ondule en longues vagues (dessin seulement), crêtes un peu plus claires ; houle de 30 cm autour de la plateforme.
+- `Water.swell` : la surface ondule en longues vagues (dessin seulement), crêtes un peu plus claires ; elle monte d'autant pour que le creux reste au-dessus du fond. Houle de 20 cm autour de la plateforme.
 - `RigAmbience` (`OilRig.ambience`) : écume animée au pied des quatre jambes ; six mouettes perchées (garde-corps, hélipont, ponton) qui s'envolent en criant quand un opérateur passe à moins de 6 m ; ronronnement des machines (turbines, compresseur, groupe électrogène) et vent du large.
 - Nouveaux sons : « machinery », « wind » (boucles), « gull ».
 - Test `test_sea_swells_foam_beats_the_legs_and_gulls_take_off`.
@@ -3709,3 +3709,9 @@
 - Atelier ouvert au pont inférieur : établi et étau, panneau d'outils, tour, caisses à outils, rangée de casiers ; la place devant les casiers cache un corps (`HidingSpot` abri).
 - `OilRig._building` prend le pont du bâtiment.
 - Test `test_crew_quarters_and_workshop_are_furnished_and_reachable`.
+
+## Plateforme pétrolière : pièces mobiles
+
+- Les deux grues pivotent lentement sur leur fût (± 26°, en 70 s) ; sous la grue sud, une palette de fûts pend au crochet et se balance.
+- Monte-charge sur le ponton, contre le bord du pont inférieur : puits en treillis (solide), cabine chargée de caisses qui monte et descend toutes les 23 s.
+- Test `test_cranes_slew_the_load_swings_and_the_goods_lift_runs`.

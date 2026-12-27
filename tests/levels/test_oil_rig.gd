@@ -377,3 +377,28 @@ func test_crew_quarters_and_workshop_are_furnished_and_reachable() -> void:
 	assert_eq(rig.level_of(nook.global_position + Vector3.UP * 0.3), 1, "cachette au pont inférieur")
 	var to_nook := _path(Vector3(-26, OilRig.CELLAR_Y, -20), nook.global_position)
 	assert_lt(to_nook[to_nook.size() - 1].distance_to(nook.global_position), 1.0, "on y porte un corps")
+
+
+func test_cranes_slew_the_load_swings_and_the_goods_lift_runs() -> void:
+	await load_level(MAP)
+	_freeze_enemies()
+	var rig := _rig()
+	var slew := rig.get_node("CraneSouth/Slew") as Node3D
+	var swing := slew.get_node("Swing") as Node3D
+	rig._motion_time = 0.0
+	rig._animate_motion(OilRig.CRANE_PERIOD * 0.25)
+	var turned := slew.rotation.y
+	var tilted := swing.rotation.x
+	rig._animate_motion(OilRig.CRANE_PERIOD * 0.25)
+	assert_ne(slew.rotation.y, turned, "la grue pivote")
+	assert_ne(swing.rotation.x, tilted, "la charge se balance")
+	assert_lt(absf(slew.rotation.y), OilRig.CRANE_SLEW + 0.01)
+	rig._motion_time = 0.0
+	rig._animate_motion(0.0)
+	assert_almost_eq(rig.lift_height(), OilRig.PONTOON_Y + 0.05, 0.01, "en bas")
+	rig._animate_motion(OilRig.LIFT_WAIT + OilRig.LIFT_TRAVEL + 1.0)
+	assert_almost_eq(rig.lift_height(), OilRig.CELLAR_Y + 0.05, 0.01, "en haut")
+	var map := level.get_world_3d().navigation_map
+	var shaft := Vector3(OilRig.LIFT.get_center().x, OilRig.PONTOON_Y, OilRig.LIFT.get_center().y)
+	var near := NavigationServer3D.map_get_closest_point(map, shaft)
+	assert_gt(Vector2(near.x - shaft.x, near.z - shaft.z).length(), 1.0, "on n'entre pas dans le puits")
