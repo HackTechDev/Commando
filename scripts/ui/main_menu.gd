@@ -601,11 +601,14 @@ func _refresh_briefing() -> void:
 			outfits.add_item(entry["name"])
 		outfits.disabled = operator.saved_outfits.is_empty()
 		outfits.tooltip_text = "Tenues enregistrées dans l'écran « Opérateurs »."
+		# Liste refaite à l'image suivante : la liste déroulante se referme
+		# d'abord (la libérer pendant sa fermeture fait débrancher deux fois
+		# ses signaux de la fenêtre).
 		outfits.item_selected.connect(func(item: int) -> void:
 			if item > 0:
 				operator.wear_outfit(operator.saved_outfits[item - 1]["outfit"])
 				roster.save()
-				_refresh_briefing())
+				_refresh_briefing.call_deferred())
 		row.add_child(outfits)
 		var edit := Button.new()
 		edit.name = "Edit%d" % (i + 1)

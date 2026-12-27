@@ -3740,3 +3740,7 @@
 - Vedette : accostage (`_find_berth`) — un clic sur un quai la range bâbord à quai, amarrée ; elle en déborde en repartant. Au large, ni amarres ni passerelle.
 - Cinématique d'ouverture : `HovercraftApproach` mène aussi une vedette (l'équipage assis reste à bord).
 - Tests `test_oil_rig_complex.gd`.
+
+## Correctif : listes déroulantes de la préparation et de la carte des opérations
+
+- Choisir une tenue enregistrée (préparation) ou un remplaçant (carte des opérations) refaisait la rangée pendant que la liste déroulante se refermait : Godot affichait « Attempt to disconnect a nonexistent connection … 'focus_entered' / 'tree_exited' ». La rangée est maintenant refaite à l'image suivante.

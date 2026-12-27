@@ -373,8 +373,10 @@ func _refresh_team() -> void:
 			for free in team.reserve():
 				var profile := team.profile(free)
 				pick.add_item("%s — %s" % [profile.callsign, profile.name], free)
+			# Différé : la liste déroulante se referme avant que la rangée
+			# ne soit refaite (sinon Godot débranche deux fois ses signaux).
 			pick.item_selected.connect(func(index: int) -> void:
-				replace(place, pick.get_item_id(index)))
+				replace.call_deferred(place, pick.get_item_id(index)))
 			row.add_child(pick)
 	if team.can_add_place():
 		# Place de plus (jusqu'à sept) pour un membre de la réserve.
@@ -393,7 +395,7 @@ func _refresh_team() -> void:
 			var profile := team.profile(free)
 			pick.add_item("%s — %s" % [profile.callsign, profile.name], free)
 		pick.item_selected.connect(func(index: int) -> void:
-			add_member(pick.get_item_id(index)))
+			add_member.call_deferred(pick.get_item_id(index)))
 		row.add_child(pick)
 	var reserve: Array[String] = []
 	for free in team.reserve():
