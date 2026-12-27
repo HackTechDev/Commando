@@ -1,0 +1,53 @@
+[gd_resource type="Resource" script_class="MissionInfo" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/mission_objective.gd" id="1_obj"]
+[ext_resource type="Script" path="res://scripts/resources/mission_info.gd" id="2_info"]
+
+[sub_resource type="Resource" id="rig_landing"]
+script = ExtResource("1_obj")
+id = "rig_landing"
+text = "Accoster l'appontement de l'annexe (ou le ponton) avec la vedette et y débarquer"
+
+[sub_resource type="Resource" id="rig_control"]
+script = ExtResource("1_obj")
+id = "rig_control"
+text = "Prendre la salle de contrôle (pont supérieur)"
+
+[sub_resource type="Resource" id="rig_valve"]
+script = ExtResource("1_obj")
+id = "rig_valve"
+text = "Fermer la vanne d'arrêt d'urgence au pupitre de la salle de contrôle (la torchère s'éteint)"
+
+[sub_resource type="Resource" id="all_down"]
+script = ExtResource("1_obj")
+id = "all_enemies_down"
+text = "Neutraliser toute la garnison de la plateforme"
+
+[sub_resource type="Resource" id="rig_extracted"]
+script = ExtResource("1_obj")
+id = "rig_extracted"
+text = "Repartir par l'hélicoptère d'extraction, appelé par radio sur l'hélipont"
+
+[sub_resource type="Resource" id="rig_sabotage"]
+script = ExtResource("1_obj")
+id = "rig_sabotage"
+text = "Bonus : faire sauter les têtes de puits (pont inférieur) et les séparateurs (pont principal), puis évacuer avant l'explosion"
+
+[sub_resource type="Resource" id="hostages"]
+script = ExtResource("1_obj")
+id = "vip_alive"
+text = "Garder en vie les deux employés retenus en otage au local radio, et les emmener dans l'hélicoptère"
+
+[sub_resource type="Resource" id="no_loss"]
+script = ExtResource("1_obj")
+id = "no_operator_lost"
+text = "Ne perdre aucun opérateur"
+
+[resource]
+script = ExtResource("2_info")
+title = "Complexe pétrolier"
+description = "De nuit, par tempête : l'averse et le vent fort couvrent le bruit du moteur et brouillent la vue des gardes, mais gênent le tir de tous. Un grand complexe pétrolier en pleine mer : la plateforme de production et, à l'est, son annexe d'habitation, reliées par une passerelle en treillis de 34 m au niveau du pont principal. L'équipe arrive à bord d'une vedette de patrouille, au large au sud-est. Alpha tient la barre : clic droit sur la mer pour la mener. Son moteur est discret (entendu à une vingtaine de mètres, moins sous l'averse). Côté est de l'annexe, à l'écart des projecteurs de la plateforme principale, un appontement au ras de l'eau : amenez la vedette bâbord à quai, puis faites descendre l'équipe (menu de bord). Un garde y fait les cent pas et le projecteur de l'annexe balaie la mer devant : passez quand il regarde ailleurs. Deux grappins attendent sur l'appontement : on accroche une corde au bord du pont inférieur de l'annexe, juste au-dessus. Alpha et Bravo, nageurs, peuvent aussi quitter la vedette au large et monter au pont inférieur par une échelle (côté nord de l'annexe, côtés ouest et nord de la plateforme). Un canot armé fait la navette autour du complexe, phare allumé : passez entre ses allers et retours, ou neutralisez-le (le canon de la vedette, servi, le prend pour cible). Annexe : au pont inférieur, unité de dessalement, groupe électrogène et réservoirs d'eau douce ; au pont principal, les quartiers d'habitation (un garde au repos), la cantine (un cuisinier) et un mât de télécommunications. Un garde tient la passerelle, tourné vers l'annexe. Plateforme principale : du ponton, un escalier monte au pont inférieur (têtes de puits, réservoirs, pompes), deux autres au pont principal (halle de procédé, derrick, conteneurs, grue), un quatrième au pont supérieur (salle de contrôle, local radio) et le dernier à l'hélipont. Quand un opérateur est sur un pont couvert, les ponts au-dessus s'effacent ; Page suiv. / Page préc. choisissent le pont affiché. Quatre projecteurs balaient la mer depuis la plateforme et un cinquième depuis l'annexe : un opérateur pris dans leur tache, même à bord, donne l'alerte. Si un garde donne l'alerte, la sirène retentit quelques secondes plus tard : toute la garnison accourt et des renforts sortent du local radio, des quartiers du pont inférieur et des quartiers d'habitation de l'annexe. Une fois la salle de contrôle prise, plus de sirène. À l'alerte, le local radio appelle aussi un hélicoptère de renfort, qui se pose sur l'hélipont au bout du compte à rebours : prenez le local radio avant, l'appel est coupé. Un tireur d'élite est posté sur la plate-forme d'accrochage du derrick, à 23 m au-dessus du pont principal qu'il surveille. Deux gardes bavardent au pied des conteneurs ; la sentinelle du ponton est relevée régulièrement. En bonus, une charge (ou une grenade) qui explose contre les têtes de puits et une autre contre les séparateurs embrasent la plateforme : elle saute trois minutes plus tard, annexe comprise, avec tous ceux qui s'y trouvent encore. Deux employés (combinaison et casque blancs) sont retenus au local radio : les gardes ne leur tirent pas dessus tant qu'ils sont otages, mais dès qu'un opérateur les prend en charge (clic du milieu : « Suivre l'opérateur »), ils deviennent des cibles. L'hélicoptère ne repart pas sans eux. Dans la salle de contrôle, un opérateur qui reste quelques secondes au pupitre d'arrêt d'urgence ferme la vanne : la torchère s'éteint. Prenez la salle de contrôle, fermez la vanne et neutralisez toute la garnison, puis appelez l'extraction par radio : un hélicoptère arrive de l'ouest et se pose sur l'hélipont ; montez-y toute l'équipe."
+camo = "night"
+time = "02:30"
+order = 241
+objectives = Array[ExtResource("1_obj")]([SubResource("rig_landing"), SubResource("rig_control"), SubResource("rig_valve"), SubResource("all_down"), SubResource("rig_extracted"), SubResource("rig_sabotage"), SubResource("hostages"), SubResource("no_loss")])

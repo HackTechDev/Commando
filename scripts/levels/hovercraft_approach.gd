@@ -7,6 +7,9 @@ extends Node
 ## place de départ, au régime lent si `slow`. Arrivé, le pilote quitte la
 ## barre, le régime normal revient et le nœud disparaît.
 ##
+## Vaut aussi pour une vedette (`PatrolBoat`) : l'équipage, assis, suit la
+## coque ; le pilote déjà à la barre y reste à l'arrivée.
+##
 ## Sans cinématique (option décochée, tests, reprise d'une sauvegarde),
 ## rien ne bouge.
 
@@ -18,7 +21,10 @@ extends Node
 
 ## Vrai pendant l'approche (de l'arrivée au large jusqu'à la place).
 var is_approaching: bool = false
-var _craft: Hovercraft
+var _craft: Sabre
+## Vrai si le pilote a été mis à la barre par l'approche (il la quitte à
+## l'arrivée).
+var _seated_pilot: bool = false
 var _pilot: Commando
 var _goal: Vector3
 var _time: float = 0.0
@@ -26,7 +32,7 @@ var _driving: bool = false
 
 
 func _ready() -> void:
-	_craft = get_node_or_null(hovercraft) as Hovercraft
+	_craft = get_node_or_null(hovercraft) as Sabre
 	_pilot = get_node_or_null(driver) as Commando
 	if _craft == null or _pilot == null or not IntroCinematic.enabled or QuickSave.is_resuming() or not Settings.intro_cinematic():
 		queue_free()
@@ -55,7 +61,7 @@ func begin() -> void:
 	back.y = 0.0
 	for node in get_tree().get_nodes_in_group(&"commandos"):
 		var unit := node as Commando
-		if unit and _craft.is_aboard(unit.global_position):
+		if unit and unit.riding == null and _craft is Hovercraft and (_craft as Hovercraft).is_aboard(unit.global_position):
 			unit.global_position += back
 	_craft.global_position += back
 	EventBus.navigation_obstacle_moved.emit()
@@ -69,22 +75,27 @@ func _physics_process(delta: float) -> void:
 		if _time < drive_at:
 			return
 		_driving = true
-		if _pilot.is_dead or not _craft.seat(_pilot, Hovercraft.HELM_SEAT):
+		if _pilot.is_dead:
 			_finish()
 			return
-		if slow:
-			_craft.set_slow(true)
+		if _craft.driver() != _pilot:
+			if not _craft.seat(_pilot, Hovercraft.HELM_SEAT):
+				_finish()
+				return
+			_seated_pilot = true
+		if slow and _craft is Hovercraft:
+			(_craft as Hovercraft).set_slow(true)
 		if _craft.drive_to(_goal) != "":
 			_finish()
 		return
-	if not _craft.is_driving and not _craft.is_settling():
+	if not _craft.is_driving and not (_craft is Hovercraft and (_craft as Hovercraft).is_settling()):
 		_finish()
 
 
 func _finish() -> void:
 	is_approaching = false
-	if is_instance_valid(_pilot) and _craft.seat_of(_pilot) >= 0:
+	if _seated_pilot and is_instance_valid(_pilot) and _craft.seat_of(_pilot) >= 0:
 		_craft.dismount(_pilot)
-	if slow:
-		_craft.set_slow(false)
+	if slow and _craft is Hovercraft:
+		(_craft as Hovercraft).set_slow(false)
 	queue_free()

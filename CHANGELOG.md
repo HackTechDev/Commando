@@ -3732,3 +3732,11 @@
 - Cinématique filmée en jeu (`ShipCinematic`, 26 s) : la plateforme éclairée dans la nuit et la pluie, la torchère et le derrick, puis l'aéroglisseur qui arrive du large au ralenti, vu de côté puis de haut derrière la poupe ; deux messages radio.
 - `HovercraftApproach` : pendant la cinématique, l'aéroglisseur et l'équipe reculent de 26 m vers le large, Alpha prend la barre et le ramène à sa place au régime lent, puis la quitte. Sans cinématique (option, tests, reprise), rien ne bouge.
 - Test `test_opening_cinematic_films_the_hovercraft_approach`.
+
+## Carte « Complexe pétrolier »
+
+- Nouvelle carte `oil_rig_complex` : la plateforme pétrolière, de nuit par tempête, agrandie d'une annexe à l'est (option `OilRig.annex`) reliée au pont principal par une passerelle en treillis de 34 m. Annexe : quatre jambes, pont inférieur (dessalement, groupe électrogène, réservoirs d'eau douce, rack), pont principal (quartiers d'habitation et cantine meublés, mât de télécommunications, conteneurs, canots), échelle de nage au nord, et côté est un appontement au ras de l'eau avec un escalier vers le pont inférieur.
+- L'équipe arrive en vedette de patrouille (`PatrolBoat.start_crew` : à bord au départ, Alpha à la barre), plus discrète que l'aéroglisseur ; deux grappins sur l'appontement. Six gardes de plus (appontement, passerelle, ponts de l'annexe, quartiers, cantine), un cinquième projecteur, des renforts qui sortent des quartiers de l'annexe ; le canot armé fait le tour du complexe.
+- Vedette : accostage (`_find_berth`) — un clic sur un quai la range bâbord à quai, amarrée ; elle en déborde en repartant. Au large, ni amarres ni passerelle.
+- Cinématique d'ouverture : `HovercraftApproach` mène aussi une vedette (l'équipage assis reste à bord).
+- Tests `test_oil_rig_complex.gd`.

@@ -29,8 +29,16 @@ extends Node3D
 ## ponton, `control_objective` quand un opérateur est dans la salle de
 ## contrôle et qu'aucun ennemi n'y tient debout.
 ##
+## Annexe (`annex`) : seconde plateforme à l'est, reliée au pont principal
+## par une passerelle en treillis (`BRIDGE`). Pont inférieur et pont
+## principal, quartiers d'habitation et cantine, et côté est, à l'écart des
+## projecteurs, un appontement (`ANNEX_LANDING`) où accoste une vedette ; un
+## escalier en monte au pont inférieur de l'annexe, deux autres au pont
+## principal. Mêmes niveaux, même coupe.
+##
 ## Repère : centre de la plateforme, au niveau de la mer ; le ponton au sud
-## (+Z), la torchère au nord-est, l'hélipont à l'ouest (-X).
+## (+Z), la torchère au nord-est, l'hélipont à l'ouest (-X), l'annexe à
+## l'est.
 
 const GROUP := &"oil_rigs"
 const LAYER_FLOOR := 0b11
@@ -118,6 +126,21 @@ const LIFT_TRAVEL := 9.0
 const LIFT_WAIT := 14.0
 ## Plate-forme d'accrochage du derrick (pieds du tireur posté).
 const MONKEY_BOARD := Vector3(14.0, 41.0, -9.0)
+## Annexe : ponts, jambes, appontement, zone, passerelle (au niveau du pont
+## principal), escaliers, échelle de nage, quartiers d'habitation, cantine.
+const ANNEX := Rect2(66, -18, 36, 36)
+const ANNEX_LEGS: Array[Vector2] = [Vector2(72, -12), Vector2(96, -12), Vector2(72, 12), Vector2(96, 12)]
+const ANNEX_LANDING := Rect2(101, -8, 9, 18)
+const ANNEX_ZONE := Rect2(30, -24, 84, 48)
+const BRIDGE := Rect2(32, -2, 34, 4)
+const ANNEX_STAIRS: Array = [
+	[PONTOON_Y, CELLAR_Y, Vector2(102, -2), Vector2(0, 1), Vector2(1, 0), 0],
+	[CELLAR_Y, MAIN_Y, Vector2(92, -18), Vector2(-1, 0), Vector2(0, -1), 1],
+	[CELLAR_Y, MAIN_Y, Vector2(76, 18), Vector2(1, 0), Vector2(0, 1), 1],
+]
+const ANNEX_LADDER: Array = [Vector2(78, -18), Vector2(0, 1)]
+const ACCOMMODATION := Rect2(72, -14, 18, 8)
+const GALLEY := Rect2(84, 5, 12, 7)
 ## Noms des niveaux de vue (`Roof.view_level`, bandeau d'étage) : le pont
 ## affiché en coupe, ceux du dessus effacés.
 const VIEW_NAMES: Array[String] = ["pont inférieur", "pont principal", "pont supérieur"]
@@ -157,12 +180,16 @@ const CONTENT_GROUPS: Array[StringName] = [&"climbables", &"hiding_spots", &"all
 ## aucun opérateur ne le tient ; un opérateur qui prend le local (sans
 ## ennemi debout dedans) avant leur arrivée coupe l'appel.
 @export var radio_call: Reinforcements
+## Annexe à l'est, reliée par une passerelle, avec son appontement.
+@export var annex: bool = false
 
 ## Niveau affiché en coupe (au-dessus, les ponts couvrants s'effacent), ou -1.
 var cut_level: int = -1
 var control_room: Building
 var radio_room: Building
 var quarters: Building
+var accommodation: Building
+var galley: Building
 
 var _materials: Dictionary = {}
 ## Lots de géométrie : {node, level, tools: {matière: SurfaceTool}, shadow}.
@@ -232,7 +259,7 @@ static func view_count() -> int:
 ## plateforme.
 func level_of(point: Vector3) -> int:
 	var local := to_local(point)
-	if not ZONE.has_point(Vector2(local.x, local.z)):
+	if not _in_zone(local):
 		return -1
 	if local.y >= HELI_Y - 0.6 and HELI.grow(1.0).has_point(Vector2(local.x, local.z)):
 		return 4
@@ -245,6 +272,21 @@ func level_of(point: Vector3) -> int:
 	if local.y >= CELLAR_Y - 0.6:
 		return 1
 	return 0
+
+
+## Vrai si `local` (repère de la plateforme) est dans sa zone, annexe
+## comprise.
+func _in_zone(local: Vector3) -> bool:
+	var flat := Vector2(local.x, local.z)
+	return ZONE.has_point(flat) or annex and ANNEX_ZONE.has_point(flat)
+
+
+## Jambes de la plateforme, annexe comprise.
+func all_legs() -> Array[Vector2]:
+	var legs := LEGS.duplicate()
+	if annex:
+		legs.append_array(ANNEX_LEGS)
+	return legs
 
 
 ## Vrai si le niveau `level` est effacé par la coupe en cours.
@@ -268,8 +310,14 @@ func _ready() -> void:
 		_decor.append(_new_sink(node, level))
 	for spec: Array in STAIRS:
 		_build_stair(spec)
+	if annex:
+		for spec: Array in ANNEX_STAIRS:
+			_build_stair(spec)
+		# Bouts de la passerelle : ouvertures dans les garde-corps.
+		for x: float in [BRIDGE.position.x, BRIDGE.end.x]:
+			_add_gap(2, Rect2(x - 1.0, BRIDGE.position.y - 0.1, 2.0, BRIDGE.size.y + 0.2))
 	_build_ladders()
-	_build_legs()
+	_build_legs(LEGS, "")
 	_build_pontoon()
 	_build_deck(1, DECK, CELLAR_Y, "CellarDeck")
 	# Son bord s'atteint au grappin depuis le ponton (9,75 m plus bas).
@@ -289,6 +337,8 @@ func _ready() -> void:
 	_build_pipework()
 	_build_quarters()
 	_build_workshop()
+	if annex:
+		_build_annex()
 	if lamps:
 		_build_lamps()
 	if ambience:
@@ -663,32 +713,42 @@ func _build_stair(spec: Array) -> void:
 ## Échelles de l'eau au pont inférieur, contre la poutre de rive : les
 ## nageurs y montent depuis la mer (leur pied est dans la zone de nage).
 func _build_ladders() -> void:
-	for spec: Array in LADDERS:
+	var specs := LADDERS.duplicate()
+	if annex:
+		specs.append(ANNEX_LADDER)
+	for i in specs.size():
+		var spec: Array = specs[i]
 		var edge: Vector2 = spec[0]
 		var inward: Vector2 = spec[1]
 		var foot := edge - inward * (GIRDER * 0.5 + 0.1)
 		var ladder := Ladder.new()
-		ladder.name = "SwimLadder%d" % LADDERS.find(spec)
+		ladder.name = "SwimLadder%d" % i
 		ladder.height = CELLAR_Y
 		ladder.top_inset = GIRDER * 0.5 + 0.8
 		ladder.foot_distance = 0.8
 		ladder.transform = Transform3D(Basis.looking_at(Vector3(inward.x, 0, inward.y), Vector3.UP), Vector3(foot.x, 0.0, foot.y))
 		add_child(ladder)
 		var gap_center := edge + inward * 0.3
-		if not _gaps.has(1):
-			_gaps[1] = []
-		(_gaps[1] as Array).append(Rect2(gap_center - Vector2(0.9, 0.9), Vector2(1.8, 1.8)))
+		_add_gap(1, Rect2(gap_center - Vector2(0.9, 0.9), Vector2(1.8, 1.8)))
+
+
+## Ouverture dans les garde-corps du niveau `level`.
+func _add_gap(level: int, rect: Rect2) -> void:
+	if not _gaps.has(level):
+		_gaps[level] = []
+	(_gaps[level] as Array).append(rect)
 
 
 # --- Structure ------------------------------------------------------------------
 
-func _build_legs() -> void:
+## Quatre jambes `legs` en treillis ; `suffix` distingue les corps (annexe).
+func _build_legs(legs: Array[Vector2], suffix: String) -> void:
 	var low := _decor[0]
 	var cellar := _decor[1]
-	var below := _body("LegsBelow", 0, LAYER_SOLID)
-	var between := _body("LegsCellar", 1, LAYER_SOLID)
+	var below := _body("LegsBelow" + suffix, 0, LAYER_SOLID)
+	var between := _body("LegsCellar" + suffix, 1, LAYER_SOLID)
 	var top := MAIN_Y - SLAB - GIRDER
-	for leg in LEGS:
+	for leg in legs:
 		_cyl(low, "leg", Vector3(leg.x, -3.0, leg.y), Vector3(leg.x, CELLAR_Y - SLAB, leg.y), LEG_RADIUS, 16)
 		# Zone de marnage peinte en jaune, anodes.
 		_cyl(low, "yellow", Vector3(leg.x, -0.6, leg.y), Vector3(leg.x, 3.2, leg.y), LEG_RADIUS + 0.05, 16, false)
@@ -703,8 +763,8 @@ func _build_legs() -> void:
 	# Treillis entre les jambes : ceintures et croix de Saint-André.
 	var faces: Array[Vector2i] = [Vector2i(0, 1), Vector2i(2, 3), Vector2i(0, 2), Vector2i(1, 3), Vector2i(0, 3), Vector2i(1, 2)]
 	for face in faces:
-		var a := LEGS[face.x]
-		var b := LEGS[face.y]
+		var a := legs[face.x]
+		var b := legs[face.y]
 		var diagonal := face.x == 0 and face.y == 3 or face.x == 1 and face.y == 2
 		for y: float in [1.5, 8.6]:
 			if diagonal and y < 2.0:
@@ -714,6 +774,8 @@ func _build_legs() -> void:
 			continue
 		_cyl(low, "leg", Vector3(a.x, 1.5, a.y), Vector3(b.x, 8.6, b.y), 0.38, 10, false)
 		_cyl(low, "leg", Vector3(b.x, 1.5, b.y), Vector3(a.x, 8.6, a.y), 0.38, 10, false)
+	if suffix != "":
+		return
 	# Conduites montantes (risers) le long d'une jambe.
 	for k in 3:
 		var x := 22.0 + 2.6 + k * 0.6
@@ -1382,18 +1444,24 @@ func lift_height() -> float:
 
 
 func _build_lifeboats() -> void:
-	var sink := _decor[2]
 	for x: float in [-26.0, -16.0, -6.0]:
-		var z := -26.0
-		var y := MAIN_Y - 2.0
-		_cyl(sink, "orange", Vector3(x - 3.2, y, z), Vector3(x + 3.2, y, z), 1.25, 14)
-		_box(sink, "orange", Vector3(x, y - 0.6, z), Vector3(6.8, 1.2, 2.3))
-		_box(sink, "white", Vector3(x - 1.5, y + 1.25, z), Vector3(1.6, 0.6, 1.4))
-		_box(sink, "dark", Vector3(x, y - 0.1, z + 1.26), Vector3(4.0, 0.4, 0.04))
-		for s: float in [-2.6, 2.6]:
-			_beam(sink, "steel", Vector3(x + s, MAIN_Y, -23.8), Vector3(x + s, MAIN_Y + 2.2, -25.0), 0.3)
-			_beam(sink, "steel", Vector3(x + s, MAIN_Y + 2.2, -25.0), Vector3(x + s, MAIN_Y + 2.2, -26.4), 0.3)
-			_beam(sink, "dark", Vector3(x + s, MAIN_Y + 2.2, -26.0), Vector3(x + s, y + 1.2, z), 0.04)
+		_lifeboat(x, DECK.position.y, -1.0)
+
+
+## Canot de sauvetage pendu à ses bossoirs, au bord `edge_z` d'un pont
+## principal, côté `out` (+1 sud, -1 nord).
+func _lifeboat(x: float, edge_z: float, out: float) -> void:
+	var sink := _decor[2]
+	var z := edge_z + out * 2.0
+	var y := MAIN_Y - 2.0
+	_cyl(sink, "orange", Vector3(x - 3.2, y, z), Vector3(x + 3.2, y, z), 1.25, 14)
+	_box(sink, "orange", Vector3(x, y - 0.6, z), Vector3(6.8, 1.2, 2.3))
+	_box(sink, "white", Vector3(x - 1.5, y + 1.25, z), Vector3(1.6, 0.6, 1.4))
+	_box(sink, "dark", Vector3(x, y - 0.1, z - out * 1.26), Vector3(4.0, 0.4, 0.04))
+	for s: float in [-2.6, 2.6]:
+		_beam(sink, "steel", Vector3(x + s, MAIN_Y, edge_z - out * 0.2), Vector3(x + s, MAIN_Y + 2.2, edge_z + out * 1.0), 0.3)
+		_beam(sink, "steel", Vector3(x + s, MAIN_Y + 2.2, edge_z + out * 1.0), Vector3(x + s, MAIN_Y + 2.2, edge_z + out * 2.4), 0.3)
+		_beam(sink, "dark", Vector3(x + s, MAIN_Y + 2.2, z), Vector3(x + s, y + 1.2, z), 0.04)
 
 
 # --- Éclairage ------------------------------------------------------------------
@@ -1426,6 +1494,18 @@ func _build_lamps() -> void:
 		_beam(_decor[3], "steel", Vector3(at.x, y, at.y), Vector3(at.x, y + 4.5, at.y), 0.14)
 		_box(_decor[3], "lamp", Vector3(at.x, y + 4.5, at.y), Vector3(0.5, 0.25, 0.5))
 		_lamp(3, Vector3(at.x, y + 4.2, at.y), 1.8, 16.0)
+	if annex:
+		for x: float in [74.0, 94.0]:
+			for z: float in [-8.0, 8.0]:
+				_lamp(1, Vector3(x, ceiling, z), 1.4, 14.0)
+		for at: Vector2 in [Vector2(109.3, -7.3), Vector2(109.3, 9.3)]:
+			_lamp(0, Vector3(at.x, PONTOON_Y + 4.6, at.y), 1.6, 14.0)
+		for at: Vector2 in [Vector2(67.0, -17.0), Vector2(101.0, -17.0), Vector2(101.0, 17.0), Vector2(67.0, 17.0)]:
+			_beam(_decor[2], "steel", Vector3(at.x, MAIN_Y, at.y), Vector3(at.x, MAIN_Y + 4.5, at.y), 0.14)
+			_box(_decor[2], "lamp", Vector3(at.x, MAIN_Y + 4.5, at.y), Vector3(0.5, 0.25, 0.5))
+			_lamp(2, Vector3(at.x, MAIN_Y + 4.2, at.y), 1.8, 16.0)
+		for x: float in [42.0, 56.0]:
+			_lamp(2, Vector3(x, MAIN_Y + 2.6, 0.0), 1.0, 9.0)
 	# Balisage de l'hélipont.
 	_lamp(4, Vector3(HELI.get_center().x, HELI_Y + 1.5, HELI.get_center().y), 1.0, 14.0, Color(0.6, 1.0, 0.7))
 
@@ -1812,7 +1892,7 @@ func blow_up() -> void:
 ## Vrai si `point` est sur la plateforme (emprise, du ponton au derrick).
 func on_rig(point: Vector3) -> bool:
 	var local := to_local(point)
-	return ZONE.has_point(Vector2(local.x, local.z)) and local.y > PONTOON_Y - 1.0 and local.y < 60.0
+	return _in_zone(local) and local.y > PONTOON_Y - 1.0 and local.y < 60.0
 
 
 ## Incendie d'un site : flammes et lumière vacillante.
@@ -1937,7 +2017,9 @@ func _check_objectives() -> void:
 		if unit == null or unit.is_dead:
 			continue
 		var local := to_local(unit.global_position)
-		if landing_objective != &"" and PONTOON.has_point(Vector2(local.x, local.z)) and local.y < PONTOON_Y + 1.5:
+		var flat := Vector2(local.x, local.z)
+		var landed := PONTOON.has_point(flat) or annex and ANNEX_LANDING.has_point(flat)
+		if landing_objective != &"" and landed and local.y < PONTOON_Y + 1.5:
 			EventBus.objective_completed.emit(landing_objective)
 			EventBus.radio_message.emit("%s : « Sur le ponton. On monte. »" % unit.display_name)
 			landing_objective = &""
@@ -1960,3 +2042,213 @@ func _enemy_in(building: Building) -> bool:
 		if enemy and not enemy.is_dead and building.contains(enemy.global_position + Vector3.UP * 0.3):
 			return true
 	return false
+
+
+# --- Annexe ---------------------------------------------------------------------
+
+## Annexe à l'est : jambes, appontement, ponts, poteaux, passerelle,
+## équipements, quartiers d'habitation et cantine.
+func _build_annex() -> void:
+	_build_legs(ANNEX_LEGS, "Annex")
+	_build_annex_landing()
+	_build_deck(1, ANNEX, CELLAR_Y, "AnnexCellarDeck")
+	(get_node(^"AnnexCellarDeck") as Node).set_meta(GrapnelRope.HEIGHT_META, CELLAR_Y - PONTOON_Y + 0.5)
+	_build_deck(2, ANNEX, MAIN_Y, "AnnexMainDeck")
+	var columns := _body("AnnexColumns", 1, LAYER_SOLID)
+	for x: float in [ANNEX.position.x + 0.6, ANNEX.get_center().x, ANNEX.end.x - 0.6]:
+		for z: float in [ANNEX.position.y + 0.6, ANNEX.end.y - 0.6]:
+			_column(_decor[1], columns, Vector2(x, z), CELLAR_Y, MAIN_Y - SLAB - GIRDER)
+	for x: float in [ANNEX.position.x + 0.6, ANNEX.end.x - 0.6]:
+		for z: float in [-8.0, 8.0]:
+			_column(_decor[1], columns, Vector2(x, z), CELLAR_Y, MAIN_Y - SLAB - GIRDER)
+	_build_bridge()
+	_build_annex_cellar()
+	_build_annex_main()
+	_build_accommodation()
+	_build_galley()
+	for x: float in [90.0, 97.5]:
+		_lifeboat(x, ANNEX.end.y, 1.0)
+
+
+## Appontement au ras de l'eau, côté est : la vedette s'y amarre bâbord à
+## quai ; défenses, bittes, lampadaires, suspentes vers le pont inférieur.
+func _build_annex_landing() -> void:
+	var sink := _decor[0]
+	var p := ANNEX_LANDING
+	var body := _body("AnnexLanding", 0, LAYER_FLOOR)
+	var center := Vector3(p.get_center().x, (PONTOON_Y - 0.9) * 0.5, p.get_center().y)
+	var size := Vector3(p.size.x, PONTOON_Y + 0.9, p.size.y)
+	_shape(body, center, size)
+	_box(sink, "dark", center, size)
+	_box(sink, "grating", Vector3(center.x, PONTOON_Y - 0.02, center.z), Vector3(size.x - 0.6, 0.06, size.z - 0.6))
+	_beam(sink, "yellow", Vector3(p.end.x - 0.35, PONTOON_Y, p.position.y + 0.4), Vector3(p.end.x - 0.35, PONTOON_Y, p.end.y - 0.4), 0.3)
+	for k in 5:
+		var z := lerpf(p.position.y + 1.0, p.end.y - 1.0, k / 4.0)
+		_cyl(sink, "black", Vector3(p.end.x + 0.35, -0.7, z), Vector3(p.end.x + 0.35, 0.6, z), 0.4, 10)
+	var bollards := _item("AnnexBollards", 0)
+	for z: float in [p.position.y + 1.5, p.end.y - 1.5]:
+		var at := Vector3(p.end.x - 0.8, PONTOON_Y, z)
+		_cyl(bollards, "black", at, at + Vector3.UP * 0.6, 0.25, 10)
+		_cyl(bollards, "black", at + Vector3.UP * 0.6, at + Vector3.UP * 0.7, 0.38, 10)
+		_shape(_item_body(bollards), at + Vector3.UP * 0.35, Vector3(0.6, 0.7, 0.6))
+	for z: float in [p.position.y + 0.5, p.end.y - 0.5]:
+		_beam(sink, "steel", Vector3(p.position.x + 0.5, PONTOON_Y, z), Vector3(ANNEX.end.x - 0.5, CELLAR_Y - SLAB, z), 0.3)
+	for z: float in [p.position.y + 0.7, p.end.y - 0.7]:
+		var at := Vector2(p.end.x - 0.7, z)
+		_beam(sink, "steel", Vector3(at.x, PONTOON_Y, at.y), Vector3(at.x, PONTOON_Y + 5.0, at.y), 0.14)
+		_box(sink, "lamp", Vector3(at.x, PONTOON_Y + 5.0, at.y), Vector3(0.5, 0.25, 0.5))
+	# Caisses le long du bord nord.
+	var cargo := _item("AnnexCargo", 0)
+	_solid_box(cargo, "blue", Vector3(p.position.x + 2.2, PONTOON_Y + 0.6, p.end.y - 1.2), Vector3(2.4, 1.2, 1.6))
+
+
+## Passerelle en treillis entre le pont principal et celui de l'annexe :
+## tablier en caillebotis, poutres latérales (membrures, montants,
+## diagonales), garde-corps, conduite et chemin de câbles.
+func _build_bridge() -> void:
+	var sink := _new_sink(_decor_node(2), 2)
+	var body := _body("Bridge", 2, LAYER_FLOOR)
+	var r := BRIDGE
+	var center := Vector3(r.get_center().x, MAIN_Y - SLAB * 0.5, r.get_center().y)
+	_shape(body, center, Vector3(r.size.x, SLAB, r.size.y))
+	_box(sink, "grating", center, Vector3(r.size.x, SLAB, r.size.y))
+	var bottom := MAIN_Y - 3.0
+	var top := MAIN_Y + RAIL_HEIGHT + 0.2
+	var panels := 10
+	for z: float in [r.position.y, r.end.y]:
+		_beam(sink, "steel", Vector3(r.position.x, bottom, z), Vector3(r.end.x, bottom, z), 0.35)
+		_beam(sink, "steel", Vector3(r.position.x, MAIN_Y - SLAB, z), Vector3(r.end.x, MAIN_Y - SLAB, z), 0.3)
+		_beam(sink, "steel", Vector3(r.position.x, top, z), Vector3(r.end.x, top, z), 0.25)
+		for k in panels + 1:
+			var x := lerpf(r.position.x, r.end.x, float(k) / panels)
+			_beam(sink, "steel", Vector3(x, bottom, z), Vector3(x, top, z), 0.22)
+			if k < panels:
+				var x1 := lerpf(r.position.x, r.end.x, float(k + 1) / panels)
+				var up := k % 2 == 0
+				_beam(sink, "steel", Vector3(x, bottom if up else MAIN_Y - SLAB, z), Vector3(x1, MAIN_Y - SLAB if up else bottom, z), 0.18)
+		for k in panels:
+			var x := lerpf(r.position.x, r.end.x, (k + 0.5) / panels)
+			_beam(sink, "yellow", Vector3(x - 1.7, MAIN_Y + 0.55, z), Vector3(x + 1.7, MAIN_Y + 0.55, z), 0.04)
+	for k in panels + 1:
+		var x := lerpf(r.position.x, r.end.x, float(k) / panels)
+		_beam(sink, "steel", Vector3(x, bottom, r.position.y), Vector3(x, bottom, r.end.y), 0.25)
+		_beam(sink, "steel", Vector3(x, top, r.position.y), Vector3(x, top, r.end.y), 0.18)
+	_cyl(sink, "pipe", Vector3(r.position.x, MAIN_Y - 1.2, r.position.y - 0.45), Vector3(r.end.x, MAIN_Y - 1.2, r.position.y - 0.45), 0.3, 10, false)
+	_box(sink, "dark", Vector3(r.get_center().x, MAIN_Y - 1.0, r.end.y + 0.4), Vector3(r.size.x, 0.12, 0.5))
+	_box(sink, "yellow", Vector3(r.get_center().x, MAIN_Y + 0.01, r.get_center().y), Vector3(r.size.x - 1.0, 0.02, 0.12))
+
+
+## Pont inférieur de l'annexe : unité de dessalement, groupe électrogène,
+## réservoirs verticaux d'eau douce, rack de tuyauterie.
+func _build_annex_cellar() -> void:
+	var y := CELLAR_Y
+	var water := _item("Desalination", 1)
+	_solid_box(water, "blue", Vector3(78.0, y + 1.4, 9.0), Vector3(7.0, 2.8, 3.2))
+	for k in 4:
+		_cyl(water, "pipe", Vector3(75.5 + k * 1.6, y + 2.8, 10.0), Vector3(75.5 + k * 1.6, y + 4.2, 10.0), 0.18, 8)
+	_box(water, "dark", Vector3(78.0, y + 1.6, 7.38), Vector3(5.0, 1.4, 0.05))
+	var generator := _item("AnnexGenerator", 1)
+	_solid_box(generator, "green", Vector3(89.0, y + 1.3, 10.0), Vector3(6.0, 2.6, 3.0))
+	for k in 6:
+		_box(generator, "dark", Vector3(86.6 + k * 0.9, y + 1.6, 8.48), Vector3(0.4, 1.6, 0.05))
+	_cyl(generator, "dark", Vector3(91.0, y + 2.6, 10.6), Vector3(91.0, y + 5.0, 10.6), 0.3, 8)
+	for at: Vector2 in [Vector2(85.0, -12.0), Vector2(90.0, -12.0), Vector2(95.0, -12.0)]:
+		var tank := _item("FreshWater", 1)
+		_cyl(tank, "white", Vector3(at.x, y, at.y), Vector3(at.x, y + 5.0, at.y), 1.6, 16)
+		_cyl(tank, "steel", Vector3(at.x, y + 5.0, at.y), Vector3(at.x, y + 5.3, at.y), 1.2, 16)
+		_beam(tank, "yellow", Vector3(at.x + 1.65, y, at.y), Vector3(at.x + 1.65, y + 5.0, at.y), 0.06)
+		_cyl_shape(_item_body(tank), Vector3(at.x, y + 2.5, at.y), 1.6, 5.0)
+	var rack := _item("AnnexPipeRack", 1)
+	var x := ANNEX.position.x + 2.0
+	while x <= ANNEX.end.x - 2.0:
+		for side: float in [-1.0, 1.0]:
+			_solid_box(rack, "steel", Vector3(x, y + 1.4, side), Vector3(0.3, 2.8, 0.3))
+		_box(rack, "steel", Vector3(x, y + 2.7, 0.0), Vector3(0.3, 0.3, 2.6))
+		x += 8.0
+	for k in 3:
+		var z := -0.6 + k * 0.6
+		_cyl(rack, "pipe" if k != 1 else "green", Vector3(ANNEX.position.x, y + 3.05, z), Vector3(ANNEX.end.x - 2.0, y + 3.05, z), 0.2, 8, false)
+	var drums := _item("AnnexDrums", 1)
+	for k in 6:
+		var at := Vector3(70.0 + (k % 3) * 0.75, y, -15.5 + (k / 3) * 0.75)
+		_cyl(drums, "blue" if k % 2 else "red", at, at + Vector3.UP * 1.0, 0.32, 10)
+	_shape(_item_body(drums), Vector3(70.75, y + 0.5, -15.1), Vector3(2.3, 1.0, 1.6))
+
+
+## Pont principal de l'annexe : conteneurs, mât de télécommunications,
+## treuil, caisses.
+func _build_annex_main() -> void:
+	var y := MAIN_Y
+	_container("AnnexContainerA", Vector3(97.0, y, -12.0), "green", 1)
+	_container("AnnexContainerB", Vector3(97.0, y + 2.6, -12.0), "blue", 1)
+	var mast := _item("TelecomMast", 2)
+	var foot := Vector3(98.5, y, 14.5)
+	_solid_box(mast, "dark", foot + Vector3(0, 0.3, 0), Vector3(2.4, 0.6, 2.4))
+	for corner: Vector2 in [Vector2(-0.8, -0.8), Vector2(0.8, -0.8), Vector2(-0.8, 0.8), Vector2(0.8, 0.8)]:
+		_beam(mast, "red", foot + Vector3(corner.x, 0.6, corner.y), foot + Vector3(corner.x * 0.25, 16.0, corner.y * 0.25), 0.12)
+	for k in 7:
+		var h := 2.0 + k * 2.0
+		var w := lerpf(0.8, 0.2, h / 16.0)
+		_box(mast, "white" if k % 2 else "red", foot + Vector3(0, h, 0), Vector3(w * 2.0, 0.1, w * 2.0))
+	for k in 2:
+		_cyl(mast, "white", foot + Vector3(0.3, 12.0 + k * 2.5, 0), foot + Vector3(1.0, 12.0 + k * 2.5, 0), 0.45, 12)
+	_box(mast, "lamp", foot + Vector3(0, 16.2, 0), Vector3(0.3, 0.3, 0.3))
+	var winch := _item("AnnexWinch", 2)
+	_solid_box(winch, "yellow", Vector3(70.0, y + 0.6, 14.5), Vector3(2.2, 1.2, 1.6))
+	_cyl(winch, "dark", Vector3(69.0, y + 1.3, 14.5), Vector3(71.0, y + 1.3, 14.5), 0.5, 12)
+	var crates := _item("AnnexCrates", 2)
+	_solid_box(crates, "rust", Vector3(70.5, y + 0.6, -16.4), Vector3(2.4, 1.2, 1.6))
+	_solid_box(crates, "blue", Vector3(73.1, y + 0.6, -16.4), Vector3(2.4, 1.2, 1.6))
+
+
+## Quartiers d'habitation : couchettes superposées le long du mur nord,
+## casiers, table, réfrigérateur.
+func _build_accommodation() -> void:
+	var y := MAIN_Y
+	var r := ACCOMMODATION
+	var center := r.get_center()
+	var doors: Array[Vector3] = [Vector3(0, -5, 0), Vector3(0, 4, 0)]
+	var windows: Array[Vector2] = [Vector2(2, -6.0), Vector2(2, 0.0), Vector2(2, 6.0), Vector2(0, -1.0), Vector2(1, 0.0), Vector2(3, 0.0)]
+	accommodation = _building("Accommodation", Vector3(center.x, y, center.y), r.size, doors, windows, 2)
+	var sink := _item("AccommodationFurniture", 2)
+	var north := r.position.y + 0.65
+	for x: float in [r.position.x + 2.0, r.position.x + 4.6, r.position.x + 7.2, r.position.x + 9.8, r.position.x + 12.4, r.position.x + 15.0]:
+		for level_y: float in [0.45, 1.5]:
+			_box(sink, "dark", Vector3(x, y + level_y - 0.06, north), Vector3(2.0, 0.08, 0.95))
+			_box(sink, "blue", Vector3(x, y + level_y + 0.04, north), Vector3(1.9, 0.12, 0.85))
+			_box(sink, "white", Vector3(x - 0.75, y + level_y + 0.13, north), Vector3(0.3, 0.08, 0.55))
+		for dx: float in [-0.95, 0.95]:
+			for dz: float in [-0.45, 0.45]:
+				_beam(sink, "dark", Vector3(x + dx, y, north + dz), Vector3(x + dx, y + 2.0, north + dz), 0.05)
+		_shape(_item_body(sink), Vector3(x, y + 1.0, north), Vector3(2.0, 2.0, 0.95))
+	_lockers(sink, Vector3(r.position.x + 0.3, y, center.y + 0.8), Vector3(1, 0, 0), 5)
+	var table := Vector3(center.x + 1.0, y, center.y + 1.6)
+	_solid_box(sink, "white", table + Vector3(0, 0.74, 0), Vector3(3.2, 0.06, 1.0))
+	for dx: float in [-1.4, 1.4]:
+		_box(sink, "dark", table + Vector3(dx, 0.37, 0), Vector3(0.08, 0.74, 0.8))
+	_solid_box(sink, "white", Vector3(r.end.x - 0.6, y + 0.9, r.end.y - 0.6), Vector3(0.8, 1.8, 0.7))
+
+
+## Cantine : longue table et bancs, plan de travail et fourneau contre le
+## mur est, réfrigérateurs.
+func _build_galley() -> void:
+	var y := MAIN_Y
+	var r := GALLEY
+	var center := r.get_center()
+	var doors: Array[Vector3] = [Vector3(2, -3, 0), Vector3(3, 0, 0)]
+	var windows: Array[Vector2] = [Vector2(0, -2.0), Vector2(0, 3.0), Vector2(1, 0.0)]
+	galley = _building("Galley", Vector3(center.x, y, center.y), r.size, doors, windows, 2)
+	var sink := _item("GalleyFurniture", 2)
+	var table := Vector3(center.x - 1.5, y, center.y + 0.5)
+	_solid_box(sink, "white", table + Vector3(0, 0.74, 0), Vector3(5.0, 0.06, 1.0))
+	for dx: float in [-2.2, 2.2]:
+		_box(sink, "dark", table + Vector3(dx, 0.37, 0), Vector3(0.08, 0.74, 0.8))
+	for dz: float in [-0.85, 0.85]:
+		_box(sink, "dark", table + Vector3(0, 0.44, dz), Vector3(4.8, 0.05, 0.3))
+	_shape(_item_body(sink), table + Vector3(0, 0.37, 0), Vector3(5.0, 0.74, 2.0))
+	var east := r.end.x - 0.45
+	_solid_box(sink, "steel", Vector3(east, y + 0.45, center.y), Vector3(0.7, 0.9, 4.5))
+	_box(sink, "black", Vector3(east, y + 0.92, center.y - 1.2), Vector3(0.6, 0.04, 1.2))
+	_box(sink, "steel", Vector3(east, y + 1.8, center.y - 1.2), Vector3(0.6, 0.3, 1.2))
+	for k in 2:
+		_solid_box(sink, "white", Vector3(east, y + 0.95, r.position.y + 0.5 + k * 0.85), Vector3(0.7, 1.9, 0.8))

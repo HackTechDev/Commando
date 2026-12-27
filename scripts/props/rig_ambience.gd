@@ -66,7 +66,8 @@ void fragment() {
 	material.shader = shader
 	material.set_shader_parameter(&"inner", FOAM_INNER)
 	material.set_shader_parameter(&"outer", FOAM_OUTER)
-	for leg: Vector2 in OilRig.LEGS:
+	var rig := get_parent() as OilRig
+	for leg: Vector2 in rig.all_legs() if rig else OilRig.LEGS:
 		var disc := MeshInstance3D.new()
 		disc.name = "Foam"
 		var plane := PlaneMesh.new()

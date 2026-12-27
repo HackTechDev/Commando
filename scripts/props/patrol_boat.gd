@@ -17,11 +17,17 @@ extends Sabre
 ## - la navigation : en eau profonde seulement, droit vers le point visé ou
 ##   en contournant la terre (`CraftRoute`). Amarrée, elle déborde d'abord du quai (`CAST_OFF`), amarres
 ##   larguées ; elle vire lentement (`BOAT_TURN`) ;
+## - l'accostage : un clic sur un quai (ou dans l'eau tout contre) lui
+##   trouve une place bâbord à quai (`_find_berth`) ; elle s'y range en
+##   arrivant par l'arrière, dans l'axe du quai, puis s'amarre ;
 ## - les dégâts : ni pneus ni moteur à toucher ; les balles l'entament à
 ##   peine (`BULLET_SHARE`), une charge contre la coque l'envoie par le fond
 ##   (`blast`). Coulée, elle prend de la gîte, s'enfonce, et l'objectif
 ##   `objective_id` est rempli.
 ## Ni plateau, ni missile, ni 7,62, ni transport aérien, ni VIP.
+##
+## Équipage de départ (`start_crew`) : ces opérateurs sont à bord au début
+## de la partie, le premier à la barre ; la vedette est alors au large.
 ##
 ## Sa coque arrête les nageurs. Volée, elle remplit aussi son objectif en
 ## emmenant l'équipe dans la zone d'exfiltration (`SwimExit`).
@@ -52,6 +58,10 @@ const HOUSE_SEAT := 2
 const BOAT_SEAT_ORDER: Array[int] = [0, 2, 3, 4, 5, 1]
 ## Pied de la passerelle (sur le quai), par où l'on monte et descend.
 const GANGWAY := Vector3(-3.4, 0.0, 4.25)
+## Accostage : distance (m) où l'on cherche le bord du quai autour du point
+## visé, et longueur (m) de la dernière ligne droite le long du quai.
+const BERTH_SEARCH := 8.0
+const BERTH_RUN := 14.0
 ## Canon de 20 mm : portée, dégâts, rafale.
 const CANNON_RANGE := 60.0
 const CANNON_DAMAGE := 90.0
@@ -63,9 +73,14 @@ const CANNON_ARC := 2.2
 @export var objective_id: StringName = &""
 ## Numéro de coque.
 @export var hull_number: String = "P 21"
+## Opérateurs à bord au début de la partie (le premier à la barre).
+@export var start_crew: Array[NodePath] = []
 
 ## Reste à s'écarter du quai (m).
 var _cast_off_left: float = 0.0
+## Place à quai visée (`_berthing`) : elle s'y range à l'arrivée.
+var _berth: Transform3D
+var _berthing: bool = false
 
 
 func _ready() -> void:
@@ -99,6 +114,22 @@ func _ready() -> void:
 	_gun.covers = _cannon_covers
 	_watch_night()
 	_build_headlights()
+	if not start_crew.is_empty() and not QuickSave.is_resuming():
+		_board_start_crew.call_deferred()
+	# Au large : ni amarres ni passerelle.
+	_sync_moorings.call_deferred()
+
+
+func _sync_moorings() -> void:
+	if is_inside_tree():
+		_boat_model().moored = is_moored()
+
+
+func _board_start_crew() -> void:
+	for i in start_crew.size():
+		var unit := get_node_or_null(start_crew[i]) as Commando
+		if unit and not unit.is_dead:
+			seat(unit, HELM_SEAT if i == 0 else -1)
 
 
 func _boat_model() -> PatrolBoatModel:
@@ -265,12 +296,26 @@ func is_moored() -> bool:
 	return not _deep(to_global(Vector3(-HALF.x - 1.5, 0.0, 0.0)))
 
 
-## Route droite jusqu'à `target`, en eau profonde d'un bout à l'autre (à
-## partir du point où elle aura débordé du quai).
+## Route jusqu'à `target` ; sur un quai, ou si l'eau visée est trop près
+## de la terre pour y mener, jusqu'à une place à quai.
 func _set_path(target: Vector3) -> String:
 	target.y = global_position.y
-	if not _deep(target):
+	_berthing = false
+	if _deep(target):
+		var problem := _route_to(target)
+		if problem == "":
+			return ""
+		var near: Variant = _find_berth(target)
+		return problem if near == null else _set_berth_path(near)
+	var berth: Variant = _find_berth(target)
+	if berth == null:
 		return "la vedette ne navigue qu'en eau profonde"
+	return _set_berth_path(berth)
+
+
+## Route droite jusqu'à `target`, en eau profonde d'un bout à l'autre (à
+## partir du point où elle aura débordé du quai).
+func _route_to(target: Vector3) -> String:
 	var cast_off := CAST_OFF if is_moored() else 0.0
 	var from := global_position + global_basis.x * cast_off
 	if cast_off > 0.0 and not _afloat(Transform3D(global_basis, from)):
@@ -300,6 +345,108 @@ func _begin_driving() -> void:
 	super()
 	# Amarres larguées, passerelle rentrée.
 	_boat_model().moored = false
+
+
+## Arrivée à sa place à quai : elle s'y range et s'amarre.
+func stop_driving() -> void:
+	var arrived := is_driving and _berthing and global_position.distance_to(_berth.origin) < 4.0
+	_berthing = false
+	super()
+	if arrived:
+		global_transform = Transform3D(_berth.basis, Vector3(_berth.origin.x, global_position.y, _berth.origin.z))
+		_boat_model().moored = true
+		_carry_crew()
+
+
+# --- Accostage ------------------------------------------------------------------
+
+## Point le plus proche de `from` (16 directions, pas de 0,5 m, jusqu'à
+## `reach` m) en eau profonde si `deep`, hors de l'eau sinon ; null si aucun.
+func _nearest(from: Vector3, deep: bool, reach: float) -> Variant:
+	var distance := 0.5
+	while distance <= reach:
+		for k in 16:
+			var angle := TAU * k / 16.0
+			var point := from + Vector3(cos(angle), 0.0, sin(angle)) * distance
+			if _deep(point) == deep:
+				return point
+		distance += 0.5
+	return null
+
+
+## Bord du quai : premier point en eau profonde de `from` vers `normal`.
+func _edge(from: Vector3, normal: Vector3) -> Variant:
+	var distance := 0.0
+	while distance <= BERTH_SEARCH:
+		var point := from + normal * distance
+		if _deep(point):
+			return point
+		distance += 0.25
+	return null
+
+
+## Place à quai près de `target` (sur le quai, ou dans l'eau tout contre) :
+## bâbord contre le bord, l'axe à `PatrolBoatModel.QUAY` m, à flot et
+## dégagée ; null si aucune.
+func _find_berth(target: Vector3) -> Variant:
+	var land := target
+	if _deep(target):
+		var shore: Variant = _nearest(target, false, 4.0)
+		if shore == null:
+			return null
+		land = shore
+	var water: Variant = _nearest(land, true, BERTH_SEARCH)
+	if water == null:
+		return null
+	var normal := ((water as Vector3) - land) * Vector3(1, 0, 1)
+	normal = normal.normalized()
+	# Direction du bord : deux points du bord de part et d'autre.
+	var side := Vector3.UP.cross(normal)
+	var a: Variant = _edge(land - side * 3.0 - normal * 2.0, normal)
+	var b: Variant = _edge(land + side * 3.0 - normal * 2.0, normal)
+	if a != null and b != null and (a as Vector3).distance_to(b as Vector3) > 1.0:
+		var along := ((b as Vector3) - (a as Vector3)).normalized()
+		var refined := Vector3(along.z, 0.0, -along.x)
+		normal = refined if refined.dot(normal) > 0.0 else -refined
+	var edge: Variant = _edge(land - normal * 2.0, normal)
+	if edge == null:
+		return null
+	var origin := (edge as Vector3) + normal * PatrolBoatModel.QUAY
+	origin.y = global_position.y
+	var berth := Transform3D(Basis(normal, Vector3.UP, normal.cross(Vector3.UP)), origin)
+	if not _afloat(berth) or VehicleClearance.hits(self, berth, footprint(), body_rids()):
+		return null
+	return berth
+
+
+## Chemin d'accostage : route jusqu'au large de la place, dans l'axe du quai,
+## puis ligne droite jusqu'à elle.
+func _set_berth_path(berth: Transform3D) -> String:
+	var back := berth.basis.z
+	var lineup := berth.origin + back * BERTH_RUN
+	var offing := berth.origin + back * (BERTH_RUN * 2.0) + berth.basis.x * 2.0
+	var steps := 12
+	for k in steps + 1:
+		var frame := Transform3D(berth.basis, berth.origin.lerp(lineup, float(k) / steps))
+		if not _afloat(frame) or VehicleClearance.hits(self, frame, footprint(), body_rids()):
+			return "pas la place d'accoster"
+	if global_position.distance_to(lineup) > BERTH_RUN:
+		var problem := _route_to(offing)
+		if problem != "":
+			return problem
+		_path.append(lineup)
+	else:
+		_cast_off_left = CAST_OFF if is_moored() else 0.0
+		_path = PackedVector3Array([global_position, lineup])
+		_path_index = 1
+		_blocked_left = BLOCK_GIVE_UP
+		_stuck_left = STUCK_GIVE_UP
+		_reverse_left = 0.0
+		_maneuvers = 0
+	_path.append(berth.origin - back * (WAYPOINT_REACH + 1.0))
+	_berth = berth
+	_berthing = true
+	return ""
 
 
 ## Un pas de navigation : elle déborde du quai, puis vire vers le point et
