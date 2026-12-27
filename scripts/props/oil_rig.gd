@@ -221,6 +221,8 @@ var machinery: Building
 ## Haut des murs et toit du hangar de l'annexe : effacés quand un opérateur
 ## est dedans.
 var hangar_shell: Node3D
+## Remorquage du convertible entre l'hélipont et le hangar de l'annexe.
+var hangar_tow: HangarTow
 
 var _materials: Dictionary = {}
 ## Lots de géométrie : {node, level, tools: {matière: SurfaceTool}, shadow}.
@@ -2550,11 +2552,11 @@ func _build_annex_hangar() -> void:
 		var at := Vector3(ex - 0.6 - (k % 2) * 0.75, y, r.position.y + 17.0 + (k / 2) * 0.75)
 		_cyl(kit, "blue", at, at + Vector3.UP * 1.0, 0.32, 10)
 	_shape(_item_body(kit), Vector3(ex - 0.95, y + 0.5, r.position.y + 17.4), Vector3(1.6, 1.0, 1.6))
-	# Tracteur de piste, timon vers la baie.
-	var tug := Vector3(center.x + 7.0, y, r.position.y + 4.0)
-	_solid_box(kit, "yellow", tug + Vector3(0, 0.6, 0), Vector3(1.8, 0.8, 3.0))
-	_box(kit, "dark", tug + Vector3(0, 1.3, 0.6), Vector3(1.4, 0.6, 1.0))
-	for corner: Vector2 in [Vector2(-1, -1), Vector2(1, -1), Vector2(-1, 1), Vector2(1, 1)]:
-		var wheel := tug + Vector3(corner.x * 0.95, 0.35, corner.y * 1.0)
-		_cyl(kit, "black", wheel - Vector3(0.15, 0, 0), wheel + Vector3(0.15, 0, 0), 0.35, 10)
-	_beam(kit, "steel", tug + Vector3(0, 0.5, 1.5), tug + Vector3(0, 0.3, 3.5), 0.12)
+	# Tracteur de piste et poste de commande du remorquage.
+	hangar_tow = HangarTow.new()
+	hangar_tow.name = "HangarTow"
+	hangar_tow.pad_point = to_global(Vector3(ANNEX_HELI.get_center().x, y, ANNEX_HELI.get_center().y))
+	hangar_tow.inside_point = to_global(Vector3(center.x, y, r.position.y + 13.2))
+	hangar_tow.post = to_global(Vector3(r.end.x - 1.4, y, r.end.y - 2.3))
+	hangar_tow.park = to_global(Vector3(center.x + 8.5, y, r.position.y + 4.2))
+	add_child(hangar_tow)

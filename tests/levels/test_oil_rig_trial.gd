@@ -85,6 +85,28 @@ func test_hangar_opens_on_the_helideck_and_shows_its_inside() -> void:
 	assert_false(_rig().hangar_shell.visible, "toit effacé, opérateur dedans")
 
 
+func test_tractor_tows_the_convertible_in_and_out_for_take_off() -> void:
+	await load_level(MAP)
+	var tow := _rig().hangar_tow
+	var craft := node("NavigationRegion3D/Convertible") as Tiltrotor
+	await frames(5)
+	assert_eq(tow.aircraft, craft, "appareil attelé au hangar")
+	assert_false(tow.holds(craft), "posé dehors")
+	var units: Array[Commando] = [node("Units/Alpha") as Commando, node("Units/Bravo") as Commando, node("Units/Charlie") as Commando]
+	units[0].global_position = tow.post
+	await frames_until(func() -> bool: return tow.is_towing(), 120)
+	units[0].global_position = Vector3(81.0, OilRig.UPPER_Y, -50.0)
+	await frames_until(func() -> bool: return not tow.is_towing(), 1800)
+	assert_true(tow.holds(craft), "rentré au hangar")
+	for i in 3:
+		units[i].global_position = craft.cabin_point(i)
+	await frames(20)
+	assert_true(craft.take_off(units[0]), "décollage ordonné dans le hangar")
+	await frames_until(func() -> bool: return craft.is_flying, 1800)
+	assert_true(craft.is_flying, "sorti puis parti")
+	assert_false(tow.holds(craft), "sorti du hangar")
+
+
 func test_hovercraft_rests_at_its_dock_with_the_ramp_on_the_berth() -> void:
 	await load_level(MAP)
 	var dock := node("NavigationRegion3D/HovercraftDock") as HovercraftDock

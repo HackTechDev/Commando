@@ -464,6 +464,9 @@ var _tour_lands: bool = true
 ## (`dock`, `undock`) ; côté par où il passe (±1), essais d'attente, position et
 ## cap au bout des trajets déjà programmés.
 var docked_in: FlyingShip
+## Remorquage vers un hangar (`HangarTow`), ou null : rangé dedans, un
+## décollage le sort d'abord.
+var hangar: HangarTow
 var docking: FlyingShip
 var _dock_side: float = 1.0
 var _dock_tries: int = 0
@@ -888,6 +891,8 @@ func take_off_problem() -> String:
 		return "appareil endommagé"
 	if is_airborne or is_moving:
 		return "atterrir d'abord"
+	if hangar and hangar.is_towing():
+		return "remorquage en cours"
 	var aboard := passengers()
 	if aboard.is_empty():
 		return "personne à bord"
@@ -906,6 +911,8 @@ func take_off_problem() -> String:
 func take_off(pilot: Commando) -> bool:
 	if take_off_problem() != "":
 		return false
+	if hangar and hangar.holds(self):
+		return hangar.tow_out_then(take_off.bind(pilot))
 	if not is_ramp_closed:
 		_apply_ramp(true, true)
 	is_flying = true
@@ -948,6 +955,8 @@ func body_rids() -> Array[RID]:
 func rise_problem() -> String:
 	if docked_in:
 		return "garé dans la soute : sortir d'abord"
+	if hangar and hangar.is_towing():
+		return "remorquage en cours"
 	return _start_problem()
 
 
@@ -975,6 +984,8 @@ func _start_problem() -> String:
 func rise() -> bool:
 	if rise_problem() != "":
 		return false
+	if hangar and hangar.holds(self):
+		return hangar.tow_out_then(rise)
 	ground_y = global_position.y
 	hover_height = HOVER_LEVELS[0]
 	_move_to_height(ground_y + hover_height, true)

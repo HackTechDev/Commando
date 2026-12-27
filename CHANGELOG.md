@@ -3768,3 +3768,8 @@
 ## Hangar du convertible
 
 - Avec `OilRig.habitation`, l'hélipont de l'annexe se prolonge au nord par un hangar à la taille du convertible : trois murs en bardage sur ossature, toit à deux pans, baie de 23 m sous un rideau relevé, ouverte sur la zone de pose. Dedans : établi, armoires à outils, pales de rechange, fûts, tracteur de piste, projecteurs. Le haut des murs et le toit s'effacent quand un opérateur est dedans.
+
+## Remorquage du convertible au hangar
+
+- `HangarTow` : un opérateur sur le disque jaune du poste, contre le mur du hangar de l'annexe, fait rentrer ou sortir le convertible par le tracteur de piste (qui s'attelle au nez, remorque, puis revient se garer). L'équipe à bord voyage dans la soute. Le passage doit être libre.
+- Un décollage ou un vol stationnaire ordonné dans le hangar sort d'abord l'appareil (`Tiltrotor.hangar`), puis il part.
