@@ -63,6 +63,9 @@ var gunner: Commando
 var crew: Enemy
 ## Détruite par une explosion : plus personne ne la sert.
 var is_destroyed: bool = false
+## Courant (tourelle stabilisée, alimentée par sa plateforme) : coupé,
+## elle ne tire plus.
+var powered: bool = true
 var _pivot: Node3D
 var _body: StaticBody3D
 var _station_mark: MeshInstance3D
@@ -135,9 +138,10 @@ func _physics_process(delta: float) -> void:
 		gunner = unit
 		if unit:
 			EventBus.radio_message.emit("%s : « À la mitrailleuse. »" % unit.display_name)
-	gun.update(delta, unit != null)
-	if unit:
+	gun.update(delta, unit != null and powered)
+	if unit or not powered:
 		crew = null
+		_target = null
 		return
 	_cooldown = maxf(_cooldown - delta, 0.0)
 	_scan_left -= delta

@@ -137,6 +137,26 @@ func test_enemy_crew_fires_the_turret_until_it_is_blown_up() -> void:
 	assert_true(turret.is_destroyed, "détruite par l'explosion")
 
 
+func test_switchboard_and_generators_cut_the_power_for_a_while() -> void:
+	await load_level(MAP)
+	var rig := _rig()
+	var post := rig.to_global(rig.switchboard_point())
+	assert_lt(_reach(post), 1.0, "tableau électrique accessible")
+	var turret := node("NavigationRegion3D/TurretMainSE") as DefenseTurret
+	var platform := node("NavigationRegion3D/PlatformNW") as TurretPlatform
+	(node("Units/Alpha") as Commando).global_position = post
+	await frames_until(func() -> bool: return not rig.is_powered(), 120)
+	assert_false(rig.is_powered(), "courant coupé au tableau")
+	assert_false(turret.powered, "tourelle de la plateforme éteinte")
+	assert_true(platform.turret.powered, "plateforme en mer : son propre courant")
+	rig.power_left = 0.1
+	await frames(20)
+	assert_true(rig.is_powered(), "le courant revient")
+	assert_true(turret.powered, "tourelle rallumée")
+	rig.blast(rig.to_global(Vector3(OilRig.MACHINERY.position.x + 6.5, OilRig.CELLAR_Y + 1.0, OilRig.MACHINERY.position.y + 2.6)), 3.0)
+	assert_almost_eq(rig.power_left, OilRig.GENERATOR_CUT_TIME, 0.1, "charge sur les turbogénérateurs : longue coupure")
+
+
 func test_convertible_waits_on_the_annex_helideck() -> void:
 	await load_level(MAP)
 	var craft := node("NavigationRegion3D/Convertible") as Tiltrotor

@@ -154,6 +154,12 @@ const GALLEY := Rect2(84, 5, 12, 7)
 ## Habitation : bloc à étages (centre), machinerie, hélipont du
 ## convertible et escalier qui y mène.
 const QUARTERS_BLOCK := Vector3(81.0, MAIN_Y, -2.0)
+## Coupure de courant : durée (s) depuis le tableau de la machinerie, après
+## une explosion sur les turbogénérateurs (le groupe de secours redémarre
+## ensuite) ; rayon (m) du poste du tableau.
+const POWER_CUT_TIME := 75.0
+const GENERATOR_CUT_TIME := 180.0
+const SWITCHBOARD_REACH := 0.7
 const MACHINERY := Rect2(73, 3, 20, 12)
 const ANNEX_HELI := Rect2(68, -45.7, 26, 26)
 const ANNEX_HELI_STAIR: Array = [MAIN_Y, UPPER_Y, Vector2(72, -18), Vector2(1, 0), Vector2(0, -1), 2]
@@ -223,6 +229,10 @@ var machinery: Building
 var hangar_shell: Node3D
 ## Remorquage du convertible entre l'hélipont et le hangar de l'annexe.
 var hangar_tow: HangarTow
+## Courant coupé encore pendant ce temps (s) ; 0 : courant.
+var power_left: float = 0.0
+var _lamp_lights: Array[Light3D] = []
+var _switchboard_latched: bool = false
 
 var _materials: Dictionary = {}
 ## Lots de géométrie : {node, level, tools: {matière: SurfaceTool}, shadow}.
@@ -1511,6 +1521,7 @@ func _lamp(level: int, at: Vector3, energy: float, reach: float, color: Color = 
 	light.omni_range = reach
 	light.position = at
 	_decor_node(level).add_child(light)
+	_lamp_lights.append(light)
 
 
 func _build_lamps() -> void:
@@ -1765,9 +1776,15 @@ func _physics_process(delta: float) -> void:
 			_settled = false
 		_update_content()
 		_update_hangar()
+		_watch_switchboard()
 		_check_objectives()
 		_check_valve()
 	_animate_motion(delta)
+	if power_left > 0.0:
+		power_left = maxf(power_left - delta, 0.0)
+		if power_left <= 0.0:
+			_apply_power(true)
+			EventBus.radio_message.emit("Radio ennemie : « Groupe de secours en route, le courant revient. »")
 	if alarm:
 		_update_alarm(delta)
 	if evacuation_left >= 0.0 and not is_blown:
@@ -1845,6 +1862,7 @@ func raise_general_alarm(at: Vector3) -> void:
 ## Souffle d'une explosion (`Explosion`) : embrase les sites de sabotage
 ## tout près.
 func blast(at: Vector3, radius: float) -> void:
+	_blast_generators(at, radius)
 	if sabotage_objective == &"" or is_blown:
 		return
 	var local := to_local(at)
@@ -1971,7 +1989,8 @@ func _build_fire(center: Vector3, half: Vector2) -> void:
 
 func save_state() -> Dictionary:
 	return {"flare": flare_lit, "valve_objective": valve_objective, "sabotaged": sabotaged.duplicate(), "evacuation": evacuation_left, "blown": is_blown,
-		"landing": landing_objective, "control": control_objective, "taken": _control_taken, "radio": _radio_taken, "alarm": alarm_raised, "alarm_left": _alarm_left, "siren": _siren_left}
+		"landing": landing_objective, "control": control_objective, "taken": _control_taken, "radio": _radio_taken, "alarm": alarm_raised, "alarm_left": _alarm_left, "siren": _siren_left,
+		"power_left": power_left}
 
 
 func load_state(data: Dictionary) -> void:
@@ -1994,6 +2013,8 @@ func load_state(data: Dictionary) -> void:
 	alarm_raised = data.get("alarm", alarm_raised)
 	_alarm_left = data.get("alarm_left", _alarm_left)
 	_siren_left = data.get("siren", _siren_left)
+	power_left = data.get("power_left", 0.0)
+	_apply_power(power_left <= 0.0)
 
 
 ## Niveau à afficher en coupe : le plus bas pont couvert où se trouve un
@@ -2354,6 +2375,9 @@ func _build_machinery() -> void:
 		var at := Vector3(r.position.x + 13.0 + k * 1.0, y + 1.0, r.end.y - 0.45)
 		_solid_box(sink, "white", at, Vector3(0.9, 2.0, 0.6))
 		_box(sink, "lamp", at + Vector3(0.0, 0.6, -0.31), Vector3(0.5, 0.08, 0.02))
+	# Poste du tableau : s'y tenir coupe le courant (`_watch_switchboard`).
+	var post := switchboard_point()
+	_cyl(_decor[1], "yellow", post + Vector3.UP * 0.01, post + Vector3.UP * 0.03, 0.4, 16)
 	# Pompe sur socle.
 	_solid_box(sink, "dark", Vector3(r.position.x + 14.5, y + 0.2, center.y), Vector3(3.0, 0.4, 1.4))
 	_cyl(sink, "red", Vector3(r.position.x + 13.4, y + 0.9, center.y), Vector3(r.position.x + 15.6, y + 0.9, center.y), 0.45, 12)
@@ -2560,3 +2584,84 @@ func _build_annex_hangar() -> void:
 	hangar_tow.post = to_global(Vector3(r.end.x - 1.4, y, r.end.y - 2.3))
 	hangar_tow.park = to_global(Vector3(center.x + 8.5, y, r.position.y + 4.2))
 	add_child(hangar_tow)
+
+
+# --- Courant ----------------------------------------------------------------------
+
+## Vrai si la plateforme a du courant.
+func is_powered() -> bool:
+	return power_left <= 0.0
+
+
+## Poste du tableau électrique de la machinerie (repère de la plateforme).
+func switchboard_point() -> Vector3:
+	return Vector3(MACHINERY.position.x + 15.0, CELLAR_Y, MACHINERY.end.y - 1.6)
+
+
+## Coupe le courant `seconds` s : lampes, projecteurs et tourelles de la
+## plateforme s'éteignent ; un garde au calme vient voir le tableau.
+func cut_power(seconds: float) -> void:
+	var was_on := is_powered()
+	power_left = maxf(power_left, seconds)
+	if not was_on:
+		return
+	_apply_power(false)
+	EventBus.radio_message.emit("Radio ennemie : « Coupure de courant sur la plateforme ! »")
+	var spot := to_global(switchboard_point())
+	var guard := StreetLamp.nearest_guard(get_tree(), spot, 60.0)
+	if guard:
+		guard.send_on_errand(spot + Vector3(0.0, 0.0, -0.8), spot + Vector3(0.0, 1.0, 1.0), 10.0)
+
+
+func _apply_power(on: bool) -> void:
+	for light in _lamp_lights:
+		if is_instance_valid(light):
+			light.visible = on
+	var lamp := _materials.get("lamp") as StandardMaterial3D
+	if lamp:
+		lamp.emission_enabled = on
+	for node in get_tree().get_nodes_in_group(Searchlight.GROUP):
+		var searchlight := node as Searchlight
+		if searchlight and level_of(searchlight.global_position) >= 0:
+			searchlight.powered = on
+	for node in get_tree().get_nodes_in_group(DefenseTurret.GROUP):
+		var turret := node as DefenseTurret
+		if turret and level_of(turret.global_position + Vector3.UP * 0.3) >= 0:
+			turret.powered = on
+
+
+## Opérateur sur le poste du tableau électrique : courant coupé (il doit en
+## descendre pour recommencer).
+func _watch_switchboard() -> void:
+	if not (annex and habitation):
+		return
+	var post := to_global(switchboard_point())
+	var on_post: Commando = null
+	for node in get_tree().get_nodes_in_group(&"commandos"):
+		var unit := node as Commando
+		if unit and not unit.is_dead:
+			var offset := unit.global_position - post
+			if absf(offset.y) < 1.0 and Vector2(offset.x, offset.z).length() < SWITCHBOARD_REACH:
+				on_post = unit
+				break
+	if on_post == null:
+		_switchboard_latched = false
+		return
+	if _switchboard_latched:
+		return
+	_switchboard_latched = true
+	if is_powered():
+		EventBus.radio_message.emit("%s : « Je coupe le courant. »" % on_post.display_name)
+		cut_power(POWER_CUT_TIME)
+
+
+## Explosion sur les turbogénérateurs de la machinerie : longue coupure.
+func _blast_generators(at: Vector3, radius: float) -> void:
+	if not (annex and habitation):
+		return
+	var local := to_local(at)
+	for z: float in [MACHINERY.position.y + 2.6, MACHINERY.end.y - 2.6]:
+		var generator := Vector3(MACHINERY.position.x + 6.5, CELLAR_Y + 1.2, z)
+		if local.distance_to(generator) <= radius + 3.0:
+			cut_power(GENERATOR_CUT_TIME)
+			return

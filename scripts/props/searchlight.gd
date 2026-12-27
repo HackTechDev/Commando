@@ -39,6 +39,9 @@ const BREAK_NOISE := 10.0
 
 ## Lanterne brisée par une balle.
 var broken: bool = false
+## Courant : coupé (plateforme privée de courant, `OilRig.cut_power`), le
+## projecteur s'éteint.
+var powered: bool = true
 var _time: float = 0.0
 var _head: Node3D
 var _beam: SpotLight3D
@@ -115,7 +118,7 @@ func _rebuild() -> void:
 
 ## Allumé : la nuit, lanterne intacte.
 func is_lit() -> bool:
-	return not broken and (Engine.is_editor_hint() or LevelRoot.is_night(self))
+	return not broken and powered and (Engine.is_editor_hint() or LevelRoot.is_night(self))
 
 
 ## Centre de la tache de lumière, au sol.

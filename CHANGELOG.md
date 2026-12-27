@@ -3777,3 +3777,7 @@
 ## Tourelles tenues par l'ennemi
 
 - `DefenseTurret` : un garde posté sur le disque du servant sert la tourelle dès qu'il est en alerte ; elle tire des rafales sur l'opérateur visible le plus proche dans son champ (portée réduite de nuit, moitié moins loin sur un homme couché, chance de toucher selon la distance et le couvert). Pour la neutraliser : abattre ou assommer le servant, ou la faire sauter (charge, grenade : canon affaissé, plus personne ne la sert). Détruite, elle le reste à la sauvegarde.
+
+## Coupure de courant de la plateforme
+
+- Avec `OilRig.habitation` : un opérateur sur le disque jaune devant le tableau électrique de la machinerie coupe le courant 75 s ; une charge (ou une grenade) sur les turbogénérateurs le coupe 3 min. Les lampes de la plateforme, ses projecteurs et ses tourelles s'éteignent, puis le groupe de secours rétablit le courant (annonces de la radio ennemie). Un garde au calme vient voir le tableau. Les plateformes armées en mer gardent leur courant.
