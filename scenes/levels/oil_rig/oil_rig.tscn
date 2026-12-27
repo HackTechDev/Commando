@@ -12,6 +12,7 @@
 [ext_resource type="Script" path="res://scripts/enemies/boat_patrol.gd" id="boat_patrol"]
 [ext_resource type="Script" path="res://scripts/props/supply_pickup.gd" id="supply"]
 [ext_resource type="Script" path="res://scripts/levels/reinforcements.gd" id="reinforcements"]
+[ext_resource type="Script" path="res://scripts/levels/guard_relief.gd" id="relief"]
 [ext_resource type="PackedScene" path="res://scenes/enemies/enemy.tscn" id="enemy"]
 
 [sub_resource type="Environment" id="env"]
@@ -299,6 +300,28 @@ stationary = true
 [node name="HeliLookout" parent="Enemies" instance=ExtResource("enemy")]
 transform = Transform3D(-1.0000, 0, -0.0000, 0, 1, 0, 0.0000, 0, -1.0000, -36, 31, 8)
 stationary = true
+
+[node name="ChatterA" parent="Enemies" node_paths=PackedStringArray("talk_partner") instance=ExtResource("enemy")]
+transform = Transform3D(0.0000, 0, 1.0000, 0, 1, 0, -1.0000, 0, 0.0000, 25.4, 18, 7.4)
+stationary = true
+talk_partner = NodePath("../ChatterB")
+
+[node name="ChatterB" parent="Enemies" node_paths=PackedStringArray("talk_partner") instance=ExtResource("enemy")]
+transform = Transform3D(0.0000, 0, -1.0000, 0, 1, 0, 1.0000, 0, 0.0000, 27.0, 18, 7.4)
+stationary = true
+talk_partner = NodePath("../ChatterA")
+
+[node name="PontoonRelief" parent="Enemies" instance=ExtResource("enemy")]
+transform = Transform3D(0.0000, 0, -1.0000, 0, 1, 0, 1.0000, 0, 0.0000, 16.0, 10.0, 17.0)
+stationary = true
+
+[node name="GuardRelief" type="Node" parent="." node_paths=PackedStringArray("post", "relief")]
+script = ExtResource("relief")
+post = NodePath("../Enemies/PontoonGuard")
+relief = NodePath("../Enemies/PontoonRelief")
+interval = 240.0
+first_at = 150.0
+post_name = "du ponton"
 
 [node name="AlarmRadioRoom" type="Node3D" parent="Enemies"]
 transform = Transform3D(1.0000, 0, 0.0000, 0, 1, 0, -0.0000, 0, 1.0000, -21.0, 26.0, 10.5)

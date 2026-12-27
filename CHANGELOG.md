@@ -3662,3 +3662,9 @@
 - Un opérateur qui prend le local radio (sans ennemi debout dedans) avant leur arrivée coupe l'appel.
 - `Reinforcements.cancel()` et `is_counting()`.
 - Test `test_radio_room_calls_a_helicopter_until_an_operator_takes_it`.
+
+## Plateforme pétrolière : relève et bavardage
+
+- Deux gardes bavardent au pied des conteneurs du pont principal (`talk_partner`).
+- La sentinelle du ponton est relevée toutes les 4 min (la première à 2 min 30) par un garde qui se repose au pont inférieur (`GuardRelief`).
+- Test `test_chatting_guards_and_pontoon_relief`.

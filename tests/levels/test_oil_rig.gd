@@ -26,7 +26,7 @@ func test_map_holds_the_rig_the_hovercraft_and_the_garrison() -> void:
 	await load_level(MAP)
 	assert_not_null(_rig())
 	assert_not_null(node("NavigationRegion3D/Hovercraft") as Hovercraft)
-	assert_eq(get_tree().get_nodes_in_group(&"enemies").size(), 12, "douze gardes")
+	assert_eq(get_tree().get_nodes_in_group(&"enemies").size(), 15, "quinze gardes")
 	assert_not_null(_rig().control_room, "salle de contrôle")
 	var level_info := LevelCatalog.find((level as LevelRoot).level_key())
 	var ids := LevelCatalog.objectives_of(level_info).map(func(objective: Dictionary) -> String: return objective["id"])
@@ -247,3 +247,18 @@ func test_radio_room_calls_a_helicopter_until_an_operator_takes_it() -> void:
 	alpha.global_position = Vector3(-20, OilRig.UPPER_Y, 12)
 	assert_true(await frames_until(func() -> bool: return not rig.radio_call.is_counting(), 30), "local pris : appel coupé")
 	assert_false(rig.radio_call.arrived)
+
+
+func test_chatting_guards_and_pontoon_relief() -> void:
+	await load_level(MAP)
+	var a := node("Enemies/ChatterA") as Enemy
+	var b := node("Enemies/ChatterB") as Enemy
+	assert_eq(a.talk_partner, b)
+	assert_eq(b.talk_partner, a)
+	var relief := level.find_child("GuardRelief", false, false) as GuardRelief
+	assert_eq(relief.post, node("Enemies/PontoonGuard"))
+	assert_eq(relief.relief, node("Enemies/PontoonRelief"))
+	var map := level.get_world_3d().navigation_map
+	await frames(60)
+	var route := NavigationServer3D.map_get_path(map, relief.relief.global_position, relief.post.global_position, true)
+	assert_lt(route[route.size() - 1].distance_to(relief.post.global_position), 1.0, "le remplaçant descend au ponton")
