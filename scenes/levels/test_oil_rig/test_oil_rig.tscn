@@ -12,6 +12,7 @@
 [ext_resource type="Script" path="res://scripts/props/defense_turret.gd" id="turret"]
 [ext_resource type="Script" path="res://scripts/props/turret_platform.gd" id="turret_platform"]
 [ext_resource type="Script" path="res://scripts/props/supply_pickup.gd" id="supply"]
+[ext_resource type="Script" path="res://scripts/props/hovercraft_dock.gd" id="hovercraft_dock"]
 
 [sub_resource type="Environment" id="env"]
 background_mode = 1
@@ -101,10 +102,17 @@ size = Vector2(440, 176)
 depth = 20.0
 swell = 0.2
 
-[node name="SeaWest" type="Node3D" parent="NavigationRegion3D"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -98, 0, 34)
+[node name="SeaDockNorth" type="Node3D" parent="NavigationRegion3D"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -20, 0, 26)
 script = ExtResource("water")
-size = Vector2(196, 20)
+size = Vector2(40, 4)
+depth = 20.0
+swell = 0.2
+
+[node name="SeaWest" type="Node3D" parent="NavigationRegion3D"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -118, 0, 34)
+script = ExtResource("water")
+size = Vector2(156, 20)
 depth = 20.0
 swell = 0.2
 
@@ -129,8 +137,12 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 112.5, 0.0, 1.0)
 script = ExtResource("patrol_boat")
 hull_number = "P 17"
 
+[node name="HovercraftDock" type="Node3D" parent="NavigationRegion3D"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -20, 0, 36)
+script = ExtResource("hovercraft_dock")
+
 [node name="Hovercraft" type="StaticBody3D" parent="NavigationRegion3D"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 35.0, 0.0, 85.0)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -20.0, 0.0, 87.3)
 script = ExtResource("hovercraft")
 hull_number = "614"
 

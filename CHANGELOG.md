@@ -3755,3 +3755,8 @@
 - Plateformes armées (`TurretPlatform`) : quatre petites plateformes en mer autour du complexe, chacune avec une tourelle tournée vers le large et une échelle de nage.
 - L'aéroglisseur est à quai au ponton de la plateforme, la vedette à l'appontement de l'annexe.
 - Tests `test_oil_rig_trial.gd`.
+
+## Quai d'amarrage de l'aéroglisseur
+
+- Nouveau décor `HovercraftDock` : ponton flottant à la mesure du grand aéroglisseur, zone hachurée où poser la rampe (chevrons, flèches), grosses bittes, défenses, poste de carburant (citerne, pompe, enrouleur), guérite du chef de quai, manche à air, lampadaires, bouée. `berth_point()` donne où ranger l'aéroglisseur, `in_berth()` si un point est sur la zone.
+- Carte d'essai du complexe pétrolier : le quai est accolé à l'ouest du ponton de la plateforme, l'aéroglisseur y est rangé, rampe abaissée sur la zone.

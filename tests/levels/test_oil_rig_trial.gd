@@ -73,6 +73,17 @@ func test_turrets_and_sea_platforms_are_armed() -> void:
 	assert_eq(turret.gunner, bravo, "Bravo sert la tourelle")
 
 
+func test_hovercraft_rests_at_its_dock_with_the_ramp_on_the_berth() -> void:
+	await load_level(MAP)
+	var dock := node("NavigationRegion3D/HovercraftDock") as HovercraftDock
+	var craft := node("NavigationRegion3D/Hovercraft") as Hovercraft
+	var tip := craft.to_global(HovercraftModel.at(HovercraftModel.RAMP_TIP, 0.0, 0.0))
+	assert_true(dock.in_berth(tip), "rampe sur la zone hachurée")
+	assert_true(craft.ramp_down(), "rampe abaissée")
+	assert_lt(_reach(dock.to_global(Vector3(-15.0, HovercraftDock.TOP, -3.0))), 1.0, "quai relié au ponton")
+	assert_lt(_reach(tip), 1.0, "bas de la rampe")
+
+
 func test_convertible_waits_on_the_annex_helideck() -> void:
 	await load_level(MAP)
 	var craft := node("NavigationRegion3D/Convertible") as Tiltrotor
