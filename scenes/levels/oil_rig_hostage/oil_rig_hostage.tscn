@@ -27,6 +27,7 @@
 [ext_resource type="Script" path="res://scripts/props/lifeboat.gd" id="lifeboat"]
 [ext_resource type="Script" path="res://scripts/props/freight_lift.gd" id="freight_lift"]
 [ext_resource type="Script" path="res://scripts/props/security_camera.gd" id="security_camera"]
+[ext_resource type="Script" path="res://scripts/props/supply_helicopter.gd" id="supply_helicopter"]
 [ext_resource type="Script" path="res://scripts/levels/guard_schedule.gd" id="schedule"]
 [ext_resource type="Script" path="res://scripts/levels/guard_shift.gd" id="shift"]
 
@@ -284,6 +285,15 @@ sweep = 40.0
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 18, 22)
 script = ExtResource("security_camera")
 reach = 20.0
+
+[node name="SupplyHelicopter" type="Node3D" parent="NavigationRegion3D"]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, -43, 31, 0)
+script = ExtResource("supply_helicopter")
+arrive_after = 420.0
+stay_time = 120.0
+objective_id = &"rig_flown"
+ends_mission = true
+wait_for_vips = true
 
 [node name="GasLeak" type="Node3D" parent="NavigationRegion3D"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6, 18, 14)

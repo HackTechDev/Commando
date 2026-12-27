@@ -3851,3 +3851,9 @@
 ## Brouilleur aux transmissions
 
 - `Commando.use_jammer` dans la salle des transmissions du bloc ou le local radio d'une plateforme (`OilRig.jam_radio`) : un boîtier est posé, la radio de la plateforme est coupée quatre minutes. L'appel de renforts en cours tombe, l'alerte générale ne peut plus en lancer, sans avoir à prendre la salle de commandement.
+
+## Hélicoptère de ravitaillement
+
+- `SupplyHelicopter` : un DAP ennemi se pose à heure fixe (annoncée une minute avant à la radio ennemie) et reste deux minutes rampe ouverte. Les gardes au calme les plus proches quittent leur poste pour décharger des caisses (diversion). L'alerte le détourne ou le fait repartir.
+- Volé si toute l'équipe est autour sans garde debout à proximité : l'équipe repart avec lui. Dans la mission de l'otage, c'est une troisième façon de repartir (avec Garnier).
+- `EnemyTransport` : durée d'attente posée réglable et départ anticipé (`depart`).

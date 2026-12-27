@@ -52,6 +52,12 @@ var model: TiltrotorModel
 var on_landed: Callable
 ## Appelé quand il est détruit (en vol ou posé).
 var on_destroyed: Callable
+## Attente posé, rampe ouverte, avant de repartir (s).
+var stay_time: float = UNLOAD_TIME
+## Vrai une fois reparti (`depart`).
+var departing: bool = false
+## Temps de vol déjà écoulé au départ (s), pour `elapsed`.
+var _depart_offset: float = 0.0
 var structure: float = STRUCTURE
 var destroyed: bool = false
 var _hull: VehiclePart
@@ -69,10 +75,11 @@ var _sound: AudioStreamPlayer3D
 ## Lance l'arrivée d'un appareil `airframe` qui se posera en `landing` (cap
 ## de son -Z) sous `parent`. `start_at` (s) : reprise d'un vol en cours
 ## (sauvegarde rapide), le vol est avancé d'autant.
-static func dispatch(parent: Node, landing: Transform3D, airframe: int, landed: Callable, start_at: float = 0.0) -> EnemyTransport:
+static func dispatch(parent: Node, landing: Transform3D, airframe: int, landed: Callable, start_at: float = 0.0, stay: float = UNLOAD_TIME) -> EnemyTransport:
 	var transport := EnemyTransport.new()
 	transport.name = "EnemyTransport"
 	transport.on_landed = landed
+	transport.stay_time = stay
 	parent.add_child(transport)
 	transport._fly(landing, airframe)
 	if start_at > 0.0 and transport._flight:
@@ -86,7 +93,7 @@ func _enter_tree() -> void:
 
 ## Temps écoulé depuis le départ de l'approche (s), pour la sauvegarde.
 func elapsed() -> float:
-	return _flight.get_total_elapsed_time() if _flight and _flight.is_valid() else 0.0
+	return _depart_offset + (_flight.get_total_elapsed_time() if _flight and _flight.is_valid() else 0.0)
 
 
 func _fly(landing: Transform3D, airframe: int) -> void:
@@ -125,7 +132,21 @@ func _fly(landing: Transform3D, airframe: int) -> void:
 	flight.tween_callback(func() -> void:
 		if on_landed.is_valid():
 			on_landed.call(exit_points()))
-	flight.tween_interval(UNLOAD_TIME)
+	flight.tween_interval(stay_time)
+	flight.tween_callback(depart)
+
+
+## Referme la rampe et repart vers l'avant, puis disparaît. Posé, il peut
+## partir plus tôt (vol interrompu) ; sans effet s'il est déjà reparti.
+func depart() -> void:
+	if departing or destroyed:
+		return
+	departing = true
+	if _flight and _flight.is_valid():
+		_depart_offset = _flight.get_total_elapsed_time()
+		_flight.kill()
+	var flight := create_tween()
+	_flight = flight
 	flight.tween_callback(func() -> void: model.set_ramp_closed(true, model.ramp_time))
 	flight.tween_interval(model.ramp_time)
 	var start := {}

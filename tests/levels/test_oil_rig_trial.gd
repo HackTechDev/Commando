@@ -320,6 +320,26 @@ func test_freight_lift_carries_a_body_up_and_makes_noise() -> void:
 	assert_almost_eq(body.global_position.y, OilRig.UPPER_Y, 0.2, "le corps est monté")
 
 
+func test_supply_helicopter_lands_and_can_be_stolen() -> void:
+	await load_level(MAP)
+	var supply := node("NavigationRegion3D/SupplyHelicopter") as SupplyHelicopter
+	supply.arrive_after = 1.0
+	await frames_until(func() -> bool: return supply.is_landed(), 3000)
+	assert_true(supply.is_landed(), "posé sur le pont d'envol")
+	for enemy: Enemy in get_tree().get_nodes_in_group(&"enemies"):
+		if enemy.global_position.distance_to(supply.transport.global_position) < 16.0:
+			enemy.take_hit(500.0, enemy.global_position)
+	var i := 0
+	for unit: Commando in get_tree().get_nodes_in_group(&"commandos"):
+		unit.global_position = supply.global_position + Vector3(3.0, 0.05, -2.0 + i)
+		i += 1
+	await frames(10)
+	assert_eq(supply.board_problem(), "", "rien n'empêche de le prendre")
+	await frames_until(func() -> bool: return supply.phase == SupplyHelicopter.Phase.STOLEN, 600)
+	assert_eq(supply.phase, SupplyHelicopter.Phase.STOLEN, "volé")
+	assert_eq(get_tree().get_nodes_in_group(&"commandos").size(), 0, "l'équipe est partie")
+
+
 func test_crane_container_closes_the_bridge() -> void:
 	await load_level(MAP)
 	var crane := _rig().crane
