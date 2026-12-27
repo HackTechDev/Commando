@@ -24,6 +24,7 @@
 [ext_resource type="Script" path="res://scripts/props/defense_turret.gd" id="turret"]
 [ext_resource type="Script" path="res://scripts/props/turret_platform.gd" id="turret_platform"]
 [ext_resource type="Script" path="res://scripts/props/gas_leak.gd" id="gas_leak"]
+[ext_resource type="Script" path="res://scripts/props/lifeboat.gd" id="lifeboat"]
 [ext_resource type="Script" path="res://scripts/levels/guard_schedule.gd" id="schedule"]
 [ext_resource type="Script" path="res://scripts/levels/guard_shift.gd" id="shift"]
 
@@ -252,6 +253,14 @@ script = ExtResource("tiltrotor")
 tail_number = "12"
 objective_id = &"rig_flown"
 wait_for_vips = true
+
+[node name="Lifeboat" type="Node3D" parent="NavigationRegion3D" node_paths=PackedStringArray("coast_reinforcements")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 8, 18, -24)
+script = ExtResource("lifeboat")
+objective_id = &"rig_flown"
+ends_mission = true
+coast_alert = true
+coast_reinforcements = NodePath("../../Enemies/CoastReinforcements")
 
 [node name="GasLeak" type="Node3D" parent="NavigationRegion3D"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6, 18, 14)
@@ -631,6 +640,15 @@ delay = 10.0
 count = 3
 technical = false
 announce = false
+
+[node name="CoastReinforcements" type="Node3D" parent="Enemies"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 10, 0.25, 34)
+script = ExtResource("reinforcements")
+start_objective = &""
+objective_id = &""
+delay = 60.0
+count = 3
+technical = false
 
 [node name="RadioCall" type="Node3D" parent="Enemies"]
 transform = Transform3D(0.0000, 0, 1.0000, 0, 1, 0, -1.0000, 0, 0.0000, -43.0, 31.0, 0.0)

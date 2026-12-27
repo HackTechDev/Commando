@@ -286,6 +286,21 @@ func test_swimmers_reach_the_tanker_deck_and_castle_roof() -> void:
 	assert_gt(length, Tanker.LENGTH * 0.5, "on fait le tour de la coque")
 
 
+func test_lifeboat_lowers_the_team_and_comes_back() -> void:
+	await load_level(MAP)
+	var boat := node("NavigationRegion3D/Lifeboat") as Lifeboat
+	var units := get_tree().get_nodes_in_group(&"commandos")
+	assert_lt(_reach(boat.helm_point()), 1.0, "barre accessible depuis le pont")
+	for i in units.size():
+		(units[i] as Commando).global_position = boat.boat.to_global(Vector3(-1.0 + i * 1.0, 0.05, 0.3))
+	await frames(10)
+	assert_eq(boat.launch_problem(), "", "tout le monde à bord")
+	assert_true(boat.launch(), "descente")
+	await frames_until(func() -> bool: return boat.phase == Lifeboat.Phase.WAITING, 3000)
+	assert_almost_eq(boat.boat.global_position.y, Lifeboat.SEA_Y, 0.05, "à la mer")
+	assert_almost_eq((units[0] as Node3D).global_position.y, Lifeboat.SEA_Y + 0.05, 0.3, "passagers emportés")
+
+
 func test_crane_container_closes_the_bridge() -> void:
 	await load_level(MAP)
 	var crane := _rig().crane

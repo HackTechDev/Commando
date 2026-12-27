@@ -51,6 +51,16 @@ func test_gas_leak_evacuates_guards_and_a_shot_ignites_it() -> void:
 	assert_true(guard.is_dead, "le garde dans le nuage brûle")
 
 
+func test_lifeboat_alerts_the_coast_unless_guarded() -> void:
+	await load_level(MAP)
+	var boat := node("NavigationRegion3D/Lifeboat") as Lifeboat
+	EventBus.alarm_raised.emit(Vector3(0.0, OilRig.MAIN_Y, 0.0))
+	assert_gt(boat.coast_left, 0.0, "le canot est préparé")
+	boat.coast_left = 0.1
+	await frames(30)
+	assert_ne(boat.phase, Lifeboat.Phase.HANGING, "parti alerter la côte")
+
+
 func test_convertible_waits_for_the_hostage() -> void:
 	await load_level(MAP)
 	var craft := node("NavigationRegion3D/Convertible") as Tiltrotor

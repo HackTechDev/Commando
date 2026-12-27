@@ -3832,3 +3832,8 @@
 
 - `GasLeak` : collecteur de gaz ; sa purge (2 s au disque jaune) ou une explosion à côté ouvre une fuite de 90 s. Nuage, alarme radio ; les gardes au calme alentour évacuent vers le point de rassemblement des canots, le temps de la fuite. Un coup de feu ou une explosion dans le nuage l'embrase : tous ceux qui s'y trouvent brûlent, à couvert ou non.
 - Sur le pont principal de la plateforme, dans la carte d'essai et la mission de l'otage.
+
+## Canots de sauvetage utilisables
+
+- `Lifeboat` : canot pendu à ses bossoirs, au ras du pont. Toute l'équipe et les VIP à bord, la barre le descend à la mer : il file au large (sortie de mission) ou, sur la carte d'essai, attend et remonte. À l'alarme (`coast_alert`), un garde le prépare : sans opérateur à proximité, il part vide alerter la côte et des renforts arrivent.
+- Mission de l'otage : le canot est une seconde sortie, et alerte la côte à l'alarme.
