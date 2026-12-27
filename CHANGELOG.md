@@ -3863,3 +3863,8 @@
 - `EnemyDiver` : plongeur ennemi au recycleur qui patrouille sous l'eau le long d'une boucle (reflet à la surface, tache de sa lampe devant lui). Il repère dans sa lampe les nageurs en surface et les plongeurs qui laissent des bulles, et un nageur de combat seulement de tout près ; l'alerte est donnée aux gardes des environs.
 - Neutralisé par un opérateur en plongée qui arrive hors de sa lampe, ou par une explosion : il coule.
 - Un plongeur autour des piliers de la carte d'essai, deux dans la mission de l'otage (plateforme et annexe).
+
+## Météo changeante en mer
+
+- `SeaWeather` : coup de vent à heure fixe, annoncé une minute avant. La houle de toutes les nappes grossit, la vedette et l'aéroglisseur ralentissent (60 % au plus fort), le convertible ne peut plus décoller au-delà de 70 % du vent ; puis le vent retombe.
+- Carte d'essai : après cinq minutes ; mission de l'otage : après dix minutes, pendant quatre minutes.

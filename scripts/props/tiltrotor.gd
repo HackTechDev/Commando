@@ -896,6 +896,9 @@ func take_off_problem() -> String:
 		return "atterrir d'abord"
 	if hangar and hangar.is_towing():
 		return "remorquage en cours"
+	var weather := SeaWeather.flight_problem(get_tree())
+	if weather != "":
+		return weather
 	var aboard := passengers()
 	if aboard.is_empty():
 		return "personne à bord"

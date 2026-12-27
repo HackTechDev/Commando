@@ -29,6 +29,7 @@
 [ext_resource type="Script" path="res://scripts/props/security_camera.gd" id="security_camera"]
 [ext_resource type="Script" path="res://scripts/props/supply_helicopter.gd" id="supply_helicopter"]
 [ext_resource type="Script" path="res://scripts/props/enemy_diver.gd" id="enemy_diver"]
+[ext_resource type="Script" path="res://scripts/levels/sea_weather.gd" id="sea_weather"]
 [ext_resource type="Script" path="res://scripts/levels/guard_schedule.gd" id="schedule"]
 [ext_resource type="Script" path="res://scripts/levels/guard_shift.gd" id="shift"]
 
@@ -793,3 +794,7 @@ start_size = 40.0
 bounds = AABB(-90, 0, -95, 240, 0, 315)
 
 [node name="HUD" parent="." instance=ExtResource("hud")]
+
+[node name="SeaWeather" type="Node" parent="."]
+script = ExtResource("sea_weather")
+change_after = 600.0

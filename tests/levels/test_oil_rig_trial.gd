@@ -360,6 +360,18 @@ func test_enemy_diver_spots_swimmers_and_falls_to_a_combat_diver() -> void:
 	assert_true(diver.is_dead, "neutralisé par derrière")
 
 
+func test_storm_slows_boats_and_grounds_the_convertible() -> void:
+	await load_level(MAP)
+	var weather := node("SeaWeather") as SeaWeather
+	weather.change_after = 0.5
+	weather.ramp_time = 0.5
+	weather.storm_time = 30.0
+	await frames_until(func() -> bool: return weather.wind >= 1.0, 300)
+	assert_almost_eq(SeaWeather.speed_factor(get_tree()), SeaWeather.STORM_SPEED, 0.01, "bateaux ralentis")
+	var convertible := node("NavigationRegion3D/Convertible") as Tiltrotor
+	assert_eq(convertible.take_off_problem(), "vent trop fort", "convertible au sol")
+
+
 func test_crane_container_closes_the_bridge() -> void:
 	await load_level(MAP)
 	var crane := _rig().crane

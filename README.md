@@ -186,6 +186,7 @@ Le script copie les cartes choisies et les seules textures qu'elles utilisent (p
 | Brouiller la radio d'une plateforme pétrolière (4 min sans appel de renforts) | Touche du brouilleur dans la salle des transmissions du bloc ou le local radio |
 | Voler l'hélicoptère du ravitaillement (posé à heure fixe sur le pont d'envol, annoncé une minute avant) | Toute l'équipe à moins de 7 m de l'appareil posé, sans garde debout à moins de 14 m, 3 s |
 | Neutraliser un plongeur ennemi (patrouille sous l'eau, tache de sa lampe devant lui ; il repère les nageurs en surface et les bulles) | Arriver en plongée à moins de 1,6 m de lui, hors de sa lampe |
+| Coup de vent en mer (annoncé une minute avant) | Houle forte, vedette et aéroglisseur ralentis, le convertible ne décolle plus au plus fort ; le vent retombe ensuite |
 | Appeler le monte-charge, ou partir au niveau suivant (il emporte opérateurs, corps et caisses ; son moteur attire les gardes) | 1 s sur le disque jaune d'un pont ou de la plate-forme |
 | Fuir en canot de sauvetage (toute l'équipe et les VIP à bord) | Monter dans le canot depuis le pont, se tenir 2 s sur le disque jaune de la barre |
 | Ouvrir la purge du collecteur de gaz (fuite : alarme, les gardes évacuent vers les canots ; un coup de feu dans le nuage l'embrase) | Se tenir 2 s sur le disque jaune devant le collecteur ; ou une charge à côté |

@@ -248,7 +248,7 @@ func _physics_process(delta: float) -> void:
 # --- Navigation -----------------------------------------------------------------
 
 func _top_speed() -> float:
-	return BOAT_SPEED
+	return BOAT_SPEED * SeaWeather.speed_factor(get_tree())
 
 
 func _turn_rate() -> float:

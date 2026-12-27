@@ -720,3 +720,7 @@ Une carte va dans l'onglet « Mission » si elle raconte une opération : un con
 ## Brouilleur de la plateforme
 
 Le brouilleur de drones sert aussi aux transmissions d'une plateforme : la même charge coupe la radio quatre minutes au lieu d'aveugler les drones. Coupure temporaire, contrairement à la salle de commandement prise, pour que la prise reste la solution durable.
+
+## Houle du coup de vent
+
+La houle du coup de vent ne change que l'affichage (paramètre du shader et hauteur de la surface) : reconstruire les nappes referait les zones de nage et la navigation en pleine partie. Le gameplay passe par `SeaWeather.speed_factor` et `flight_problem`.

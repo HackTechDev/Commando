@@ -658,7 +658,7 @@ func _top_speed() -> float:
 		speed = minf(speed, HOVER_SPEED * TORN_SPEED)
 	if fans_out[0] or fans_out[1]:
 		speed = minf(speed, HOVER_SPEED * ONE_FAN_SPEED)
-	return speed
+	return speed * SeaWeather.speed_factor(get_tree())
 
 
 func _turn_rate() -> float:
