@@ -359,6 +359,9 @@ enum Airframe { QUAD, OSPREY, DAP, STINGRAY }
 @export var rotor_speed: float = 0.0
 @export var objective_id: StringName = &"aircraft_destroyed"
 @export var ends_mission: bool = true
+## Ne décolle pas (`take_off`) sans les VIP vivants à bord : un otage à
+## ramener.
+@export var wait_for_vips: bool = false
 ## Objectifs remplis en atteignant le vol stationnaire, et à la première
 ## descente en rappel (vides : aucun).
 @export var hover_objective: StringName = &""
@@ -900,6 +903,12 @@ func take_off_problem() -> String:
 		var unit := node as Commando
 		if unit and not unit.is_dead and not aboard.has(unit):
 			return "tous les opérateurs à bord"
+	if wait_for_vips:
+		var vips := vips_aboard()
+		for node in get_tree().get_nodes_in_group(&"vips"):
+			var vip := node as Vip
+			if vip and not vip.is_dead and not vip.is_evacuated and not vips.has(vip):
+				return "%s n'est pas à bord" % vip.display_name
 	if not is_ramp_closed and is_ramp_blocked():
 		return "quelqu'un sur la rampe"
 	return ""
@@ -2031,7 +2040,12 @@ func _flown_away() -> void:
 	if objective_id != &"":
 		EventBus.objective_completed.emit(objective_id)
 	if ends_mission:
-		EventBus.mission_ended.emit(true, "RÉUSSITE — équipe extraite" if extraction else "RÉUSSITE — appareil volé")
+		var verdict := "RÉUSSITE — appareil volé"
+		if extraction:
+			verdict = "RÉUSSITE — équipe extraite"
+		elif wait_for_vips:
+			verdict = "RÉUSSITE — otage ramené"
+		EventBus.mission_ended.emit(true, verdict)
 
 
 ## VIP vivants, pas encore évacués, dans la soute.

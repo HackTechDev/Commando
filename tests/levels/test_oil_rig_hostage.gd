@@ -1,0 +1,58 @@
+extends LevelTest
+## Complexe pétrolier, l'otage du dortoir : de nuit, gardes endormis au
+## dortoir, tourelles servies, otage à ramener en convertible.
+
+const MAP := "res://scenes/levels/oil_rig_hostage/oil_rig_hostage.tscn"
+
+
+func test_night_mission_with_sleepers_and_turret_crews() -> void:
+	await load_level(MAP)
+	assert_true((level as LevelRoot).darkness() > 0.9, "de nuit")
+	await frames(5)
+	assert_true((node("Enemies/SleeperA") as Enemy).blind, "dormeur A")
+	assert_true((node("Enemies/SleeperB") as Enemy).blind, "dormeur B")
+	assert_false((node("Enemies/DormGuard") as Enemy).blind, "le veilleur")
+	assert_eq((node("Enemies/DormGuard") as Enemy).key_id, &"armory", "clé de l'armurerie")
+	var roof := node("NavigationRegion3D/TurretRoofNE") as DefenseTurret
+	assert_eq(roof.crew_at_station(), node("Enemies/RoofGunner"), "tireur au toit")
+	var annex := node("NavigationRegion3D/TurretAnnexNE") as DefenseTurret
+	assert_eq(annex.crew_at_station(), node("Enemies/AnnexGunner"), "tireur de l'annexe")
+
+
+func test_hostage_is_in_the_dorm_and_reaches_the_convertible() -> void:
+	await load_level(MAP)
+	var rig := node("NavigationRegion3D/OilRig") as OilRig
+	var garnier := node("Units/Garnier") as Vip
+	assert_true(garnier.captive, "otage")
+	var block := rig.quarters_block
+	assert_eq(block.room_at(garnier.global_position), "dortoir", "au dortoir")
+	var map := level.get_world_3d().navigation_map
+	var landing := Vector3(106.0, OilRig.PONTOON_Y, 0.0)
+	var to_dorm := NavigationServer3D.map_get_path(map, landing, garnier.global_position, true, 1)
+	assert_lt(to_dorm[to_dorm.size() - 1].distance_to(garnier.global_position), 1.0, "de l'appontement au dortoir")
+	var craft := node("NavigationRegion3D/Convertible") as Tiltrotor
+	var ramp := craft.to_global(Vector3(0.0, 0.0, 9.0))
+	var to_craft := NavigationServer3D.map_get_path(map, garnier.global_position, ramp, true, 1)
+	assert_lt(to_craft[to_craft.size() - 1].distance_to(ramp), 1.5, "du dortoir au convertible")
+
+
+func test_convertible_waits_for_the_hostage() -> void:
+	await load_level(MAP)
+	var craft := node("NavigationRegion3D/Convertible") as Tiltrotor
+	var boat := node("NavigationRegion3D/Vedette") as PatrolBoat
+	var units := get_tree().get_nodes_in_group(&"commandos")
+	for unit: Commando in units:
+		boat.release(unit)
+	await frames(2)
+	for i in units.size():
+		(units[i] as Commando).global_position = craft.cabin_point(i)
+	await frames(10)
+	assert_eq(craft.take_off_problem(), "Garnier n'est pas à bord", "attend l'otage")
+	var garnier := node("Units/Garnier") as Vip
+	garnier.global_position = craft.cabin_point(units.size())
+	await frames(10)
+	assert_eq(craft.take_off_problem(), "", "tout le monde à bord")
+	watch_signals(EventBus)
+	assert_true(craft.take_off(units[0] as Commando), "décollage")
+	await frames_until(func() -> bool: return get_signal_emit_count(EventBus, "objective_completed") > 0, 3000)
+	assert_signal_emitted_with_parameters(EventBus, "objective_completed", [&"rig_flown"])

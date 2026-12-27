@@ -9,14 +9,20 @@ extends Node
 ## Quand l'heure tourne (`LevelRoot.time_flow`) et qu'un créneau change, le
 ## garde au calme gagne à pied sa nouvelle place (sinon, il ira plus tard).
 ## Un garde endormi ne voit rien ; un bruit qui l'inquiète, ou l'alerte, le
-## réveille pour de bon (jusqu'à son prochain créneau de sommeil).
+## réveille pour de bon (jusqu'à son prochain créneau de sommeil). Celui qui
+## part dormir ne s'endort qu'arrivé à sa couchette.
 
 const CHECK_INTERVAL := 2.0
+## Distance (m) au poste à laquelle un garde s'endort.
+const ASLEEP_REACH := 1.0
 ## Repère au-dessus d'un dormeur.
 const SLEEP_MARK := "z z z"
 
 var _current: Dictionary = {}
 var _marks: Dictionary = {}
+## Gardes réveillés pendant leur créneau de sommeil : ils ne se rendorment
+## pas avant le suivant.
+var _woken: Dictionary = {}
 var _check_left: float = 0.0
 
 
@@ -67,11 +73,17 @@ func _apply(instant: bool) -> void:
 			_set_mark(guard, false)
 			continue
 		var shift := shift_of(guard, now)
+		var current := _current.get(guard) as GuardShift
 		# Réveillé par un bruit ou l'alerte.
-		if guard.blind and guard.state != Enemy.State.PATROL and _current.get(guard) is GuardShift and (_current[guard] as GuardShift).sleeping:
+		if guard.blind and guard.state != Enemy.State.PATROL and current and current.sleeping:
 			guard.blind = false
+			_woken[guard] = true
 			_set_mark(guard, false)
-		if shift == null or _current.get(guard) == shift:
+		# Arrivé à sa couchette : il s'endort.
+		if current and current.sleeping and not guard.blind and not _woken.has(guard) and guard.state == Enemy.State.PATROL and current.post and guard.global_position.distance_to(current.post.global_position) < ASLEEP_REACH:
+			guard.blind = true
+			_set_mark(guard, true)
+		if shift == null or current == shift:
 			continue
 		if not instant and not guard.can_take_errand():
 			continue
@@ -80,8 +92,10 @@ func _apply(instant: bool) -> void:
 
 
 func _take(guard: Enemy, shift: GuardShift, instant: bool) -> void:
-	guard.blind = shift.sleeping
-	_set_mark(guard, shift.sleeping)
+	_woken.erase(guard)
+	# Au lancement, il dort déjà ; sinon, il s'endormira arrivé (`_apply`).
+	guard.blind = shift.sleeping and instant
+	_set_mark(guard, guard.blind)
 	if shift.post == null:
 		return
 	var points := shift.patrol_points()
@@ -101,7 +115,7 @@ func _take(guard: Enemy, shift: GuardShift, instant: bool) -> void:
 		guard.walking_home = true
 		guard._begin_return()
 		if shift.activity != "":
-			EventBus.radio_message.emit("(ennemie) %s : %s." % [guard.name, shift.activity])
+			EventBus.radio_message.emit("Écoute : %s." % shift.activity)
 
 
 func _set_mark(guard: Enemy, on: bool) -> void:
