@@ -47,7 +47,8 @@ extends Node3D
 ## pied ; au pont inférieur, une machinerie fermée (turbogénérateurs,
 ## dessalement, tableaux électriques) ; au nord, un hélipont pour le
 ## convertible (`ANNEX_HELI`), relié au pont principal de l'annexe par un
-## escalier.
+## escalier, et son hangar au nord (`ANNEX_HANGAR`), baie ouverte sur la
+## zone de pose.
 
 const GROUP := &"oil_rigs"
 const LAYER_FLOOR := 0b11
@@ -156,6 +157,11 @@ const QUARTERS_BLOCK := Vector3(81.0, MAIN_Y, -2.0)
 const MACHINERY := Rect2(73, 3, 20, 12)
 const ANNEX_HELI := Rect2(68, -45.7, 26, 26)
 const ANNEX_HELI_STAIR: Array = [MAIN_Y, UPPER_Y, Vector2(72, -18), Vector2(1, 0), Vector2(0, -1), 2]
+## Hangar du convertible, au nord de l'hélipont de l'annexe, au même
+## niveau : emprise, hauteur sous plafond, largeur de la baie (face sud).
+const ANNEX_HANGAR := Rect2(68, -71.7, 26, 26)
+const HANGAR_HEIGHT := 10.5
+const HANGAR_BAY := 23.0
 ## Arrivée de l'escalier sur l'hélipont (bord sud, sans filet).
 const ANNEX_HELI_ARRIVAL := Rect2(70.2, -20.2, 1.8, 1.0)
 ## Noms des niveaux de vue (`Roof.view_level`, bandeau d'étage) : le pont
@@ -212,6 +218,9 @@ var accommodation: Building
 var galley: Building
 var quarters_block: QuartersBlock
 var machinery: Building
+## Haut des murs et toit du hangar de l'annexe : effacés quand un opérateur
+## est dedans.
+var hangar_shell: Node3D
 
 var _materials: Dictionary = {}
 ## Lots de géométrie : {node, level, tools: {matière: SurfaceTool}, shadow}.
@@ -302,7 +311,7 @@ func _in_zone(local: Vector3) -> bool:
 	var flat := Vector2(local.x, local.z)
 	if ZONE.has_point(flat) or annex and ANNEX_ZONE.has_point(flat):
 		return true
-	return annex and habitation and ANNEX_HELI.grow(1.0).has_point(flat)
+	return annex and habitation and ANNEX_HELI.merge(ANNEX_HANGAR).grow(1.0).has_point(flat)
 
 
 ## Jambes de la plateforme, annexe comprise.
@@ -1753,6 +1762,7 @@ func _physics_process(delta: float) -> void:
 			cut_level = level
 			_settled = false
 		_update_content()
+		_update_hangar()
 		_check_objectives()
 		_check_valve()
 	_animate_motion(delta)
@@ -2094,6 +2104,7 @@ func _build_annex() -> void:
 		_build_quarters_block()
 		_build_machinery()
 		_build_annex_heli()
+		_build_annex_hangar()
 	else:
 		_build_accommodation()
 		_build_galley()
@@ -2357,7 +2368,7 @@ func _build_annex_heli() -> void:
 	var center := Vector3(r.get_center().x, y - SLAB * 0.5, r.get_center().y)
 	_shape(body, center, Vector3(r.size.x, SLAB, r.size.y))
 	_box(sink, "heli", center, Vector3(r.size.x, SLAB, r.size.y))
-	_pad_markings(sink, r, y, ANNEX_HELI_ARRIVAL)
+	_pad_markings(sink, r, y, [ANNEX_HELI_ARRIVAL, Rect2(r.position.x, r.position.y - 1.0, r.size.x, 2.0)])
 	# Poutres sous la dalle, poteaux dans la mer, jambes de force.
 	var under := y - SLAB - GIRDER * 0.5
 	for x: float in [r.position.x + 0.5, r.get_center().x, r.end.x - 0.5]:
@@ -2366,7 +2377,7 @@ func _build_annex_heli() -> void:
 		_beam(sink, "steel", Vector3(r.position.x, under, z), Vector3(r.end.x, under, z), GIRDER)
 	var posts := _body("AnnexHeliPosts", 0, LAYER_SOLID)
 	for x: float in [r.position.x + 1.5, r.end.x - 1.5]:
-		var foot := Vector3(x, -3.0, r.position.y + 1.5)
+		var foot := Vector3(x, -3.0, r.position.y + 0.5)
 		_cyl(_decor[0], "leg", foot, Vector3(x, y - SLAB - GIRDER, foot.z), 1.0, 12)
 		_cyl(_decor[0], "yellow", Vector3(x, -0.6, foot.z), Vector3(x, 3.0, foot.z), 1.05, 12, false)
 		_cyl_shape(posts, Vector3(x, (y - SLAB - GIRDER) * 0.5, foot.z), 1.0, y - SLAB - GIRDER + 3.0)
@@ -2375,8 +2386,9 @@ func _build_annex_heli() -> void:
 
 
 ## Marquage d'un hélipont `rect` à la hauteur `y` : cercle jaune, H blanc,
-## bordure, filets inclinés et balises, sauf le long de `skip` (arrivée).
-func _pad_markings(sink: int, rect: Rect2, y: float, skip: Rect2) -> void:
+## bordure, filets inclinés et balises, sauf le long des zones `skips`
+## (arrivée d'un escalier, hangar).
+func _pad_markings(sink: int, rect: Rect2, y: float, skips: Array[Rect2]) -> void:
 	var mid := Vector3(rect.get_center().x, y + 0.01, rect.get_center().y)
 	var segments := 28
 	for k in segments:
@@ -2397,7 +2409,11 @@ func _pad_markings(sink: int, rect: Rect2, y: float, skip: Rect2) -> void:
 			var p0 := a.lerp(b, float(k) / count)
 			var p1 := a.lerp(b, float(k + 1) / count)
 			var m := (p0 + p1) * 0.5
-			if skip.grow(0.6).has_point(m + outward * 0.3) or skip.grow(0.6).has_point(m - outward * 0.3):
+			var skipped := false
+			for skip in skips:
+				if skip.grow(0.6).has_point(m + outward * 0.3) or skip.grow(0.6).has_point(m - outward * 0.3):
+					skipped = true
+			if skipped:
 				continue
 			var net := m + outward * 0.75
 			_box(sink, "dark", Vector3(net.x, y - 0.1, net.y), Vector3(1.5, 0.03, p0.distance_to(p1)), Basis(Vector3.UP, atan2(p1.x - p0.x, p1.y - p0.y)))
@@ -2405,3 +2421,140 @@ func _pad_markings(sink: int, rect: Rect2, y: float, skip: Rect2) -> void:
 	var pole := Vector3(rect.end.x - 1.0, y, rect.position.y + 1.0)
 	_beam(sink, "white", pole, pole + Vector3.UP * 4.0, 0.08)
 	_cone(sink, "orange", pole + Vector3(0.2, 4.0, 0), pole + Vector3(2.6, 3.7, 0.4), 0.4)
+
+
+## Efface le haut du hangar de l'annexe quand un opérateur est dedans.
+func _update_hangar() -> void:
+	if hangar_shell == null:
+		return
+	var inside := false
+	for node in get_tree().get_nodes_in_group(&"commandos"):
+		var unit := node as Commando
+		if unit == null or unit.is_dead:
+			continue
+		var local := to_local(unit.global_position)
+		if ANNEX_HANGAR.has_point(Vector2(local.x, local.z)) and local.y > UPPER_Y - 0.6 and local.y < UPPER_Y + HANGAR_HEIGHT:
+			inside = true
+			break
+	hangar_shell.visible = not inside
+
+
+## Hangar du convertible au nord de l'hélipont de l'annexe : dalle dans le
+## prolongement, trois murs en bardage sur ossature, toit à deux pans, baie
+## ouverte au sud sous un rideau relevé ; dedans, établi, armoires à
+## outils, pales de rechange, fûts, tracteur de piste, projecteurs.
+## Le haut des murs et le toit (`hangar_shell`) s'effacent quand un
+## opérateur est dedans : on le voit à l'intérieur.
+func _build_annex_hangar() -> void:
+	var r := ANNEX_HANGAR
+	var y := UPPER_Y
+	var h := HANGAR_HEIGHT
+	var low := _decor[2]
+	hangar_shell = Node3D.new()
+	hangar_shell.name = "AnnexHangarShell"
+	add_child(hangar_shell)
+	var high := _new_sink(hangar_shell, 2)
+	var floor_body := _body("AnnexHangarDeck", 2, LAYER_FLOOR)
+	var center := Vector3(r.get_center().x, y - SLAB * 0.5, r.get_center().y)
+	_shape(floor_body, center, Vector3(r.size.x, SLAB, r.size.y))
+	_box(low, "heli", center, Vector3(r.size.x, SLAB, r.size.y))
+	# Ligne de seuil et couloir de remorquage peints.
+	_box(low, "yellow", Vector3(center.x, y + 0.01, r.end.y - 0.6), Vector3(HANGAR_BAY, 0.02, 0.3))
+	for x: float in [center.x - 1.2, center.x + 1.2]:
+		_box(low, "yellow", Vector3(x, y + 0.01, center.z + 1.0), Vector3(0.15, 0.02, r.size.y - 4.0))
+	# Poutres sous la dalle, poteaux dans la mer au nord.
+	var under := y - SLAB - GIRDER * 0.5
+	for x: float in [r.position.x + 0.5, r.get_center().x, r.end.x - 0.5]:
+		_beam(low, "steel", Vector3(x, under, r.position.y), Vector3(x, under, r.end.y), GIRDER)
+	_beam(low, "steel", Vector3(r.position.x, under, r.position.y + 0.5), Vector3(r.end.x, under, r.position.y + 0.5), GIRDER)
+	var posts := _body("AnnexHangarPosts", 0, LAYER_SOLID)
+	for x: float in [r.position.x + 1.5, r.end.x - 1.5]:
+		var foot := Vector3(x, -3.0, r.position.y + 1.5)
+		_cyl(_decor[0], "leg", foot, Vector3(x, y - SLAB - GIRDER, foot.z), 1.0, 12)
+		_cyl(_decor[0], "yellow", Vector3(x, -0.6, foot.z), Vector3(x, 3.0, foot.z), 1.05, 12, false)
+		_cyl_shape(posts, Vector3(x, (y - SLAB - GIRDER) * 0.5, foot.z), 1.0, y - SLAB - GIRDER + 3.0)
+		_beam(_decor[0], "leg", Vector3(x, 2.0, foot.z), Vector3(r.get_center().x, 2.0, r.end.y + 0.5), 0.5)
+	# Murs : ossature (poteaux tous les 4 m) et bardage ; obstacles.
+	var walls := _body("AnnexHangarWalls", 2, LAYER_SOLID)
+	var t := 0.3
+	var split := 1.2
+	var sides: Array = [
+		[Vector2(r.position.x, r.end.y), Vector2(r.position.x, r.position.y)],
+		[Vector2(r.position.x, r.position.y), Vector2(r.end.x, r.position.y)],
+		[Vector2(r.end.x, r.position.y), Vector2(r.end.x, r.end.y)],
+	]
+	for side: Array in sides:
+		var a: Vector2 = side[0]
+		var b: Vector2 = side[1]
+		var mid := (a + b) * 0.5
+		var along := (b - a).normalized()
+		var inward := (r.get_center() - mid).normalized()
+		inward = Vector2(signf(inward.x), 0) if absf(inward.x) > absf(inward.y) else Vector2(0, signf(inward.y))
+		var length := a.distance_to(b)
+		var c := mid + inward * t * 0.5
+		var basis := Basis(Vector3.UP, atan2(along.x, along.y))
+		_shape(walls, Vector3(c.x, y + h * 0.5, c.y), Vector3(t, h, length), basis)
+		_box(low, "white", Vector3(c.x, y + split * 0.5, c.y), Vector3(t, split, length), basis)
+		_box(high, "white", Vector3(c.x, y + split + (h - split) * 0.5, c.y), Vector3(t, h - split, length), basis)
+		# Bande de ceinture et poteaux d'ossature à l'extérieur.
+		var o := mid - inward * 0.05
+		_box(high, "blue", Vector3(o.x, y + h - 0.6, o.y), Vector3(t + 0.1, 1.2, length + 0.2), basis)
+		var count := int(length / 4.0)
+		for k in count + 1:
+			var p := a.lerp(b, float(k) / count) - inward * 0.15
+			_box(low, "steel", Vector3(p.x, y + split * 0.5, p.y), Vector3(0.35, split, 0.35))
+			_box(high, "steel", Vector3(p.x, y + split + (h - split) * 0.5, p.y), Vector3(0.35, h - split, 0.35))
+	# Façade sud : jambages, linteau, rideau relevé en caisson.
+	var jamb := (r.size.x - HANGAR_BAY) * 0.5
+	for x: float in [r.position.x + jamb * 0.5, r.end.x - jamb * 0.5]:
+		_shape(walls, Vector3(x, y + h * 0.5, r.end.y - t * 0.5), Vector3(jamb, h, t))
+		_box(low, "white", Vector3(x, y + split * 0.5, r.end.y - t * 0.5), Vector3(jamb, split, t))
+		_box(high, "white", Vector3(x, y + split + (h - split) * 0.5, r.end.y - t * 0.5), Vector3(jamb, h - split, t))
+	var lintel := 8.6
+	_box(high, "white", Vector3(center.x, y + (lintel + h) * 0.5, r.end.y - t * 0.5), Vector3(HANGAR_BAY, h - lintel, t))
+	_box(high, "dark", Vector3(center.x, y + lintel - 0.3, r.end.y - 0.6), Vector3(HANGAR_BAY, 0.6, 0.8))
+	for k in 6:
+		var x := r.position.x + jamb + (k + 0.5) * HANGAR_BAY / 6.0
+		_box(high, "yellow" if k % 2 == 0 else "black", Vector3(x, y + lintel - 0.75, r.end.y - 0.15), Vector3(HANGAR_BAY / 6.0, 0.3, 0.05))
+	# Toit à deux pans, faîtage nord-sud, débord ; lanterneaux.
+	var rise := 1.4
+	var half := r.size.x * 0.5 + 0.4
+	var slope := atan2(rise, half)
+	var pan := Vector2(half, rise).length()
+	for s: float in [-1.0, 1.0]:
+		var at := Vector3(center.x + s * half * 0.5, y + h + rise * 0.5, center.z)
+		_box(high, "steel", at, Vector3(pan, 0.2, r.size.y + 0.8), Basis(Vector3.BACK, -s * slope))
+		_box(high, "white", at + Vector3(0, 0.12, 0), Vector3(2.5, 0.06, r.size.y * 0.7), Basis(Vector3.BACK, -s * slope))
+	_beam(high, "dark", Vector3(center.x, y + h + rise + 0.1, r.position.y - 0.4), Vector3(center.x, y + h + rise + 0.1, r.end.y + 0.4), 0.3)
+	# Projecteurs sous la ferme, enseigne au-dessus de la baie.
+	for k in 3:
+		var z := r.position.y + 5.0 + k * 7.0
+		for x: float in [center.x - 6.0, center.x + 6.0]:
+			_box(high, "lamp", Vector3(x, y + h - 0.4, z), Vector3(1.2, 0.2, 0.5))
+	_box(high, "red", Vector3(center.x, y + h - 0.15, r.end.y + 0.05), Vector3(6.0, 0.9, 0.1))
+	# Dedans : établi et armoires au mur ouest, pales de rechange au mur
+	# est, fûts, tracteur de piste.
+	var kit := _item("AnnexHangarKit", 2)
+	var wx := r.position.x + t
+	_solid_box(kit, "steel", Vector3(wx + 0.5, y + 0.45, r.position.y + 6.0), Vector3(1.0, 0.9, 4.0))
+	_box(kit, "dark", Vector3(wx + 0.05, y + 1.6, r.position.y + 6.0), Vector3(0.06, 1.2, 4.0))
+	for k in 3:
+		_solid_box(kit, "red", Vector3(wx + 0.4, y + 1.0, r.position.y + 10.0 + k * 1.1), Vector3(0.8, 2.0, 1.0))
+	var ex := r.end.x - t
+	for k in 4:
+		var z := r.position.y + 4.0 + k * 0.8
+		_box(kit, "dark", Vector3(ex - 0.5, y + 1.8, z), Vector3(0.2, 0.08, 0.6))
+		_box(kit, "white", Vector3(ex - 0.3, y + 0.25 + k * 0.5, r.position.y + 12.0), Vector3(0.25, 0.08, 5.0))
+	_solid_box(kit, "steel", Vector3(ex - 0.6, y + 1.0, r.position.y + 5.2), Vector3(1.0, 2.0, 3.4))
+	for k in 4:
+		var at := Vector3(ex - 0.6 - (k % 2) * 0.75, y, r.position.y + 17.0 + (k / 2) * 0.75)
+		_cyl(kit, "blue", at, at + Vector3.UP * 1.0, 0.32, 10)
+	_shape(_item_body(kit), Vector3(ex - 0.95, y + 0.5, r.position.y + 17.4), Vector3(1.6, 1.0, 1.6))
+	# Tracteur de piste, timon vers la baie.
+	var tug := Vector3(center.x + 7.0, y, r.position.y + 4.0)
+	_solid_box(kit, "yellow", tug + Vector3(0, 0.6, 0), Vector3(1.8, 0.8, 3.0))
+	_box(kit, "dark", tug + Vector3(0, 1.3, 0.6), Vector3(1.4, 0.6, 1.0))
+	for corner: Vector2 in [Vector2(-1, -1), Vector2(1, -1), Vector2(-1, 1), Vector2(1, 1)]:
+		var wheel := tug + Vector3(corner.x * 0.95, 0.35, corner.y * 1.0)
+		_cyl(kit, "black", wheel - Vector3(0.15, 0, 0), wheel + Vector3(0.15, 0, 0), 0.35, 10)
+	_beam(kit, "steel", tug + Vector3(0, 0.5, 1.5), tug + Vector3(0, 0.3, 3.5), 0.12)

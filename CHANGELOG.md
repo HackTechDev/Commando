@@ -3764,3 +3764,7 @@
 ## Correctif : infobulles de la liste des cartes
 
 - Les descriptions de la liste des cartes n'ont plus d'infobulle (le texte complet est dans la préparation) : en faisant défiler la liste à la barre, la fenêtre de l'infobulle faisait écrire à Godot « Attempt to disconnect a nonexistent connection … 'focus_entered' / 'tree_exited' ».
+
+## Hangar du convertible
+
+- Avec `OilRig.habitation`, l'hélipont de l'annexe se prolonge au nord par un hangar à la taille du convertible : trois murs en bardage sur ossature, toit à deux pans, baie de 23 m sous un rideau relevé, ouverte sur la zone de pose. Dedans : établi, armoires à outils, pales de rechange, fûts, tracteur de piste, projecteurs. Le haut des murs et le toit s'effacent quand un opérateur est dedans.

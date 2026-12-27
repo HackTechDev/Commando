@@ -73,6 +73,18 @@ func test_turrets_and_sea_platforms_are_armed() -> void:
 	assert_eq(turret.gunner, bravo, "Bravo sert la tourelle")
 
 
+func test_hangar_opens_on_the_helideck_and_shows_its_inside() -> void:
+	await load_level(MAP)
+	var hangar := OilRig.ANNEX_HANGAR
+	var inside := Vector3(hangar.get_center().x, OilRig.UPPER_Y, hangar.get_center().y)
+	assert_lt(_reach(inside), 1.0, "dans le hangar")
+	assert_lt(_reach(Vector3(hangar.position.x + 3.0, OilRig.UPPER_Y, hangar.position.y + 3.0)), 1.0, "au fond du hangar")
+	assert_true(_rig().hangar_shell.visible, "toit visible")
+	(node("Units/Alpha") as Commando).global_position = inside
+	await frames_until(func() -> bool: return not _rig().hangar_shell.visible, 60)
+	assert_false(_rig().hangar_shell.visible, "toit effacé, opérateur dedans")
+
+
 func test_hovercraft_rests_at_its_dock_with_the_ramp_on_the_berth() -> void:
 	await load_level(MAP)
 	var dock := node("NavigationRegion3D/HovercraftDock") as HovercraftDock
