@@ -3786,3 +3786,7 @@
 
 - Nouvelles clés (`KeyPickup`) : en passer une déverrouille les portes de même `key_id` (`Door.key_id`). Un garde peut en porter une (`Enemy.key_id`) : abattu ou assommé, il la laisse au sol ; elle reste gardée par la sauvegarde.
 - `OilRig.armory_key` : l'armurerie du bloc d'habitation est fermée par une porte verrouillée, à ouvrir avec la clé, en la crochetant ou en la faisant sauter. Sur la carte d'essai, la clé traîne dans la cantine.
+
+## Salle de commandement
+
+- Avec `OilRig.habitation` : un opérateur qui entre dans la salle de commandement du bloc d'habitation, sans garde dedans, la prend. Pendant 60 s, un repère rouge flotte au-dessus de chaque garde, vu à travers les murs et les ponts effacés (`GuardReveal`), et l'appel de renforts par radio (`radio_call`) est coupé, en cours ou à venir.

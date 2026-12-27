@@ -160,6 +160,8 @@ const QUARTERS_BLOCK := Vector3(81.0, MAIN_Y, -2.0)
 const POWER_CUT_TIME := 75.0
 const GENERATOR_CUT_TIME := 180.0
 const SWITCHBOARD_REACH := 0.7
+## Salle de commandement prise : durée (s) du repérage des gardes.
+const COMMAND_REVEAL_TIME := 60.0
 const MACHINERY := Rect2(73, 3, 20, 12)
 const ANNEX_HELI := Rect2(68, -45.7, 26, 26)
 const ANNEX_HELI_STAIR: Array = [MAIN_Y, UPPER_Y, Vector2(72, -18), Vector2(1, 0), Vector2(0, -1), 2]
@@ -236,6 +238,8 @@ var hangar_tow: HangarTow
 var power_left: float = 0.0
 var _lamp_lights: Array[Light3D] = []
 var _switchboard_latched: bool = false
+## Salle de commandement du bloc d'habitation prise (renforts coupés).
+var command_taken: bool = false
 
 var _materials: Dictionary = {}
 ## Lots de géométrie : {node, level, tools: {matière: SurfaceTool}, shadow}.
@@ -1780,6 +1784,7 @@ func _physics_process(delta: float) -> void:
 		_update_content()
 		_update_hangar()
 		_watch_switchboard()
+		_check_command_room()
 		_check_objectives()
 		_check_valve()
 	_animate_motion(delta)
@@ -1856,7 +1861,7 @@ func raise_general_alarm(at: Vector3) -> void:
 		if is_instance_valid(group):
 			group.trigger(marker)
 	EventBus.radio_message.emit("Radio ennemie : « Alerte générale sur la plateforme ! Tout le monde à son poste ! »")
-	if radio_call and not _radio_taken:
+	if radio_call and not _radio_taken and not command_taken:
 		radio_call.trigger(marker)
 		EventBus.radio_message.emit("Radio ennemie : « Plateforme attaquée, demandons renforts par hélicoptère ! »")
 	marker.queue_free()
@@ -1993,7 +1998,7 @@ func _build_fire(center: Vector3, half: Vector2) -> void:
 func save_state() -> Dictionary:
 	return {"flare": flare_lit, "valve_objective": valve_objective, "sabotaged": sabotaged.duplicate(), "evacuation": evacuation_left, "blown": is_blown,
 		"landing": landing_objective, "control": control_objective, "taken": _control_taken, "radio": _radio_taken, "alarm": alarm_raised, "alarm_left": _alarm_left, "siren": _siren_left,
-		"power_left": power_left}
+		"power_left": power_left, "command": command_taken}
 
 
 func load_state(data: Dictionary) -> void:
@@ -2017,6 +2022,7 @@ func load_state(data: Dictionary) -> void:
 	_alarm_left = data.get("alarm_left", _alarm_left)
 	_siren_left = data.get("siren", _siren_left)
 	power_left = data.get("power_left", 0.0)
+	command_taken = data.get("command", command_taken)
 	_apply_power(power_left <= 0.0)
 
 
@@ -2669,3 +2675,35 @@ func _blast_generators(at: Vector3, radius: float) -> void:
 		if local.distance_to(generator) <= radius + 3.0:
 			cut_power(GENERATOR_CUT_TIME)
 			return
+
+
+# --- Salle de commandement --------------------------------------------------------
+
+## Un opérateur dans la salle de commandement du bloc d'habitation, sans
+## garde dedans : elle est prise. Les écrans donnent la position des gardes
+## (`GuardReveal`, `COMMAND_REVEAL_TIME` s) et l'appel de renforts par radio
+## est coupé (en cours ou à venir).
+func _check_command_room() -> void:
+	if command_taken or quarters_block == null:
+		return
+	var taker: Commando = null
+	for node in get_tree().get_nodes_in_group(&"commandos"):
+		var unit := node as Commando
+		if unit and not unit.is_dead and quarters_block.room_at(unit.global_position + Vector3.UP * 0.3) == "salle de commandement":
+			taker = unit
+			break
+	if taker == null:
+		return
+	for node in get_tree().get_nodes_in_group(&"enemies"):
+		var enemy := node as Enemy
+		if enemy and not enemy.is_dead and enemy.state != Enemy.State.STUNNED and quarters_block.room_at(enemy.global_position + Vector3.UP * 0.3) == "salle de commandement":
+			return
+	command_taken = true
+	GuardReveal.start(get_parent(), COMMAND_REVEAL_TIME)
+	var cut := ""
+	if radio_call and radio_call.is_counting():
+		radio_call.cancel()
+		cut = " L'appel de renforts est coupé."
+	elif radio_call:
+		cut = " Ils ne pourront plus appeler de renforts."
+	EventBus.radio_message.emit("%s : « Salle de commandement prise. J'ai les gardes sur les écrans.%s »" % [taker.display_name, cut])

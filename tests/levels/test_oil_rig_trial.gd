@@ -182,6 +182,22 @@ func test_guard_drops_his_key_when_knocked_out() -> void:
 	assert_eq(dropped.size(), 1, "clé laissée au sol")
 
 
+func test_command_room_reveals_the_guards() -> void:
+	await load_level(MAP)
+	var guard := (load("res://scenes/enemies/enemy.tscn") as PackedScene).instantiate() as Enemy
+	level.add_child(guard)
+	guard.global_position = Vector3(16.0, OilRig.PONTOON_Y, 34.0)
+	var block := _rig().quarters_block
+	var room: Rect2
+	for entry in block.rooms:
+		if entry["name"] == "salle de commandement":
+			room = entry["rect"]
+	(node("Units/Alpha") as Commando).global_position = block.to_global(Vector3(room.position.x + 1.0, 2.0 * block.storey_height, room.position.y + 1.0))
+	await frames_until(func() -> bool: return _rig().command_taken, 120)
+	assert_true(_rig().command_taken, "salle de commandement prise")
+	assert_eq(get_tree().get_nodes_in_group(GuardReveal.GROUP).size(), 1, "gardes repérés")
+
+
 func test_convertible_waits_on_the_annex_helideck() -> void:
 	await load_level(MAP)
 	var craft := node("NavigationRegion3D/Convertible") as Tiltrotor
