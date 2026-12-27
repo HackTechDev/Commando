@@ -3744,3 +3744,14 @@
 ## Correctif : listes déroulantes de la préparation et de la carte des opérations
 
 - Choisir une tenue enregistrée (préparation) ou un remplaçant (carte des opérations) refaisait la rangée pendant que la liste déroulante se refermait : Godot affichait « Attempt to disconnect a nonexistent connection … 'focus_entered' / 'tree_exited' ». La rangée est maintenant refaite à l'image suivante.
+
+## Carte d'essai « Essai du complexe pétrolier »
+
+- Nouvelle carte `test_oil_rig` : le complexe pétrolier en plein jour, sans ennemis ni projecteurs ni tempête.
+- `OilRig.habitation` (avec l'annexe) : un bloc d'habitation à trois niveaux (`QuartersBlock`, dérivé de `Tower` : escalier intérieur, couloir à chaque étage, coupe par niveau). Rez-de-chaussée : armurerie (râteliers ; munitions, grenades, fumigènes et trousses à ramasser), douches et vestiaire, cantine, cuisine. Premier étage : quatre chambres, un dortoir. Second : salle de commandement, salle de repos, transmissions. Toit-terrasse.
+- Machinerie fermée au pont inférieur de l'annexe : deux turbogénérateurs, dessalement, tableaux électriques, pompe.
+- Hélipont du convertible au nord de l'annexe, au niveau du pont supérieur, relié au pont principal de l'annexe par un escalier ; le convertible (sans objectif) y est posé.
+- Tourelles de défense (`DefenseTurret`) : mitrailleuse lourde derrière un muret ; un opérateur debout sur le disque rouge la sert, elle tire seule sur l'ennemi le plus proche dans son champ. Deux sur le toit du bloc, une sur l'annexe, deux sur la plateforme.
+- Plateformes armées (`TurretPlatform`) : quatre petites plateformes en mer autour du complexe, chacune avec une tourelle tournée vers le large et une échelle de nage.
+- L'aéroglisseur est à quai au ponton de la plateforme, la vedette à l'appontement de l'annexe.
+- Tests `test_oil_rig_trial.gd`.

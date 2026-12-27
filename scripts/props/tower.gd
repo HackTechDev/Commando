@@ -47,7 +47,7 @@ const LINTEL := 2.1
 const DOOR_WIDTH := 1.2
 ## Contenu masqué au-dessus de la coupe (caisses, cachettes, ennemis et
 ## corps) ; les opérateurs restent toujours affichés.
-const CONTENT_GROUPS: Array[StringName] = [&"climbables", &"hiding_spots", &"all_enemies"]
+const CONTENT_GROUPS: Array[StringName] = [&"climbables", &"hiding_spots", &"all_enemies", &"cut_content"]
 
 @export var storeys: int = 5
 @export var storey_height: float = 3.2

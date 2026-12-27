@@ -1,0 +1,215 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/levels/level_root.gd" id="root"]
+[ext_resource type="PackedScene" path="res://scenes/camera/camera_rig.tscn" id="cam"]
+[ext_resource type="PackedScene" path="res://scenes/units/commando.tscn" id="unit"]
+[ext_resource type="PackedScene" path="res://scenes/ui/hud.tscn" id="hud"]
+[ext_resource type="Script" path="res://scripts/props/water.gd" id="water"]
+[ext_resource type="Script" path="res://scripts/props/oil_rig.gd" id="rig"]
+[ext_resource type="Script" path="res://scripts/props/patrol_boat.gd" id="patrol_boat"]
+[ext_resource type="Script" path="res://scripts/props/hovercraft.gd" id="hovercraft"]
+[ext_resource type="Script" path="res://scripts/props/tiltrotor.gd" id="tiltrotor"]
+[ext_resource type="Script" path="res://scripts/props/defense_turret.gd" id="turret"]
+[ext_resource type="Script" path="res://scripts/props/turret_platform.gd" id="turret_platform"]
+[ext_resource type="Script" path="res://scripts/props/supply_pickup.gd" id="supply"]
+
+[sub_resource type="Environment" id="env"]
+background_mode = 1
+background_color = Color(0.6, 0.72, 0.85, 1)
+ambient_light_source = 2
+ambient_light_color = Color(0.74, 0.76, 0.78, 1)
+ambient_light_energy = 0.6
+tonemap_mode = 2
+ssao_enabled = true
+
+[sub_resource type="NavigationMesh" id="nav"]
+resource_local_to_scene = true
+geometry_parsed_geometry_type = 1
+geometry_collision_mask = 3
+agent_height = 1.75
+agent_radius = 0.5
+filter_baking_aabb = AABB(-110, -3, -80, 270, 70, 220)
+
+[sub_resource type="BoxShape3D" id="ground_shape"]
+size = Vector3(440.0, 1, 440.0)
+
+[sub_resource type="StandardMaterial3D" id="ground_mat"]
+albedo_color = Color(0.2, 0.3, 0.36, 1)
+
+[sub_resource type="BoxMesh" id="ground_mesh"]
+material = SubResource("ground_mat")
+size = Vector3(440.0, 1, 440.0)
+
+[node name="TestOilRigLevel" type="Node3D"]
+script = ExtResource("root")
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="."]
+environment = SubResource("env")
+
+[node name="Sun" type="DirectionalLight3D" parent="."]
+transform = Transform3D(0.866, 0.383, -0.3214, 0, 0.6428, 0.766, 0.5, -0.6634, 0.5567, 0, 60, 0)
+light_energy = 1.1
+shadow_enabled = true
+directional_shadow_max_distance = 260.0
+
+[node name="NavigationRegion3D" type="NavigationRegion3D" parent="."]
+navigation_mesh = SubResource("nav")
+
+[node name="Ground" type="StaticBody3D" parent="NavigationRegion3D"]
+collision_mask = 0
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="NavigationRegion3D/Ground"]
+position = Vector3(0, -0.5, 0)
+shape = SubResource("ground_shape")
+
+[node name="MeshInstance3D" type="MeshInstance3D" parent="NavigationRegion3D/Ground"]
+position = Vector3(0, -0.5, 0)
+mesh = SubResource("ground_mesh")
+
+[node name="SeaNorth" type="Node3D" parent="NavigationRegion3D"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 24, 0, -114)
+script = ExtResource("water")
+size = Vector2(440, 212)
+depth = 20.0
+swell = 0.2
+
+[node name="SeaLandingWest" type="Node3D" parent="NavigationRegion3D"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -48, 0, 0)
+script = ExtResource("water")
+size = Vector2(296, 16)
+depth = 20.0
+swell = 0.2
+
+[node name="SeaLandingEast" type="Node3D" parent="NavigationRegion3D"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 177, 0, 0)
+script = ExtResource("water")
+size = Vector2(134, 16)
+depth = 20.0
+swell = 0.2
+
+[node name="SeaMiddle" type="Node3D" parent="NavigationRegion3D"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 24, 0, 16)
+script = ExtResource("water")
+size = Vector2(440, 16)
+depth = 20.0
+swell = 0.2
+
+[node name="SeaSouth" type="Node3D" parent="NavigationRegion3D"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 24, 0, 132)
+script = ExtResource("water")
+size = Vector2(440, 176)
+depth = 20.0
+swell = 0.2
+
+[node name="SeaWest" type="Node3D" parent="NavigationRegion3D"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -98, 0, 34)
+script = ExtResource("water")
+size = Vector2(196, 20)
+depth = 20.0
+swell = 0.2
+
+[node name="SeaEast" type="Node3D" parent="NavigationRegion3D"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 146, 0, 34)
+script = ExtResource("water")
+size = Vector2(196, 20)
+depth = 20.0
+swell = 0.2
+
+[node name="OilRig" type="Node3D" parent="NavigationRegion3D"]
+script = ExtResource("rig")
+control_objective = &"rig_control"
+valve_objective = &"rig_valve"
+lamps = true
+ambience = true
+annex = true
+habitation = true
+
+[node name="Vedette" type="StaticBody3D" parent="NavigationRegion3D"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 112.5, 0.0, 1.0)
+script = ExtResource("patrol_boat")
+hull_number = "P 17"
+
+[node name="Hovercraft" type="StaticBody3D" parent="NavigationRegion3D"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 35.0, 0.0, 85.0)
+script = ExtResource("hovercraft")
+hull_number = "614"
+
+[node name="Convertible" type="StaticBody3D" parent="NavigationRegion3D"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 81.0, 26.0, -34.6)
+script = ExtResource("tiltrotor")
+tail_number = "12"
+objective_id = &""
+ends_mission = false
+
+[node name="Grapnel0" type="Node3D" parent="NavigationRegion3D"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 106.5, 0.25, -6.8)
+script = ExtResource("supply")
+kind = 4
+amount = 1
+
+[node name="Grapnel1" type="Node3D" parent="NavigationRegion3D"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 107.5, 0.25, -6.8)
+script = ExtResource("supply")
+kind = 4
+amount = 1
+
+[node name="TurretRoofNE" type="Node3D" parent="NavigationRegion3D"]
+transform = Transform3D(0.7071, 0, 0.7071, 0, 1, 0, -0.7071, 0, 0.7071, 91, 27.6, -11)
+script = ExtResource("turret")
+
+[node name="TurretRoofSW" type="Node3D" parent="NavigationRegion3D"]
+transform = Transform3D(-0.7071, 0, -0.7071, 0, 1, 0, 0.7071, 0, -0.7071, 71, 27.6, 7)
+script = ExtResource("turret")
+
+[node name="TurretAnnexNE" type="Node3D" parent="NavigationRegion3D"]
+transform = Transform3D(0.7071, 0, 0.7071, 0, 1, 0, -0.7071, 0, 0.7071, 100.5, 18, -16.5)
+script = ExtResource("turret")
+
+[node name="TurretMainSE" type="Node3D" parent="NavigationRegion3D"]
+transform = Transform3D(-0.7071, 0, 0.7071, 0, 1, 0, -0.7071, 0, -0.7071, 30.3, 18, 22.3)
+script = ExtResource("turret")
+
+[node name="TurretUpperSW" type="Node3D" parent="NavigationRegion3D"]
+transform = Transform3D(-0.7071, 0, -0.7071, 0, 1, 0, 0.7071, 0, -0.7071, -30, 26, 22)
+script = ExtResource("turret")
+
+[node name="PlatformNW" type="Node3D" parent="NavigationRegion3D"]
+transform = Transform3D(0.7071, 0, -0.7071, 0, 1, 0, 0.7071, 0, 0.7071, -85, 0, -60)
+script = ExtResource("turret_platform")
+
+[node name="PlatformNE" type="Node3D" parent="NavigationRegion3D"]
+transform = Transform3D(0.7071, 0, 0.7071, 0, 1, 0, -0.7071, 0, 0.7071, 140, 0, -60)
+script = ExtResource("turret_platform")
+
+[node name="PlatformSE" type="Node3D" parent="NavigationRegion3D"]
+transform = Transform3D(-0.7071, 0, 0.7071, 0, 1, 0, -0.7071, 0, -0.7071, 140, 0, 60)
+script = ExtResource("turret_platform")
+
+[node name="PlatformSW" type="Node3D" parent="NavigationRegion3D"]
+transform = Transform3D(-0.7071, 0, -0.7071, 0, 1, 0, 0.7071, 0, -0.7071, -85, 0, 60)
+script = ExtResource("turret_platform")
+
+[node name="Units" type="Node3D" parent="."]
+
+[node name="Alpha" parent="Units" instance=ExtResource("unit")]
+position = Vector3(74, 18, 12)
+display_name = "Alpha"
+
+[node name="Bravo" parent="Units" instance=ExtResource("unit")]
+position = Vector3(76, 18, 12)
+unit_index = 2
+display_name = "Bravo"
+
+[node name="Charlie" parent="Units" instance=ExtResource("unit")]
+position = Vector3(78, 18, 12)
+unit_index = 3
+display_name = "Charlie"
+
+[node name="CameraRig" parent="." instance=ExtResource("cam")]
+position = Vector3(78.0, 0, 20.0)
+distance = 160.0
+max_size = 110.0
+start_size = 45.0
+bounds = AABB(-110, 0, -90, 280, 0, 280)
+
+[node name="HUD" parent="." instance=ExtResource("hud")]

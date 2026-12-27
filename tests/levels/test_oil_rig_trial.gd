@@ -1,0 +1,80 @@
+extends LevelTest
+## Essai du complexe pétrolier : sans ennemis, en plein jour ; bloc
+## d'habitation à étages, armurerie, machinerie, tourelles de défense,
+## plateformes armées, hélipont du convertible, aéroglisseur et vedette à quai.
+
+const MAP := "res://scenes/levels/test_oil_rig/test_oil_rig.tscn"
+const START := Vector3(76.0, OilRig.MAIN_Y, 12.0)
+
+
+func _rig() -> OilRig:
+	return node("NavigationRegion3D/OilRig") as OilRig
+
+
+func _reach(to: Vector3) -> float:
+	var map := level.get_world_3d().navigation_map
+	var path := NavigationServer3D.map_get_path(map, START, to, true)
+	return INF if path.is_empty() else path[path.size() - 1].distance_to(to)
+
+
+func test_map_is_a_daylight_trial_without_enemies() -> void:
+	await load_level(MAP)
+	assert_eq(get_tree().get_nodes_in_group(&"enemies").size(), 0, "aucun ennemi")
+	assert_false((level as LevelRoot).night, "plein jour")
+	var info := LevelCatalog.find((level as LevelRoot).level_key())
+	assert_true(info != null and info.test, "carte d'essai")
+	assert_not_null(level.find_child("Hovercraft", true, false), "aéroglisseur")
+	assert_true((node("NavigationRegion3D/Vedette") as PatrolBoat).is_moored(), "vedette à quai")
+
+
+func test_quarters_block_has_every_room_on_three_storeys() -> void:
+	await load_level(MAP)
+	var block := _rig().quarters_block
+	assert_not_null(block, "bloc d'habitation")
+	assert_eq(block.storeys, 3, "trois niveaux")
+	var names := []
+	for room in block.rooms:
+		names.append(room["name"])
+	for wanted in ["armurerie", "douches", "cantine", "cuisine", "chambre 1", "dortoir", "salle de commandement", "salle de repos"]:
+		assert_has(names, wanted, wanted)
+	assert_null(_rig().accommodation, "plus de quartiers de plain-pied")
+	assert_not_null(_rig().machinery, "machinerie")
+
+
+func test_rooms_helideck_and_turrets_are_reachable() -> void:
+	await load_level(MAP)
+	var block := _rig().quarters_block
+	for room in block.rooms:
+		if room["name"] == "salle de commandement":
+			continue
+		var r: Rect2 = room["rect"]
+		var at := block.to_global(Vector3(r.get_center().x, int(room["storey"]) * block.storey_height, r.get_center().y))
+		assert_lt(_reach(at), 1.0, "%s (niveau %d)" % [room["name"], room["storey"]])
+	assert_lt(_reach(Vector3(72.0, OilRig.UPPER_Y, -22.0)), 1.0, "hélipont")
+	assert_lt(_reach(_rig().machinery.global_position + Vector3(-2.0, 0.0, 0.0)), 1.0, "machinerie")
+	for pickup in block.find_children("ArmorySupply*", "", false, false):
+		assert_lt(_reach((pickup as Node3D).global_position), 1.0, "ravitaillement de l'armurerie")
+	for turret in get_tree().get_nodes_in_group(DefenseTurret.GROUP):
+		if turret.get_parent() is TurretPlatform:
+			continue
+		assert_lt(_reach((turret as Node3D).to_global(DefenseTurret.STATION)), 1.0, "poste de %s" % turret.name)
+
+
+func test_turrets_and_sea_platforms_are_armed() -> void:
+	await load_level(MAP)
+	var turrets := get_tree().get_nodes_in_group(DefenseTurret.GROUP)
+	assert_eq(turrets.size(), 9, "cinq tourelles et quatre plateformes")
+	var platforms := level.find_children("Platform*", "TurretPlatform", true, false)
+	assert_eq(platforms.size(), 4, "quatre plateformes armées")
+	var turret := node("NavigationRegion3D/TurretMainSE") as DefenseTurret
+	var bravo := node("Units/Bravo") as Commando
+	bravo.global_position = turret.to_global(DefenseTurret.STATION)
+	await frames(10)
+	assert_eq(turret.gunner, bravo, "Bravo sert la tourelle")
+
+
+func test_convertible_waits_on_the_annex_helideck() -> void:
+	await load_level(MAP)
+	var craft := node("NavigationRegion3D/Convertible") as Tiltrotor
+	assert_false(craft.ends_mission, "ne termine pas la mission")
+	assert_true(OilRig.ANNEX_HELI.has_point(Vector2(craft.global_position.x, craft.global_position.z)), "sur l'hélipont")
