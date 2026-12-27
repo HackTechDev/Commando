@@ -26,6 +26,7 @@
 [ext_resource type="Script" path="res://scripts/props/gas_leak.gd" id="gas_leak"]
 [ext_resource type="Script" path="res://scripts/props/lifeboat.gd" id="lifeboat"]
 [ext_resource type="Script" path="res://scripts/props/freight_lift.gd" id="freight_lift"]
+[ext_resource type="Script" path="res://scripts/props/security_camera.gd" id="security_camera"]
 [ext_resource type="Script" path="res://scripts/levels/guard_schedule.gd" id="schedule"]
 [ext_resource type="Script" path="res://scripts/levels/guard_shift.gd" id="shift"]
 
@@ -266,6 +267,23 @@ coast_reinforcements = NodePath("../../Enemies/CoastReinforcements")
 [node name="FreightLift" type="Node3D" parent="NavigationRegion3D"]
 transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, -32, 0, 21)
 script = ExtResource("freight_lift")
+
+[node name="CameraBridge" type="Node3D" parent="NavigationRegion3D"]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 67.5, 18, 2.8)
+script = ExtResource("security_camera")
+reach = 22.0
+sweep = 30.0
+
+[node name="CameraAnnexCellar" type="Node3D" parent="NavigationRegion3D"]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 100.5, 10, -15)
+script = ExtResource("security_camera")
+reach = 20.0
+sweep = 40.0
+
+[node name="CameraMainSouth" type="Node3D" parent="NavigationRegion3D"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 18, 22)
+script = ExtResource("security_camera")
+reach = 20.0
 
 [node name="GasLeak" type="Node3D" parent="NavigationRegion3D"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6, 18, 14)

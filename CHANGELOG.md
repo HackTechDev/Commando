@@ -3842,3 +3842,8 @@
 
 - `FreightLift` : monte-charge de chantier le long du bord des ponts (mât, plate-forme grillagée avec un seuil qui avance sur le pont). Disques d'appel à chaque pont, disque de départ sur la plate-forme. Il emporte opérateurs, VIP, gardes, corps et caisses ; son moteur fait du bruit au départ et à l'arrivée.
 - À l'angle sud-ouest de la plateforme (pont inférieur, principal, supérieur), sur la carte d'essai et dans la mission de l'otage.
+
+## Caméras de surveillance
+
+- `SecurityCamera` : caméra sur potence qui balaie un cône rouge translucide ; un opérateur à découvert dedans 1,2 s donne l'alerte. Éteinte par la coupure de courant de la plateforme ; coupée pour de bon par un opérateur dans la salle de commandement ou les transmissions du bloc (`OilRig.cut_cameras`) ; une explosion la détruit.
+- Une caméra sur la passerelle de la carte d'essai, trois dans la mission de l'otage.

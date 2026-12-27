@@ -254,6 +254,9 @@ var _lamp_lights: Array[Light3D] = []
 var _switchboard_latched: bool = false
 ## Salle de commandement du bloc d'habitation prise (renforts coupés).
 var command_taken: bool = false
+## Caméras de surveillance coupées depuis le poste de garde (salle de
+## commandement ou transmissions du bloc).
+var cameras_cut: bool = false
 
 var _materials: Dictionary = {}
 ## Lots de géométrie : {node, level, tools: {matière: SurfaceTool}, shadow}.
@@ -1801,6 +1804,7 @@ func _physics_process(delta: float) -> void:
 		_update_hangar()
 		_watch_switchboard()
 		_check_command_room()
+		_check_camera_desk()
 		_check_objectives()
 		_check_valve()
 	_animate_motion(delta)
@@ -2014,7 +2018,7 @@ func _build_fire(center: Vector3, half: Vector2) -> void:
 func save_state() -> Dictionary:
 	return {"flare": flare_lit, "valve_objective": valve_objective, "sabotaged": sabotaged.duplicate(), "evacuation": evacuation_left, "blown": is_blown,
 		"landing": landing_objective, "control": control_objective, "taken": _control_taken, "radio": _radio_taken, "alarm": alarm_raised, "alarm_left": _alarm_left, "siren": _siren_left,
-		"power_left": power_left, "command": command_taken}
+		"power_left": power_left, "command": command_taken, "cameras_cut": cameras_cut}
 
 
 func load_state(data: Dictionary) -> void:
@@ -2039,6 +2043,7 @@ func load_state(data: Dictionary) -> void:
 	_siren_left = data.get("siren", _siren_left)
 	power_left = data.get("power_left", 0.0)
 	command_taken = data.get("command", command_taken)
+	cameras_cut = data.get("cameras_cut", cameras_cut)
 	_apply_power(power_left <= 0.0)
 
 
@@ -2745,6 +2750,10 @@ func _apply_power(on: bool) -> void:
 		var turret := node as DefenseTurret
 		if turret and level_of(turret.global_position + Vector3.UP * 0.3) >= 0:
 			turret.powered = on
+	for node in get_tree().get_nodes_in_group(SecurityCamera.GROUP):
+		var camera := node as SecurityCamera
+		if camera and level_of(camera.global_position + Vector3.UP * 0.3) >= 0:
+			camera.powered = on
 
 
 ## Opérateur sur le poste du tableau électrique : courant coupé (il doit en
@@ -2790,6 +2799,39 @@ func _blast_generators(at: Vector3, radius: float) -> void:
 ## garde dedans : elle est prise. Les écrans donnent la position des gardes
 ## (`GuardReveal`, `COMMAND_REVEAL_TIME` s) et l'appel de renforts par radio
 ## est coupé (en cours ou à venir).
+## Opérateur dans la salle de commandement ou les transmissions du bloc,
+## sans garde debout dedans : il coupe les caméras de surveillance.
+func _check_camera_desk() -> void:
+	if cameras_cut or quarters_block == null:
+		return
+	var rooms := ["salle de commandement", "transmissions"]
+	var taker: Commando = null
+	var room := ""
+	for node in get_tree().get_nodes_in_group(&"commandos"):
+		var unit := node as Commando
+		if unit and not unit.is_dead:
+			var at := quarters_block.room_at(unit.global_position + Vector3.UP * 0.3)
+			if at in rooms:
+				taker = unit
+				room = at
+				break
+	if taker == null:
+		return
+	for node in get_tree().get_nodes_in_group(&"enemies"):
+		var enemy := node as Enemy
+		if enemy and not enemy.is_dead and enemy.state != Enemy.State.STUNNED and quarters_block.room_at(enemy.global_position + Vector3.UP * 0.3) == room:
+			return
+	cut_cameras()
+	EventBus.radio_message.emit("%s : « Caméras de surveillance coupées. »" % taker.display_name)
+
+
+## Coupe toutes les caméras de surveillance de la carte.
+func cut_cameras() -> void:
+	cameras_cut = true
+	for node in get_tree().get_nodes_in_group(SecurityCamera.GROUP):
+		(node as SecurityCamera).cut = true
+
+
 func _check_command_room() -> void:
 	if command_taken or quarters_block == null:
 		return

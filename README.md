@@ -182,6 +182,7 @@ Le script copie les cartes choisies et les seules textures qu'elles utilisent (p
 | Servir une tourelle de défense (mitrailleuse lourde) : elle tire seule sur l'ennemi le plus proche dans son champ | Se tenir sur le disque rouge, derrière l'arme |
 | Couper le courant de la plateforme pétrolière (lampes, projecteurs et tourelles éteints 75 s ; 3 min après une charge sur les turbogénérateurs) | Se tenir sur le disque jaune devant le tableau électrique de la machinerie |
 | Enfiler une tenue de nageur (recycleur, palmes ; gilet et sac laissés) au local de plongée | Se tenir 2 s sur le disque jaune devant les vestiaires |
+| Couper les caméras de surveillance (cône rouge : un opérateur qui y reste à découvert donne l'alerte) | Entrer dans la salle de commandement ou les transmissions du bloc, sans garde debout dedans ; la coupure de courant les éteint aussi |
 | Appeler le monte-charge, ou partir au niveau suivant (il emporte opérateurs, corps et caisses ; son moteur attire les gardes) | 1 s sur le disque jaune d'un pont ou de la plate-forme |
 | Fuir en canot de sauvetage (toute l'équipe et les VIP à bord) | Monter dans le canot depuis le pont, se tenir 2 s sur le disque jaune de la barre |
 | Ouvrir la purge du collecteur de gaz (fuite : alarme, les gardes évacuent vers les canots ; un coup de feu dans le nuage l'embrase) | Se tenir 2 s sur le disque jaune devant le collecteur ; ou une charge à côté |

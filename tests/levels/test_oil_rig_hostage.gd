@@ -61,6 +61,24 @@ func test_lifeboat_alerts_the_coast_unless_guarded() -> void:
 	assert_ne(boat.phase, Lifeboat.Phase.HANGING, "parti alerter la côte")
 
 
+func test_cameras_spot_and_the_guard_desk_cuts_them() -> void:
+	await load_level(MAP)
+	var camera := node("NavigationRegion3D/CameraBridge") as SecurityCamera
+	var boat := node("NavigationRegion3D/Vedette") as PatrolBoat
+	var alpha := node("Units/Alpha") as Commando
+	for unit: Commando in get_tree().get_nodes_in_group(&"commandos"):
+		boat.release(unit)
+	alpha.global_position = Vector3(55.0, OilRig.MAIN_Y, 0.0)
+	await frames_until(func() -> bool: return GameState.alert_level != GameState.AlertLevel.CALM, 1200)
+	assert_ne(GameState.alert_level, GameState.AlertLevel.CALM, "repéré sur la passerelle")
+	var rig := node("NavigationRegion3D/OilRig") as OilRig
+	rig.cut_power(20.0)
+	await frames(2)
+	assert_false(camera.is_watching(), "éteinte sans courant")
+	rig.cut_cameras()
+	assert_true(camera.cut, "coupée au poste de garde")
+
+
 func test_convertible_waits_for_the_hostage() -> void:
 	await load_level(MAP)
 	var craft := node("NavigationRegion3D/Convertible") as Tiltrotor
