@@ -396,7 +396,7 @@ func _update_banner() -> void:
 			KeyNames.label(&"queue_order"), KeyNames.label(&"plan_sync"), KeyNames.label(&"undo_order")])
 	if Roof.view_level >= 0:
 		lines.append("VUE : %s — %s / %s : changer d'étage" % [
-			view_level_name(Roof.view_level), KeyNames.label(&"view_level_down"), KeyNames.label(&"view_level_up")])
+			view_level_name(Roof.view_level, get_tree()), KeyNames.label(&"view_level_down"), KeyNames.label(&"view_level_up")])
 	_banner.text = "\n".join(lines)
 	_banner.visible = not lines.is_empty()
 
@@ -419,8 +419,11 @@ func step_view_level(direction: int) -> void:
 	_update_banner()
 
 
-## Nom de l'étage de vue `level`.
-static func view_level_name(level: int) -> String:
+## Nom de l'étage de vue `level` ; sur une plateforme pétrolière (dans
+## `tree`), celui du pont (`OilRig.VIEW_NAMES`).
+static func view_level_name(level: int, tree: SceneTree = null) -> String:
+	if tree and not tree.get_nodes_in_group(OilRig.GROUP).is_empty() and level >= 0 and level < OilRig.VIEW_NAMES.size():
+		return OilRig.VIEW_NAMES[level]
 	return "rez-de-chaussée" if level == 0 else "étage %d" % level
 
 

@@ -413,3 +413,11 @@ func test_storm_covers_noise_and_hampers_fire() -> void:
 	assert_lt(WeatherParticles.aim_factor_of(get_tree()), 1.0)
 	assert_almost_eq((node("Units/Alpha") as Commando).steadiness(), rain.aim_factor, 0.001, "le tir en souffre")
 	assert_gt((level as LevelRoot).wind.length(), 3.0, "vent fort")
+
+
+func test_view_banner_names_the_decks() -> void:
+	await load_level(MAP)
+	assert_eq(PlayerController.view_level_name(0, get_tree()), "pont inférieur")
+	assert_eq(PlayerController.view_level_name(1, get_tree()), "pont principal")
+	assert_eq(PlayerController.view_level_name(2, get_tree()), "pont supérieur")
+	assert_eq(PlayerController.view_level_name(1), "étage 1", "ailleurs : étages")

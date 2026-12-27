@@ -118,6 +118,9 @@ const LIFT_TRAVEL := 9.0
 const LIFT_WAIT := 14.0
 ## Plate-forme d'accrochage du derrick (pieds du tireur posté).
 const MONKEY_BOARD := Vector3(14.0, 41.0, -9.0)
+## Noms des niveaux de vue (`Roof.view_level`, bandeau d'étage) : le pont
+## affiché en coupe, ceux du dessus effacés.
+const VIEW_NAMES: Array[String] = ["pont inférieur", "pont principal", "pont supérieur"]
 const FADE_TIME := 0.3
 const CHECK_INTERVAL := 0.1
 ## Contenu masqué sur un pont effacé ; les opérateurs restent affichés.
@@ -222,7 +225,7 @@ static func is_revealed_body(collider: Object) -> bool:
 ## Nombre de niveaux de vue (touches d'étage) : pont inférieur, principal,
 ## supérieur.
 static func view_count() -> int:
-	return 3
+	return VIEW_NAMES.size()
 
 
 ## Niveau (0 ponton … 4 hélipont) où se trouve `point`, ou -1 hors de la

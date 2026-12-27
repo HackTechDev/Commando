@@ -3721,3 +3721,8 @@
 - Averse poussée par un vent fort sur la plateforme (`Rainfall`, vent de la carte à 3,8 m/s : la fumée file vite) : les gardes voient moins loin (75 %) et entendent moitié moins les bruits discrets, dont l'aéroglisseur.
 - `Rainfall.aim_factor` et `WeatherParticles.aim_factor_of` : une tempête réduit la précision des tirs des opérateurs (`Commando.steadiness`) comme des gardes ; 80 % sur la plateforme.
 - Test `test_storm_covers_noise_and_hampers_fire`.
+
+## Plateforme pétrolière : noms des ponts
+
+- Sur la plateforme, le bandeau d'étage de vue nomme le pont affiché (« pont inférieur », « pont principal », « pont supérieur ») au lieu de « rez-de-chaussée », « étage 1 »… (`OilRig.VIEW_NAMES`, `PlayerController.view_level_name`).
+- Test `test_view_banner_names_the_decks`.
