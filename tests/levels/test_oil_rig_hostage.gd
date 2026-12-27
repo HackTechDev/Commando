@@ -36,6 +36,21 @@ func test_hostage_is_in_the_dorm_and_reaches_the_convertible() -> void:
 	assert_lt(to_craft[to_craft.size() - 1].distance_to(ramp), 1.5, "du dortoir au convertible")
 
 
+func test_gas_leak_evacuates_guards_and_a_shot_ignites_it() -> void:
+	await load_level(MAP)
+	var leak := node("NavigationRegion3D/GasLeak") as GasLeak
+	assert_true(leak.start_leak(), "fuite ouverte")
+	var leaving := get_tree().get_nodes_in_group(&"enemies").filter(func(e: Enemy) -> bool: return e.behavior == e.errand_behavior)
+	assert_gt(leaving.size(), 3, "les gardes évacuent")
+	var guard := node("Enemies/CraneGuard") as Enemy
+	guard.global_position = leak.global_position + Vector3(2.0, 0.0, 1.5)
+	await frames(400)
+	EventBus.noise_emitted.emit(leak.cloud_center(), 30.0, &"gunshot")
+	await frames(5)
+	assert_eq(leak.phase, GasLeak.Phase.BURNED, "embrasé")
+	assert_true(guard.is_dead, "le garde dans le nuage brûle")
+
+
 func test_convertible_waits_for_the_hostage() -> void:
 	await load_level(MAP)
 	var craft := node("NavigationRegion3D/Convertible") as Tiltrotor

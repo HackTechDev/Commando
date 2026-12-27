@@ -3827,3 +3827,8 @@
 - Nouvelle mission (`oil_rig_hostage`) : le complexe pétrolier avec bloc d'habitation, hangar et convertible, de nuit, l'heure qui tourne. Garnier, l'ingénieur, est retenu au dortoir, où deux gardes dorment et un troisième veille (il porte la clé de l'armurerie). Tourelles servies au toit du bloc et au coin de l'annexe, relève à 3 h (`GuardSchedule`), plateformes armées en mer. Approche en vedette ; on repart en convertible depuis l'hélipont de l'annexe, toute l'équipe et l'otage à bord. Salle de commandement, coupure de courant, grue, local de plongée : tout le complexe sert.
 - `Tiltrotor.wait_for_vips` : un convertible volé ne décolle pas sans les VIP vivants à bord ; la fin annonce « otage ramené ».
 - Tests `test_oil_rig_hostage.gd`.
+
+## Alerte au gaz
+
+- `GasLeak` : collecteur de gaz ; sa purge (2 s au disque jaune) ou une explosion à côté ouvre une fuite de 90 s. Nuage, alarme radio ; les gardes au calme alentour évacuent vers le point de rassemblement des canots, le temps de la fuite. Un coup de feu ou une explosion dans le nuage l'embrase : tous ceux qui s'y trouvent brûlent, à couvert ou non.
+- Sur le pont principal de la plateforme, dans la carte d'essai et la mission de l'otage.

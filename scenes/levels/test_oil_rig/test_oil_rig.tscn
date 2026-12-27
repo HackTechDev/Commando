@@ -11,6 +11,7 @@
 [ext_resource type="Script" path="res://scripts/props/tiltrotor.gd" id="tiltrotor"]
 [ext_resource type="Script" path="res://scripts/props/defense_turret.gd" id="turret"]
 [ext_resource type="Script" path="res://scripts/props/turret_platform.gd" id="turret_platform"]
+[ext_resource type="Script" path="res://scripts/props/gas_leak.gd" id="gas_leak"]
 [ext_resource type="Script" path="res://scripts/props/supply_pickup.gd" id="supply"]
 [ext_resource type="Script" path="res://scripts/props/hovercraft_dock.gd" id="hovercraft_dock"]
 [ext_resource type="Script" path="res://scripts/props/key_pickup.gd" id="key_pickup"]
@@ -165,6 +166,11 @@ script = ExtResource("tanker")
 [node name="TargetPontoon" type="Node3D" parent="NavigationRegion3D"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 25, 0, 72)
 script = ExtResource("target_pontoon")
+
+[node name="GasLeak" type="Node3D" parent="NavigationRegion3D"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6, 18, 14)
+script = ExtResource("gas_leak")
+muster = Vector3(-16, 18, -20.5)
 
 [node name="ArmoryKey" type="Node3D" parent="NavigationRegion3D"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 77.25, 18.0, 1.5)

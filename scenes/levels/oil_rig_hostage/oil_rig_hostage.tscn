@@ -23,6 +23,7 @@
 [ext_resource type="PackedScene" path="res://scenes/enemies/enemy.tscn" id="enemy"]
 [ext_resource type="Script" path="res://scripts/props/defense_turret.gd" id="turret"]
 [ext_resource type="Script" path="res://scripts/props/turret_platform.gd" id="turret_platform"]
+[ext_resource type="Script" path="res://scripts/props/gas_leak.gd" id="gas_leak"]
 [ext_resource type="Script" path="res://scripts/levels/guard_schedule.gd" id="schedule"]
 [ext_resource type="Script" path="res://scripts/levels/guard_shift.gd" id="shift"]
 
@@ -251,6 +252,11 @@ script = ExtResource("tiltrotor")
 tail_number = "12"
 objective_id = &"rig_flown"
 wait_for_vips = true
+
+[node name="GasLeak" type="Node3D" parent="NavigationRegion3D"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6, 18, 14)
+script = ExtResource("gas_leak")
+muster = Vector3(-16, 18, -20.5)
 
 [node name="TurretRoofNE" type="Node3D" parent="NavigationRegion3D"]
 transform = Transform3D(0.7071, 0, 0.7071, 0, 1, 0, -0.7071, 0, 0.7071, 91, 27.6, -11)
