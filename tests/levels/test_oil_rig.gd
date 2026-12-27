@@ -302,3 +302,22 @@ func test_charges_on_wellheads_and_separators_blow_the_rig_after_evacuation() ->
 	assert_true(bravo.is_dead, "resté sur la plateforme")
 	assert_false(alpha.is_dead, "au large, sur l'aéroglisseur")
 	assert_true((node("Enemies/ControlGuard") as Enemy).is_dead)
+
+
+func test_hostages_wait_in_the_radio_room_until_an_operator_takes_them() -> void:
+	await load_level(MAP)
+	_freeze_enemies()
+	var rig := _rig()
+	var morel := node("Units/Morel") as Vip
+	var lambert := node("Units/Lambert") as Vip
+	for hostage: Vip in [morel, lambert]:
+		assert_true(hostage.captive)
+		assert_true(rig.radio_room.contains(hostage.global_position + Vector3.UP * 0.3), "%s au local radio" % hostage.name)
+		assert_eq(hostage.headwear, &"helmet", "casque de chantier")
+	assert_false(Unit.targets(get_tree()).has(morel), "otage : pas une cible")
+	assert_true(morel.follow(node("Units/Alpha") as Commando))
+	assert_false(morel.captive)
+	assert_true(Unit.targets(get_tree()).has(morel), "pris en charge : une cible")
+	var helideck := Vector3(-38, OilRig.HELI_Y, 6)
+	var route := _path(lambert.global_position, helideck)
+	assert_lt(route[route.size() - 1].distance_to(helideck), 1.0, "chemin du local radio à l'hélipont")

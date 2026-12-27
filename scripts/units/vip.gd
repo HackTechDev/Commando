@@ -36,6 +36,14 @@ const RETARGET_DISTANCE := 0.5
 @export var pants_color := Color(0.11, 0.12, 0.15)
 @export var skin: int = 1
 @export var hair_color: int = 2
+## Couvre-chef (`OperatorProfile.headwear` : « none » tête nue, « helmet »
+## casque, de la couleur `headwear_color` : casque de chantier blanc d'un
+## employé de plateforme, par exemple).
+@export var headwear: StringName = &"none"
+@export var headwear_color := Color(0.92, 0.92, 0.9)
+## Otage retenu : accroupi sur place, les gardes ne le prennent pas pour
+## cible tant qu'un opérateur ne l'a pas pris en charge (premier ordre).
+@export var captive: bool = false
 
 var leader: Commando
 ## Sabre à bord duquel il est assis (escorte), ou null.
@@ -71,10 +79,13 @@ func _ready() -> void:
 	_agent.velocity_computed.connect(_apply_velocity)
 	_traversal = LinkTraversal.new(self, _model)
 	_agent.link_reached.connect(_on_link_reached)
+	if captive:
+		posture = SoldierModel.Posture.CROUCHED
 	_update_status()
 
 
-## Tenue civile : costume, tête nue, sans aucun équipement militaire.
+## Tenue civile : costume, tête nue (ou `headwear`), sans aucun équipement
+## militaire.
 func civilian_outfit() -> OperatorProfile:
 	var outfit := OperatorProfile.new()
 	outfit.name = display_name
@@ -83,7 +94,8 @@ func civilian_outfit() -> OperatorProfile:
 	outfit.skin = skin
 	outfit.hair_color = hair_color
 	outfit.hair_style = &"short"
-	outfit.headwear = &"none"
+	outfit.headwear = headwear
+	outfit.headwear_color = headwear_color
 	for accessory: String in ["balaclava", "nvg", "headset", "vest", "backpack", "radio", "knee_pads"]:
 		outfit.set(accessory, false)
 	outfit.secondary = &"none"
@@ -126,6 +138,7 @@ func _physics_process(delta: float) -> void:
 func follow(unit: Commando) -> bool:
 	if is_dead or is_evacuated or unit == null or unit.is_dead:
 		return false
+	_release()
 	_set_leader(unit)
 	return true
 
@@ -134,9 +147,17 @@ func follow(unit: Commando) -> bool:
 func stay() -> bool:
 	if is_dead or is_evacuated:
 		return false
+	_release()
 	_set_leader(null)
 	_agent.target_position = global_position
 	return true
+
+
+## Pris en charge par un opérateur : il n'est plus otage.
+func _release() -> void:
+	if captive:
+		captive = false
+		_update_status()
 
 
 ## Vrai s'il peut recevoir des ordres (vivant, pas encore évacué).
@@ -164,7 +185,7 @@ func _update_status() -> void:
 	if label == null:
 		return
 	label.visible = not is_dead and not is_evacuated
-	label.text = "Suit %s" % leader.display_name if leader else "Attend"
+	label.text = "Suit %s" % leader.display_name if leader else ("Otage" if captive else "Attend")
 	label.modulate = Color(0.55, 0.85, 1.0) if leader else Color(1.0, 0.85, 0.35)
 
 
@@ -294,16 +315,21 @@ func save_state() -> Dictionary:
 	var data := super()
 	data["leader"] = String(leader.get_path()) if leader and leader.is_inside_tree() else ""
 	data["evacuated"] = is_evacuated
+	data["captive"] = captive
 	data["shelter"] = _shelter
 	return data
 
 
 func load_state(data: Dictionary) -> void:
 	super(data)
+	captive = data.get("captive", false)
 	if is_dead:
 		return
 	if data.get("evacuated", false):
 		evacuate(data.get("shelter", global_position))
+		return
+	if data.get("captive", false):
+		_update_status()
 		return
 	var guide := get_node_or_null(NodePath(data.get("leader", ""))) as Commando if data.get("leader", "") != "" else null
 	if guide:

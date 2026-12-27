@@ -3682,3 +3682,10 @@
 - À zéro, la plateforme saute : explosions en chaîne, et quiconque est encore dessus (hors appareil en vol) meurt.
 - Objectif bonus `rig_sabotage` sur la carte (ajouté aux objectifs facultatifs).
 - Test `test_charges_on_wellheads_and_separators_blow_the_rig_after_evacuation`.
+
+## Plateforme pétrolière : otages
+
+- `Vip.captive` : un otage retenu reste accroupi et les gardes ne le prennent pas pour cible, jusqu'au premier ordre d'un opérateur (« Suivre », « Attendre ») ; son étiquette dit « Otage ».
+- `Vip.headwear`, `Vip.headwear_color` : couvre-chef d'un civil (casque de chantier blanc des employés).
+- Deux employés de la plateforme sont retenus au local radio ; l'hélicoptère d'extraction ne repart pas sans eux (objectif `vip_alive`). L'explosion de la plateforme les tue aussi.
+- Test `test_hostages_wait_in_the_radio_room_until_an_operator_takes_them`.

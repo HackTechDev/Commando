@@ -1468,8 +1468,8 @@ func _update_evacuation_label() -> void:
 	_evac_label.text = "Explosion de la plateforme dans %d:%02d" % [seconds / 60, seconds % 60]
 
 
-## La plateforme saute : explosions en chaîne ; opérateurs et gardes
-## encore dessus (hors appareil en vol) tués.
+## La plateforme saute : explosions en chaîne ; opérateurs, gardes et
+## otages encore dessus (hors appareil en vol) tués.
 func blow_up() -> void:
 	if is_blown:
 		return
@@ -1478,7 +1478,7 @@ func blow_up() -> void:
 	var parent := get_parent()
 	for point in FINAL_BLASTS:
 		Explosion.detonate(parent, to_global(point), 9.0, 300.0, 120.0)
-	for group: StringName in [&"commandos", &"enemies"]:
+	for group: StringName in [&"commandos", &"enemies", &"vips"]:
 		for node in get_tree().get_nodes_in_group(group):
 			var unit := node as Node3D
 			if unit == null or not on_rig(unit.global_position):

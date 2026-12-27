@@ -41,7 +41,8 @@ static func targets(tree: SceneTree) -> Array[Unit]:
 	for group in TARGET_GROUPS:
 		for node in tree.get_nodes_in_group(group):
 			var unit := node as Unit
-			if unit and not unit.is_dead:
+			# Otage retenu (`Vip.captive`) : pas une cible.
+			if unit and not unit.is_dead and unit.get(&"captive") != true:
 				result.append(unit)
 	return result
 
