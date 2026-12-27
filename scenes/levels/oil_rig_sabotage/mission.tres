@@ -1,0 +1,33 @@
+[gd_resource type="Resource" script_class="MissionInfo" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/mission_objective.gd" id="1_obj"]
+[ext_resource type="Script" path="res://scripts/resources/mission_info.gd" id="2_info"]
+
+[sub_resource type="Resource" id="charges"]
+script = ExtResource("1_obj")
+id = "sabotage"
+text = "Poser une charge contre chacun des quatre piliers de l'annexe (à la nage)"
+
+[sub_resource type="Resource" id="exit"]
+script = ExtResource("1_obj")
+id = "swim_exit"
+text = "Rejoindre à la nage la zone d'exfiltration au large, au sud-est, avant l'explosion"
+
+[sub_resource type="Resource" id="no_loss"]
+script = ExtResource("1_obj")
+id = "no_operator_lost"
+text = "Ne perdre aucun opérateur"
+
+[sub_resource type="Resource" id="no_civilian"]
+script = ExtResource("1_obj")
+id = "no_civilian_hurt"
+text = "Bonus : ne blesser aucun ouvrier civil (combinaisons blanches)"
+
+[resource]
+script = ExtResource("2_info")
+title = "Complexe pétrolier : sabotage silencieux"
+description = "De nuit, par temps clair ; l'heure tourne (une minute toutes les dix secondes). Le complexe pétrolier est tenu par une milice qui y stocke son brut volé : il faut mettre l'annexe hors d'usage sans que personne ne sache d'où vient le coup. La vedette vous dépose au large de l'annexe ; à la nage, posez une charge contre chacun des quatre piliers de l'annexe (cercles jaunes à la surface, quatre secondes au contact). La dernière posée lance une minuterie de quatre minutes : rejoignez à la nage la zone d'exfiltration au sud-est, au large, avant l'explosion, qui tue tous ceux restés sur l'annexe. La moindre alerte fait échouer la mission : le sabotage serait éventé. Les plongeurs ennemis patrouillent autour des piliers ; un nageur de combat (tenues au vestiaire de plongée de la salle des pompes) les neutralise par derrière. L'hélicoptère du ravitaillement attire des gardes au pont d'envol, sans pouvoir être pris. Quand un opérateur est sur un pont couvert ou dans le bloc, ce qui est au-dessus s'efface ; Page suiv. / Page préc. choisissent le niveau affiché."
+camo = "night"
+time = "02:30"
+order = 243
+objectives = Array[ExtResource("1_obj")]([SubResource("charges"), SubResource("exit"), SubResource("no_loss"), SubResource("no_civilian")])

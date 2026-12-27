@@ -3890,3 +3890,8 @@
 
 - Carte d'essai : un garde en ronde sur le pont du pétrolier, un autre posté sur le toit du château, deux hommes d'équipage en combinaison orange (`RigWorker.overall_color`).
 - Un projecteur sur le toit du château balaie le nord de la plateforme, à 110 m.
+
+## Mission « Complexe pétrolier : sabotage silencieux »
+
+- Nouvelle mission (même complexe que l'otage, de nuit) : à la nage, poser une charge contre chacun des quatre piliers de l'annexe (`DemolitionCharges`), puis rejoindre la zone d'exfiltration au large (`SwimExit`) pendant les quatre minutes de la minuterie. L'explosion tue ceux restés sur l'annexe ; la moindre alerte fait échouer la mission.
+- `SupplyHelicopter.can_be_stolen` : ici, l'hélicoptère du ravitaillement n'est qu'une diversion.

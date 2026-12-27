@@ -37,6 +37,8 @@ const CRATE_SIDE := 7.0
 @export var ends_mission: bool = false
 ## Les VIP encore captifs doivent aussi monter (sinon on part sans eux).
 @export var wait_for_vips: bool = false
+## Faux : on ne peut pas le voler (simple diversion).
+@export var can_be_stolen: bool = true
 
 var phase: Phase = Phase.WAITING
 var transport: EnemyTransport
@@ -170,6 +172,8 @@ func _team() -> Array[Node3D]:
 func board_problem() -> String:
 	if phase != Phase.LANDED:
 		return "l'hélicoptère n'est pas posé"
+	if not can_be_stolen:
+		return "pas question de le prendre"
 	var center := transport.global_position
 	for unit in _team():
 		if unit.global_position.distance_to(center) > BOARD_RANGE:
