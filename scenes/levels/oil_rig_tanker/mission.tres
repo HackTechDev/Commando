@@ -1,0 +1,43 @@
+[gd_resource type="Resource" script_class="MissionInfo" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/mission_objective.gd" id="1_obj"]
+[ext_resource type="Script" path="res://scripts/resources/mission_info.gd" id="2_info"]
+
+[sub_resource type="Resource" id="bridge"]
+script = ExtResource("1_obj")
+id = "tanker_bridge"
+text = "Prendre la passerelle du pétrolier (dernier étage du château, sans garde debout dans le château)"
+
+[sub_resource type="Resource" id="loading"]
+script = ExtResource("1_obj")
+id = "tanker_loading"
+text = "Larguer la manche de chargement à la bouée, devant l'étrave (à la nage)"
+
+[sub_resource type="Resource" id="exit"]
+script = ExtResource("1_obj")
+id = "swim_exit"
+text = "Repartir à la nage par le puits de la salle des pompes de l'annexe"
+
+[sub_resource type="Resource" id="no_loss"]
+script = ExtResource("1_obj")
+id = "no_operator_lost"
+text = "Ne perdre aucun opérateur"
+
+[sub_resource type="Resource" id="no_alert"]
+script = ExtResource("1_obj")
+id = "no_alert"
+text = "Bonus : ne jamais donner l'alerte"
+
+[sub_resource type="Resource" id="no_civilian"]
+script = ExtResource("1_obj")
+id = "no_civilian_hurt"
+text = "Bonus : ne blesser aucun civil (ouvriers en blanc, équipage en orange)"
+
+[resource]
+script = ExtResource("2_info")
+title = "Complexe pétrolier : le pétrolier détourné"
+description = "De nuit, par temps clair ; l'heure tourne (une minute toutes les dix secondes). Une milice a pris le complexe et charge un pétrolier amarré à la bouée, au nord, avec le brut volé. Prenez la passerelle du pétrolier (dernier étage du château, plus aucun garde debout dans le château) ; un garde fait sa ronde sur le pont, un autre veille sur le toit, près du projecteur qui balaie le nord de la plateforme, et deux hommes d'équipage en combinaison orange sont à bord (ne les blessez pas). Larguez la manche de chargement : quatre secondes à la nage contre la bouée, devant l'étrave. Puis repartez à la nage par le puits de la salle des pompes de l'annexe (zone d'exfiltration au pied du puits). Deux échelles de pilote montent de l'eau au pont du pétrolier ; la coque, longue et haute, cache une embarcation qui s'en approche. Les plongeurs ennemis patrouillent autour des piliers. Quand un opérateur est sur un pont couvert ou dans le bloc, ce qui est au-dessus s'efface ; Page suiv. / Page préc. choisissent le niveau affiché."
+camo = "night"
+time = "02:30"
+order = 244
+objectives = Array[ExtResource("1_obj")]([SubResource("bridge"), SubResource("loading"), SubResource("exit"), SubResource("no_loss"), SubResource("no_alert"), SubResource("no_civilian")])

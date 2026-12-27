@@ -15,6 +15,11 @@ extends Node3D
 ## devant l'étrave.
 ##
 ## Repère : milieu de la coque au niveau de la mer, étrave vers -Z.
+##
+## Objectifs (vides : aucun) : `bridge_objective`, un opérateur sur la
+## passerelle (dernier étage du château) sans garde debout dans le château ;
+## `loading_objective`, un opérateur qui reste `CUT_TIME` s contre la bouée
+## (à la nage) largue la manche de chargement.
 
 ## Coque et pont : sol (marche, clics) et obstacle ; superstructures :
 ## obstacle.
@@ -34,6 +39,20 @@ const CASTLE_Z := 54.0
 
 ## Marge (m) autour de la coque, retirée de la zone de nage.
 const SWIM_MARGIN := 0.6
+## Bouée : distance (m) au bord où l'on travaille, temps pour larguer la
+## manche (s) ; intervalle des vérifications (s).
+const CUT_REACH := 3.0
+const CUT_TIME := 4.0
+const CHECK_INTERVAL := 0.5
+
+@export var bridge_objective: StringName = &""
+@export var loading_objective: StringName = &""
+
+var bridge_taken: bool = false
+var loading_cut: bool = false
+var _hose: Node3D
+var _cut_held: float = 0.0
+var _check_left: float = 0.0
 
 var castle: Tower
 var _materials: Dictionary = {}
@@ -58,6 +77,82 @@ func _ready() -> void:
 	_build_buoy()
 	if not Engine.is_editor_hint():
 		add_to_group(Water.SWIM_BLOCKERS)
+		add_to_group(QuickSave.GROUP)
+
+
+## Centre de la bouée, à la surface (global).
+func buoy_point() -> Vector3:
+	return to_global(Vector3(0, 0, -LENGTH * 0.5 - BUOY_DISTANCE))
+
+
+func _physics_process(delta: float) -> void:
+	if Engine.is_editor_hint() or (bridge_objective == &"" and loading_objective == &""):
+		return
+	_check_left -= delta
+	if _check_left > 0.0:
+		return
+	_check_left = CHECK_INTERVAL
+	if bridge_objective != &"" and not bridge_taken:
+		_check_bridge()
+	if loading_objective != &"" and not loading_cut:
+		_check_buoy()
+
+
+func _check_bridge() -> void:
+	var taker: Commando = null
+	for node in get_tree().get_nodes_in_group(&"commandos"):
+		var unit := node as Commando
+		if unit and not unit.is_dead and castle.storey_of(unit.global_position + Vector3.UP * 0.3) == castle.storeys - 1:
+			taker = unit
+	if taker == null:
+		return
+	for node in get_tree().get_nodes_in_group(&"enemies"):
+		var enemy := node as Enemy
+		if enemy and not enemy.is_dead and not enemy.is_stunned() and castle.storey_of(enemy.global_position + Vector3.UP * 0.3) >= 0:
+			return
+	bridge_taken = true
+	EventBus.objective_completed.emit(bridge_objective)
+	EventBus.radio_message.emit("%s : « Passerelle du pétrolier prise. Le navire est à nous. »" % taker.display_name)
+
+
+func _check_buoy() -> void:
+	var center := buoy_point()
+	var worker: Commando = null
+	for node in get_tree().get_nodes_in_group(&"commandos"):
+		var unit := node as Commando
+		if unit == null or unit.is_dead or absf(unit.global_position.y - center.y) > 1.5:
+			continue
+		if Vector2(unit.global_position.x - center.x, unit.global_position.z - center.z).length() <= BUOY_RADIUS + CUT_REACH:
+			worker = unit
+	if worker == null:
+		_cut_held = 0.0
+		return
+	if _cut_held == 0.0:
+		worker.flash_message("Largage de la manche…")
+	_cut_held += CHECK_INTERVAL
+	if _cut_held >= CUT_TIME:
+		cut_loading()
+		EventBus.radio_message.emit("%s : « Manche larguée, le chargement est coupé. »" % worker.display_name)
+
+
+## Largue la manche de chargement (elle disparaît).
+func cut_loading() -> void:
+	loading_cut = true
+	if _hose:
+		_hose.visible = false
+	if loading_objective != &"":
+		EventBus.objective_completed.emit(loading_objective)
+
+
+func save_state() -> Dictionary:
+	return {"bridge": bridge_taken, "cut": loading_cut}
+
+
+func load_state(data: Dictionary) -> void:
+	bridge_taken = data.get("bridge", false)
+	loading_cut = data.get("cut", false)
+	if _hose:
+		_hose.visible = not loading_cut
 		for side: float in [-1.0, 1.0]:
 			var ladder := Ladder.new()
 			ladder.name = "PilotLadder%s" % ("Port" if side < 0.0 else "Starboard")
@@ -248,12 +343,15 @@ func _build_buoy() -> void:
 	var start := at + Vector3(2.0, 0.3, BUOY_RADIUS)
 	var end := Vector3(BEAM * 0.5 + 2.0, 0.3, -2.0)
 	var previous := start
+	_hose = Node3D.new()
+	_hose.name = "Hose"
+	add_child(_hose)
 	for k in range(1, 15):
 		var t := k / 14.0
 		var point := start.lerp(end, t) + Vector3(sin(t * PI) * 8.0, 0.0, 0.0)
-		_beam(buoy, previous, point, 0.5, "hose")
+		_beam(_hose, previous, point, 0.5, "hose")
 		previous = point
-	_beam(buoy, end, Vector3(BEAM * 0.5 - 1.0, DECK_HEIGHT + 0.6, -2.0), 0.5, "hose")
+	_beam(_hose, end, Vector3(BEAM * 0.5 - 1.0, DECK_HEIGHT + 0.6, -2.0), 0.5, "hose")
 
 
 # --- Outils ---------------------------------------------------------------------

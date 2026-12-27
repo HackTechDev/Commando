@@ -3895,3 +3895,8 @@
 
 - Nouvelle mission (même complexe que l'otage, de nuit) : à la nage, poser une charge contre chacun des quatre piliers de l'annexe (`DemolitionCharges`), puis rejoindre la zone d'exfiltration au large (`SwimExit`) pendant les quatre minutes de la minuterie. L'explosion tue ceux restés sur l'annexe ; la moindre alerte fait échouer la mission.
 - `SupplyHelicopter.can_be_stolen` : ici, l'hélicoptère du ravitaillement n'est qu'une diversion.
+
+## Mission « Complexe pétrolier : le pétrolier détourné »
+
+- Nouvelle mission : le complexe de l'otage avec le pétrolier gardé au nord (deux gardes, deux hommes d'équipage, projecteur du château). Prendre la passerelle du château, larguer la manche de chargement à la bouée, repartir à la nage par le puits de la salle des pompes (`SwimExit` au pied du puits).
+- `Tanker` : objectifs `bridge_objective` (opérateur sur la passerelle, plus de garde debout dans le château) et `loading_objective` (quatre secondes à la nage contre la bouée).
