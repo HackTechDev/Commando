@@ -3879,3 +3879,9 @@
 - La torchère allumée éclaire de nuit le nord-est de la plateforme (34 m autour de sa bouche) : les gardes y voient un opérateur d'aussi loin que de jour (`StreetLamp.AREA_GROUP`, `OilRig.lights_point`).
 - Sa flamme brûle les appareils en vol à moins de 14 m (convertible, appareils ennemis : `take_heat`).
 - Fermer la vanne d'arrêt d'urgence éteint la lumière et la chaleur.
+
+## Ouvriers civils
+
+- `RigWorker` : ouvrier en combinaison blanche qui fait sa tournée (comme un passant) pendant ses heures de quart. Un opérateur vu de face à moins de 8 m pendant une seconde le fait crier à l'aide (bruit qui attire les gardes) ; il se terre ensuite, mains en l'air. Approché à 2 m avant, il se tait. L'alerte le fait aussi se terrer.
+- Une explosion ou le gaz enflammé qui le touche le blesse : nouvel objectif bonus `no_civilian_hurt` (« ne blesser aucun ouvrier civil »), dans la mission de l'otage.
+- Trois ouvriers dans la mission (pont principal, annexe, pont inférieur à partir de 2 h 45), un sur la carte d'essai.

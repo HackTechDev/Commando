@@ -133,6 +133,29 @@ func test_flare_lights_the_north_east_and_burns_aircraft() -> void:
 	assert_false(StreetLamp.lit_at(get_tree(), Vector3(30.0, OilRig.MAIN_Y + 1.0, -22.0)), "éteinte : plus de lumière")
 
 
+func test_worker_shouts_cowers_and_must_not_be_hurt() -> void:
+	await load_level(MAP)
+	var boat := node("NavigationRegion3D/Vedette") as PatrolBoat
+	for unit: Commando in get_tree().get_nodes_in_group(&"commandos"):
+		boat.release(unit)
+	var deck := node("NavigationRegion3D/WorkerDeck") as RigWorker
+	var annex := node("NavigationRegion3D/WorkerAnnex") as RigWorker
+	assert_true(deck.visible, "de quart la nuit")
+	assert_false((node("NavigationRegion3D/WorkerCellar") as RigWorker).visible, "pas encore de quart")
+	watch_signals(EventBus)
+	(node("Units/Alpha") as Commando).global_position = deck.global_position - deck.global_basis.z * 5.0
+	await frames_until(func() -> bool: return deck.shouted, 200)
+	assert_true(deck.shouted, "il crie")
+	assert_signal_emitted(EventBus, "noise_emitted", "les gardes l'entendent")
+	(node("Units/Bravo") as Commando).global_position = annex.global_position + annex.global_basis.z * 1.5
+	await frames(10)
+	assert_true(annex.cowering and not annex.shouted, "réduit au silence de près")
+	annex.blast(annex.global_position, 4.0)
+	var objectives := get_tree().get_first_node_in_group(Objectives.GROUP) as Objectives
+	var entry: Dictionary = objectives.entries.filter(func(e: Dictionary) -> bool: return e["id"] == "no_civilian_hurt")[0]
+	assert_eq(entry["status"], Objectives.Status.FAILED, "bonus manqué")
+
+
 func test_convertible_waits_for_the_hostage() -> void:
 	await load_level(MAP)
 	var craft := node("NavigationRegion3D/Convertible") as Tiltrotor

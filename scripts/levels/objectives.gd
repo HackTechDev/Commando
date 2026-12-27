@@ -7,7 +7,9 @@ extends Node
 ## - conditions `vip_alive`, `no_operator_lost` : remplies à la réussite,
 ##   manquées à la mort d'un VIP ou d'un opérateur ;
 ## - condition bonus `no_alert` : manquée dès que l'alerte est donnée ;
-## - bonus `before_dawn` : manqué quand le jour se lève (`DayCycle`).
+## - bonus `before_dawn` : manqué quand le jour se lève (`DayCycle`) ;
+## - condition bonus `no_civilian_hurt` : manquée quand un ouvrier civil
+##   est blessé (`RigWorker`).
 ## Tous les objectifs remplis : réussite ; une condition manquée : échec
 ## (`EventBus.mission_ended`, sauf si une autre source l'a déjà émis).
 
@@ -15,11 +17,11 @@ enum Status { PENDING, DONE, FAILED }
 
 const GROUP := &"objectives"
 ## Objectifs qui ne se remplissent qu'à la réussite des autres.
-const CONDITIONS: Array[String] = ["vip_alive", "no_operator_lost", "no_alert"]
+const CONDITIONS: Array[String] = ["vip_alive", "no_operator_lost", "no_alert", "no_civilian_hurt"]
 ## Objectifs bonus : leur échec s'affiche mais ne bloque ni l'extraction ni
 ## la réussite (repartir avant l'arrivée des renforts, `Reinforcements` ;
 ## ne jamais donner l'alerte ; saboter la plateforme pétrolière).
-const OPTIONAL: Array[String] = ["raid_in_time", "no_alert", "before_dawn", "rig_sabotage"]
+const OPTIONAL: Array[String] = ["raid_in_time", "no_alert", "before_dawn", "rig_sabotage", "no_civilian_hurt"]
 ## Intervalle de vérification des ennemis restants.
 const CHECK_INTERVAL := 0.5
 
