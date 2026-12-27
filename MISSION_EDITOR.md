@@ -266,7 +266,7 @@ Les textures externes s'affichent dans l'éditeur mais ne sont jamais enregistr�
 | | Barrière | 1 clic | `NavigationRegion3D` | Cap = sens de la route ; en travers, un muret de chaque côté. |
 | Équipe | Opérateur | 1 clic | `Units` | Alpha à Foxtrot, six au plus. |
 | | VIP | 1 clic | `Units` | Suit l'équipe ; objectifs `vip_alive`, `vip_extracted`. |
-| Ravitaillement | Chargeurs, Grenades, Fumigènes, Trousse de soins | 1 clic | `Pickups` | Quantité (`amount`) dans l'inspecteur ; l'opérateur qui passe dessus prend ce qui lui manque. |
+| Ravitaillement | Chargeurs, Grenades, Fumigènes, Trousse de soins, Grappin | 1 clic | `Pickups` | Quantité (`amount`) dans l'inspecteur ; l'opérateur qui passe dessus prend ce qui lui manque. |
 | Ennemis | Garde posté | 1 clic | `Enemies` | |
 | | Garde en ronde, Pick-up armé | Un clic par point, double-clic ou Entrée | `Enemies` + `PatrolPaths` | Chemin `RouteN` créé avec lui. |
 | | Viper ennemi (sable), Viper ennemi (olive) | Un clic par point, double-clic ou Entrée | `Enemies` + `PatrolPaths` | Route `RouteN` du premier au dernier point ; objectif `viper_destroyed`, échec à l'arrivée. |

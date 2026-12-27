@@ -1,15 +1,15 @@
 @tool
 class_name SupplyPickup
 extends Node3D
-## Ravitaillement à ramasser : chargeurs, grenades, fumigènes ou trousse de
-## soins, posé au sol (carte) ou laissé par un ennemi abattu (chargeur).
+## Ravitaillement à ramasser : chargeurs, grenades, fumigènes, trousse de
+## soins ou grappin, posé au sol (carte) ou laissé par un ennemi abattu (chargeur).
 ##
 ## Un opérateur à pied qui passe dessus (à 0,9 m) prend ce qui lui manque
 ## (`Commando.take_supplies`) ; le reste demeure pour un autre. Un repère au
 ## sol, de la couleur du lot, aide à le retrouver ; un clic droit à côté y
 ## envoie l'unité, comme pour le couteau de lancer.
 
-enum Kind { AMMO, GRENADES, SMOKE, MEDKIT }
+enum Kind { AMMO, GRENADES, SMOKE, MEDKIT, GRAPNEL }
 
 const GROUP := &"supply_pickups"
 const PICKUP_RADIUS := 0.9
@@ -22,6 +22,7 @@ const MARK_COLORS := {
 	Kind.GRENADES: Color(0.55, 0.85, 0.3, 0.75),
 	Kind.SMOKE: Color(0.8, 0.8, 0.85, 0.75),
 	Kind.MEDKIT: Color(1.0, 0.35, 0.35, 0.75),
+	Kind.GRAPNEL: Color(0.95, 0.5, 0.12, 0.75),
 }
 ## Nom du lot (texte flottant au ramassage), au singulier et au pluriel.
 const NAMES := {
@@ -29,6 +30,7 @@ const NAMES := {
 	Kind.GRENADES: ["grenade", "grenades"],
 	Kind.SMOKE: ["fumigène", "fumigènes"],
 	Kind.MEDKIT: ["trousse de soins", "trousses de soins"],
+	Kind.GRAPNEL: ["grappin", "grappins"],
 }
 
 @export var kind: Kind = Kind.AMMO:
@@ -189,6 +191,20 @@ func _build() -> void:
 			var red := _material(Color(0.8, 0.1, 0.1))
 			_box(Vector3(0.12, 0.005, 0.04), Vector3(0, 0.122, 0), red)
 			_box(Vector3(0.04, 0.005, 0.12), Vector3(0, 0.122, 0), red)
+		Kind.GRAPNEL:
+			# Rouleau de corde orange et crochet à trois branches.
+			var coil := MeshInstance3D.new()
+			var torus := TorusMesh.new()
+			torus.inner_radius = 0.08
+			torus.outer_radius = 0.17
+			coil.mesh = torus
+			coil.material_override = _material(GrapnelRope.ROPE_COLOR)
+			coil.position = Vector3(0, 0.05, 0)
+			add_child(coil)
+			var steel := _material(Color(0.4, 0.42, 0.44))
+			_box(Vector3(0.03, 0.22, 0.03), Vector3(0.22, 0.11, 0), steel)
+			for angle: float in [0.0, TAU / 3.0, TAU * 2.0 / 3.0]:
+				_box(Vector3(0.12, 0.025, 0.025), Vector3(0.22 + cos(angle) * 0.05, 0.03, sin(angle) * 0.05), steel)
 	var ring := TorusMesh.new()
 	ring.inner_radius = 0.3
 	ring.outer_radius = 0.36

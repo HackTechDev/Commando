@@ -1130,6 +1130,10 @@ func take_supplies(kind: SupplyPickup.Kind, amount: int) -> int:
 		SupplyPickup.Kind.MEDKIT:
 			taken = clampi(maxi(gear.medkits, PICKUP_CARRY[kind]) - medkits, 0, amount)
 			medkits += taken
+		SupplyPickup.Kind.GRAPNEL:
+			# Un grappin au plus.
+			taken = clampi(1 - grapnels, 0, amount)
+			grapnels += taken
 	if taken <= 0:
 		return 0
 	EventBus.unit_ammo_changed.emit(self)

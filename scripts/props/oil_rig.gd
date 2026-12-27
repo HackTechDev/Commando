@@ -177,6 +177,8 @@ func _ready() -> void:
 	_build_legs()
 	_build_pontoon()
 	_build_deck(1, DECK, CELLAR_Y, "CellarDeck")
+	# Son bord s'atteint au grappin depuis le ponton (9,75 m plus bas).
+	(get_node(^"CellarDeck") as Node).set_meta(GrapnelRope.HEIGHT_META, CELLAR_Y - PONTOON_Y + 0.5)
 	_build_deck(2, DECK, MAIN_Y, "MainDeck")
 	_build_deck(3, UPPER, UPPER_Y, "UpperDeck")
 	_build_helideck()

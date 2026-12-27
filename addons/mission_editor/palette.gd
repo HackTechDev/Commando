@@ -84,6 +84,7 @@ static func entries() -> Array[Dictionary]:
 		{"id": "supply_grenades", "label": "Grenades", "category": "Ravitaillement", "parent": "Pickups", "tool": "point"},
 		{"id": "supply_smoke", "label": "Fumigènes", "category": "Ravitaillement", "parent": "Pickups", "tool": "point"},
 		{"id": "supply_medkit", "label": "Trousse de soins", "category": "Ravitaillement", "parent": "Pickups", "tool": "point"},
+		{"id": "supply_grapnel", "label": "Grappin", "category": "Ravitaillement", "parent": "Pickups", "tool": "point"},
 		{"id": "guard", "label": "Garde posté", "category": "Ennemis", "parent": "Enemies", "tool": "point"},
 		{"id": "patrol", "label": "Garde en ronde", "category": "Ennemis", "parent": "Enemies", "tool": "route"},
 		{"id": "technical", "label": "Pick-up armé", "category": "Ennemis", "parent": "Enemies", "tool": "route"},
@@ -240,8 +241,8 @@ static func make(id: String, at: Vector3, facing: float, to: Vector3, scene_root
 			var prometheus := _scripted("Node3D", "res://scripts/props/prometheus.gd", "Prometheus")
 			prometheus.set("in_flight", id == "prometheus_flight")
 			nodes.append(prometheus)
-		"supply_ammo", "supply_grenades", "supply_smoke", "supply_medkit":
-			var kinds := {"supply_ammo": ["Ammo", 0, 2], "supply_grenades": ["Grenades", 1, 2], "supply_smoke": ["Smoke", 2, 2], "supply_medkit": ["Medkit", 3, 1]}
+		"supply_ammo", "supply_grenades", "supply_smoke", "supply_medkit", "supply_grapnel":
+			var kinds := {"supply_ammo": ["Ammo", 0, 2], "supply_grenades": ["Grenades", 1, 2], "supply_smoke": ["Smoke", 2, 2], "supply_medkit": ["Medkit", 3, 1], "supply_grapnel": ["Grapnel", 4, 1]}
 			var spec: Array = kinds[id]
 			var supply := _scripted("Node3D", "res://scripts/props/supply_pickup.gd", spec[0])
 			supply.set("kind", spec[1])

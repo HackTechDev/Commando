@@ -196,3 +196,17 @@ func test_driving_off_removes_the_swim_link() -> void:
 	assert_eq(craft.drive_to(Vector3(35, 0, 110)), "")
 	await frames(5)
 	assert_null(craft.swim_link, "rampe relevée : plus de passage")
+
+
+func test_grapnel_reaches_the_cellar_deck_from_the_pontoon() -> void:
+	await load_level(MAP)
+	var craft := node("NavigationRegion3D/Hovercraft") as Node
+	var pickups := craft.find_children("Grapnel*", "SupplyPickup", true, false)
+	assert_eq(pickups.size(), 2, "deux grappins à bord")
+	assert_eq((pickups[0] as SupplyPickup).kind, SupplyPickup.Kind.GRAPNEL)
+	var plan := GrapnelRope.plan(level.get_world_3d(), Vector3(20, OilRig.PONTOON_Y, 25.5), Vector3(20, OilRig.CELLAR_Y, 22.8))
+	assert_true(plan["ok"], "grappin du ponton au pont inférieur : %s" % plan["reason"])
+	var alpha := node("Units/Alpha") as Commando
+	alpha.grapnels = 0
+	assert_eq(alpha.take_supplies(SupplyPickup.Kind.GRAPNEL, 1), 1)
+	assert_eq(alpha.take_supplies(SupplyPickup.Kind.GRAPNEL, 1), 0, "un grappin au plus")

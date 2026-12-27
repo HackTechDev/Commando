@@ -3639,3 +3639,10 @@
 - Deux échelles montent de la mer au pont inférieur (côtés ouest et nord de la plateforme) : les nageurs abordent sans passer par le ponton.
 - Nappes d'eau de la carte recentrées sur le ponton, pour que leur zone de nage se raccorde à son bord.
 - Tests `test_swimmers_leave_the_hovercraft_at_sea_and_climb_a_leg_ladder`, `test_driving_off_removes_the_swim_link`.
+
+## Plateforme pétrolière : grappin
+
+- Nouveau lot de ravitaillement « grappin » (`SupplyPickup.Kind.GRAPNEL`, rouleau de corde orange et crochet) : un opérateur qui passe dessus en prend un s'il n'en a pas.
+- Deux grappins sont posés sur le pont de l'aéroglisseur de la plateforme.
+- `GrapnelRope.HEIGHT_META` : un sol peut permettre un dénivelé plus grand que 9 m ; le pont inférieur de la plateforme s'atteint ainsi au grappin depuis le ponton (9,75 m).
+- Test `test_grapnel_reaches_the_cellar_deck_from_the_pontoon`.

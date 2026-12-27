@@ -14,6 +14,9 @@ signal anchored
 const MAX_RANGE := 10.0
 const MIN_HEIGHT := 1.0
 const MAX_HEIGHT := 9.0
+## Méta d'un sol plus haut que `MAX_HEIGHT` qu'on atteint pourtant au
+## grappin (bord du pont inférieur d'une plateforme) : dénivelé permis (m).
+const HEIGHT_META := &"grapnel_max_height"
 ## Pas d'échantillonnage du relief (m), et dénivelé qui marque une face.
 const STEP := 0.2
 const FACE_DROP := 0.3
@@ -36,6 +39,17 @@ var _plan: Dictionary
 var _hook: Node3D
 var _flight: float = -1.0
 var _from: Vector3
+
+
+## Dénivelé permis jusqu'au sol visé en `target` : `MAX_HEIGHT`, ou celui
+## que ce sol porte en méta (`HEIGHT_META`).
+static func _height_limit(space: PhysicsDirectSpaceState3D, target: Vector3) -> float:
+	var query := PhysicsRayQueryParameters3D.create(target + Vector3.UP * 0.5, target + Vector3.DOWN * 0.5, MASK_GROUND)
+	var hit := space.intersect_ray(query)
+	if hit.is_empty():
+		return MAX_HEIGHT
+	var body := hit["collider"] as Node
+	return float(body.get_meta(HEIGHT_META, MAX_HEIGHT)) if body else MAX_HEIGHT
 
 
 ## Cherche comment monter de `from` (pieds de l'opérateur) jusqu'à `target`
@@ -104,7 +118,7 @@ static func plan(world: World3D, from: Vector3, target: Vector3, map: RID = RID(
 		result["reason"] = "trop loin"
 		return result
 	var rise := target.y - foot.y
-	if rise > MAX_HEIGHT:
+	if rise > _height_limit(space, target):
 		result["reason"] = "trop haut"
 		return result
 	var foot_mesh := NavigationServer3D.map_get_closest_point(map, foot)

@@ -10,6 +10,7 @@
 [ext_resource type="Script" path="res://scripts/props/tiltrotor.gd" id="tiltrotor"]
 [ext_resource type="Script" path="res://scripts/props/searchlight.gd" id="searchlight"]
 [ext_resource type="Script" path="res://scripts/enemies/boat_patrol.gd" id="boat_patrol"]
+[ext_resource type="Script" path="res://scripts/props/supply_pickup.gd" id="supply"]
 [ext_resource type="PackedScene" path="res://scenes/enemies/enemy.tscn" id="enemy"]
 
 [sub_resource type="Environment" id="env"]
@@ -192,6 +193,18 @@ radius = 5.0
 sweep = 110.0
 period = 22.0
 spot_drop = 26.0
+
+[node name="Grapnel0" type="Node3D" parent="NavigationRegion3D/Hovercraft"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -5.0, 7.6, -16.0)
+script = ExtResource("supply")
+kind = 4
+amount = 1
+
+[node name="Grapnel1" type="Node3D" parent="NavigationRegion3D/Hovercraft"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5.0, 7.6, -16.0)
+script = ExtResource("supply")
+kind = 4
+amount = 1
 
 [node name="Units" type="Node3D" parent="."]
 

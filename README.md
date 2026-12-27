@@ -156,7 +156,7 @@ Le script copie les cartes choisies et les seules textures qu'elles utilisent (p
 | Déguisement : « Revêtir son uniforme » sur un soldat assommé (5 s, accroupi). Debout, au pas, sans viser ni porter de corps, les soldats le repèrent bien plus lentement ; l'officier et le chien ne s'y trompent pas. L'alerte donnée, plus de faux-semblant | Clic du milieu sur l'ennemi assommé |
 | Parer un coup | I, juste avant que l'ennemi frappe (option du menu pause : parade automatique au hasard) |
 | Lancer le couteau (jusqu'à 7 m) | T, puis clic gauche sur l'ennemi ; passer sur le corps pour le ramasser |
-| Ramasser du ravitaillement (chargeurs, grenades, fumigènes, trousse de soins ; un ennemi abattu laisse un chargeur) : l'opérateur prend ce qui lui manque, le reste demeure | Passer dessus à pied (clic droit à côté) |
+| Ramasser du ravitaillement (chargeurs, grenades, fumigènes, trousse de soins, grappin ; un ennemi abattu laisse un chargeur) : l'opérateur prend ce qui lui manque, le reste demeure | Passer dessus à pied (clic droit à côté) |
 | Caillou de diversion (jusqu'à 14 m) | T, puis clic gauche au sol : les ennemis à moins de 7 m vont voir |
 | Grenades à la main : une seule touche. Le premier appui arme le dernier type utilisé ; chaque appui suivant passe au type suivant que l'équipe possède (grenade, fumigène, assourdissante), en boucle ; sans autre type, il désarme | N (une ou plusieurs fois), puis clic gauche au sol |
 | Grenade explosive (équipement, jusqu'à 12 m) | N, puis clic gauche au sol |
