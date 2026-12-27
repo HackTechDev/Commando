@@ -3806,3 +3806,9 @@
 - `Tanker` : pétrolier de 140 m amarré à une bouée de chargement (aussière de tête, manche flottante). Pont visitable à 9 m : passerelle dans l'axe, nappes de tuyaux et collecteur (couverts bas), grues à manches, treuils et bittes ; château de trois niveaux (escalier, toit-terrasse), cheminée, canot en chute libre. Deux échelles de pilote montent de l'eau au pont. Sa coque cache une embarcation qui approche.
 - La carte d'essai du complexe pétrolier le reçoit au nord.
 - Eau : la zone de nage est découpée autour des grandes coques (`Water.SWIM_BLOCKERS`) ; la sonde de berge refuse un pont qui surplombe l'eau (la mer du nord de la carte d'essai avait sa zone de nage en l'air) ; une pleine mer sans berge prend la hauteur des autres zones.
+
+## Salle des pompes et local de plongée
+
+- Avec `OilRig.habitation`, le pont inférieur de l'annexe reçoit une salle des pompes (deux pompes d'eau de mer, caissons qui plongent jusqu'à la mer, tableau) et un local de plongée (`DiveLocker`).
+- `DiveLocker` : vestiaires, combinaisons, bouteilles. Un opérateur sur le disque jaune y enfile une tenue de nageur (`Commando.suit_up_diver`) : gilet et sac laissés, palmes, recycleur ; sa tenue change à l'écran. Trois tenues ; gardé par la sauvegarde rapide.
+- Par la porte ouest de la salle, une échelle descend à la mer dans un caisson ouvert par en dessous : on quitte la plateforme, ou on y entre, à la nage sans passer par le pont.

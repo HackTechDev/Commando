@@ -180,6 +180,7 @@ Le script copie les cartes choisies et les seules textures qu'elles utilisent (p
 | Diversion : l'appareil parti passe une fois en rase-mottes au-dessus d'un point ; les sentinelles alentour vont voir | Clic milieu sur un opérateur au sol, « Diversion », puis clic sur la carte |
 | Servir une tourelle de défense (mitrailleuse lourde) : elle tire seule sur l'ennemi le plus proche dans son champ | Se tenir sur le disque rouge, derrière l'arme |
 | Couper le courant de la plateforme pétrolière (lampes, projecteurs et tourelles éteints 75 s ; 3 min après une charge sur les turbogénérateurs) | Se tenir sur le disque jaune devant le tableau électrique de la machinerie |
+| Enfiler une tenue de nageur (recycleur, palmes ; gilet et sac laissés) au local de plongée | Se tenir 2 s sur le disque jaune devant les vestiaires |
 | Déplacer le conteneur de la grue de l'annexe (il ferme ou rouvre le débouché de la passerelle) ; la plate-forme de la grue est un point haut | Monter par l'échelle, se tenir sur le disque jaune de la plate-forme |
 | Rentrer le convertible dans son hangar ou l'en sortir (plateforme pétrolière) : le tracteur de piste le remorque, l'équipe à bord ; un décollage ordonné dans le hangar le sort d'abord | Se tenir sur le disque jaune du poste, contre le mur du hangar |
 | Monter dans le Sabre (véhicule léger, cinq places : volant, chef de bord, arrière gauche, arrière droit, tourelle) | Clic droit sur le véhicule |

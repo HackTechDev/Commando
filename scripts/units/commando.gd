@@ -1678,6 +1678,29 @@ func toggle_underwater() -> bool:
 	return true
 
 
+## Vrai s'il porte la tenue de nageur (recycleur, palmes).
+func is_diver() -> bool:
+	return _diver
+
+
+## Enfile une tenue de nageur trouvée sur place (`DiveLocker`) : il laisse
+## gilet et sac, nage avec des palmes et plonge au recycleur. Renvoie faux
+## s'il la porte déjà (ou s'il ne peut pas se changer).
+func suit_up_diver() -> bool:
+	if _diver or is_dead or _swimming:
+		return false
+	_diver = true
+	can_swim = true
+	_dress_as_diver()
+	return true
+
+
+func _dress_as_diver() -> void:
+	var dressed := profile.copy() if profile else OperatorProfile.new()
+	dressed.set_clothing(&"diver")
+	_model.outfit = dressed
+
+
 ## Vrai s'il plonge sans recycleur : ses bulles crèvent la surface, les
 ## gardes proches, le projecteur et le canot les remarquent.
 func leaves_bubbles() -> bool:
@@ -2892,7 +2915,7 @@ func save_state() -> Dictionary:
 		"carried_body": String(carried_body.get_path()) if carried_body else "",
 		"disguise": _disguise, "stamina": stamina, "winded": winded, "lamp_on": lamp_on,
 		"reload_left": _reload_left, "swimming": _swimming, "diving": _diving, "air": air, "wade": _wade,
-		"drip_left": _drip_left, "shore_left": _shore_left,
+		"drip_left": _drip_left, "shore_left": _shore_left, "diver": _diver,
 		"perched_on": String(perched_on.get_path()) if is_instance_valid(perched_on) else "",
 		"hostage": String(hostage.get_path()) if is_instance_valid(hostage) else "",
 	})
@@ -2915,6 +2938,11 @@ func load_state(data: Dictionary) -> void:
 	if is_dead:
 		return
 	has_documents = data.get("documents", false)
+	# Tenue de nageur enfilée en mission (`suit_up_diver`).
+	if data.get("diver", _diver) and not _diver:
+		_diver = true
+		can_swim = true
+		_dress_as_diver()
 	stamina = data.get("stamina", 1.0)
 	winded = data.get("winded", false)
 	var look: Dictionary = data.get("disguise", {})

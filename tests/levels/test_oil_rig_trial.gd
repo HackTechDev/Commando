@@ -199,6 +199,32 @@ func test_command_room_reveals_the_guards() -> void:
 	assert_eq(get_tree().get_nodes_in_group(GuardReveal.GROUP).size(), 1, "gardes repérés")
 
 
+func test_dive_locker_suits_up_and_the_shaft_leads_to_the_sea() -> void:
+	await load_level(MAP)
+	var rig := _rig()
+	assert_not_null(rig.pump_room, "salle des pompes")
+	var locker := rig.dive_locker
+	assert_lt(_reach(locker.post_point()), 1.0, "local de plongée accessible")
+	var alpha := node("Units/Alpha") as Commando
+	assert_false(alpha.is_diver(), "pas en tenue au départ")
+	var before := locker.suits
+	assert_true(locker.dress(alpha), "tenue enfilée")
+	assert_true(alpha.is_diver() and alpha.can_swim, "nageur")
+	assert_eq(locker.suits, before - 1, "une tenue de moins")
+	assert_false(locker.dress(alpha), "pas deux fois")
+	var sea := node("NavigationRegion3D/SeaLandingWest")
+	await frames_until(func() -> bool: return sea.has_node(^"Swim"), 600)
+	await frames(10)
+	var map := level.get_world_3d().navigation_map
+	var water := Vector3(60.0, 0.0, OilRig.PUMP_SHAFT.y)
+	var path := NavigationServer3D.map_get_path(map, locker.post_point(), water, true, 1 | Water.NAV_LAYER)
+	assert_lt(path[path.size() - 1].distance_to(water), 1.0, "jusqu'à la mer")
+	var length := 0.0
+	for i in path.size() - 1:
+		length += path[i].distance_to(path[i + 1])
+	assert_lt(length, 30.0, "par le puits, pas par l'escalier de l'appontement")
+
+
 func test_swimmers_reach_the_tanker_deck_and_castle_roof() -> void:
 	await load_level(MAP)
 	var tanker := node("NavigationRegion3D/Tanker") as Tanker

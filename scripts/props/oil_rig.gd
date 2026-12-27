@@ -163,6 +163,10 @@ const SWITCHBOARD_REACH := 0.7
 ## Salle de commandement prise : durée (s) du repérage des gardes.
 const COMMAND_REVEAL_TIME := 60.0
 const MACHINERY := Rect2(73, 3, 20, 12)
+## Salle des pompes et local de plongée (pont inférieur de l'annexe, bord
+## ouest) ; puits de l'échelle vers la mer, devant sa porte ouest.
+const PUMP_ROOM := Rect2(67, -9, 12.4, 7)
+const PUMP_SHAFT := Vector2(66, -5.5)
 ## Grue de l'annexe (pied du fût) ; places du conteneur : à l'écart, à
 ## l'est du bloc, ou en travers du débouché de la passerelle.
 const ANNEX_CRANE := Vector3(86.0, MAIN_Y, -15.5)
@@ -241,6 +245,9 @@ var hangar_shell: Node3D
 var hangar_tow: HangarTow
 ## Grue de l'annexe et son conteneur.
 var crane: RigCrane
+## Salle des pompes et local de plongée (habitation).
+var pump_room: Building
+var dive_locker: DiveLocker
 ## Courant coupé encore pendant ce temps (s) ; 0 : courant.
 var power_left: float = 0.0
 var _lamp_lights: Array[Light3D] = []
@@ -378,6 +385,8 @@ func _ready() -> void:
 		for x: float in [BRIDGE.position.x, BRIDGE.end.x]:
 			_add_gap(2, Rect2(x - 1.0, BRIDGE.position.y - 0.1, 2.0, BRIDGE.size.y + 0.2))
 	_build_ladders()
+	if annex and habitation:
+		_build_pump_shaft()
 	_build_legs(LEGS, "")
 	_build_pontoon()
 	_build_deck(1, DECK, CELLAR_Y, "CellarDeck")
@@ -2143,6 +2152,7 @@ func _build_annex() -> void:
 		_build_quarters_block()
 		_build_annex_crane()
 		_build_machinery()
+		_build_pump_room()
 		_build_annex_heli()
 		_build_annex_hangar()
 	else:
@@ -2379,6 +2389,78 @@ func _build_annex_crane() -> void:
 	(_level_nodes[2] as Array).append(crane)
 	for child in crane.find_children("*", "CollisionObject3D", true, false):
 		child.set_meta(LEVEL_META, 2)
+		child.set_meta(RIG_META, self)
+
+
+## Puits sous la salle des pompes : une échelle descend du bord du pont
+## inférieur à la mer, dans un caisson ouvert par en dessous ; un nageur en
+## sort ou y entre sans être vu du pont (sa porte ouest y donne).
+func _build_pump_shaft() -> void:
+	var edge := PUMP_SHAFT
+	var inward := Vector2(1, 0)
+	var foot := edge - inward * (GIRDER * 0.5 + 0.1)
+	var ladder := Ladder.new()
+	ladder.name = "PumpShaftLadder"
+	ladder.height = CELLAR_Y
+	# Arrivée dans l'embrasure de la porte ouest, à un mètre du bord.
+	ladder.top_inset = GIRDER * 0.5 + 1.8
+	ladder.foot_distance = 0.8
+	ladder.transform = Transform3D(Basis.looking_at(Vector3(inward.x, 0, inward.y), Vector3.UP), Vector3(foot.x, 0.0, foot.y))
+	add_child(ladder)
+	_add_gap(1, Rect2(edge + inward * 0.3 - Vector2(0.9, 0.9), Vector2(1.8, 1.8)))
+	# Caisson : trois parois sous le pont, ouvert en bas (au-dessus des
+	# nageurs) et contre la poutre de rive.
+	var body := _body("PumpShaft", 0, LAYER_SOLID)
+	var bottom := 2.2
+	var top := CELLAR_Y - SLAB
+	var mid := (bottom + top) * 0.5
+	var height := top - bottom
+	var outer := edge.x - 2.2
+	for z: float in [edge.y - 1.3, edge.y + 1.3]:
+		_box(_decor[0], "steel", Vector3((outer + edge.x) * 0.5, mid, z), Vector3(edge.x - outer, height, 0.12))
+		_shape(body, Vector3((outer + edge.x) * 0.5, mid, z), Vector3(edge.x - outer, height, 0.12))
+	_box(_decor[0], "steel", Vector3(outer, mid, edge.y), Vector3(0.12, height, 2.6))
+	_shape(body, Vector3(outer, mid, edge.y), Vector3(0.12, height, 2.6))
+	for k in 4:
+		var y := bottom + 0.3 + k * (height - 0.6) / 3.0
+		_box(_decor[0], "yellow", Vector3(outer - 0.07, y, edge.y), Vector3(0.04, 0.12, 2.64))
+
+
+## Salle des pompes au bord ouest du pont inférieur de l'annexe : deux
+## pompes d'eau de mer et leurs caissons qui plongent le long de la jambe,
+## et le local de plongée (`DiveLocker` : tenues de nageur). Porte est vers
+## le pont, porte ouest sur le puits de l'échelle (`_build_pump_shaft`).
+func _build_pump_room() -> void:
+	var y := CELLAR_Y
+	var r := PUMP_ROOM
+	var center := r.get_center()
+	var doors: Array[Vector3] = [Vector3(3, 0.0, 0), Vector3(1, 0.0, 0)]
+	var windows: Array[Vector2] = [Vector2(2, -3.0), Vector2(0, 3.0)]
+	pump_room = _building("PumpRoom", Vector3(center.x, y, center.y), r.size, doors, windows, 1)
+	pump_room.wall_color = Color(0.7, 0.72, 0.68)
+	var sink := _item("PumpRoomPlant", 1)
+	# Deux pompes : moteur, volute, conduite qui traverse le plancher.
+	for z: float in [r.position.y + 1.6, r.end.y - 1.6]:
+		var x := r.end.x - 3.2
+		_solid_box(sink, "dark", Vector3(x, y + 0.15, z), Vector3(2.6, 0.3, 1.2))
+		_cyl(sink, "blue", Vector3(x - 1.0, y + 0.8, z), Vector3(x + 0.3, y + 0.8, z), 0.45, 12)
+		_cyl(sink, "red", Vector3(x + 0.4, y + 0.8, z), Vector3(x + 1.0, y + 0.8, z), 0.6, 14)
+		_shape(_item_body(sink), Vector3(x, y + 0.8, z), Vector3(2.4, 1.3, 1.2))
+		_cyl(sink, "pipe", Vector3(x + 0.7, y + 1.3, z), Vector3(x + 0.7, y + 2.6, z), 0.2, 8)
+		_cyl(sink, "pipe", Vector3(x + 0.7, y + 2.6, z), Vector3(r.end.x - 0.2, y + 2.6, z), 0.2, 8)
+		# Caisson de pompage sous le pont, jusqu'à la mer.
+		_cyl(_decor[0], "yellow", Vector3(x + 0.7, -4.0, z), Vector3(x + 0.7, y - SLAB - GIRDER, z), 0.45, 12)
+	# Tableau des pompes.
+	_solid_box(sink, "white", Vector3(r.end.x - 0.45, y + 1.0, center.y), Vector3(0.6, 2.0, 1.0))
+	_box(sink, "lamp", Vector3(r.end.x - 0.76, y + 1.6, center.y), Vector3(0.02, 0.08, 0.5))
+	# Local de plongée contre le mur nord, côté ouest.
+	dive_locker = DiveLocker.new()
+	dive_locker.name = "DiveLocker"
+	dive_locker.position = Vector3(r.position.x + 3.4, y, r.position.y + 0.75)
+	add_child(dive_locker)
+	(_level_nodes[1] as Array).append(dive_locker)
+	for child in dive_locker.find_children("*", "CollisionObject3D", true, false):
+		child.set_meta(LEVEL_META, 1)
 		child.set_meta(RIG_META, self)
 
 
