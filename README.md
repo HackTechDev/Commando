@@ -188,6 +188,7 @@ Le script copie les cartes choisies et les seules textures qu'elles utilisent (p
 | Neutraliser un plongeur ennemi (patrouille sous l'eau, tache de sa lampe devant lui ; il repère les nageurs en surface et les bulles) | Arriver en plongée à moins de 1,6 m de lui, hors de sa lampe |
 | Coup de vent en mer (annoncé une minute avant) | Houle forte, vedette et aéroglisseur ralentis, le convertible ne décolle plus au plus fort ; le vent retombe ensuite |
 | Soigner un otage blessé (il ne suit personne avant) | 1,5 s sur le disque de l'armoire de l'infirmerie (bloc, premier étage) : trousses refaites et trousse d'urgence ; puis 3 s à côté de l'otage |
+| Éteindre la torchère (de nuit, elle éclaire le nord-est de la plateforme comme un lampadaire ; sa flamme brûle les appareils qui la frôlent) | Rester au pupitre d'arrêt d'urgence de la salle de contrôle, sans garde dedans |
 | Appeler le monte-charge, ou partir au niveau suivant (il emporte opérateurs, corps et caisses ; son moteur attire les gardes) | 1 s sur le disque jaune d'un pont ou de la plate-forme |
 | Fuir en canot de sauvetage (toute l'équipe et les VIP à bord) | Monter dans le canot depuis le pont, se tenir 2 s sur le disque jaune de la barre |
 | Ouvrir la purge du collecteur de gaz (fuite : alarme, les gardes évacuent vers les canots ; un coup de feu dans le nuage l'embrase) | Se tenir 2 s sur le disque jaune devant le collecteur ; ou une charge à côté |

@@ -536,6 +536,7 @@ var _depart_left: float = DEPART_DELAY
 ## Tout le monde est à bord mais des objectifs restent : déjà signalé.
 var _told_pending: bool = false
 var structure: float = STRUCTURE
+var _heat_warned: bool = false
 ## Abattu : hors d'usage, il ne revole plus.
 var is_disabled: bool = false
 var _smoke: Node3D
@@ -2233,6 +2234,19 @@ func take_hit(damage: float, at: Vector3, from: Vector3) -> void:
 		_shot_down()
 		return
 	_hit_crew(at, from)
+
+
+## Chaleur d'une torchère (`OilRig`) : la structure fond en vol.
+func take_heat(damage: float) -> void:
+	if not is_in_air() or is_disabled:
+		return
+	if not _heat_warned:
+		_heat_warned = true
+		EventBus.radio_message.emit("Pilote : « Trop près de la torchère, ça chauffe ! »")
+	structure = maxf(structure - damage, 0.0)
+	_show_damage()
+	if structure <= 0.0:
+		_shot_down()
 
 
 ## Une roquette explose contre la coque (`Rocket`) : lourds dégâts.

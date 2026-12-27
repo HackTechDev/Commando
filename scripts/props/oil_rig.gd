@@ -164,6 +164,12 @@ const SWITCHBOARD_REACH := 0.7
 const COMMAND_REVEAL_TIME := 60.0
 ## Groupe des installations qu'un brouilleur peut couper (`jam_radio`).
 const JAM_GROUP := &"radio_jammable"
+## Bouche de la torchère (repère local) ; portée de sa lumière au sol (m) ;
+## chaleur : rayon (m) et dégâts par seconde aux appareils.
+const FLARE_MOUTH := Vector3(58.0, MAIN_Y + 22.5, -32.0)
+const FLARE_LIGHT_REACH := 34.0
+const FLARE_HEAT_RADIUS := 14.0
+const FLARE_HEAT_DAMAGE := 30.0
 ## Durée (s) pendant laquelle un brouilleur posé aux transmissions coupe la
 ## radio de la plateforme.
 const RADIO_JAM_TIME := 240.0
@@ -383,6 +389,7 @@ func _ready() -> void:
 	_make_materials()
 	if not Engine.is_editor_hint():
 		add_to_group(JAM_GROUP)
+		add_to_group(StreetLamp.AREA_GROUP)
 	for level in 5:
 		var node := Node3D.new()
 		node.name = "Decor%d" % level
@@ -1173,10 +1180,34 @@ func _build_derrick() -> void:
 	_box(sink, "red", Vector3(center.x, top + 1.8, center.y), Vector3(0.4, 0.4, 0.4))
 
 
+## Vrai si la torchère allumée éclaire `point` (gardes : vue de jour, de
+## nuit, comme sous un lampadaire).
+func lights_point(point: Vector3) -> bool:
+	if not flare_lit:
+		return false
+	var mouth := to_global(FLARE_MOUTH)
+	return Vector2(point.x - mouth.x, point.z - mouth.z).length() <= FLARE_LIGHT_REACH and point.y < mouth.y
+
+
+## Chaleur de la torchère : les appareils en vol à moins de
+## `FLARE_HEAT_RADIUS` m de la flamme perdent de la structure.
+func _flare_heat(delta: float) -> void:
+	if not flare_lit:
+		return
+	var mouth := to_global(FLARE_MOUTH + Vector3.UP * 4.0)
+	var crafts := get_tree().get_nodes_in_group(Explosion.VEHICLES_GROUP) + get_tree().get_nodes_in_group(Tiltrotor.GROUP)
+	for node in crafts:
+		var craft := node as Node3D
+		if craft == null or not craft.has_method(&"take_heat"):
+			continue
+		if craft.global_position.distance_to(mouth) <= FLARE_HEAT_RADIUS:
+			craft.call(&"take_heat", FLARE_HEAT_DAMAGE * delta)
+
+
 func _build_flare() -> void:
 	var sink := _decor[2]
 	var root := Vector3(32.0, MAIN_Y + 1.0, -18.0)
-	var tip := Vector3(58.0, MAIN_Y + 20.0, -32.0)
+	var tip := FLARE_MOUTH - Vector3.UP * 2.5
 	var axis := (tip - root).normalized()
 	var side := axis.cross(Vector3.UP).normalized()
 	var up := side.cross(axis).normalized()
@@ -1288,7 +1319,7 @@ func close_valve(announce: bool = true) -> void:
 	if not announce:
 		return
 	Sfx.play_at(&"clink", to_global(VALVE) + Vector3.UP, 0.0)
-	EventBus.radio_message.emit("Arrêt d'urgence : vanne fermée, la torchère s'éteint.")
+	EventBus.radio_message.emit("Arrêt d'urgence : vanne fermée, la torchère s'éteint. Le côté nord-est est plongé dans le noir.")
 	if valve_objective != &"":
 		EventBus.objective_completed.emit(valve_objective)
 		valve_objective = &""
@@ -1819,6 +1850,7 @@ func _physics_process(delta: float) -> void:
 		_check_objectives()
 		_check_valve()
 	_animate_motion(delta)
+	_flare_heat(delta)
 	if radio_jam_left > 0.0:
 		radio_jam_left = maxf(radio_jam_left - delta, 0.0)
 		if radio_jam_left <= 0.0:

@@ -221,6 +221,15 @@ func _build_hull() -> void:
 		_hull_boxes.append(box)
 
 
+## Chaleur d'une torchère (`OilRig`).
+func take_heat(damage: float) -> void:
+	if destroyed:
+		return
+	structure = maxf(structure - damage, 0.0)
+	if structure <= 0.0:
+		destroy()
+
+
 ## Balle reçue (tir libre, mitrailleuses de véhicule).
 func take_shot(damage: float, _at: Vector3, _from: Vector3) -> void:
 	if destroyed:

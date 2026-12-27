@@ -3873,3 +3873,9 @@
 
 - Bloc d'habitation : la chambre sud-est du premier étage devient l'infirmerie (lit médical, paillasse, armoire à pharmacie). `Infirmary` : 1,5 s sur le disque de l'armoire refait les trousses de soins et donne une trousse d'urgence s'il y a un blessé.
 - `Vip.wounded` : un VIP blessé ne suit personne ; 3 s à côté de lui avec la trousse d'urgence le soigne (`Vip.treat`). Garnier est blessé dans la mission de l'otage.
+
+## Torchère dangereuse
+
+- La torchère allumée éclaire de nuit le nord-est de la plateforme (34 m autour de sa bouche) : les gardes y voient un opérateur d'aussi loin que de jour (`StreetLamp.AREA_GROUP`, `OilRig.lights_point`).
+- Sa flamme brûle les appareils en vol à moins de 14 m (convertible, appareils ennemis : `take_heat`).
+- Fermer la vanne d'arrêt d'urgence éteint la lumière et la chaleur.

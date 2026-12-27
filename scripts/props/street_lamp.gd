@@ -53,10 +53,18 @@ static func adopt_all(root: Node) -> int:
 
 
 ## Vrai si une lampe allumée éclaire `point`.
+## Groupe des grandes lumières qui éclairent une zone (`lights_point`).
+const AREA_GROUP := &"area_lights"
+
+
 static func lit_at(tree: SceneTree, point: Vector3) -> bool:
 	for node in tree.get_nodes_in_group(GROUP):
 		var item := node as StreetLamp
 		if item and item.is_lit() and item.lights(point):
+			return true
+	# Grandes lumières (torchère d'une plateforme) : `lights_point(point)`.
+	for node in tree.get_nodes_in_group(AREA_GROUP):
+		if node.call(&"lights_point", point):
 			return true
 	return false
 

@@ -118,6 +118,21 @@ func test_wounded_hostage_needs_the_infirmary_kit() -> void:
 	assert_true(garnier.follow(alpha), "il suit")
 
 
+func test_flare_lights_the_north_east_and_burns_aircraft() -> void:
+	await load_level(MAP)
+	var rig := node("NavigationRegion3D/OilRig") as OilRig
+	assert_true(StreetLamp.lit_at(get_tree(), Vector3(30.0, OilRig.MAIN_Y + 1.0, -22.0)), "nord-est éclairé")
+	assert_false(StreetLamp.lit_at(get_tree(), Vector3(-30.0, OilRig.MAIN_Y + 1.0, 20.0)), "sud-ouest dans le noir")
+	var transport := EnemyTransport.dispatch(level, Transform3D(Basis.IDENTITY, Vector3(300.0, 0.0, 300.0)), EnemyTransport.Airframe.DAP, Callable())
+	transport.depart()
+	transport._flight.kill()
+	transport.global_position = rig.to_global(OilRig.FLARE_MOUTH + Vector3(0.0, 6.0, 6.0))
+	await frames(30)
+	assert_lt(transport.structure, EnemyTransport.STRUCTURE, "la chaleur entame la coque")
+	rig.close_valve(false)
+	assert_false(StreetLamp.lit_at(get_tree(), Vector3(30.0, OilRig.MAIN_Y + 1.0, -22.0)), "éteinte : plus de lumière")
+
+
 func test_convertible_waits_for_the_hostage() -> void:
 	await load_level(MAP)
 	var craft := node("NavigationRegion3D/Convertible") as Tiltrotor
