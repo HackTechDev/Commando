@@ -3702,3 +3702,10 @@
 - `RigAmbience` (`OilRig.ambience`) : écume animée au pied des quatre jambes ; six mouettes perchées (garde-corps, hélipont, ponton) qui s'envolent en criant quand un opérateur passe à moins de 6 m ; ronronnement des machines (turbines, compresseur, groupe électrogène) et vent du large.
 - Nouveaux sons : « machinery », « wind » (boucles), « gull ».
 - Test `test_sea_swells_foam_beats_the_legs_and_gulls_take_off`.
+
+## Plateforme pétrolière : intérieurs
+
+- Quartiers d'équipage sous le pont supérieur (bâtiment fermé du pont principal, porte au sud du couloir de la halle) : couchettes superposées, table de cantine et bancs, casiers, réfrigérateur ; un garde au repos à la table.
+- Atelier ouvert au pont inférieur : établi et étau, panneau d'outils, tour, caisses à outils, rangée de casiers ; la place devant les casiers cache un corps (`HidingSpot` abri).
+- `OilRig._building` prend le pont du bâtiment.
+- Test `test_crew_quarters_and_workshop_are_furnished_and_reachable`.

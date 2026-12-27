@@ -351,6 +351,10 @@ stationary = true
 transform = Transform3D(-1.0000, 0, -0.0000, 0, 1, 0, 0.0000, 0, -1.0000, -36, 31, 8)
 stationary = true
 
+[node name="MessGuard" parent="Enemies" instance=ExtResource("enemy")]
+transform = Transform3D(-1.0000, 0, -0.0000, 0, 1, 0, 0.0000, 0, -1.0000, -7.8, 18, -5.7)
+stationary = true
+
 [node name="DerrickSniper" parent="Enemies" instance=ExtResource("enemy")]
 transform = Transform3D(-0.8000, 0, -0.6000, 0, 1, 0, 0.6000, 0, -0.8000, 14.0, 41.0, -9.0)
 stats = SubResource("sniper_stats")

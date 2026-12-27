@@ -101,6 +101,10 @@ const FINAL_BLASTS: Array[Vector3] = [Vector3(18, 11, -9), Vector3(-18, 19, -10)
 const VALVE := Vector3(-19.8, 26.0, -12.6)
 const VALVE_TIME := 2.5
 const VALVE_REACH := 0.9
+## Quartiers d'équipage (pont principal) et atelier (pont inférieur) :
+## emprise (x, z) dans le repère de la plateforme.
+const QUARTERS := Rect2(-12.2, -7.6, 10.8, 6.8)
+const WORKSHOP := Rect2(-20.0, -9.0, 11.0, 5.5)
 ## Plate-forme d'accrochage du derrick (pieds du tireur posté).
 const MONKEY_BOARD := Vector3(14.0, 41.0, -9.0)
 const FADE_TIME := 0.3
@@ -144,6 +148,7 @@ const CONTENT_GROUPS: Array[StringName] = [&"climbables", &"hiding_spots", &"all
 var cut_level: int = -1
 var control_room: Building
 var radio_room: Building
+var quarters: Building
 
 var _materials: Dictionary = {}
 ## Lots de géométrie : {node, level, tools: {matière: SurfaceTool}, shadow}.
@@ -262,6 +267,8 @@ func _ready() -> void:
 	_build_lifeboats()
 	_build_upper()
 	_build_pipework()
+	_build_quarters()
+	_build_workshop()
 	if lamps:
 		_build_lamps()
 	if ambience:
@@ -1121,6 +1128,95 @@ func close_valve(announce: bool = true) -> void:
 		valve_objective = &""
 
 
+## Quartiers d'équipage sous le pont supérieur (pont principal) : bâtiment
+## fermé, couchettes superposées, table de cantine et bancs, casiers.
+func _build_quarters() -> void:
+	var y := MAIN_Y
+	var center := QUARTERS.get_center()
+	var doors: Array[Vector3] = [Vector3(2, 0, 0)]
+	var windows: Array[Vector2] = [Vector2(0, -3.0), Vector2(0, 3.0), Vector2(1, 0.0)]
+	quarters = _building("Quarters", Vector3(center.x, y, center.y), QUARTERS.size, doors, windows, 2)
+	var sink := _item("QuartersFurniture", 2)
+	# Couchettes superposées contre le mur est.
+	var east := QUARTERS.end.x - 0.65
+	for z: float in [QUARTERS.position.y + 1.3, QUARTERS.end.y - 1.3]:
+		for level_y: float in [0.45, 1.5]:
+			_box(sink, "dark", Vector3(east, y + level_y - 0.06, z), Vector3(0.95, 0.08, 2.0))
+			_box(sink, "blue", Vector3(east, y + level_y + 0.04, z), Vector3(0.85, 0.12, 1.9))
+			_box(sink, "white", Vector3(east, y + level_y + 0.13, z - 0.75), Vector3(0.55, 0.08, 0.3))
+		for dz: float in [-0.95, 0.95]:
+			for dx: float in [-0.45, 0.45]:
+				_beam(sink, "dark", Vector3(east + dx, y, z + dz), Vector3(east + dx, y + 2.0, z + dz), 0.05)
+		_shape(_item_body(sink), Vector3(east, y + 1.0, z), Vector3(0.95, 2.0, 2.0))
+	# Table de cantine et bancs, au milieu.
+	var table := Vector3(center.x - 1.0, y, center.y)
+	_solid_box(sink, "white", table + Vector3(0, 0.74, 0), Vector3(3.2, 0.06, 1.0))
+	for dx: float in [-1.4, 1.4]:
+		_box(sink, "dark", table + Vector3(dx, 0.37, 0), Vector3(0.08, 0.74, 0.8))
+	for dz: float in [-0.85, 0.85]:
+		_box(sink, "dark", table + Vector3(0, 0.44, dz), Vector3(3.0, 0.05, 0.3))
+		_box(sink, "dark", table + Vector3(0, 0.21, dz), Vector3(0.06, 0.42, 0.25))
+	_shape(_item_body(sink), table + Vector3(0, 0.37, 0), Vector3(3.2, 0.74, 2.0))
+	# Casiers contre le mur ouest, cafetière et réfrigérateur au nord.
+	_lockers(sink, Vector3(QUARTERS.position.x + 0.3, y, center.y), Vector3(1, 0, 0), 6)
+	_solid_box(sink, "white", Vector3(QUARTERS.position.x + 1.2, y + 0.9, QUARTERS.position.y + 0.45), Vector3(0.8, 1.8, 0.7))
+	_solid_box(sink, "steel", Vector3(QUARTERS.position.x + 2.6, y + 0.45, QUARTERS.position.y + 0.45), Vector3(1.6, 0.9, 0.6))
+	_box(sink, "black", Vector3(QUARTERS.position.x + 2.3, y + 1.05, QUARTERS.position.y + 0.4), Vector3(0.25, 0.3, 0.25))
+
+
+## Atelier ouvert au pont inférieur : établi et étau, tour, panneau
+## d'outils, casiers ; la place devant les casiers cache un corps.
+func _build_workshop() -> void:
+	var y := CELLAR_Y
+	var sink := _item("Workshop", 1)
+	var back := WORKSHOP.position.y + 0.4
+	# Établi et étau.
+	var bench := Vector3(WORKSHOP.get_center().x - 1.5, y, back)
+	_solid_box(sink, "rust", bench + Vector3(0, 0.88, 0), Vector3(3.0, 0.08, 0.8))
+	_shape(_item_body(sink), bench + Vector3(0, 0.45, 0), Vector3(3.0, 0.9, 0.8))
+	for dx: float in [-1.35, 1.35]:
+		_box(sink, "dark", bench + Vector3(dx, 0.44, 0), Vector3(0.08, 0.88, 0.7))
+	_box(sink, "dark", bench + Vector3(0, 0.2, 0), Vector3(2.8, 0.05, 0.7))
+	_box(sink, "blue", bench + Vector3(1.0, 1.02, 0.1), Vector3(0.3, 0.2, 0.18))
+	# Panneau d'outils derrière l'établi.
+	_box(sink, "white", bench + Vector3(0, 1.6, -0.38), Vector3(2.8, 1.1, 0.04))
+	for k in 7:
+		_box(sink, "dark", bench + Vector3(-1.2 + k * 0.4, 1.6 + (k % 2) * 0.15, -0.35), Vector3(0.05, 0.4, 0.03))
+	# Tour d'usinage.
+	var lathe := Vector3(WORKSHOP.end.x - 1.6, y, back + 0.1)
+	_solid_box(sink, "green", lathe + Vector3(0, 0.45, 0), Vector3(2.2, 0.9, 0.7))
+	_box(sink, "green", lathe + Vector3(-0.8, 1.15, 0), Vector3(0.6, 0.5, 0.6))
+	_cyl(sink, "steel", lathe + Vector3(-0.5, 1.1, 0), lathe + Vector3(0.8, 1.1, 0), 0.07, 8)
+	# Casiers, face à l'atelier ; devant eux, une cachette pour un corps.
+	var lockers_at := Vector3(WORKSHOP.position.x + 0.3, y, WORKSHOP.get_center().y)
+	_lockers(sink, lockers_at, Vector3(1, 0, 0), 5)
+	if not Engine.is_editor_hint():
+		var spot := HidingSpot.new()
+		spot.name = "LockerNook"
+		spot.kind = HidingSpot.Kind.SHELTER
+		spot.size = Vector2(1.2, 2.6)
+		spot.position = lockers_at + Vector3(1.0, 0.0, 0.0)
+		add_child(spot)
+	# Lampe baladeuse et caisses à outils.
+	_box(sink, "red", Vector3(WORKSHOP.get_center().x + 1.0, y + 0.2, WORKSHOP.end.y - 0.6), Vector3(0.6, 0.4, 0.35))
+	_box(sink, "red", Vector3(WORKSHOP.get_center().x + 1.7, y + 0.2, WORKSHOP.end.y - 0.6), Vector3(0.6, 0.4, 0.35))
+
+
+## Rangée de `count` casiers métalliques (0,5 m de large) le long d'un mur,
+## centrée sur `at`, portes tournées vers `facing`.
+func _lockers(sink: int, at: Vector3, facing: Vector3, count: int) -> void:
+	var along := Vector3(-facing.z, 0, facing.x)
+	var length := count * 0.5
+	var center := at + facing * 0.25
+	var size := Vector3(0.5, 1.9, length) if absf(facing.x) > 0.5 else Vector3(length, 1.9, 0.5)
+	_solid_box(sink, "blue", center + Vector3.UP * 0.95, size)
+	for k in count:
+		var offset := -length * 0.5 + 0.25 + k * 0.5
+		var door := center + along * offset + facing * 0.26 + Vector3.UP * 0.95
+		_box(sink, "steel", door + Vector3.UP * 0.7, Vector3(0.02, 0.06, 0.3) if absf(facing.x) > 0.5 else Vector3(0.3, 0.06, 0.02))
+		_box(sink, "dark", door + along * 0.18, Vector3(0.03, 0.18, 0.03))
+
+
 func _decor_node(level: int) -> Node3D:
 	return get_node(NodePath("Decor%d" % level)) as Node3D
 
@@ -1361,7 +1457,7 @@ func _build_upper() -> void:
 	_box(_decor[3], "dark", Vector3(-4.0, y + 2.8, -11.5), Vector3(0.6, 0.08, 6.0))
 
 
-func _building(building_name: String, at: Vector3, size: Vector2, doors: Array[Vector3], windows: Array[Vector2]) -> Building:
+func _building(building_name: String, at: Vector3, size: Vector2, doors: Array[Vector3], windows: Array[Vector2], level: int = 3) -> Building:
 	var building := Building.new()
 	building.name = building_name
 	building.size = size
@@ -1374,9 +1470,9 @@ func _building(building_name: String, at: Vector3, size: Vector2, doors: Array[V
 	building.floor_color = Color(0.36, 0.38, 0.38)
 	building.position = at
 	add_child(building)
-	(_level_nodes[3] as Array).append(building)
+	(_level_nodes[level] as Array).append(building)
 	for child in building.find_children("*", "CollisionObject3D", true, false):
-		child.set_meta(LEVEL_META, 3)
+		child.set_meta(LEVEL_META, level)
 		child.set_meta(RIG_META, self)
 	return building
 

@@ -26,7 +26,7 @@ func test_map_holds_the_rig_the_hovercraft_and_the_garrison() -> void:
 	await load_level(MAP)
 	assert_not_null(_rig())
 	assert_not_null(node("NavigationRegion3D/Hovercraft") as Hovercraft)
-	assert_eq(get_tree().get_nodes_in_group(&"enemies").size(), 16, "seize gardes")
+	assert_eq(get_tree().get_nodes_in_group(&"enemies").size(), 17, "dix-sept gardes")
 	assert_not_null(_rig().control_room, "salle de contrôle")
 	var level_info := LevelCatalog.find((level as LevelRoot).level_key())
 	var ids := LevelCatalog.objectives_of(level_info).map(func(objective: Dictionary) -> String: return objective["id"])
@@ -360,3 +360,20 @@ func test_sea_swells_foam_beats_the_legs_and_gulls_take_off() -> void:
 	var start := gull.global_position
 	await frames(30)
 	assert_gt(gull.global_position.y, start.y, "elle monte")
+
+
+func test_crew_quarters_and_workshop_are_furnished_and_reachable() -> void:
+	await load_level(MAP)
+	_freeze_enemies()
+	var rig := _rig()
+	assert_not_null(rig.quarters)
+	var inside := Vector3(-4.5, OilRig.MAIN_Y, -2.5)
+	assert_true(rig.quarters.contains(inside + Vector3.UP * 0.3), "quartiers sous le pont supérieur")
+	assert_true(rig.quarters.contains((node("Enemies/MessGuard") as Node3D).global_position + Vector3.UP * 0.3), "garde à la cantine")
+	var route := _path(Vector3(8.5, OilRig.MAIN_Y, -10), inside)
+	assert_lt(route[route.size() - 1].distance_to(inside), 1.0, "on entre dans les quartiers")
+	var nook := rig.get_node("LockerNook") as HidingSpot
+	assert_eq(nook.kind, HidingSpot.Kind.SHELTER)
+	assert_eq(rig.level_of(nook.global_position + Vector3.UP * 0.3), 1, "cachette au pont inférieur")
+	var to_nook := _path(Vector3(-26, OilRig.CELLAR_Y, -20), nook.global_position)
+	assert_lt(to_nook[to_nook.size() - 1].distance_to(nook.global_position), 1.0, "on y porte un corps")
