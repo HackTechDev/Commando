@@ -301,6 +301,25 @@ func test_lifeboat_lowers_the_team_and_comes_back() -> void:
 	assert_almost_eq((units[0] as Node3D).global_position.y, Lifeboat.SEA_Y + 0.05, 0.3, "passagers emportés")
 
 
+func test_freight_lift_carries_a_body_up_and_makes_noise() -> void:
+	await load_level(MAP)
+	var lift := node("NavigationRegion3D/FreightLift") as FreightLift
+	for index in lift.levels.size():
+		assert_lt(_reach(lift.call_disc(index)), 1.0, "disque d'appel %d accessible" % index)
+	assert_lt(_reach(lift.car_disc()), 1.0, "plate-forme accessible")
+	var body := (load("res://scenes/enemies/enemy.tscn") as PackedScene).instantiate() as Enemy
+	body.armed = false
+	level.add_child(body)
+	body.global_position = lift.car.to_global(Vector3(-0.6, 0.05, -0.6))
+	await frames(5)
+	body.take_hit(500.0, body.global_position)
+	watch_signals(EventBus)
+	assert_true(lift.send_to(2), "départ vers le pont supérieur")
+	assert_signal_emitted(EventBus, "noise_emitted", "le moteur s'entend")
+	await frames_until(func() -> bool: return not lift.is_moving(), 900)
+	assert_almost_eq(body.global_position.y, OilRig.UPPER_Y, 0.2, "le corps est monté")
+
+
 func test_crane_container_closes_the_bridge() -> void:
 	await load_level(MAP)
 	var crane := _rig().crane

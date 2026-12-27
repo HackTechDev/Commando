@@ -3837,3 +3837,8 @@
 
 - `Lifeboat` : canot pendu à ses bossoirs, au ras du pont. Toute l'équipe et les VIP à bord, la barre le descend à la mer : il file au large (sortie de mission) ou, sur la carte d'essai, attend et remonte. À l'alarme (`coast_alert`), un garde le prépare : sans opérateur à proximité, il part vide alerter la côte et des renforts arrivent.
 - Mission de l'otage : le canot est une seconde sortie, et alerte la côte à l'alarme.
+
+## Monte-charge de la plateforme
+
+- `FreightLift` : monte-charge de chantier le long du bord des ponts (mât, plate-forme grillagée avec un seuil qui avance sur le pont). Disques d'appel à chaque pont, disque de départ sur la plate-forme. Il emporte opérateurs, VIP, gardes, corps et caisses ; son moteur fait du bruit au départ et à l'arrivée.
+- À l'angle sud-ouest de la plateforme (pont inférieur, principal, supérieur), sur la carte d'essai et dans la mission de l'otage.
