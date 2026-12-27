@@ -3760,3 +3760,7 @@
 
 - Nouveau décor `HovercraftDock` : ponton flottant à la mesure du grand aéroglisseur, zone hachurée où poser la rampe (chevrons, flèches), grosses bittes, défenses, poste de carburant (citerne, pompe, enrouleur), guérite du chef de quai, manche à air, lampadaires, bouée. `berth_point()` donne où ranger l'aéroglisseur, `in_berth()` si un point est sur la zone.
 - Carte d'essai du complexe pétrolier : le quai est accolé à l'ouest du ponton de la plateforme, l'aéroglisseur y est rangé, rampe abaissée sur la zone.
+
+## Correctif : infobulles de la liste des cartes
+
+- Les descriptions de la liste des cartes n'ont plus d'infobulle (le texte complet est dans la préparation) : en faisant défiler la liste à la barre, la fenêtre de l'infobulle faisait écrire à Godot « Attempt to disconnect a nonexistent connection … 'focus_entered' / 'tree_exited' ».

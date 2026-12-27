@@ -299,15 +299,16 @@ func _add_level(level: Dictionary, is_last: bool = false) -> Button:
 	var badge := record_badge(LevelCatalog.key_of(level))
 	if badge:
 		heading.add_child(badge)
-	# Résumé de trois lignes au plus : le texte complet est en infobulle et
-	# dans la préparation de la mission.
+	# Résumé de trois lignes au plus : le texte complet est dans la
+	# préparation de la mission. Pas d'infobulle : en faisant défiler la
+	# liste, la fenêtre de l'infobulle faisait écrire à Godot « Attempt to
+	# disconnect a nonexistent connection … 'focus_entered' / 'tree_exited' ».
 	var description := Label.new()
 	description.name = "Description"
 	description.text = level["description"]
 	description.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	description.max_lines_visible = CARD_LINES
 	description.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-	description.tooltip_text = level["description"]
 	description.mouse_filter = Control.MOUSE_FILTER_PASS
 	description.modulate = Color(1, 1, 1, 0.75)
 	texts.add_child(description)
