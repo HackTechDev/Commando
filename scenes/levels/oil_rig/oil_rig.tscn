@@ -15,6 +15,7 @@
 [ext_resource type="Script" path="res://scripts/levels/guard_relief.gd" id="relief"]
 [ext_resource type="Script" path="res://scripts/resources/enemy_stats.gd" id="enemy_stats"]
 [ext_resource type="PackedScene" path="res://scenes/units/vip.tscn" id="vip"]
+[ext_resource type="Script" path="res://scripts/levels/rainfall.gd" id="rain"]
 [ext_resource type="Script" path="res://scripts/resources/vision_config.gd" id="vision_config"]
 [ext_resource type="PackedScene" path="res://scenes/enemies/enemy.tscn" id="enemy"]
 
@@ -108,6 +109,7 @@ point_count = 5
 [node name="OilRigLevel" type="Node3D"]
 script = ExtResource("root")
 night = true
+wind = Vector3(3.5, 0, 1.5)
 
 [node name="WorldEnvironment" type="WorldEnvironment" parent="."]
 environment = SubResource("env")
@@ -240,6 +242,15 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5.0, 7.6, -16.0)
 script = ExtResource("supply")
 kind = 4
 amount = 1
+
+[node name="Rainfall" type="Node3D" parent="."]
+script = ExtResource("rain")
+drops = 3200
+sight_factor = 0.75
+hearing_factor = 0.5
+aim_factor = 0.8
+wind = Vector3(7, 0, 3)
+volume_db = -11.0
 
 [node name="Units" type="Node3D" parent="."]
 

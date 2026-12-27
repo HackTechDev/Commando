@@ -3715,3 +3715,9 @@
 - Les deux grues pivotent lentement sur leur fût (± 26°, en 70 s) ; sous la grue sud, une palette de fûts pend au crochet et se balance.
 - Monte-charge sur le ponton, contre le bord du pont inférieur : puits en treillis (solide), cabine chargée de caisses qui monte et descend toutes les 23 s.
 - Test `test_cranes_slew_the_load_swings_and_the_goods_lift_runs`.
+
+## Plateforme pétrolière : tempête
+
+- Averse poussée par un vent fort sur la plateforme (`Rainfall`, vent de la carte à 3,8 m/s : la fumée file vite) : les gardes voient moins loin (75 %) et entendent moitié moins les bruits discrets, dont l'aéroglisseur.
+- `Rainfall.aim_factor` et `WeatherParticles.aim_factor_of` : une tempête réduit la précision des tirs des opérateurs (`Commando.steadiness`) comme des gardes ; 80 % sur la plateforme.
+- Test `test_storm_covers_noise_and_hampers_fire`.

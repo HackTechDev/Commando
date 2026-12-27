@@ -125,6 +125,7 @@ func try_fire(delta: float, to_target: Vector3) -> void:
 
 	var target := enemy._target
 	var chance := lerpf(stats.hit_chance_near, stats.hit_chance_far, clampf(distance / stats.fire_range, 0.0, 1.0))
+	chance *= WeatherParticles.aim_factor_of(enemy.get_tree())
 	match target.posture:
 		SoldierModel.Posture.CROUCHED:
 			chance *= 0.8

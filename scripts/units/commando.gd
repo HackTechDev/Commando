@@ -2663,13 +2663,15 @@ func fire_range() -> float:
 
 
 ## Part de la précision qui reste au tireur : depuis un convertible en vol,
-## les vibrations la réduisent, d'autant plus que l'appareil vient de bouger.
+## les vibrations la réduisent, d'autant plus que l'appareil vient de bouger ;
+## une tempête aussi (`WeatherParticles.aim_factor_of`).
 func steadiness() -> float:
+	var weather := WeatherParticles.aim_factor_of(get_tree())
 	if airborne_in:
-		return airborne_in.steadiness()
+		return airborne_in.steadiness() * weather
 	if is_instance_valid(deck_of):
-		return deck_of.steadiness()
-	return 1.0
+		return deck_of.steadiness() * weather
+	return weather
 
 
 func _has_line_of_fire(enemy: Enemy) -> bool:

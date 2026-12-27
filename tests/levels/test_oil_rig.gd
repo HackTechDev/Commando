@@ -402,3 +402,14 @@ func test_cranes_slew_the_load_swings_and_the_goods_lift_runs() -> void:
 	var shaft := Vector3(OilRig.LIFT.get_center().x, OilRig.PONTOON_Y, OilRig.LIFT.get_center().y)
 	var near := NavigationServer3D.map_get_closest_point(map, shaft)
 	assert_gt(Vector2(near.x - shaft.x, near.z - shaft.z).length(), 1.0, "on n'entre pas dans le puits")
+
+
+func test_storm_covers_noise_and_hampers_fire() -> void:
+	await load_level(MAP)
+	_freeze_enemies()
+	var rain := level.find_child("Rainfall", false, false) as Rainfall
+	assert_not_null(rain, "averse")
+	assert_lt(WeatherParticles.hearing_factor_of(get_tree()), 0.6, "elle couvre les bruits (aéroglisseur compris)")
+	assert_lt(WeatherParticles.aim_factor_of(get_tree()), 1.0)
+	assert_almost_eq((node("Units/Alpha") as Commando).steadiness(), rain.aim_factor, 0.001, "le tir en souffre")
+	assert_gt((level as LevelRoot).wind.length(), 3.0, "vent fort")

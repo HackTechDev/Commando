@@ -40,6 +40,18 @@ func hearing() -> float:
 	return 1.0
 
 
+## Part de la précision des tirs qui reste (vent fort, averse ; 1 : aucun
+## effet).
+func aim() -> float:
+	return 1.0
+
+
+## Part de la précision des tirs qui reste avec la météo de `tree`.
+static func aim_factor_of(tree: SceneTree) -> float:
+	var weather := of(tree)
+	return weather.aim() if weather else 1.0
+
+
 ## Météo de la scène en cours, ou null.
 static func of(tree: SceneTree) -> WeatherParticles:
 	return tree.get_first_node_in_group(GROUP) as WeatherParticles if tree else null

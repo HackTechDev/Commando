@@ -19,6 +19,9 @@ const LOOP_FADE := 0.25
 ## l'averse brouille la vue et couvre les pas.
 @export_range(0.2, 1.0) var sight_factor: float = 0.8
 @export_range(0.2, 1.0) var hearing_factor: float = 0.6
+## Précision des tirs qui reste (tempête : vent fort et averse gênent le
+## tir des opérateurs comme des gardes).
+@export_range(0.3, 1.0) var aim_factor: float = 1.0
 ## Vent (m/s) : inclinaison des gouttes.
 @export var wind := Vector3(1.2, 0.0, 0.5):
 	set(value):
@@ -42,6 +45,10 @@ func sight() -> float:
 
 func hearing() -> float:
 	return hearing_factor
+
+
+func aim() -> float:
+	return aim_factor
 
 
 func _configure(particles: GPUParticles3D) -> void:
