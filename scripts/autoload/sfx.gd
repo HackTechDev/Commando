@@ -132,6 +132,11 @@ func _build_library() -> void:
 		_noise(0.35, 0.001, 0.12, 0.8, 1.0),
 		_tone([140.0, 45.0], 0.25, 0.8, 0.001, 0.15),
 	]))
+	# Sirène d'alarme (plateforme, base) : hululement qui monte et redescend.
+	_streams[&"siren"] = _wav(_concat([
+		_mix([_tone([520.0, 980.0], 1.1, 0.4, 0.05, 3.0), _tone([1040.0, 1960.0], 1.1, 0.12, 0.05, 3.0)]),
+		_mix([_tone([980.0, 520.0], 1.1, 0.4, 0.01, 3.0), _tone([1960.0, 1040.0], 1.1, 0.12, 0.01, 3.0)]),
+	]))
 	# Klaxon de voiture : deux notes tenues, un peu nasillardes.
 	_streams[&"horn"] = _wav(_mix([
 		_tone([415.0, 415.0], 0.7, 0.32, 0.015, 3.0),

@@ -210,3 +210,25 @@ func test_grapnel_reaches_the_cellar_deck_from_the_pontoon() -> void:
 	alpha.grapnels = 0
 	assert_eq(alpha.take_supplies(SupplyPickup.Kind.GRAPNEL, 1), 1)
 	assert_eq(alpha.take_supplies(SupplyPickup.Kind.GRAPNEL, 1), 0, "un grappin au plus")
+
+
+func test_general_alarm_wakes_the_rig_and_calls_reinforcements() -> void:
+	await load_level(MAP)
+	var rig := _rig()
+	var guard := node("Enemies/StairGuard") as Enemy
+	guard.hear_alarm(guard.global_position + Vector3(3, 0, 0))
+	assert_true(await frames_until(func() -> bool: return rig.alarm_raised, 60 * 8), "sirène")
+	var far := node("Enemies/CellarGuard") as Enemy
+	assert_eq(far.state, Enemy.State.ALERT, "toute la garnison accourt")
+	for group in rig.reinforcements:
+		assert_true(group.time_left >= 0.0 or group.arrived, "renforts en route (%s)" % group.name)
+
+
+func test_no_siren_once_the_control_room_is_taken() -> void:
+	await load_level(MAP)
+	var rig := _rig()
+	rig._control_taken = true
+	var guard := node("Enemies/StairGuard") as Enemy
+	guard.hear_alarm(guard.global_position + Vector3(3, 0, 0))
+	await frames(int(60 * (OilRig.ALARM_DELAY + 1.0)))
+	assert_false(rig.alarm_raised, "salle de contrôle prise : pas de sirène")

@@ -11,6 +11,7 @@
 [ext_resource type="Script" path="res://scripts/props/searchlight.gd" id="searchlight"]
 [ext_resource type="Script" path="res://scripts/enemies/boat_patrol.gd" id="boat_patrol"]
 [ext_resource type="Script" path="res://scripts/props/supply_pickup.gd" id="supply"]
+[ext_resource type="Script" path="res://scripts/levels/reinforcements.gd" id="reinforcements"]
 [ext_resource type="PackedScene" path="res://scenes/enemies/enemy.tscn" id="enemy"]
 
 [sub_resource type="Environment" id="env"]
@@ -132,11 +133,13 @@ script = ExtResource("water")
 size = Vector2(196, 20)
 depth = 20.0
 
-[node name="OilRig" type="Node3D" parent="NavigationRegion3D"]
+[node name="OilRig" type="Node3D" parent="NavigationRegion3D" node_paths=PackedStringArray("reinforcements")]
 script = ExtResource("rig")
 landing_objective = &"rig_landing"
 control_objective = &"rig_control"
 lamps = true
+alarm = true
+reinforcements = [NodePath("../../Enemies/AlarmRadioRoom"), NodePath("../../Enemies/AlarmCellar")]
 
 [node name="Hovercraft" type="StaticBody3D" parent="NavigationRegion3D"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 35.0, 0.0, 150.0)
@@ -295,6 +298,26 @@ stationary = true
 [node name="HeliLookout" parent="Enemies" instance=ExtResource("enemy")]
 transform = Transform3D(-1.0000, 0, -0.0000, 0, 1, 0, 0.0000, 0, -1.0000, -36, 31, 8)
 stationary = true
+
+[node name="AlarmRadioRoom" type="Node3D" parent="Enemies"]
+transform = Transform3D(1.0000, 0, 0.0000, 0, 1, 0, -0.0000, 0, 1.0000, -21.0, 26.0, 10.5)
+script = ExtResource("reinforcements")
+start_objective = &""
+objective_id = &""
+delay = 6.0
+count = 2
+technical = false
+announce = false
+
+[node name="AlarmCellar" type="Node3D" parent="Enemies"]
+transform = Transform3D(1.0000, 0, 0.0000, 0, 1, 0, -0.0000, 0, 1.0000, -12.0, 10.0, -21.0)
+script = ExtResource("reinforcements")
+start_objective = &""
+objective_id = &""
+delay = 14.0
+count = 3
+technical = false
+announce = false
 
 [node name="CameraRig" parent="." instance=ExtResource("cam")]
 position = Vector3(35.0, 0, 120.0)

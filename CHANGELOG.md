@@ -3646,3 +3646,12 @@
 - Deux grappins sont posés sur le pont de l'aéroglisseur de la plateforme.
 - `GrapnelRope.HEIGHT_META` : un sol peut permettre un dénivelé plus grand que 9 m ; le pont inférieur de la plateforme s'atteint ainsi au grappin depuis le ponton (9,75 m).
 - Test `test_grapnel_reaches_the_cellar_deck_from_the_pontoon`.
+
+## Plateforme pétrolière : alarme générale
+
+- `OilRig.alarm` : quand un garde de la plateforme passe en alerte, la sirène retentit 4 s plus tard (haut-parleurs sur chaque pont) ; toute la garnison accourt vers lui et les renforts listés (`OilRig.reinforcements`) se mettent en route.
+- Sur la carte : deux renforts sortent du local radio, trois des quartiers du pont inférieur.
+- Salle de contrôle prise avant : pas de sirène.
+- Nouveau son « sirène » (hululement).
+- La plateforme se sauvegarde (objectifs, alarme).
+- Tests `test_general_alarm_wakes_the_rig_and_calls_reinforcements`, `test_no_siren_once_the_control_room_is_taken`.

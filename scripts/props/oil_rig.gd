@@ -80,6 +80,13 @@ const STAIRS: Array = [
 	[MAIN_Y, UPPER_Y, Vector2(4, -20), Vector2(0, 1), Vector2(1, 0), 2],
 	[UPPER_Y, HELI_Y, Vector2(-32, -9), Vector2(0, 1), Vector2(1, 0), 3],
 ]
+## Délai (s) entre le premier garde en alerte et la sirène ; durée de la
+## sirène (s) ; intervalle entre deux hululements (s).
+const ALARM_DELAY := 4.0
+const SIREN_TIME := 24.0
+const SIREN_PERIOD := 2.2
+## Haut-parleurs de la sirène (repère de la plateforme).
+const SPEAKERS: Array[Vector3] = [Vector3(-14, 31.5, -16), Vector3(26, 22, -12), Vector3(0, 14, 0), Vector3(24, 4, 34)]
 const FADE_TIME := 0.3
 const CHECK_INTERVAL := 0.1
 ## Contenu masqué sur un pont effacé ; les opérateurs restent affichés.
@@ -92,6 +99,12 @@ const CONTENT_GROUPS: Array[StringName] = [&"climbables", &"hiding_spots", &"all
 ## Lampes allumées (éclairage de nuit) : plafonniers du pont inférieur,
 ## projecteurs des ponts, lampadaires du ponton.
 @export var lamps: bool = false
+## Alarme générale : quand un garde de la plateforme passe en alerte, la
+## sirène retentit au bout de `ALARM_DELAY` s (si la salle de contrôle n'est
+## pas prise d'ici là) ; toute la garnison accourt vers lui et ces renforts
+## se mettent en route (`Reinforcements.trigger`).
+@export var alarm: bool = false
+@export var reinforcements: Array[Reinforcements] = []
 
 ## Niveau affiché en coupe (au-dessus, les ponts couvrants s'effacent), ou -1.
 var cut_level: int = -1
@@ -111,6 +124,14 @@ var _decor: Array[int] = []
 var _check_left: float = 0.0
 var _settled: bool = true
 var _hidden_content: Array[Node3D] = []
+## Alarme : vrai une fois la sirène lancée ; compte à rebours avant elle
+## (négatif : pas commencé) ; sirène restante (s) ; prochain hululement (s).
+var alarm_raised: bool = false
+## Salle de contrôle prise (un opérateur dedans, sans ennemi debout).
+var _control_taken: bool = false
+var _alarm_left: float = -1.0
+var _siren_left: float = 0.0
+var _siren_next: float = 0.0
 
 
 ## Plateforme dont la zone contient `point`, ou null.
@@ -162,6 +183,7 @@ func is_hidden_level(level: int) -> bool:
 func _enter_tree() -> void:
 	if not Engine.is_editor_hint():
 		add_to_group(GROUP)
+		add_to_group(QuickSave.GROUP)
 
 
 func _ready() -> void:
@@ -1270,8 +1292,83 @@ func _physics_process(delta: float) -> void:
 			_settled = false
 		_update_content()
 		_check_objectives()
+	if alarm:
+		_update_alarm(delta)
 	if not _settled:
 		_update_fades(delta)
+
+
+## Garde de la plateforme en alerte, ou null.
+func _alerted_guard() -> Enemy:
+	for node in get_tree().get_nodes_in_group(&"enemies"):
+		var enemy := node as Enemy
+		if enemy and not enemy.is_dead and enemy.state == Enemy.State.ALERT:
+			var local := to_local(enemy.global_position)
+			if ZONE.has_point(Vector2(local.x, local.z)):
+				return enemy
+	return null
+
+
+func _update_alarm(delta: float) -> void:
+	if _siren_left > 0.0:
+		_siren_left -= delta
+		_siren_next -= delta
+		if _siren_next <= 0.0:
+			_siren_next = SIREN_PERIOD
+			for speaker in SPEAKERS:
+				Sfx.play_at(&"siren", to_global(speaker), 4.0, 0.0)
+	if alarm_raised:
+		return
+	if _alarm_left < 0.0:
+		if _alerted_guard():
+			_alarm_left = ALARM_DELAY
+		return
+	_alarm_left -= delta
+	if _alarm_left > 0.0:
+		return
+	var guard := _alerted_guard()
+	# Salle de contrôle prise, ou plus personne en alerte : pas de sirène.
+	if guard == null or control_objective_done():
+		_alarm_left = -1.0
+		return
+	raise_general_alarm(guard.global_position)
+
+
+## Vrai une fois la salle de contrôle prise (un opérateur dedans, sans
+## ennemi debout).
+func control_objective_done() -> bool:
+	return _control_taken
+
+
+## Sirène, toute la garnison accourt vers `at`, renforts en route.
+func raise_general_alarm(at: Vector3) -> void:
+	if alarm_raised:
+		return
+	alarm_raised = true
+	_siren_left = SIREN_TIME
+	_siren_next = 0.0
+	Searchlight.raise_alarm(get_tree(), at, ZONE.size.length())
+	var marker := Node3D.new()
+	add_child(marker)
+	marker.global_position = at
+	for group in reinforcements:
+		if is_instance_valid(group):
+			group.trigger(marker)
+	marker.queue_free()
+	EventBus.radio_message.emit("Radio ennemie : « Alerte générale sur la plateforme ! Tout le monde à son poste ! »")
+
+
+func save_state() -> Dictionary:
+	return {"landing": landing_objective, "control": control_objective, "taken": _control_taken, "alarm": alarm_raised, "alarm_left": _alarm_left, "siren": _siren_left}
+
+
+func load_state(data: Dictionary) -> void:
+	landing_objective = StringName(data.get("landing", landing_objective))
+	control_objective = StringName(data.get("control", control_objective))
+	_control_taken = data.get("taken", _control_taken)
+	alarm_raised = data.get("alarm", alarm_raised)
+	_alarm_left = data.get("alarm_left", _alarm_left)
+	_siren_left = data.get("siren", _siren_left)
 
 
 ## Niveau à afficher en coupe : le plus bas pont couvert où se trouve un
@@ -1326,7 +1423,7 @@ func _update_fades(delta: float) -> void:
 
 
 func _check_objectives() -> void:
-	if landing_objective == &"" and control_objective == &"":
+	if landing_objective == &"" and _control_taken:
 		return
 	for node in get_tree().get_nodes_in_group(&"commandos"):
 		var unit := node as Commando
@@ -1337,10 +1434,12 @@ func _check_objectives() -> void:
 			EventBus.objective_completed.emit(landing_objective)
 			EventBus.radio_message.emit("%s : « Sur le ponton. On monte. »" % unit.display_name)
 			landing_objective = &""
-		if control_objective != &"" and control_room and control_room.contains(unit.global_position + Vector3.UP * 0.3) and not _enemy_in(control_room):
-			EventBus.objective_completed.emit(control_objective)
-			EventBus.radio_message.emit("%s : « Salle de contrôle prise. La plateforme est à nous. »" % unit.display_name)
-			control_objective = &""
+		if not _control_taken and control_room and control_room.contains(unit.global_position + Vector3.UP * 0.3) and not _enemy_in(control_room):
+			_control_taken = true
+			if control_objective != &"":
+				EventBus.objective_completed.emit(control_objective)
+				EventBus.radio_message.emit("%s : « Salle de contrôle prise. La plateforme est à nous. »" % unit.display_name)
+				control_objective = &""
 
 
 func _enemy_in(building: Building) -> bool:
