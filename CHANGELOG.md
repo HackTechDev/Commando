@@ -3868,3 +3868,8 @@
 
 - `SeaWeather` : coup de vent à heure fixe, annoncé une minute avant. La houle de toutes les nappes grossit, la vedette et l'aéroglisseur ralentissent (60 % au plus fort), le convertible ne peut plus décoller au-delà de 70 % du vent ; puis le vent retombe.
 - Carte d'essai : après cinq minutes ; mission de l'otage : après dix minutes, pendant quatre minutes.
+
+## Infirmerie et otage blessé
+
+- Bloc d'habitation : la chambre sud-est du premier étage devient l'infirmerie (lit médical, paillasse, armoire à pharmacie). `Infirmary` : 1,5 s sur le disque de l'armoire refait les trousses de soins et donne une trousse d'urgence s'il y a un blessé.
+- `Vip.wounded` : un VIP blessé ne suit personne ; 3 s à côté de lui avec la trousse d'urgence le soigne (`Vip.treat`). Garnier est blessé dans la mission de l'otage.

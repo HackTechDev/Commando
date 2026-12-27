@@ -44,6 +44,9 @@ const RETARGET_DISTANCE := 0.5
 ## Otage retenu : accroupi sur place, les gardes ne le prennent pas pour
 ## cible tant qu'un opérateur ne l'a pas pris en charge (premier ordre).
 @export var captive: bool = false
+## Blessé : il ne suit personne avant d'être soigné avec une trousse de
+## l'infirmerie (`Infirmary`).
+@export var wounded: bool = false
 
 var leader: Commando
 ## Sabre à bord duquel il est assis (escorte), ou null.
@@ -138,9 +141,19 @@ func _physics_process(delta: float) -> void:
 func follow(unit: Commando) -> bool:
 	if is_dead or is_evacuated or unit == null or unit.is_dead:
 		return false
+	if wounded:
+		_release()
+		unit.flash_message("%s est blessé : une trousse de l'infirmerie d'abord" % display_name)
+		return false
 	_release()
 	_set_leader(unit)
 	return true
+
+
+## Soigné (trousse de l'infirmerie) : il peut suivre.
+func treat() -> void:
+	wounded = false
+	_update_status()
 
 
 ## Ordre « Attendre ici » : il quitte son guide et reste sur place.
@@ -185,7 +198,7 @@ func _update_status() -> void:
 	if label == null:
 		return
 	label.visible = not is_dead and not is_evacuated
-	label.text = "Suit %s" % leader.display_name if leader else ("Otage" if captive else "Attend")
+	label.text = "Suit %s" % leader.display_name if leader else ("Otage" if captive else ("Blessé" if wounded else "Attend"))
 	label.modulate = Color(0.55, 0.85, 1.0) if leader else Color(1.0, 0.85, 0.35)
 
 
@@ -316,6 +329,7 @@ func save_state() -> Dictionary:
 	data["leader"] = String(leader.get_path()) if leader and leader.is_inside_tree() else ""
 	data["evacuated"] = is_evacuated
 	data["captive"] = captive
+	data["wounded"] = wounded
 	data["shelter"] = _shelter
 	return data
 
@@ -323,6 +337,7 @@ func save_state() -> Dictionary:
 func load_state(data: Dictionary) -> void:
 	super(data)
 	captive = data.get("captive", false)
+	wounded = data.get("wounded", false)
 	if is_dead:
 		return
 	if data.get("evacuated", false):

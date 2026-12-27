@@ -97,6 +97,27 @@ func test_jammer_in_transmissions_blocks_the_radio_call() -> void:
 	assert_false(call.is_counting(), "pas d'appel de renforts")
 
 
+func test_wounded_hostage_needs_the_infirmary_kit() -> void:
+	await load_level(MAP)
+	var boat := node("NavigationRegion3D/Vedette") as PatrolBoat
+	var alpha := node("Units/Alpha") as Commando
+	for unit: Commando in get_tree().get_nodes_in_group(&"commandos"):
+		boat.release(unit)
+	var garnier := node("Units/Garnier") as Vip
+	assert_true(garnier.wounded, "blessé")
+	assert_false(garnier.follow(alpha), "ne suit pas, blessé")
+	var infirmary := get_tree().get_first_node_in_group(Infirmary.GROUP) as Infirmary
+	var rig := node("NavigationRegion3D/OilRig") as OilRig
+	assert_eq(rig.quarters_block.room_at(infirmary.global_position + Vector3.UP * 0.3), "infirmerie", "à l'infirmerie")
+	alpha.global_position = infirmary.global_position
+	await frames_until(func() -> bool: return infirmary.carrier == alpha, 300)
+	assert_eq(infirmary.carrier, alpha, "trousse prise")
+	alpha.global_position = garnier.global_position + Vector3(1.0, 0.0, 0.0)
+	await frames_until(func() -> bool: return not garnier.wounded, 400)
+	assert_false(garnier.wounded, "soigné")
+	assert_true(garnier.follow(alpha), "il suit")
+
+
 func test_convertible_waits_for_the_hostage() -> void:
 	await load_level(MAP)
 	var craft := node("NavigationRegion3D/Convertible") as Tiltrotor

@@ -22,6 +22,8 @@ extends Tower
 
 ## Couloir : bord nord (fin des volées) et largeur (m).
 const CORRIDOR_WIDTH := 1.8
+## Armoire de l'infirmerie (premier étage) : z local.
+const INFIRMARY_CABINET_Z := 6.5
 ## Largeur des baies des cloisons (m).
 const DOORWAY := 1.8
 
@@ -279,7 +281,7 @@ func _build_storey1() -> void:
 	_room("chambre 2", s, split, inside.end.x, inside.position.y, north)
 	_room("dortoir", s, inside.position.x, 2.0, south, inside.end.y)
 	_room("chambre 3", s, 2.0, 6.85, south, inside.end.y)
-	_room("chambre 4", s, 6.85, inside.end.x, south, inside.end.y)
+	_room("infirmerie", s, 6.85, inside.end.x, south, inside.end.y)
 	var body := _furniture_body(s)
 	# Chambres du nord : lit contre le mur nord, bureau, armoire.
 	for x0: float in [east, split]:
@@ -292,12 +294,23 @@ func _build_storey1() -> void:
 			_bunk(body, s, Vector2(bx, bz))
 	_lockers(body, s, Vector2(1.5, 4.0), 4.0, false)
 	_table(body, s, Vector2(-3.0, 7.0), Vector2(1.0, 2.0))
-	# Chambres du sud : lit au fond, bureau, armoire.
-	for x0: float in [2.0, 6.85]:
-		var cx := x0 + 2.42
-		_bed(body, s, Vector2(cx - 1.0, inside.end.y - 1.2), false)
-		_table(body, s, Vector2(cx + 1.4, 2.0), Vector2(0.6, 1.2))
-		_piece(body, s, "wood", Vector2(cx + 1.6, 6.5), Vector3(0.6, 2.0, 0.9))
+	# Chambre du sud : lit au fond, bureau, armoire.
+	var cx := 2.0 + 2.42
+	_bed(body, s, Vector2(cx - 1.0, inside.end.y - 1.2), false)
+	_table(body, s, Vector2(cx + 1.4, 2.0), Vector2(0.6, 1.2))
+	_piece(body, s, "wood", Vector2(cx + 1.6, 6.5), Vector3(0.6, 2.0, 0.9))
+	# Infirmerie : lit médical, paillasse, armoire à pharmacie (croix rouge).
+	var ix := 6.85 + 2.42
+	_piece(body, s, "metal", Vector2(ix - 1.0, inside.end.y - 1.2), Vector3(0.9, 0.7, 2.0))
+	_piece(body, s, "white", Vector2(ix - 1.0, inside.end.y - 1.2), Vector3(0.85, 0.1, 1.95), 0.7, false)
+	_table(body, s, Vector2(ix + 1.4, 2.0), Vector2(0.6, 1.2), "white")
+	_piece(body, s, "white", Vector2(ix + 1.6, INFIRMARY_CABINET_Z), Vector3(0.6, 2.0, 0.9))
+	_piece(body, s, "red", Vector2(ix + 1.29, INFIRMARY_CABINET_Z), Vector3(0.02, 0.5, 0.14), 1.25, false)
+	_piece(body, s, "red", Vector2(ix + 1.29, INFIRMARY_CABINET_Z), Vector3(0.02, 0.14, 0.5), 1.43, false)
+	var infirmary := Infirmary.new()
+	infirmary.name = "Infirmary"
+	add_child(infirmary)
+	infirmary.position = Vector3(ix + 0.75, s * storey_height, INFIRMARY_CABINET_Z)
 
 
 ## Second étage : transmissions (nord), salle de commandement et salle de
