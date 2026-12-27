@@ -3905,3 +3905,7 @@
 
 - Nouvelle mission : l'équipe arrive déjà en uniforme de la milice (`StartDisguise`), débarquée de l'hélicoptère du ravitaillement posé au lancement (`SupplyHelicopter.start_landed`). Relever la garde de la salle de commandement (`OilRig.command_objective`), puis repartir avec le ravitaillement suivant, dix minutes plus tard (`disguised_board` : les gardes alentour ne gênent pas une équipe qui passe pour des leurs).
 - `SupplyHelicopter` : avec un objectif, il attend que les autres soient remplis avant de partir avec l'équipe. `Enemy.uniform_look`.
+
+## Piste d'atterrissage flottante
+
+- `OffshoreAirstrip` : plateforme de 220 × 46 m sur flotteurs, piste peinte (seuils, axe, marques de toucher) et balisée, trois hangars ouverts sur le côté avec leurs lignes de roulage, tour de contrôle ; appontement à hauteur de bastingage et rampe d'accès. Placée au sud de la plateforme d'essai.

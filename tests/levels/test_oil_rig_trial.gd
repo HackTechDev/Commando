@@ -407,3 +407,16 @@ func test_convertible_waits_on_the_annex_helideck() -> void:
 	var craft := node("NavigationRegion3D/Convertible") as Tiltrotor
 	assert_false(craft.ends_mission, "ne termine pas la mission")
 	assert_true(OilRig.ANNEX_HELI.has_point(Vector2(craft.global_position.x, craft.global_position.z)), "sur l'hélipont")
+
+
+func test_airstrip_is_walkable_from_its_pontoon() -> void:
+	await load_level(MAP)
+	var strip := node("NavigationRegion3D/Airstrip") as OffshoreAirstrip
+	await frames(480)
+	var map := strip.get_world_3d().navigation_map
+	var pontoon := strip.to_global(Vector3(OffshoreAirstrip.PONTOON.get_center().x, OffshoreAirstrip.PONTOON_Y, OffshoreAirstrip.PONTOON.get_center().y))
+	for x: float in OffshoreAirstrip.HANGAR_X:
+		var hangar := strip.to_global(Vector3(x, OffshoreAirstrip.DECK_Y, 16.0))
+		var path := NavigationServer3D.map_get_path(map, pontoon, hangar, true, 1)
+		assert_gt(path.size(), 1, "chemin vers le hangar %d" % int(x))
+		assert_lt(path[path.size() - 1].distance_to(hangar), 1.0, "jusque dans le hangar %d" % int(x))

@@ -20,6 +20,7 @@
 [ext_resource type="Script" path="res://scripts/levels/sea_weather.gd" id="sea_weather"]
 [ext_resource type="Script" path="res://scripts/props/rig_worker.gd" id="rig_worker"]
 [ext_resource type="Script" path="res://scripts/props/searchlight.gd" id="searchlight"]
+[ext_resource type="Script" path="res://scripts/props/offshore_airstrip.gd" id="offshore_airstrip"]
 [ext_resource type="Script" path="res://scripts/props/supply_pickup.gd" id="supply"]
 [ext_resource type="Script" path="res://scripts/props/hovercraft_dock.gd" id="hovercraft_dock"]
 [ext_resource type="Script" path="res://scripts/props/key_pickup.gd" id="key_pickup"]
@@ -42,7 +43,7 @@ geometry_parsed_geometry_type = 1
 geometry_collision_mask = 3
 agent_height = 1.75
 agent_radius = 0.5
-filter_baking_aabb = AABB(-115, -3, -175, 275, 70, 315)
+filter_baking_aabb = AABB(-115, -3, -175, 275, 70, 375)
 
 [sub_resource type="BoxShape3D" id="ground_shape"]
 size = Vector3(440.0, 1, 440.0)
@@ -240,6 +241,10 @@ from_hour = 0.0
 to_hour = 24.0
 overall_color = Color(0.95, 0.45, 0.1, 1)
 
+[node name="Airstrip" type="Node3D" parent="NavigationRegion3D"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 30, 0, 165)
+script = ExtResource("offshore_airstrip")
+
 [node name="GasLeak" type="Node3D" parent="NavigationRegion3D"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6, 18, 14)
 script = ExtResource("gas_leak")
@@ -363,7 +368,7 @@ position = Vector3(78.0, 0, 20.0)
 distance = 160.0
 max_size = 110.0
 start_size = 45.0
-bounds = AABB(-120, 0, -180, 290, 0, 370)
+bounds = AABB(-120, 0, -180, 290, 0, 385)
 
 [node name="HUD" parent="." instance=ExtResource("hud")]
 
