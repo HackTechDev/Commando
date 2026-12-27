@@ -87,6 +87,8 @@ const SIREN_TIME := 24.0
 const SIREN_PERIOD := 2.2
 ## Haut-parleurs de la sirène (repère de la plateforme).
 const SPEAKERS: Array[Vector3] = [Vector3(-14, 31.5, -16), Vector3(26, 22, -12), Vector3(0, 14, 0), Vector3(24, 4, 34)]
+## Plate-forme d'accrochage du derrick (pieds du tireur posté).
+const MONKEY_BOARD := Vector3(14.0, 41.0, -9.0)
 const FADE_TIME := 0.3
 const CHECK_INTERVAL := 0.1
 ## Contenu masqué sur un pont effacé ; les opérateurs restent affichés.
@@ -172,7 +174,9 @@ func level_of(point: Vector3) -> int:
 		return -1
 	if local.y >= HELI_Y - 0.6 and HELI.grow(1.0).has_point(Vector2(local.x, local.z)):
 		return 4
-	if local.y >= UPPER_Y - 0.6:
+	# Au-dessus du pont principal mais hors du pont supérieur (derrick,
+	# plate-forme d'accrochage) : il s'efface avec le pont principal.
+	if local.y >= UPPER_Y - 0.6 and UPPER.grow(1.0).has_point(Vector2(local.x, local.z)):
 		return 3
 	if local.y >= MAIN_Y - 0.6:
 		return 2
@@ -937,9 +941,18 @@ func _build_derrick() -> void:
 	_beam(sink, "dark", Vector3(center.x - 0.3, base + 14.5, center.y), Vector3(center.x - 0.3, top, center.y), 0.05)
 	_beam(sink, "dark", Vector3(center.x + 0.3, base + 14.5, center.y), Vector3(center.x + 0.3, top, center.y), 0.05)
 	_cyl(sink, "steel", Vector3(center.x, base, center.y), Vector3(center.x, base + 12.0, center.y), 0.18, 8)
-	var board := base + 20.0
-	var half := lerpf(half_low, half_high, 20.0 / (top - base))
-	_box(sink, "grating", Vector3(center.x + half + 0.8, board, center.y), Vector3(1.6, 0.1, half * 2.0))
+	# Plate-forme d'accrochage (côté ouest, vers le pont principal) : un
+	# tireur y est posté (`MONKEY_BOARD`) ; sol solide et garde-corps.
+	var board := MONKEY_BOARD.y
+	var half := lerpf(half_low, half_high, (board - base) / (top - base))
+	var board_center := Vector3(center.x - half - 0.9, board - 0.05, center.y)
+	var floor_body := _body("MonkeyBoard", 2, LAYER_FLOOR)
+	_shape(floor_body, board_center, Vector3(1.8, 0.1, half * 2.0 + 0.6))
+	_box(sink, "grating", board_center, Vector3(1.8, 0.1, half * 2.0 + 0.6))
+	var edge := center.x - half - 1.8
+	for z: float in [center.y - half - 0.3, center.y + half + 0.3]:
+		_rail(sink, Vector3(edge, board, z), Vector3(center.x - half, board, z))
+	_rail(sink, Vector3(edge, board, center.y - half - 0.3), Vector3(edge, board, center.y + half + 0.3))
 	# Feu d'obstacle au sommet.
 	_box(sink, "red", Vector3(center.x, top + 1.8, center.y), Vector3(0.4, 0.4, 0.4))
 

@@ -26,7 +26,7 @@ func test_map_holds_the_rig_the_hovercraft_and_the_garrison() -> void:
 	await load_level(MAP)
 	assert_not_null(_rig())
 	assert_not_null(node("NavigationRegion3D/Hovercraft") as Hovercraft)
-	assert_eq(get_tree().get_nodes_in_group(&"enemies").size(), 15, "quinze gardes")
+	assert_eq(get_tree().get_nodes_in_group(&"enemies").size(), 16, "seize gardes")
 	assert_not_null(_rig().control_room, "salle de contrôle")
 	var level_info := LevelCatalog.find((level as LevelRoot).level_key())
 	var ids := LevelCatalog.objectives_of(level_info).map(func(objective: Dictionary) -> String: return objective["id"])
@@ -262,3 +262,19 @@ func test_chatting_guards_and_pontoon_relief() -> void:
 	await frames(60)
 	var route := NavigationServer3D.map_get_path(map, relief.relief.global_position, relief.post.global_position, true)
 	assert_lt(route[route.size() - 1].distance_to(relief.post.global_position), 1.0, "le remplaçant descend au ponton")
+
+
+func test_sniper_on_the_derrick_overlooks_the_main_deck() -> void:
+	await load_level(MAP)
+	var sniper := node("Enemies/DerrickSniper") as Enemy
+	await frames(10)
+	assert_true(sniper.is_on_floor(), "debout sur la plate-forme d'accrochage")
+	_freeze_enemies()
+	assert_almost_eq(sniper.global_position.y, OilRig.MONKEY_BOARD.y, 0.2)
+	assert_eq(_rig().level_of(sniper.global_position), 2, "s'efface avec le pont principal")
+	assert_gt(sniper.stats.fire_range, 30.0, "tir de loin")
+	var alpha := node("Units/Alpha") as Commando
+	alpha.global_position = Vector3(8, OilRig.MAIN_Y, 4)
+	await frames(5)
+	var vision := sniper.get_node("VisionComponent") as VisionComponent
+	assert_ne(vision.check(alpha, true), VisionComponent.Zone.NONE, "il voit le pont principal")

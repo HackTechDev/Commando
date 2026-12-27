@@ -13,6 +13,8 @@
 [ext_resource type="Script" path="res://scripts/props/supply_pickup.gd" id="supply"]
 [ext_resource type="Script" path="res://scripts/levels/reinforcements.gd" id="reinforcements"]
 [ext_resource type="Script" path="res://scripts/levels/guard_relief.gd" id="relief"]
+[ext_resource type="Script" path="res://scripts/resources/enemy_stats.gd" id="enemy_stats"]
+[ext_resource type="Script" path="res://scripts/resources/vision_config.gd" id="vision_config"]
 [ext_resource type="PackedScene" path="res://scenes/enemies/enemy.tscn" id="enemy"]
 
 [sub_resource type="Environment" id="env"]
@@ -27,6 +29,26 @@ glow_enabled = true
 fog_enabled = true
 fog_light_color = Color(0.03, 0.04, 0.07, 1)
 fog_density = 0.004
+
+[sub_resource type="Resource" id="sniper_stats"]
+script = ExtResource("enemy_stats")
+detection_time = 2.2
+fire_range = 40.0
+hold_range = 40.0
+aim_time = 1.6
+fire_interval = 2.6
+fire_damage = 45.0
+magazine_size = 5
+reload_time = 3.5
+hit_chance_near = 0.9
+hit_chance_far = 0.55
+gunshot_noise_radius = 60.0
+
+[sub_resource type="Resource" id="sniper_vision"]
+script = ExtResource("vision_config")
+fov_degrees = 56.0
+near_range = 12.0
+far_range = 64.0
 
 [sub_resource type="NavigationMesh" id="nav"]
 resource_local_to_scene = true
@@ -300,6 +322,14 @@ stationary = true
 [node name="HeliLookout" parent="Enemies" instance=ExtResource("enemy")]
 transform = Transform3D(-1.0000, 0, -0.0000, 0, 1, 0, 0.0000, 0, -1.0000, -36, 31, 8)
 stationary = true
+
+[node name="DerrickSniper" parent="Enemies" instance=ExtResource("enemy")]
+transform = Transform3D(-0.8000, 0, -0.6000, 0, 1, 0, 0.6000, 0, -0.8000, 14.0, 41.0, -9.0)
+stats = SubResource("sniper_stats")
+stationary = true
+
+[node name="VisionComponent" parent="Enemies/DerrickSniper"]
+config = SubResource("sniper_vision")
 
 [node name="ChatterA" parent="Enemies" node_paths=PackedStringArray("talk_partner") instance=ExtResource("enemy")]
 transform = Transform3D(0.0000, 0, 1.0000, 0, 1, 0, -1.0000, 0, 0.0000, 25.4, 18, 7.4)
