@@ -232,3 +232,18 @@ func test_no_siren_once_the_control_room_is_taken() -> void:
 	guard.hear_alarm(guard.global_position + Vector3(3, 0, 0))
 	await frames(int(60 * (OilRig.ALARM_DELAY + 1.0)))
 	assert_false(rig.alarm_raised, "salle de contrôle prise : pas de sirène")
+
+
+func test_radio_room_calls_a_helicopter_until_an_operator_takes_it() -> void:
+	await load_level(MAP)
+	var rig := _rig()
+	assert_eq(rig.radio_call.aircraft, 2, "renforts par DAP")
+	var guard := node("Enemies/StairGuard") as Enemy
+	guard.hear_alarm(guard.global_position + Vector3(3, 0, 0))
+	assert_true(await frames_until(func() -> bool: return rig.alarm_raised, 60 * 8))
+	assert_true(rig.radio_call.is_counting(), "appel radio lancé")
+	(node("Enemies/RadioGuard") as Node).free()
+	var alpha := node("Units/Alpha") as Commando
+	alpha.global_position = Vector3(-20, OilRig.UPPER_Y, 12)
+	assert_true(await frames_until(func() -> bool: return not rig.radio_call.is_counting(), 30), "local pris : appel coupé")
+	assert_false(rig.radio_call.arrived)

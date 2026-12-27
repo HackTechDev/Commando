@@ -105,6 +105,10 @@ const CONTENT_GROUPS: Array[StringName] = [&"climbables", &"hiding_spots", &"all
 ## se mettent en route (`Reinforcements.trigger`).
 @export var alarm: bool = false
 @export var reinforcements: Array[Reinforcements] = []
+## Renforts appelés par la radio du local radio à l'alarme générale, si
+## aucun opérateur ne le tient ; un opérateur qui prend le local (sans
+## ennemi debout dedans) avant leur arrivée coupe l'appel.
+@export var radio_call: Reinforcements
 
 ## Niveau affiché en coupe (au-dessus, les ponts couvrants s'effacent), ou -1.
 var cut_level: int = -1
@@ -129,6 +133,8 @@ var _hidden_content: Array[Node3D] = []
 var alarm_raised: bool = false
 ## Salle de contrôle prise (un opérateur dedans, sans ennemi debout).
 var _control_taken: bool = false
+## Local radio pris (de même).
+var _radio_taken: bool = false
 var _alarm_left: float = -1.0
 var _siren_left: float = 0.0
 var _siren_next: float = 0.0
@@ -1354,18 +1360,22 @@ func raise_general_alarm(at: Vector3) -> void:
 	for group in reinforcements:
 		if is_instance_valid(group):
 			group.trigger(marker)
-	marker.queue_free()
 	EventBus.radio_message.emit("Radio ennemie : « Alerte générale sur la plateforme ! Tout le monde à son poste ! »")
+	if radio_call and not _radio_taken:
+		radio_call.trigger(marker)
+		EventBus.radio_message.emit("Radio ennemie : « Plateforme attaquée, demandons renforts par hélicoptère ! »")
+	marker.queue_free()
 
 
 func save_state() -> Dictionary:
-	return {"landing": landing_objective, "control": control_objective, "taken": _control_taken, "alarm": alarm_raised, "alarm_left": _alarm_left, "siren": _siren_left}
+	return {"landing": landing_objective, "control": control_objective, "taken": _control_taken, "radio": _radio_taken, "alarm": alarm_raised, "alarm_left": _alarm_left, "siren": _siren_left}
 
 
 func load_state(data: Dictionary) -> void:
 	landing_objective = StringName(data.get("landing", landing_objective))
 	control_objective = StringName(data.get("control", control_objective))
 	_control_taken = data.get("taken", _control_taken)
+	_radio_taken = data.get("radio", _radio_taken)
 	alarm_raised = data.get("alarm", alarm_raised)
 	_alarm_left = data.get("alarm_left", _alarm_left)
 	_siren_left = data.get("siren", _siren_left)
@@ -1423,7 +1433,7 @@ func _update_fades(delta: float) -> void:
 
 
 func _check_objectives() -> void:
-	if landing_objective == &"" and _control_taken:
+	if landing_objective == &"" and _control_taken and _radio_taken:
 		return
 	for node in get_tree().get_nodes_in_group(&"commandos"):
 		var unit := node as Commando
@@ -1440,6 +1450,11 @@ func _check_objectives() -> void:
 				EventBus.objective_completed.emit(control_objective)
 				EventBus.radio_message.emit("%s : « Salle de contrôle prise. La plateforme est à nous. »" % unit.display_name)
 				control_objective = &""
+		if not _radio_taken and radio_room and radio_room.contains(unit.global_position + Vector3.UP * 0.3) and not _enemy_in(radio_room):
+			_radio_taken = true
+			if radio_call and radio_call.is_counting():
+				radio_call.cancel()
+				EventBus.radio_message.emit("%s : « Local radio pris, l'appel est coupé. Pas de renforts. »" % unit.display_name)
 
 
 func _enemy_in(building: Building) -> bool:

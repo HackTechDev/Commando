@@ -133,13 +133,14 @@ script = ExtResource("water")
 size = Vector2(196, 20)
 depth = 20.0
 
-[node name="OilRig" type="Node3D" parent="NavigationRegion3D" node_paths=PackedStringArray("reinforcements")]
+[node name="OilRig" type="Node3D" parent="NavigationRegion3D" node_paths=PackedStringArray("reinforcements", "radio_call")]
 script = ExtResource("rig")
 landing_objective = &"rig_landing"
 control_objective = &"rig_control"
 lamps = true
 alarm = true
 reinforcements = [NodePath("../../Enemies/AlarmRadioRoom"), NodePath("../../Enemies/AlarmCellar")]
+radio_call = NodePath("../../Enemies/RadioCall")
 
 [node name="Hovercraft" type="StaticBody3D" parent="NavigationRegion3D"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 35.0, 0.0, 150.0)
@@ -318,6 +319,16 @@ delay = 14.0
 count = 3
 technical = false
 announce = false
+
+[node name="RadioCall" type="Node3D" parent="Enemies"]
+transform = Transform3D(0.0000, 0, 1.0000, 0, 1, 0, -1.0000, 0, 0.0000, -43.0, 31.0, 0.0)
+script = ExtResource("reinforcements")
+start_objective = &""
+objective_id = &""
+delay = 75.0
+count = 4
+technical = false
+aircraft = 2
 
 [node name="CameraRig" parent="." instance=ExtResource("cam")]
 position = Vector3(35.0, 0, 120.0)

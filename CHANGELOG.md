@@ -3655,3 +3655,10 @@
 - Nouveau son « sirène » (hululement).
 - La plateforme se sauvegarde (objectifs, alarme).
 - Tests `test_general_alarm_wakes_the_rig_and_calls_reinforcements`, `test_no_siren_once_the_control_room_is_taken`.
+
+## Plateforme pétrolière : local radio
+
+- `OilRig.radio_call` : à l'alarme générale, si aucun opérateur ne tient le local radio, la garnison appelle des renforts ; sur la carte, un DAP qui se pose sur l'hélipont avec quatre soldats, au bout d'un compte à rebours de 75 s.
+- Un opérateur qui prend le local radio (sans ennemi debout dedans) avant leur arrivée coupe l'appel.
+- `Reinforcements.cancel()` et `is_counting()`.
+- Test `test_radio_room_calls_a_helicopter_until_an_operator_takes_it`.

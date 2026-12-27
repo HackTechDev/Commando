@@ -135,6 +135,21 @@ func trigger(zone: Node3D = null) -> void:
 	_start()
 
 
+## Annule les renforts pas encore arrivés (appel coupé) : plus de compte à
+## rebours ni d'arrivée.
+func cancel() -> void:
+	if arrived:
+		return
+	_over = true
+	time_left = -1.0
+	_update_label()
+
+
+## Vrai pendant le compte à rebours.
+func is_counting() -> bool:
+	return time_left >= 0.0 and not arrived and not _over
+
+
 ## Lance le compte à rebours (une seule fois).
 func _start() -> void:
 	if time_left < 0.0 and not arrived and not _over:
