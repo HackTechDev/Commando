@@ -3885,3 +3885,8 @@
 - `RigWorker` : ouvrier en combinaison blanche qui fait sa tournée (comme un passant) pendant ses heures de quart. Un opérateur vu de face à moins de 8 m pendant une seconde le fait crier à l'aide (bruit qui attire les gardes) ; il se terre ensuite, mains en l'air. Approché à 2 m avant, il se tait. L'alerte le fait aussi se terrer.
 - Une explosion ou le gaz enflammé qui le touche le blesse : nouvel objectif bonus `no_civilian_hurt` (« ne blesser aucun ouvrier civil »), dans la mission de l'otage.
 - Trois ouvriers dans la mission (pont principal, annexe, pont inférieur à partir de 2 h 45), un sur la carte d'essai.
+
+## Pétrolier gardé
+
+- Carte d'essai : un garde en ronde sur le pont du pétrolier, un autre posté sur le toit du château, deux hommes d'équipage en combinaison orange (`RigWorker.overall_color`).
+- Un projecteur sur le toit du château balaie le nord de la plateforme, à 110 m.

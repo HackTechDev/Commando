@@ -372,6 +372,18 @@ func test_storm_slows_boats_and_grounds_the_convertible() -> void:
 	assert_eq(convertible.take_off_problem(), "vent trop fort", "convertible au sol")
 
 
+func test_tanker_is_guarded_and_its_searchlight_sweeps_the_rig() -> void:
+	await load_level(MAP)
+	var light := node("NavigationRegion3D/TankerSearchlight") as Searchlight
+	var spot := light.spot_point()
+	assert_true(OilRig.DECK.grow(12.0).has_point(Vector2(spot.x, spot.z)), "la tache balaie la plateforme")
+	var guard := node("Enemies/TankerDeckGuard") as Enemy
+	var start := guard.global_position
+	await frames(240)
+	assert_gt(guard.global_position.distance_to(start), 1.0, "ronde sur le pont du pétrolier")
+	assert_true((node("NavigationRegion3D/TankerCrew1") as RigWorker).visible, "équipage à bord")
+
+
 func test_crane_container_closes_the_bridge() -> void:
 	await load_level(MAP)
 	var crane := _rig().crane

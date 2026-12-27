@@ -1,6 +1,6 @@
 class_name RigWorker
 extends Passerby
-## Ouvrier civil de la plateforme, en combinaison blanche : il fait sa
+## Ouvrier civil de la plateforme, en combinaison (`overall_color`) : il fait sa
 ## tournée le long de `points` pendant ses heures de travail (`from_hour` à
 ## `to_hour`, heure de la mission), et n'est pas là le reste du temps.
 ##
@@ -24,6 +24,9 @@ const MASK_SIGHT := 0b10
 @export var from_hour: float = 6.0
 @export var to_hour: float = 22.0
 @export var objective_id: StringName = &""
+## Couleur de la combinaison (blanche : ouvriers de la plateforme ; orange :
+## équipage d'un pétrolier).
+@export var overall_color := Color(0.92, 0.92, 0.9)
 
 var cowering: bool = false
 var hurt: bool = false
@@ -41,8 +44,8 @@ func _ready() -> void:
 	add_to_group(Explosion.VEHICLES_GROUP)
 	add_to_group(QuickSave.GROUP)
 	var look := model.outfit.copy()
-	look.top_color = Color(0.92, 0.92, 0.9)
-	look.pants_color = Color(0.92, 0.92, 0.9)
+	look.top_color = overall_color
+	look.pants_color = overall_color
 	look.sunglasses = false
 	look.primary = &"none"
 	model.outfit = look

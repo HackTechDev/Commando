@@ -19,6 +19,7 @@
 [ext_resource type="Script" path="res://scripts/props/enemy_diver.gd" id="enemy_diver"]
 [ext_resource type="Script" path="res://scripts/levels/sea_weather.gd" id="sea_weather"]
 [ext_resource type="Script" path="res://scripts/props/rig_worker.gd" id="rig_worker"]
+[ext_resource type="Script" path="res://scripts/props/searchlight.gd" id="searchlight"]
 [ext_resource type="Script" path="res://scripts/props/supply_pickup.gd" id="supply"]
 [ext_resource type="Script" path="res://scripts/props/hovercraft_dock.gd" id="hovercraft_dock"]
 [ext_resource type="Script" path="res://scripts/props/key_pickup.gd" id="key_pickup"]
@@ -53,6 +54,13 @@ albedo_color = Color(0.2, 0.3, 0.36, 1)
 material = SubResource("ground_mat")
 size = Vector3(440.0, 1, 440.0)
 
+
+[sub_resource type="Curve3D" id="curve_TankerPatrol"]
+_data = {
+"points": PackedVector3Array(0, 0, 0, 0, 0, 0, 88, 9, -122, 0, 0, 0, 0, 0, 0, 2, 9, -122),
+"tilts": PackedFloat32Array(0, 0)
+}
+point_count = 2
 [node name="TestOilRigLevel" type="Node3D"]
 script = ExtResource("root")
 
@@ -205,6 +213,33 @@ look_seed = 11
 from_hour = 0.0
 to_hour = 24.0
 
+[node name="TankerSearchlight" type="Node3D" parent="NavigationRegion3D"]
+transform = Transform3D(-0.99619, 0, -0.08716, 0, 1, 0, 0.08716, 0, -0.99619, -10, 18, -126)
+script = ExtResource("searchlight")
+height = 4.0
+reach = 112.0
+radius = 7.0
+sweep = 34.0
+period = 26.0
+
+[node name="TankerCrew1" type="Node3D" parent="NavigationRegion3D"]
+script = ExtResource("rig_worker")
+points = PackedVector3Array(80, 9, -138, 12, 9, -138)
+look_seed = 51
+from_hour = 0.0
+to_hour = 24.0
+overall_color = Color(0.95, 0.45, 0.1, 1)
+
+[node name="TankerCrew2" type="Node3D" parent="NavigationRegion3D"]
+script = ExtResource("rig_worker")
+points = PackedVector3Array(80, 9, -138, 12, 9, -138)
+start_at = 40.0
+backward = true
+look_seed = 64
+from_hour = 0.0
+to_hour = 24.0
+overall_color = Color(0.95, 0.45, 0.1, 1)
+
 [node name="GasLeak" type="Node3D" parent="NavigationRegion3D"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6, 18, 14)
 script = ExtResource("gas_leak")
@@ -295,6 +330,17 @@ stationary = true
 transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 35, 0.6, 72)
 armed = false
 stationary = true
+
+[node name="TankerDeckGuard" parent="Enemies" node_paths=PackedStringArray("patrol_path") instance=ExtResource("enemy")]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 88, 9, -122)
+patrol_path = NodePath("../TankerPatrol")
+
+[node name="TankerRoofGuard" parent="Enemies" instance=ExtResource("enemy")]
+transform = Transform3D(-0.99619, 0, -0.08716, 0, 1, 0, 0.08716, 0, -0.99619, -13, 18, -127)
+stationary = true
+
+[node name="TankerPatrol" type="Path3D" parent="Enemies"]
+curve = SubResource("curve_TankerPatrol")
 
 [node name="Units" type="Node3D" parent="."]
 
