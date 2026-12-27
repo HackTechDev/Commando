@@ -1,7 +1,8 @@
 extends LevelTest
 ## Essai du complexe pétrolier : sans ennemis, en plein jour ; bloc
 ## d'habitation à étages, armurerie, machinerie, tourelles de défense,
-## plateformes armées, hélipont du convertible, aéroglisseur et vedette à quai.
+## plateformes armées, hélipont du convertible, aéroglisseur et vedette à quai,
+## grue de l'annexe, pétrolier amarré.
 
 const MAP := "res://scenes/levels/test_oil_rig/test_oil_rig.tscn"
 const START := Vector3(76.0, OilRig.MAIN_Y, 12.0)
@@ -196,6 +197,34 @@ func test_command_room_reveals_the_guards() -> void:
 	await frames_until(func() -> bool: return _rig().command_taken, 120)
 	assert_true(_rig().command_taken, "salle de commandement prise")
 	assert_eq(get_tree().get_nodes_in_group(GuardReveal.GROUP).size(), 1, "gardes repérés")
+
+
+func test_swimmers_reach_the_tanker_deck_and_castle_roof() -> void:
+	await load_level(MAP)
+	var tanker := node("NavigationRegion3D/Tanker") as Tanker
+	assert_not_null(tanker, "pétrolier")
+	var sea := node("NavigationRegion3D/SeaNorth")
+	await frames_until(func() -> bool: return sea.has_node(^"Swim"), 600)
+	await frames(10)
+	var map := level.get_world_3d().navigation_map
+	var swim := 1 | Water.NAV_LAYER
+	var water := Vector3(30.0, 0.0, -10.0)
+	var deck := tanker.to_global(Vector3(0.0, Tanker.DECK_HEIGHT, -20.0))
+	var roof := tanker.to_global(Vector3(-5.0, Tanker.DECK_HEIGHT + 9.0, Tanker.CASTLE_Z))
+	var to_deck := NavigationServer3D.map_get_path(map, water, deck, true, swim)
+	assert_lt(to_deck[to_deck.size() - 1].distance_to(deck), 1.0, "à la nage puis par l'échelle de pilote")
+	var to_roof := NavigationServer3D.map_get_path(map, deck, roof, true, 1)
+	assert_lt(to_roof[to_roof.size() - 1].distance_to(roof), 1.0, "toit du château par l'escalier")
+	var walk := NavigationServer3D.map_get_path(map, START, deck, true, 1)
+	assert_gt(walk[walk.size() - 1].distance_to(deck), 5.0, "pas à pied depuis la plateforme")
+	# La zone de nage contourne la coque.
+	var port := tanker.to_global(Vector3(-Tanker.BEAM * 0.5 - 3.0, 0.0, 0.0))
+	var starboard := tanker.to_global(Vector3(Tanker.BEAM * 0.5 + 3.0, 0.0, 0.0))
+	var around := NavigationServer3D.map_get_path(map, port, starboard, true, Water.NAV_LAYER)
+	var length := 0.0
+	for i in around.size() - 1:
+		length += around[i].distance_to(around[i + 1])
+	assert_gt(length, Tanker.LENGTH * 0.5, "on fait le tour de la coque")
 
 
 func test_crane_container_closes_the_bridge() -> void:

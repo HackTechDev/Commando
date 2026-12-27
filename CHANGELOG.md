@@ -3800,3 +3800,9 @@
 
 - `RigCrane` : grue sur colonne, plate-forme de manœuvre à 8 m (échelle, garde-corps : un point haut pour un tireur), cabine, flèche en treillis de 27 m, câble et crochet. Un opérateur sur le disque jaune de la plate-forme fait porter le conteneur d'une place à l'autre : il monte au-dessus du bloc, la flèche pivote, il se pose. Posé, il barre le passage et la navigation est recalculée.
 - Avec `OilRig.habitation`, la grue est au nord du bloc d'habitation : son conteneur, d'abord à l'écart, peut fermer le débouché de la passerelle sur l'annexe.
+
+## Pétrolier amarré à sa bouée
+
+- `Tanker` : pétrolier de 140 m amarré à une bouée de chargement (aussière de tête, manche flottante). Pont visitable à 9 m : passerelle dans l'axe, nappes de tuyaux et collecteur (couverts bas), grues à manches, treuils et bittes ; château de trois niveaux (escalier, toit-terrasse), cheminée, canot en chute libre. Deux échelles de pilote montent de l'eau au pont. Sa coque cache une embarcation qui approche.
+- La carte d'essai du complexe pétrolier le reçoit au nord.
+- Eau : la zone de nage est découpée autour des grandes coques (`Water.SWIM_BLOCKERS`) ; la sonde de berge refuse un pont qui surplombe l'eau (la mer du nord de la carte d'essai avait sa zone de nage en l'air) ; une pleine mer sans berge prend la hauteur des autres zones.

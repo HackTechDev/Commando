@@ -67,6 +67,13 @@ const DRIP_TIME := 12.0
 ## La zone de nage déborde de l'eau de la marge laissée par la navigation
 ## à pied (rayon d'un homme), pour se raccorder à la berge.
 const SHORE := 0.5
+## Coques et autres masses posées dans l'eau profonde que les nageurs
+## contournent : nœuds de ce groupe, avec `swim_footprint()` (contour au
+## ras de l'eau, monde, (x, z)). La zone de nage est alors découpée.
+const SWIM_BLOCKERS := &"swim_blockers"
+## Pleine mer sans berge : attente (images de physique) avant de prendre la
+## hauteur d'une autre zone de nage.
+const OPEN_SEA_WAIT := 120
 ## Hauteur (m) autour du sol de la nappe où l'on est encore dans l'eau.
 const REACH := 1.5
 const FORD_COLOR := Color(0.2, 0.36, 0.38, 0.72)
@@ -241,6 +248,64 @@ func _build_obstacle() -> void:
 	obstacle.vertices = corners
 
 
+## Hauteur d'une zone de nage déjà faite (une autre nappe), ou INF.
+func _other_swim_height() -> float:
+	for node in get_tree().get_nodes_in_group(GROUP):
+		var water := node as Water
+		if water == null or water == self:
+			continue
+		var swim := water.get_node_or_null(^"Swim") as NavigationRegion3D
+		if swim and swim.navigation_mesh and swim.navigation_mesh.vertices.size() > 0:
+			return swim.navigation_mesh.vertices[0].y
+	return INF
+
+
+## Contours (monde, (x, z)) des masses posées dans la zone `corners`.
+func _swim_blockers(corners: PackedVector3Array) -> Array[PackedVector2Array]:
+	var area := Rect2(Vector2(corners[0].x, corners[0].z), Vector2.ZERO)
+	for corner in corners:
+		area = area.expand(Vector2(corner.x, corner.z))
+	var found: Array[PackedVector2Array] = []
+	for node in get_tree().get_nodes_in_group(SWIM_BLOCKERS):
+		if not node.has_method(&"swim_footprint"):
+			continue
+		var outline: PackedVector2Array = node.call(&"swim_footprint")
+		var bounds := Rect2(outline[0], Vector2.ZERO)
+		for point in outline:
+			bounds = bounds.expand(point)
+		if area.intersects(bounds):
+			found.append(outline)
+	return found
+
+
+## Zone de nage découpée autour des masses : cuisson d'un plan à la
+## hauteur `height`, les contours en obstacles projetés.
+func _bake_around(mesh: NavigationMesh, map: RID, corners: PackedVector3Array, height: float, blockers: Array[PackedVector2Array]) -> void:
+	mesh.cell_size = NavigationServer3D.map_get_cell_size(map)
+	mesh.cell_height = NavigationServer3D.map_get_cell_height(map)
+	mesh.agent_radius = 0.0
+	mesh.agent_max_climb = 0.0
+	mesh.region_min_size = 0.0
+	mesh.geometry_parsed_geometry_type = NavigationMesh.PARSED_GEOMETRY_STATIC_COLLIDERS
+	var source := NavigationMeshSourceGeometryData3D.new()
+	var plane := PackedVector3Array([corners[0], corners[1], corners[2], corners[0], corners[2], corners[3]])
+	for i in plane.size():
+		plane[i].y = height
+	source.add_faces(plane, Transform3D.IDENTITY)
+	for outline in blockers:
+		var points := PackedVector3Array()
+		for point in outline:
+			points.append(Vector3(point.x, 0.0, point.y))
+		source.add_projected_obstruction(points, height - 2.0, 4.0, true)
+	NavigationServer3D.bake_from_source_geometry_data(mesh, source)
+	# La cuisson pose le plan au-dessus de ses voxels : ramené à la hauteur
+	# de la berge, pour que pieds d'échelles et bords s'y raccordent.
+	var vertices := mesh.vertices
+	for i in vertices.size():
+		vertices[i].y = height
+	mesh.vertices = vertices
+
+
 ## Zone de nage : un rectangle à la surface, sur la couche des nageurs. Il
 ## n'est créé qu'une fois la navigation de la carte prête, à la hauteur du
 ## maillage de la berge, pour que leurs bords se raccordent.
@@ -251,15 +316,23 @@ func _build_swim_region() -> void:
 	for side: Vector2 in [Vector2(1, 0), Vector2(-1, 0), Vector2(0, 1), Vector2(0, -1)]:
 		probes.append(global_position + global_basis * Vector3(side.x * reach.x, 0.0, side.y * reach.y))
 	var height := INF
+	var ready_frames := 0
 	for attempt in 900:
 		await get_tree().physics_frame
 		if not is_inside_tree():
 			return
 		if NavigationServer3D.map_get_iteration_id(map) == 0:
 			continue
+		ready_frames += 1
+		# Pleine mer, aucune berge à portée : à la hauteur des autres zones.
+		if ready_frames > OPEN_SEA_WAIT:
+			height = _other_swim_height()
+			if height != INF:
+				break
 		for probe in probes:
 			var shore := NavigationServer3D.map_get_closest_point(map, probe)
-			if Vector2(shore.x - probe.x, shore.z - probe.z).length() < 0.6:
+			# Une berge au ras de l'eau, pas un pont qui la surplombe.
+			if Vector2(shore.x - probe.x, shore.z - probe.z).length() < 0.6 and absf(shore.y - global_position.y) < REACH:
 				height = shore.y
 				break
 		if height != INF:
@@ -276,8 +349,12 @@ func _build_swim_region() -> void:
 		# Sommets dans le repère du monde, à la hauteur de la berge.
 		var at := global_position + global_basis * Vector3(corner.x * half.x, 0.0, corner.y * half.y)
 		corners.append(Vector3(at.x, height, at.z))
-	mesh.vertices = corners
-	mesh.add_polygon(PackedInt32Array([0, 1, 2, 3]))
+	var blockers := _swim_blockers(corners)
+	if blockers.is_empty():
+		mesh.vertices = corners
+		mesh.add_polygon(PackedInt32Array([0, 1, 2, 3]))
+	else:
+		_bake_around(mesh, map, corners, height, blockers)
 	region.navigation_mesh = mesh
 	region.top_level = true
 	add_child(region)
