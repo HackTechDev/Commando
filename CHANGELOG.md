@@ -3816,3 +3816,8 @@
 ## Heure réglable sur les cartes d'essai
 
 - La préparation d'une carte d'essai propose l'heure de l'essai : heure de la carte, jour (12:00), crépuscule (19:00) ou nuit (01:00). `LevelRoot.trial_hour` remplace l'heure de la mission ; la lumière du soleil et du ciel, la nuit (jumelles, lampes) et la vue des gardes suivent (`DayCycle`, même sans écoulement du temps).
+
+## Stand de tir du complexe pétrolier
+
+- `TargetPontoon` : ponton-cible flottant (caillebotis sur flotteurs, panneaux-cibles, bouées d'ancrage, fanion).
+- La carte d'essai du complexe pétrolier reçoit au sud de la plateforme un stand de tir : six gardes désarmés et immobiles sur le ponton, à portée des tourelles, comme sur la carte d'essai de l'Erebus.

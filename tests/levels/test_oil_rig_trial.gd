@@ -1,5 +1,5 @@
 extends LevelTest
-## Essai du complexe pétrolier : sans ennemis, en plein jour ; bloc
+## Essai du complexe pétrolier : sans ennemi armé (stand de tir), en plein jour ; bloc
 ## d'habitation à étages, armurerie, machinerie, tourelles de défense,
 ## plateformes armées, hélipont du convertible, aéroglisseur et vedette à quai,
 ## grue de l'annexe, pétrolier amarré.
@@ -18,14 +18,30 @@ func _reach(to: Vector3) -> float:
 	return INF if path.is_empty() else path[path.size() - 1].distance_to(to)
 
 
-func test_map_is_a_daylight_trial_without_enemies() -> void:
+func test_map_is_a_daylight_trial_without_armed_enemies() -> void:
 	await load_level(MAP)
-	assert_eq(get_tree().get_nodes_in_group(&"enemies").size(), 0, "aucun ennemi")
+	var guards := get_tree().get_nodes_in_group(&"enemies")
+	assert_eq(guards.size(), 6, "six cibles au stand de tir")
+	for guard: Enemy in guards:
+		assert_false(guard.armed, "%s désarmé" % guard.name)
+		assert_true(guard.stationary, "%s immobile" % guard.name)
 	assert_false((level as LevelRoot).night, "plein jour")
 	var info := LevelCatalog.find((level as LevelRoot).level_key())
 	assert_true(info != null and info.test, "carte d'essai")
 	assert_not_null(level.find_child("Hovercraft", true, false), "aéroglisseur")
 	assert_true((node("NavigationRegion3D/Vedette") as PatrolBoat).is_moored(), "vedette à quai")
+
+
+func test_crewed_turret_shoots_the_range_targets() -> void:
+	await load_level(MAP)
+	var turret := node("NavigationRegion3D/TurretMainSE") as DefenseTurret
+	var alpha := node("Units/Alpha") as Commando
+	alpha.global_position = turret.to_global(DefenseTurret.STATION)
+	var first := node("Enemies/Target0") as Enemy
+	assert_almost_eq(first.global_position.y, TargetPontoon.DECK, 0.3, "debout sur le ponton")
+	var guards := get_tree().get_nodes_in_group(&"enemies")
+	await frames_until(func() -> bool: return guards.any(func(g: Enemy) -> bool: return g.is_dead), 1200)
+	assert_true(guards.any(func(g: Enemy) -> bool: return g.is_dead), "la tourelle abat une cible")
 
 
 func test_trial_hour_sets_night_on_a_test_map() -> void:
