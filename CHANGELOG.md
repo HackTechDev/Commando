@@ -3675,3 +3675,10 @@
 - Un tireur d'élite y est posté : vue longue et étroite, tir lent mais précis jusqu'à 40 m.
 - Ce qui dépasse du pont principal hors du pont supérieur (derrick) s'efface avec le pont principal.
 - Test `test_sniper_on_the_derrick_overlooks_the_main_deck`.
+
+## Plateforme pétrolière : sabotage
+
+- `OilRig.sabotage_objective` : une explosion (charge, grenade) contre les têtes de puits ou les séparateurs les embrase (flammes, lumière vacillante) ; les deux en feu, l'objectif est rempli et un compte à rebours de 3 min s'affiche.
+- À zéro, la plateforme saute : explosions en chaîne, et quiconque est encore dessus (hors appareil en vol) meurt.
+- Objectif bonus `rig_sabotage` sur la carte (ajouté aux objectifs facultatifs).
+- Test `test_charges_on_wellheads_and_separators_blow_the_rig_after_evacuation`.

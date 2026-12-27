@@ -278,3 +278,27 @@ func test_sniper_on_the_derrick_overlooks_the_main_deck() -> void:
 	await frames(5)
 	var vision := sniper.get_node("VisionComponent") as VisionComponent
 	assert_ne(vision.check(alpha, true), VisionComponent.Zone.NONE, "il voit le pont principal")
+
+
+func test_charges_on_wellheads_and_separators_blow_the_rig_after_evacuation() -> void:
+	await load_level(MAP)
+	_freeze_enemies()
+	var rig := _rig()
+	var done: Array[StringName] = []
+	EventBus.objective_completed.connect(func(id: StringName) -> void: done.append(id))
+	Explosion.detonate(level, Vector3(18, OilRig.CELLAR_Y + 0.3, -4.0), 5.0, 100.0, 40.0)
+	assert_eq(rig.sabotaged, [0] as Array[int], "têtes de puits en feu")
+	assert_lt(rig.evacuation_left, 0.0, "pas encore d'évacuation")
+	Explosion.detonate(level, Vector3(-15.5, OilRig.MAIN_Y + 0.3, -10.0), 5.0, 100.0, 40.0)
+	assert_eq(rig.sabotaged.size(), 2)
+	assert_has(done, &"rig_sabotage")
+	assert_almost_eq(rig.evacuation_left, OilRig.EVACUATION_TIME, 0.1)
+	var alpha := node("Units/Alpha") as Commando
+	var bravo := node("Units/Bravo") as Commando
+	bravo.global_position = Vector3(0, OilRig.MAIN_Y, 0)
+	rig.evacuation_left = 0.05
+	await frames(10)
+	assert_true(rig.is_blown)
+	assert_true(bravo.is_dead, "resté sur la plateforme")
+	assert_false(alpha.is_dead, "au large, sur l'aéroglisseur")
+	assert_true((node("Enemies/ControlGuard") as Enemy).is_dead)

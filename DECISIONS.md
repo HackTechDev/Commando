@@ -697,3 +697,5 @@ Une carte va dans l'onglet « Mission » si elle raconte une opération : un con
 - **Aéroglisseur : descente à l'eau en bout de rampe.** Le bas de la rampe trempe dans l'eau profonde, où la navigation à pied est coupée : un passage de type échelle relie la rampe (à 70 % de sa longueur, au-dessus de l'eau) à la surface devant elle. Comme la surface n'est que sur la navigation des nageurs, les autres ne le prennent jamais ; il n'existe qu'à l'arrêt en mer, rampe baissée.
 
 - **Plateforme : sirène retardée.** L'alarme générale part 4 s après le premier garde en alerte, et seulement si la salle de contrôle n'est pas prise : abattre vite celui qui a vu, ou tenir la salle de contrôle, évite la sirène.
+
+- **Plateforme : sabotage en bonus.** Faire sauter la plateforme reste facultatif (objectif bonus) : la mission se gagne en la prenant ; le sabotage ajoute un compte à rebours d'évacuation de 3 min, qui tue quiconque reste dessus, opérateurs compris (échec si l'un d'eux y est encore).

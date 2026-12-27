@@ -18,8 +18,8 @@ const GROUP := &"objectives"
 const CONDITIONS: Array[String] = ["vip_alive", "no_operator_lost", "no_alert"]
 ## Objectifs bonus : leur échec s'affiche mais ne bloque ni l'extraction ni
 ## la réussite (repartir avant l'arrivée des renforts, `Reinforcements` ;
-## ne jamais donner l'alerte).
-const OPTIONAL: Array[String] = ["raid_in_time", "no_alert", "before_dawn"]
+## ne jamais donner l'alerte ; saboter la plateforme pétrolière).
+const OPTIONAL: Array[String] = ["raid_in_time", "no_alert", "before_dawn", "rig_sabotage"]
 ## Intervalle de vérification des ennemis restants.
 const CHECK_INTERVAL := 0.5
 

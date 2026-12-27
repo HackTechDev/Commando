@@ -162,6 +162,7 @@ landing_objective = &"rig_landing"
 control_objective = &"rig_control"
 lamps = true
 alarm = true
+sabotage_objective = &"rig_sabotage"
 reinforcements = [NodePath("../../Enemies/AlarmRadioRoom"), NodePath("../../Enemies/AlarmCellar")]
 radio_call = NodePath("../../Enemies/RadioCall")
 

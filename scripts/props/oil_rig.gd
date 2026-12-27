@@ -87,6 +87,15 @@ const SIREN_TIME := 24.0
 const SIREN_PERIOD := 2.2
 ## Haut-parleurs de la sirène (repère de la plateforme).
 const SPEAKERS: Array[Vector3] = [Vector3(-14, 31.5, -16), Vector3(26, 22, -12), Vector3(0, 14, 0), Vector3(24, 4, 34)]
+## Sites à saboter : centre (repère de la plateforme), demi-encombrement
+## (x, z) et nom dans les messages.
+const SABOTAGE_SITES: Array = [
+	[Vector3(18.0, 10.0, -9.0), Vector2(4.5, 4.5), "les têtes de puits"],
+	[Vector3(-18.0, 18.0, -10.0), Vector2(3.0, 8.5), "les séparateurs"],
+]
+## Évacuation après le sabotage (s) ; souffle des explosions finales.
+const EVACUATION_TIME := 180.0
+const FINAL_BLASTS: Array[Vector3] = [Vector3(18, 11, -9), Vector3(-18, 19, -10), Vector3(0, 27, 0), Vector3(20, 19, 10), Vector3(-10, 11, 10), Vector3(24, 1, 34)]
 ## Plate-forme d'accrochage du derrick (pieds du tireur posté).
 const MONKEY_BOARD := Vector3(14.0, 41.0, -9.0)
 const FADE_TIME := 0.3
@@ -107,6 +116,13 @@ const CONTENT_GROUPS: Array[StringName] = [&"climbables", &"hiding_spots", &"all
 ## se mettent en route (`Reinforcements.trigger`).
 @export var alarm: bool = false
 @export var reinforcements: Array[Reinforcements] = []
+## Sabotage (variante « détruire la plateforme ») : une charge qui explose
+## près de chaque site (`SABOTAGE_SITES` : têtes de puits, séparateurs)
+## l'embrase ; tous en feu, l'objectif `sabotage_objective` est rempli et
+## un compte à rebours de `EVACUATION_TIME` s s'affiche ; à zéro, la
+## plateforme saute : qui s'y trouve encore (hors appareil en vol) meurt.
+## Vide : pas de sabotage.
+@export var sabotage_objective: StringName = &""
 ## Renforts appelés par la radio du local radio à l'alarme générale, si
 ## aucun opérateur ne le tient ; un opérateur qui prend le local (sans
 ## ennemi debout dedans) avant leur arrivée coupe l'appel.
@@ -135,6 +151,13 @@ var _hidden_content: Array[Node3D] = []
 var alarm_raised: bool = false
 ## Salle de contrôle prise (un opérateur dedans, sans ennemi debout).
 var _control_taken: bool = false
+## Sites sabotés (rang dans `SABOTAGE_SITES`) ; évacuation restante (s,
+## négatif : pas commencée) ; vrai une fois la plateforme sautée.
+var sabotaged: Array[int] = []
+var evacuation_left: float = -1.0
+var is_blown: bool = false
+var _evac_layer: CanvasLayer
+var _evac_label: Label
 ## Local radio pris (de même).
 var _radio_taken: bool = false
 var _alarm_left: float = -1.0
@@ -194,6 +217,7 @@ func _enter_tree() -> void:
 	if not Engine.is_editor_hint():
 		add_to_group(GROUP)
 		add_to_group(QuickSave.GROUP)
+		add_to_group(Explosion.VEHICLES_GROUP)
 
 
 func _ready() -> void:
@@ -1313,6 +1337,11 @@ func _physics_process(delta: float) -> void:
 		_check_objectives()
 	if alarm:
 		_update_alarm(delta)
+	if evacuation_left >= 0.0 and not is_blown:
+		evacuation_left = maxf(evacuation_left - delta, 0.0)
+		_update_evacuation_label()
+		if evacuation_left <= 0.0:
+			blow_up()
 	if not _settled:
 		_update_fades(delta)
 
@@ -1380,8 +1409,136 @@ func raise_general_alarm(at: Vector3) -> void:
 	marker.queue_free()
 
 
+## Souffle d'une explosion (`Explosion`) : embrase les sites de sabotage
+## tout près.
+func blast(at: Vector3, radius: float) -> void:
+	if sabotage_objective == &"" or is_blown:
+		return
+	var local := to_local(at)
+	for i in SABOTAGE_SITES.size():
+		if sabotaged.has(i):
+			continue
+		var site: Array = SABOTAGE_SITES[i]
+		var center: Vector3 = site[0]
+		var half: Vector2 = site[1]
+		var dx := maxf(absf(local.x - center.x) - half.x, 0.0)
+		var dz := maxf(absf(local.z - center.z) - half.y, 0.0)
+		if Vector2(dx, dz).length() <= radius * 0.6 and absf(local.y - center.y) < 4.0:
+			sabotage_site(i)
+
+
+## Embrase le site `index` ; tous en feu : objectif et évacuation.
+func sabotage_site(index: int) -> void:
+	if sabotaged.has(index):
+		return
+	sabotaged.append(index)
+	var site: Array = SABOTAGE_SITES[index]
+	_build_fire(site[0], site[1])
+	EventBus.radio_message.emit("Charge : %s sont en feu." % site[2])
+	if sabotaged.size() == SABOTAGE_SITES.size():
+		EventBus.objective_completed.emit(sabotage_objective)
+		_start_evacuation(EVACUATION_TIME)
+		EventBus.radio_message.emit("PC : « La plateforme va sauter. Évacuez, vous avez trois minutes ! »")
+
+
+func _start_evacuation(seconds: float) -> void:
+	evacuation_left = seconds
+	if _evac_layer == null:
+		_evac_layer = CanvasLayer.new()
+		_evac_layer.layer = 5
+		add_child(_evac_layer)
+		_evac_label = Label.new()
+		_evac_label.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
+		_evac_label.offset_top = 92.0
+		_evac_label.grow_horizontal = Control.GROW_DIRECTION_BOTH
+		_evac_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		_evac_label.add_theme_font_size_override(&"font_size", 26)
+		_evac_label.add_theme_constant_override(&"outline_size", 8)
+		_evac_label.add_theme_color_override(&"font_outline_color", Color(0, 0, 0, 0.85))
+		_evac_label.add_theme_color_override(&"font_color", Color(1.0, 0.45, 0.2))
+		_evac_layer.add_child(_evac_label)
+	_update_evacuation_label()
+
+
+func _update_evacuation_label() -> void:
+	if _evac_label == null:
+		return
+	_evac_label.visible = not is_blown
+	var seconds := ceili(evacuation_left)
+	_evac_label.text = "Explosion de la plateforme dans %d:%02d" % [seconds / 60, seconds % 60]
+
+
+## La plateforme saute : explosions en chaîne ; opérateurs et gardes
+## encore dessus (hors appareil en vol) tués.
+func blow_up() -> void:
+	if is_blown:
+		return
+	is_blown = true
+	_update_evacuation_label()
+	var parent := get_parent()
+	for point in FINAL_BLASTS:
+		Explosion.detonate(parent, to_global(point), 9.0, 300.0, 120.0)
+	for group: StringName in [&"commandos", &"enemies"]:
+		for node in get_tree().get_nodes_in_group(group):
+			var unit := node as Node3D
+			if unit == null or not on_rig(unit.global_position):
+				continue
+			var operator := unit as Commando
+			if operator and (operator.is_dead or operator.is_evacuated or operator.airborne_in):
+				continue
+			var health := unit.get(&"health") as HealthComponent
+			if health and health.health > 0.0:
+				health.take_damage(health.health + 1.0)
+	for i in SABOTAGE_SITES.size():
+		if not sabotaged.has(i):
+			sabotage_site(i)
+
+
+## Vrai si `point` est sur la plateforme (emprise, du ponton au derrick).
+func on_rig(point: Vector3) -> bool:
+	var local := to_local(point)
+	return ZONE.has_point(Vector2(local.x, local.z)) and local.y > PONTOON_Y - 1.0 and local.y < 60.0
+
+
+## Incendie d'un site : flammes et lumière vacillante.
+func _build_fire(center: Vector3, half: Vector2) -> void:
+	var fire := Node3D.new()
+	fire.name = "Fire%d" % get_children().filter(func(child: Node) -> bool: return child.name.begins_with("Fire")).size()
+	add_child(fire)
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = int(center.x * 31.0 + center.z * 7.0)
+	for k in 7:
+		var base := center + Vector3(rng.randf_range(-half.x, half.x) * 0.7, 0.1, rng.randf_range(-half.y, half.y) * 0.7)
+		var tip := base + Vector3(rng.randf_range(-0.8, 0.8), rng.randf_range(3.0, 6.5), rng.randf_range(-0.8, 0.8))
+		var radius := rng.randf_range(0.8, 1.6)
+		var basis := _axis_basis(tip - base)
+		for i in 10:
+			var d0 := basis.x * cos(TAU * i / 10.0) + basis.z * sin(TAU * i / 10.0)
+			var d1 := basis.x * cos(TAU * (i + 1) / 10.0) + basis.z * sin(TAU * (i + 1) / 10.0)
+			_tri(st, base + d0 * radius, base + d1 * radius, tip, (d0 + d1).normalized())
+	var mesh := MeshInstance3D.new()
+	mesh.name = "Flames"
+	mesh.mesh = st.commit()
+	mesh.material_override = _materials["flame"]
+	mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	fire.add_child(mesh)
+	var light := OmniLight3D.new()
+	light.name = "FireLight"
+	light.light_color = Color(1.0, 0.5, 0.15)
+	light.light_energy = 4.0
+	light.omni_range = 18.0
+	light.position = center + Vector3.UP * 3.0
+	fire.add_child(light)
+	var tween := light.create_tween().set_loops()
+	tween.tween_property(light, "light_energy", 2.6, 0.17)
+	tween.tween_property(light, "light_energy", 4.4, 0.23)
+
+
 func save_state() -> Dictionary:
-	return {"landing": landing_objective, "control": control_objective, "taken": _control_taken, "radio": _radio_taken, "alarm": alarm_raised, "alarm_left": _alarm_left, "siren": _siren_left}
+	return {"sabotaged": sabotaged.duplicate(), "evacuation": evacuation_left, "blown": is_blown,
+		"landing": landing_objective, "control": control_objective, "taken": _control_taken, "radio": _radio_taken, "alarm": alarm_raised, "alarm_left": _alarm_left, "siren": _siren_left}
 
 
 func load_state(data: Dictionary) -> void:
@@ -1389,6 +1546,15 @@ func load_state(data: Dictionary) -> void:
 	control_objective = StringName(data.get("control", control_objective))
 	_control_taken = data.get("taken", _control_taken)
 	_radio_taken = data.get("radio", _radio_taken)
+	for index: int in data.get("sabotaged", []):
+		if not sabotaged.has(index):
+			sabotaged.append(index)
+			var site: Array = SABOTAGE_SITES[index]
+			_build_fire(site[0], site[1])
+	is_blown = data.get("blown", is_blown)
+	var evacuation: float = data.get("evacuation", -1.0)
+	if evacuation >= 0.0:
+		_start_evacuation(evacuation)
 	alarm_raised = data.get("alarm", alarm_raised)
 	_alarm_left = data.get("alarm_left", _alarm_left)
 	_siren_left = data.get("siren", _siren_left)
