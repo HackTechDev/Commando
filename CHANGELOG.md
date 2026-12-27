@@ -3689,3 +3689,9 @@
 - `Vip.headwear`, `Vip.headwear_color` : couvre-chef d'un civil (casque de chantier blanc des employés).
 - Deux employés de la plateforme sont retenus au local radio ; l'hélicoptère d'extraction ne repart pas sans eux (objectif `vip_alive`). L'explosion de la plateforme les tue aussi.
 - Test `test_hostages_wait_in_the_radio_room_until_an_operator_takes_them`.
+
+## Plateforme pétrolière : vanne d'arrêt d'urgence
+
+- Pupitre d'arrêt d'urgence contre la paroi ouest de la salle de contrôle (armoire, volant rouge, repère jaune au sol).
+- Un opérateur qui y reste 2,5 s, sans ennemi debout dans la salle, ferme la vanne : la torchère et sa lumière s'éteignent ; objectif `rig_valve` (`OilRig.valve_objective`).
+- Test `test_emergency_valve_puts_out_the_flare`.

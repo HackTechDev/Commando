@@ -164,6 +164,7 @@ control_objective = &"rig_control"
 lamps = true
 alarm = true
 sabotage_objective = &"rig_sabotage"
+valve_objective = &"rig_valve"
 reinforcements = [NodePath("../../Enemies/AlarmRadioRoom"), NodePath("../../Enemies/AlarmCellar")]
 radio_call = NodePath("../../Enemies/RadioCall")
 

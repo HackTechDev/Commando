@@ -96,6 +96,11 @@ const SABOTAGE_SITES: Array = [
 ## Évacuation après le sabotage (s) ; souffle des explosions finales.
 const EVACUATION_TIME := 180.0
 const FINAL_BLASTS: Array[Vector3] = [Vector3(18, 11, -9), Vector3(-18, 19, -10), Vector3(0, 27, 0), Vector3(20, 19, 10), Vector3(-10, 11, 10), Vector3(24, 1, 34)]
+## Pupitre d'arrêt d'urgence : place de l'opérateur (repère de la
+## plateforme) ; temps à y passer (s) ; tolérance (m).
+const VALVE := Vector3(-19.8, 26.0, -12.6)
+const VALVE_TIME := 2.5
+const VALVE_REACH := 0.9
 ## Plate-forme d'accrochage du derrick (pieds du tireur posté).
 const MONKEY_BOARD := Vector3(14.0, 41.0, -9.0)
 const FADE_TIME := 0.3
@@ -123,6 +128,10 @@ const CONTENT_GROUPS: Array[StringName] = [&"climbables", &"hiding_spots", &"all
 ## plateforme saute : qui s'y trouve encore (hors appareil en vol) meurt.
 ## Vide : pas de sabotage.
 @export var sabotage_objective: StringName = &""
+## Vanne d'arrêt d'urgence de la salle de contrôle : un opérateur qui se
+## tient `VALVE_TIME` s au pupitre (`VALVE`, repère jaune au sol) coupe le
+## gaz ; la torchère s'éteint et cet objectif est rempli (vide : aucun).
+@export var valve_objective: StringName = &""
 ## Renforts appelés par la radio du local radio à l'alarme générale, si
 ## aucun opérateur ne le tient ; un opérateur qui prend le local (sans
 ## ennemi debout dedans) avant leur arrivée coupe l'appel.
@@ -155,6 +164,9 @@ var _control_taken: bool = false
 ## négatif : pas commencée) ; vrai une fois la plateforme sautée.
 var sabotaged: Array[int] = []
 var evacuation_left: float = -1.0
+## Torchère allumée (gaz ouvert) ; temps déjà passé au pupitre (s).
+var flare_lit: bool = true
+var _valve_hold: float = 0.0
 var is_blown: bool = false
 var _evac_layer: CanvasLayer
 var _evac_label: Label
@@ -1002,8 +1014,11 @@ func _build_flare() -> void:
 	_cyl(sink, "pipe", root + up * 0.4, tip + up * 0.2, 0.25, 8, false)
 	_cyl(sink, "dark", tip, tip + Vector3.UP * 2.5, 0.5, 10)
 	_box(sink, "grating", tip + Vector3.UP * 0.2, Vector3(3.0, 0.1, 3.0))
-	# Flamme : cônes additifs, sans ombre, et lumière.
-	var flame := _new_sink(_decor_node(2), 2, false)
+	# Flamme : cônes, sans ombre, et lumière (éteintes par la vanne).
+	var flame_node := Node3D.new()
+	flame_node.name = "FlareFlame"
+	_decor_node(2).add_child(flame_node)
+	var flame := _new_sink(flame_node, 2, false)
 	var mouth := tip + Vector3.UP * 2.5
 	_cone(flame, "flame", mouth, mouth + Vector3(1.5, 7.0, -0.8), 1.4)
 	_cone(flame, "flame", mouth, mouth + Vector3(2.4, 5.0, 0.6), 1.0)
@@ -1015,6 +1030,88 @@ func _build_flare() -> void:
 	light.omni_range = 40.0
 	light.position = mouth + Vector3.UP * 4.0
 	add_child(light)
+
+
+## Pupitre d'arrêt d'urgence contre la paroi ouest de la salle de
+## contrôle : armoire, volant rouge, bandeau jaune et noir ; repère au sol.
+func _build_valve_panel() -> void:
+	var sink := _item("ValvePanel", 3)
+	var wall := VALVE.x - 0.95
+	_solid_box(sink, "dark", Vector3(wall, VALVE.y + 0.8, VALVE.z), Vector3(0.35, 1.6, 1.3))
+	_box(sink, "yellow", Vector3(wall + 0.18, VALVE.y + 1.5, VALVE.z), Vector3(0.02, 0.14, 1.2))
+	var hub := Vector3(wall + 0.3, VALVE.y + 1.0, VALVE.z)
+	_cyl(sink, "steel", hub - Vector3(0.12, 0, 0), hub, 0.06, 8)
+	for k in 12:
+		var a0 := TAU * k / 12.0
+		var a1 := TAU * (k + 1) / 12.0
+		_beam(sink, "red", hub + Vector3(0, sin(a0), cos(a0)) * 0.32, hub + Vector3(0, sin(a1), cos(a1)) * 0.32, 0.05)
+	for k in 3:
+		var a := TAU * k / 3.0
+		_beam(sink, "red", hub, hub + Vector3(0, sin(a), cos(a)) * 0.32, 0.03)
+	if Engine.is_editor_hint():
+		return
+	var ring := TorusMesh.new()
+	ring.inner_radius = 0.42
+	ring.outer_radius = 0.5
+	var marker := MeshInstance3D.new()
+	marker.name = "ValveMarker"
+	marker.mesh = ring
+	var material := StandardMaterial3D.new()
+	material.albedo_color = Color(1.0, 0.85, 0.1, 0.8)
+	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	marker.material_override = material
+	marker.scale = Vector3(1.0, 0.2, 1.0)
+	marker.position = VALVE + Vector3.UP * 0.05
+	marker.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(marker)
+	(_level_nodes[3] as Array).append(marker)
+
+
+## Opérateur au pupitre d'arrêt d'urgence (salle de contrôle sans ennemi
+## debout) : au bout de `VALVE_TIME` s, la vanne se ferme.
+func _check_valve() -> void:
+	if not flare_lit:
+		return
+	var at_panel := false
+	for node in get_tree().get_nodes_in_group(&"commandos"):
+		var unit := node as Commando
+		if unit == null or unit.is_dead:
+			continue
+		var local := to_local(unit.global_position)
+		if Vector2(local.x - VALVE.x, local.z - VALVE.z).length() <= VALVE_REACH and absf(local.y - VALVE.y) < 1.0:
+			at_panel = true
+			break
+	if not at_panel or (control_room and _enemy_in(control_room)):
+		_valve_hold = 0.0
+		return
+	_valve_hold += CHECK_INTERVAL
+	if _valve_hold >= VALVE_TIME:
+		close_valve()
+
+
+## Ferme la vanne d'arrêt d'urgence : la torchère s'éteint.
+func close_valve(announce: bool = true) -> void:
+	if not flare_lit:
+		return
+	flare_lit = false
+	var flame := get_node_or_null(^"Decor2/FlareFlame") as Node3D
+	if flame:
+		flame.visible = false
+	var light := get_node_or_null(^"FlareLight") as Light3D
+	if light:
+		light.visible = false
+	var marker := get_node_or_null(^"ValveMarker") as Node3D
+	if marker:
+		(_level_nodes[3] as Array).erase(marker)
+		marker.queue_free()
+	if not announce:
+		return
+	Sfx.play_at(&"clink", to_global(VALVE) + Vector3.UP, 0.0)
+	EventBus.radio_message.emit("Arrêt d'urgence : vanne fermée, la torchère s'éteint.")
+	if valve_objective != &"":
+		EventBus.objective_completed.emit(valve_objective)
+		valve_objective = &""
 
 
 func _decor_node(level: int) -> Node3D:
@@ -1220,6 +1317,7 @@ func _build_upper() -> void:
 		_box(desks, "screen", Vector3(-18.2 + k * 1.7, y + 1.25, -19.85), Vector3(1.3, 0.7, 0.05), Basis(Vector3.RIGHT, -0.25))
 	_solid_box(desks, "dark", Vector3(-14.0, y + 0.4, -15.0), Vector3(3.0, 0.8, 1.4))
 	_box(desks, "screen", Vector3(-14.0, y + 0.82, -15.0), Vector3(2.4, 0.03, 1.0))
+	_build_valve_panel()
 	# Local radio : baies et poste.
 	var radio := _item("RadioRacks", 3)
 	_solid_box(radio, "dark", Vector3(-23.5, y + 1.0, 12.0), Vector3(0.8, 2.0, 4.0))
@@ -1335,6 +1433,7 @@ func _physics_process(delta: float) -> void:
 			_settled = false
 		_update_content()
 		_check_objectives()
+		_check_valve()
 	if alarm:
 		_update_alarm(delta)
 	if evacuation_left >= 0.0 and not is_blown:
@@ -1537,7 +1636,7 @@ func _build_fire(center: Vector3, half: Vector2) -> void:
 
 
 func save_state() -> Dictionary:
-	return {"sabotaged": sabotaged.duplicate(), "evacuation": evacuation_left, "blown": is_blown,
+	return {"flare": flare_lit, "valve_objective": valve_objective, "sabotaged": sabotaged.duplicate(), "evacuation": evacuation_left, "blown": is_blown,
 		"landing": landing_objective, "control": control_objective, "taken": _control_taken, "radio": _radio_taken, "alarm": alarm_raised, "alarm_left": _alarm_left, "siren": _siren_left}
 
 
@@ -1546,6 +1645,9 @@ func load_state(data: Dictionary) -> void:
 	control_objective = StringName(data.get("control", control_objective))
 	_control_taken = data.get("taken", _control_taken)
 	_radio_taken = data.get("radio", _radio_taken)
+	valve_objective = StringName(data.get("valve_objective", valve_objective))
+	if not data.get("flare", true):
+		close_valve(false)
 	for index: int in data.get("sabotaged", []):
 		if not sabotaged.has(index):
 			sabotaged.append(index)

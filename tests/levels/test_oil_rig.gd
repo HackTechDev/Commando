@@ -321,3 +321,21 @@ func test_hostages_wait_in_the_radio_room_until_an_operator_takes_them() -> void
 	var helideck := Vector3(-38, OilRig.HELI_Y, 6)
 	var route := _path(lambert.global_position, helideck)
 	assert_lt(route[route.size() - 1].distance_to(helideck), 1.0, "chemin du local radio à l'hélipont")
+
+
+func test_emergency_valve_puts_out_the_flare() -> void:
+	await load_level(MAP)
+	_freeze_enemies()
+	var rig := _rig()
+	var done: Array[StringName] = []
+	EventBus.objective_completed.connect(func(id: StringName) -> void: done.append(id))
+	assert_true(rig.flare_lit)
+	var alpha := node("Units/Alpha") as Commando
+	alpha.global_position = rig.to_global(OilRig.VALVE)
+	await frames(int(60 * (OilRig.VALVE_TIME + 0.5)))
+	assert_true(rig.flare_lit, "garde debout dans la salle : rien")
+	for name in ["ControlGuard", "ControlOperator"]:
+		(node("Enemies/" + name) as Node).free()
+	assert_true(await frames_until(func() -> bool: return not rig.flare_lit, int(60 * (OilRig.VALVE_TIME + 1.0))), "vanne fermée")
+	assert_false((rig.get_node("Decor2/FlareFlame") as Node3D).visible, "flamme éteinte")
+	assert_has(done, &"rig_valve")
