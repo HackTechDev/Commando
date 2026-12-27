@@ -27,6 +27,9 @@ var briefing: Control
 var _briefing_level: Dictionary = {}
 var _briefing_rows: VBoxContainer
 var _briefing_camo: Label
+## Heure de départ d'une carte d'essai (`LevelRoot.trial_hour`).
+var _trial_hour_row: HBoxContainer
+var _trial_hour: OptionButton
 var _suggest_all: Button
 var _briefing_preview: Control
 var _briefing_objectives: VBoxContainer
@@ -108,6 +111,14 @@ func _ready() -> void:
 
 enum Tab {MISSION, TEST, CAMPAIGNS}
 const TAB_NAMES: Array[String] = ["Mission", "Test", "Campagnes"]
+## Heures proposées pour une carte d'essai : libellé, heure (vide : celle
+## de la carte).
+const TRIAL_HOURS: Array = [
+	["Heure de la carte", ""],
+	["Jour (12:00)", "12:00"],
+	["Crépuscule (19:00)", "19:00"],
+	["Nuit (01:00)", "01:00"],
+]
 
 ## Contenu de l'onglet « Campagnes ».
 var campaign_panel: CampaignPanel
@@ -430,6 +441,13 @@ func open_briefing(level: Dictionary) -> void:
 		line.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		_briefing_objectives.add_child(line)
 	_suggest_all.text = "Toute l'équipe en %s" % camo_name
+	_trial_hour_row.visible = LevelCatalog.is_test(level)
+	if LevelRoot.trial_hour.is_empty():
+		_trial_hour.select(0)
+	else:
+		for index in TRIAL_HOURS.size():
+			if TRIAL_HOURS[index][1] == LevelRoot.trial_hour:
+				_trial_hour.select(index)
 	_refresh_briefing()
 	briefing.visible = true
 	if hangar:
@@ -444,6 +462,7 @@ func launch_mission() -> void:
 		return
 	OperatorRoster.current().save()
 	briefing.visible = false
+	LevelRoot.trial_hour = TRIAL_HOURS[_trial_hour.selected][1] if _trial_hour_row.visible else ""
 	_start(_briefing_level)
 
 
@@ -552,6 +571,19 @@ func _build_briefing() -> void:
 	_suggest_all.pressed.connect(apply_suggested_camo.bind(-1))
 	camo_row.add_child(_suggest_all)
 	column.add_child(camo_row)
+	_trial_hour_row = HBoxContainer.new()
+	_trial_hour_row.name = "TrialHourRow"
+	_trial_hour_row.add_theme_constant_override(&"separation", 10)
+	var hour_label := Label.new()
+	hour_label.text = "Heure de l'essai"
+	_trial_hour_row.add_child(hour_label)
+	_trial_hour = OptionButton.new()
+	_trial_hour.name = "TrialHour"
+	_trial_hour.custom_minimum_size = Vector2(240, 0)
+	for choice: Array in TRIAL_HOURS:
+		_trial_hour.add_item(choice[0])
+	_trial_hour_row.add_child(_trial_hour)
+	column.add_child(_trial_hour_row)
 	_briefing_rows = VBoxContainer.new()
 	_briefing_rows.add_theme_constant_override(&"separation", 8)
 	column.add_child(_briefing_rows)

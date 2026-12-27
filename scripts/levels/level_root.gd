@@ -27,8 +27,13 @@ const MAP_SYNC_RETRY_FRAMES := 20
 ## (0 : l'heure ne bouge pas). Lumière, nuit (`darkness`) et vue des
 ## gardes suivent l'heure de la mission (`MissionInfo.time`).
 @export_range(0.0, 10.0, 0.05, "or_greater") var time_flow: float = 0.0
-## Cycle du jour (`time_flow` > 0), sinon null.
+## Cycle du jour (`time_flow` > 0, ou heure d'essai choisie), sinon null.
 var day_cycle: DayCycle
+## Heure de départ (« HH:MM ») choisie à la préparation d'une carte d'essai
+## (`LevelCatalog.is_test`) ; vide : celle de la mission. Elle remplace
+## l'heure de la mission et la lumière, la nuit et la vue des gardes la
+## suivent (`DayCycle`), même si l'heure n'avance pas.
+static var trial_hour: String = ""
 ## Vent (m/s, à plat) : les nuages de fumigène dérivent avec lui.
 @export var wind := Vector3(0.45, 0.0, 0.2)
 ## Sol meuble (sable, terre) : le Viper et le MRAP y soulèvent de la poussière et y
@@ -165,10 +170,14 @@ func _ready() -> void:
 	add_child(OcclusionFader.new())
 	# Date, heure et durée de l'opération.
 	var clock := OperationClock.new()
-	clock.setup(LevelCatalog.find(level_key()))
+	var entry := LevelCatalog.find(level_key())
+	clock.setup(entry)
+	var trial := MissionInfo.is_time(trial_hour) and LevelCatalog.is_test(entry)
+	if trial:
+		clock.mission_time = trial_hour
 	clock.time_flow = time_flow
 	add_child(clock)
-	if time_flow > 0.0:
+	if time_flow > 0.0 or trial:
 		day_cycle = DayCycle.new(self)
 		add_child(day_cycle)
 	var mood := &"night" if night else LevelCatalog.suggested_camo(LevelCatalog.find(level_key()))

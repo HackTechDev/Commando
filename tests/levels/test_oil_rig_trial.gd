@@ -28,6 +28,23 @@ func test_map_is_a_daylight_trial_without_enemies() -> void:
 	assert_true((node("NavigationRegion3D/Vedette") as PatrolBoat).is_moored(), "vedette à quai")
 
 
+func test_trial_hour_sets_night_on_a_test_map() -> void:
+	LevelRoot.trial_hour = "01:00"
+	await load_level(MAP)
+	LevelRoot.trial_hour = ""
+	assert_not_null((level as LevelRoot).day_cycle, "cycle du jour")
+	assert_almost_eq(OperationClock.of(get_tree()).current_hour(), 1.0, 0.01, "une heure du matin")
+	assert_almost_eq((level as LevelRoot).darkness(), 1.0, 0.01, "pleine nuit")
+
+
+func test_trial_hour_dusk_is_half_light() -> void:
+	LevelRoot.trial_hour = "19:00"
+	await load_level(MAP)
+	LevelRoot.trial_hour = ""
+	var dark := (level as LevelRoot).darkness()
+	assert_between(dark, 0.1, 0.5, "crépuscule")
+
+
 func test_quarters_block_has_every_room_on_three_storeys() -> void:
 	await load_level(MAP)
 	var block := _rig().quarters_block

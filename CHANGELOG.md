@@ -3812,3 +3812,7 @@
 - Avec `OilRig.habitation`, le pont inférieur de l'annexe reçoit une salle des pompes (deux pompes d'eau de mer, caissons qui plongent jusqu'à la mer, tableau) et un local de plongée (`DiveLocker`).
 - `DiveLocker` : vestiaires, combinaisons, bouteilles. Un opérateur sur le disque jaune y enfile une tenue de nageur (`Commando.suit_up_diver`) : gilet et sac laissés, palmes, recycleur ; sa tenue change à l'écran. Trois tenues ; gardé par la sauvegarde rapide.
 - Par la porte ouest de la salle, une échelle descend à la mer dans un caisson ouvert par en dessous : on quitte la plateforme, ou on y entre, à la nage sans passer par le pont.
+
+## Heure réglable sur les cartes d'essai
+
+- La préparation d'une carte d'essai propose l'heure de l'essai : heure de la carte, jour (12:00), crépuscule (19:00) ou nuit (01:00). `LevelRoot.trial_hour` remplace l'heure de la mission ; la lumière du soleil et du ciel, la nuit (jumelles, lampes) et la vue des gardes suivent (`DayCycle`, même sans écoulement du temps).
