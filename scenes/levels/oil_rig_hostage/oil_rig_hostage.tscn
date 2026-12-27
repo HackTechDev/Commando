@@ -28,6 +28,7 @@
 [ext_resource type="Script" path="res://scripts/props/freight_lift.gd" id="freight_lift"]
 [ext_resource type="Script" path="res://scripts/props/security_camera.gd" id="security_camera"]
 [ext_resource type="Script" path="res://scripts/props/supply_helicopter.gd" id="supply_helicopter"]
+[ext_resource type="Script" path="res://scripts/props/enemy_diver.gd" id="enemy_diver"]
 [ext_resource type="Script" path="res://scripts/levels/guard_schedule.gd" id="schedule"]
 [ext_resource type="Script" path="res://scripts/levels/guard_shift.gd" id="shift"]
 
@@ -294,6 +295,14 @@ stay_time = 120.0
 objective_id = &"rig_flown"
 ends_mission = true
 wait_for_vips = true
+
+[node name="DiverMain" type="Node3D" parent="NavigationRegion3D"]
+script = ExtResource("enemy_diver")
+route = PackedVector3Array(-30, 0, -22, 30, 0, -22, 30, 0, 20, -30, 0, 20)
+
+[node name="DiverAnnex" type="Node3D" parent="NavigationRegion3D"]
+script = ExtResource("enemy_diver")
+route = PackedVector3Array(62, 0, -20, 99, 0, -20, 99, 0, 20, 62, 0, 20)
 
 [node name="GasLeak" type="Node3D" parent="NavigationRegion3D"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6, 18, 14)

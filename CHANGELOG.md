@@ -3857,3 +3857,9 @@
 - `SupplyHelicopter` : un DAP ennemi se pose à heure fixe (annoncée une minute avant à la radio ennemie) et reste deux minutes rampe ouverte. Les gardes au calme les plus proches quittent leur poste pour décharger des caisses (diversion). L'alerte le détourne ou le fait repartir.
 - Volé si toute l'équipe est autour sans garde debout à proximité : l'équipe repart avec lui. Dans la mission de l'otage, c'est une troisième façon de repartir (avec Garnier).
 - `EnemyTransport` : durée d'attente posée réglable et départ anticipé (`depart`).
+
+## Plongeurs ennemis
+
+- `EnemyDiver` : plongeur ennemi au recycleur qui patrouille sous l'eau le long d'une boucle (reflet à la surface, tache de sa lampe devant lui). Il repère dans sa lampe les nageurs en surface et les plongeurs qui laissent des bulles, et un nageur de combat seulement de tout près ; l'alerte est donnée aux gardes des environs.
+- Neutralisé par un opérateur en plongée qui arrive hors de sa lampe, ou par une explosion : il coule.
+- Un plongeur autour des piliers de la carte d'essai, deux dans la mission de l'otage (plateforme et annexe).

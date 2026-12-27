@@ -340,6 +340,26 @@ func test_supply_helicopter_lands_and_can_be_stolen() -> void:
 	assert_eq(get_tree().get_nodes_in_group(&"commandos").size(), 0, "l'équipe est partie")
 
 
+func test_enemy_diver_spots_swimmers_and_falls_to_a_combat_diver() -> void:
+	await load_level(MAP)
+	var diver := node("NavigationRegion3D/DiverMain") as EnemyDiver
+	await frames(30)
+	var alpha := node("Units/Alpha") as Commando
+	alpha.global_position = diver.global_position + diver.facing() * 6.0
+	await frames(20)
+	assert_true(alpha.is_swimming(), "Alpha nage")
+	assert_true(diver.sees(alpha), "un nageur en surface se voit")
+	var bravo := node("Units/Bravo") as Commando
+	bravo.suit_up_diver()
+	bravo.global_position = diver.global_position - diver.facing() * 6.0
+	await frames(20)
+	assert_true(bravo.toggle_underwater(), "Bravo plonge")
+	assert_false(diver.sees(bravo), "au recycleur, hors de portée proche")
+	bravo.global_position = diver.global_position - diver.facing() * 1.2
+	await frames(10)
+	assert_true(diver.is_dead, "neutralisé par derrière")
+
+
 func test_crane_container_closes_the_bridge() -> void:
 	await load_level(MAP)
 	var crane := _rig().crane

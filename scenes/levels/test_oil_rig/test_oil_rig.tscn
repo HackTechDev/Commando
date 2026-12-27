@@ -16,6 +16,7 @@
 [ext_resource type="Script" path="res://scripts/props/freight_lift.gd" id="freight_lift"]
 [ext_resource type="Script" path="res://scripts/props/security_camera.gd" id="security_camera"]
 [ext_resource type="Script" path="res://scripts/props/supply_helicopter.gd" id="supply_helicopter"]
+[ext_resource type="Script" path="res://scripts/props/enemy_diver.gd" id="enemy_diver"]
 [ext_resource type="Script" path="res://scripts/props/supply_pickup.gd" id="supply"]
 [ext_resource type="Script" path="res://scripts/props/hovercraft_dock.gd" id="hovercraft_dock"]
 [ext_resource type="Script" path="res://scripts/props/key_pickup.gd" id="key_pickup"]
@@ -190,6 +191,10 @@ transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, -43, 31, 0)
 script = ExtResource("supply_helicopter")
 arrive_after = 240.0
 stay_time = 120.0
+
+[node name="DiverMain" type="Node3D" parent="NavigationRegion3D"]
+script = ExtResource("enemy_diver")
+route = PackedVector3Array(-30, 0, -22, 30, 0, -22, 30, 0, 20, -30, 0, 20)
 
 [node name="GasLeak" type="Node3D" parent="NavigationRegion3D"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6, 18, 14)
