@@ -214,6 +214,9 @@ const CONTENT_GROUPS: Array[StringName] = [&"climbables", &"hiding_spots", &"all
 ## Avec l'annexe : bloc d'habitation à étages, machinerie, hélipont du
 ## convertible.
 @export var habitation: bool = false
+## Avec l'habitation : clé de l'armurerie (`Door.key_id`), porte verrouillée ;
+## vide : armurerie ouverte.
+@export var armory_key: StringName = &""
 
 ## Niveau affiché en coupe (au-dessus, les ponts couvrants s'effacent), ou -1.
 var cut_level: int = -1
@@ -2339,6 +2342,7 @@ func _build_galley() -> void:
 func _build_quarters_block() -> void:
 	quarters_block = QuartersBlock.new()
 	quarters_block.name = "QuartersBlock"
+	quarters_block.armory_key = armory_key
 	quarters_block.position = QUARTERS_BLOCK
 	add_child(quarters_block)
 	(_level_nodes[2] as Array).append(quarters_block)

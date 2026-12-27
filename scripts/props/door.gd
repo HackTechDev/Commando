@@ -37,6 +37,8 @@ const LOCKED_COLOR := Color(0.32, 0.33, 0.36)
 ## Épaisseur du mur qui l'entoure (le seuil coupé dans la navigation).
 @export var wall_thickness: float = 0.3
 @export var locked: bool = false
+## Clé qui la déverrouille (`KeyPickup.key_id`) ; vide : aucune.
+@export var key_id: StringName = &""
 @export var open: bool = false
 ## Points de résistance aux balles et aux coups : à zéro, la porte cède.
 @export var toughness: float = 160.0
@@ -48,6 +50,7 @@ var damage_taken: float = 0.0
 var link: TraversalLink
 
 var _shape: CollisionShape3D
+var _panel_material: StandardMaterial3D
 var _pivot: Node3D
 var _lower: MeshInstance3D
 var _upper: MeshInstance3D
@@ -110,6 +113,7 @@ func _build_panel() -> void:
 	material.albedo_color = LOCKED_COLOR if locked else COLOR
 	material.roughness = 0.8
 	material.metallic = 0.4 if locked else 0.0
+	_panel_material = material
 	_lower = _panel_part(material, 0.0, minf(CUT_HEIGHT, height))
 	_upper = _panel_part(material, CUT_HEIGHT, height)
 	# Poignée de chaque côté : maillage et matériau partagés. (Un modèle
@@ -138,6 +142,15 @@ func _panel_part(material: Material, bottom: float, top: float) -> MeshInstance3
 	part.position = Vector3(width * 0.5, (bottom + top) * 0.5, 0.0)
 	_pivot.add_child(part)
 	return part
+
+
+## Déverrouille la porte (clé ramassée) sans l'ouvrir.
+func unlock() -> void:
+	is_locked = false
+	if _panel_material:
+		_panel_material.albedo_color = COLOR
+		_panel_material.metallic = 0.0
+	_update_link()
 
 
 ## Vrai si la porte peut être ouverte par un opérateur sans crochetage.

@@ -13,6 +13,7 @@
 [ext_resource type="Script" path="res://scripts/props/turret_platform.gd" id="turret_platform"]
 [ext_resource type="Script" path="res://scripts/props/supply_pickup.gd" id="supply"]
 [ext_resource type="Script" path="res://scripts/props/hovercraft_dock.gd" id="hovercraft_dock"]
+[ext_resource type="Script" path="res://scripts/props/key_pickup.gd" id="key_pickup"]
 
 [sub_resource type="Environment" id="env"]
 background_mode = 1
@@ -131,6 +132,7 @@ lamps = true
 ambience = true
 annex = true
 habitation = true
+armory_key = &"armory"
 
 [node name="Vedette" type="StaticBody3D" parent="NavigationRegion3D"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 112.5, 0.0, 1.0)
@@ -152,6 +154,12 @@ script = ExtResource("tiltrotor")
 tail_number = "12"
 objective_id = &""
 ends_mission = false
+
+[node name="ArmoryKey" type="Node3D" parent="NavigationRegion3D"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 77.25, 18.0, 1.5)
+script = ExtResource("key_pickup")
+key_id = &"armory"
+label = "clé de l'armurerie"
 
 [node name="Grapnel0" type="Node3D" parent="NavigationRegion3D"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 106.5, 0.25, -6.8)

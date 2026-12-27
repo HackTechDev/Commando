@@ -36,6 +36,11 @@ const ARMORY_SUPPLIES: Array = [
 
 ## Pièces : {"name", "storey", "rect" (x, z locaux)}.
 var rooms: Array[Dictionary] = []
+## Armurerie fermée à clé : porte verrouillée dans sa baie, que la clé
+## `armory_key` (`KeyPickup`, souvent portée par un garde) déverrouille ; on
+## peut aussi la crocheter ou la faire sauter. Vide : baie ouverte.
+var armory_key: StringName = &""
+var armory_door: Door
 var _materials: Dictionary = {}
 
 
@@ -201,6 +206,16 @@ func _build_storey0() -> void:
 	var armory := 4.5
 	_layout(s, [0.6, 8.0], [-8.0, -1.0, 8.0], [armory], [kitchen])
 	_room("armurerie", s, east, armory, inside.position.y, north)
+	if armory_key != &"":
+		armory_door = Door.new()
+		armory_door.name = "ArmoryDoor"
+		armory_door.width = DOORWAY
+		armory_door.wall_thickness = thickness
+		armory_door.locked = true
+		armory_door.key_id = armory_key
+		armory_door.position = Vector3(0.6, 0.0, north)
+		add_child(armory_door)
+		built_doors.append(armory_door)
 	_room("douches", s, armory, inside.end.x, inside.position.y, north)
 	_room("cantine", s, inside.position.x, kitchen, south, inside.end.y)
 	_room("cuisine", s, kitchen, inside.end.x, south, inside.end.y)

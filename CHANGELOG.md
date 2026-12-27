@@ -3781,3 +3781,8 @@
 ## Coupure de courant de la plateforme
 
 - Avec `OilRig.habitation` : un opérateur sur le disque jaune devant le tableau électrique de la machinerie coupe le courant 75 s ; une charge (ou une grenade) sur les turbogénérateurs le coupe 3 min. Les lampes de la plateforme, ses projecteurs et ses tourelles s'éteignent, puis le groupe de secours rétablit le courant (annonces de la radio ennemie). Un garde au calme vient voir le tableau. Les plateformes armées en mer gardent leur courant.
+
+## Clés et armurerie fermée
+
+- Nouvelles clés (`KeyPickup`) : en passer une déverrouille les portes de même `key_id` (`Door.key_id`). Un garde peut en porter une (`Enemy.key_id`) : abattu ou assommé, il la laisse au sol ; elle reste gardée par la sauvegarde.
+- `OilRig.armory_key` : l'armurerie du bloc d'habitation est fermée par une porte verrouillée, à ouvrir avec la clé, en la crochetant ou en la faisant sauter. Sur la carte d'essai, la clé traîne dans la cantine.

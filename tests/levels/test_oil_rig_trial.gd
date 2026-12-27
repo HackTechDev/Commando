@@ -157,6 +157,31 @@ func test_switchboard_and_generators_cut_the_power_for_a_while() -> void:
 	assert_almost_eq(rig.power_left, OilRig.GENERATOR_CUT_TIME, 0.1, "charge sur les turbogénérateurs : longue coupure")
 
 
+func test_armory_key_unlocks_the_armory_door() -> void:
+	await load_level(MAP)
+	var door := _rig().quarters_block.armory_door
+	assert_not_null(door, "porte de l'armurerie")
+	assert_true(door.is_locked, "fermée à clé")
+	var key := node("NavigationRegion3D/ArmoryKey") as KeyPickup
+	assert_lt(_reach(key.global_position), 1.0, "clé accessible")
+	(node("Units/Alpha") as Commando).global_position = key.global_position
+	await frames_until(func() -> bool: return not door.is_locked, 60)
+	assert_false(door.is_locked, "déverrouillée par la clé")
+
+
+func test_guard_drops_his_key_when_knocked_out() -> void:
+	await load_level(MAP)
+	var guard := (load("res://scenes/enemies/enemy.tscn") as PackedScene).instantiate() as Enemy
+	guard.key_id = &"test"
+	level.add_child(guard)
+	guard.global_position = Vector3(76.0, OilRig.MAIN_Y, 14.0)
+	await frames(10)
+	guard.knock_out()
+	await frames(5)
+	var dropped := get_tree().get_nodes_in_group(KeyPickup.GROUP).filter(func(k: Node) -> bool: return (k as KeyPickup).key_id == &"test")
+	assert_eq(dropped.size(), 1, "clé laissée au sol")
+
+
 func test_convertible_waits_on_the_annex_helideck() -> void:
 	await load_level(MAP)
 	var craft := node("NavigationRegion3D/Convertible") as Tiltrotor

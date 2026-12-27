@@ -68,6 +68,10 @@ const MELEE_MAX_HEIGHT := 0.8
 ## Garde avec qui il bavarde (`EnemyChat`, lien posé des deux côtés) : moins
 ## attentifs tous les deux, mais chacun remarque la disparition de l'autre.
 @export var talk_partner: Enemy
+## Clé qu'il porte (`Door.key_id`) : abattu ou assommé, il la laisse au sol
+## (`KeyPickup`) ; vide : aucune.
+@export var key_id: StringName = &""
+@export var key_label: String = "clé"
 
 ## Évitement : en dessous de cette part de la vitesse voulue, l'unité est
 ## considérée comme bloquée et fait un pas de côté.
@@ -122,6 +126,8 @@ const GAUGE_HEIGHT := 2.3
 const GAUGE_HEIGHT_DOWN := 1.0
 
 var state: State = State.PATROL
+## Clé laissée au sol, pas encore ramassée.
+var _key_drop: KeyPickup
 var is_dead: bool = false
 ## Jauge de détection, de 0 (rien vu) à 1 (repéré).
 var detection: float = 0.0
@@ -649,6 +655,7 @@ func kill_silently(fall_forward: bool = false) -> void:
 func _on_died() -> void:
 	is_dead = true
 	_drop_ammo()
+	_drop_key()
 	_traversal.cancel()
 	Sfx.play_at(&"fall", global_position, -2.0)
 	brawler.cancel()
@@ -1100,6 +1107,13 @@ func _drop_ammo() -> void:
 	_ammo_drop.tree_exited.connect(_on_drop_gone)
 
 
+## Abattu ou assommé avec une clé : il la laisse au sol (une fois).
+func _drop_key() -> void:
+	if key_id == &"" or is_instance_valid(_key_drop) or not is_inside_tree():
+		return
+	_key_drop = KeyPickup.drop(self)
+
+
 func _on_drop_gone() -> void:
 	_drop_left = 0
 
@@ -1456,6 +1470,7 @@ func knock_out(fall_forward: bool = false, duration: float = -1.0) -> void:
 	stunned_behavior.left = maxf(stunned_behavior.left if stunned else 0.0, stats.stun_duration if duration < 0.0 else duration)
 	if stunned:
 		return
+	_drop_key()
 	_model.grabbed = false
 	_model.death_forward = fall_forward
 	brawler.cancel()
@@ -1556,12 +1571,14 @@ func save_state() -> Dictionary:
 		"home": _home, "home_yaw": _home_yaw, "stationary": stationary,
 		"chat": chat.save_state(), "stripped": stripped, "walking_home": walking_home,
 		"errand": errand_behavior.save_state() if behavior == errand_behavior else {},
+		"key": key_id,
 	}
 
 
 ## Rend l'état `data` : l'ennemi est replacé immobile, sans action en cours.
 func load_state(data: Dictionary) -> void:
 	_traversal.cancel()
+	key_id = StringName(data.get("key", key_id))
 	rockets = data.get("rockets", rockets)
 	set_documents(data.get("documents", documents))
 	_model.set_launcher(launcher and rockets > 0)
