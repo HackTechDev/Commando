@@ -1,0 +1,38 @@
+[gd_resource type="Resource" script_class="MissionInfo" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/mission_objective.gd" id="1_obj"]
+[ext_resource type="Script" path="res://scripts/resources/mission_info.gd" id="2_info"]
+
+[sub_resource type="Resource" id="command"]
+script = ExtResource("1_obj")
+id = "command_room"
+text = "Relever la garde de la salle de commandement (bloc d'habitation de l'annexe, deuxième étage)"
+
+[sub_resource type="Resource" id="flown"]
+script = ExtResource("1_obj")
+id = "rig_flown"
+text = "Repartir avec l'hélicoptère du ravitaillement suivant (vers 2 h 40, pont d'envol)"
+
+[sub_resource type="Resource" id="no_loss"]
+script = ExtResource("1_obj")
+id = "no_operator_lost"
+text = "Ne perdre aucun opérateur"
+
+[sub_resource type="Resource" id="no_alert"]
+script = ExtResource("1_obj")
+id = "no_alert"
+text = "Bonus : ne jamais donner l'alerte"
+
+[sub_resource type="Resource" id="no_civilian"]
+script = ExtResource("1_obj")
+id = "no_civilian_hurt"
+text = "Bonus : ne blesser aucun ouvrier civil (combinaisons blanches)"
+
+[resource]
+script = ExtResource("2_info")
+title = "Complexe pétrolier : relève de nuit"
+description = "De nuit, par temps clair ; l'heure tourne (une minute toutes les dix secondes). Vous arrivez par l'hélicoptère du ravitaillement, déjà en uniforme de la milice : vous êtes la relève de nuit. Debout et au pas, sans viser ni porter de corps, vous passez pour des gardes : ils vous repèrent bien plus lentement ; courir, s'accroupir ou viser vous trahit. L'hélicoptère repart au bout d'une minute. Relevez la garde de la salle de commandement (deuxième étage du bloc d'habitation de l'annexe) : un opérateur dedans, plus aucun garde debout. Puis repartez avec le ravitaillement suivant, vers 2 h 40 (dix minutes) : toute l'équipe autour de l'appareil posé, en uniforme et au pas, trois secondes ; il reste deux minutes et demie. Les gardes suivent leur emploi du temps (relève à 3 h, dormeurs au dortoir) ; les ouvriers civils crient à la vue d'un inconnu, même en uniforme : évitez-les. Quand un opérateur est sur un pont couvert ou dans le bloc, ce qui est au-dessus s'efface ; Page suiv. / Page préc. choisissent le niveau affiché."
+camo = "night"
+time = "02:30"
+order = 245
+objectives = Array[ExtResource("1_obj")]([SubResource("command"), SubResource("flown"), SubResource("no_loss"), SubResource("no_alert"), SubResource("no_civilian")])

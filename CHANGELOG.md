@@ -3900,3 +3900,8 @@
 
 - Nouvelle mission : le complexe de l'otage avec le pétrolier gardé au nord (deux gardes, deux hommes d'équipage, projecteur du château). Prendre la passerelle du château, larguer la manche de chargement à la bouée, repartir à la nage par le puits de la salle des pompes (`SwimExit` au pied du puits).
 - `Tanker` : objectifs `bridge_objective` (opérateur sur la passerelle, plus de garde debout dans le château) et `loading_objective` (quatre secondes à la nage contre la bouée).
+
+## Mission « Complexe pétrolier : relève de nuit »
+
+- Nouvelle mission : l'équipe arrive déjà en uniforme de la milice (`StartDisguise`), débarquée de l'hélicoptère du ravitaillement posé au lancement (`SupplyHelicopter.start_landed`). Relever la garde de la salle de commandement (`OilRig.command_objective`), puis repartir avec le ravitaillement suivant, dix minutes plus tard (`disguised_board` : les gardes alentour ne gênent pas une équipe qui passe pour des leurs).
+- `SupplyHelicopter` : avec un objectif, il attend que les autres soient remplis avant de partir avec l'équipe. `Enemy.uniform_look`.

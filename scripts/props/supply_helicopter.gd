@@ -39,6 +39,11 @@ const CRATE_SIDE := 7.0
 @export var wait_for_vips: bool = false
 ## Faux : on ne peut pas le voler (simple diversion).
 @export var can_be_stolen: bool = true
+## Déjà posé au lancement de la mission (il a amené l'équipe).
+@export var start_landed: bool = false
+## Des gardes peuvent rester autour tant que toute l'équipe passe pour des
+## leurs (`Commando.passes_as_guard`).
+@export var disguised_board: bool = false
 
 var phase: Phase = Phase.WAITING
 var transport: EnemyTransport
@@ -54,6 +59,12 @@ var _told_board: bool = false
 func _ready() -> void:
 	add_to_group(QuickSave.GROUP)
 	EventBus.alarm_raised.connect(_on_alarm)
+	if start_landed:
+		_announced = true
+		_elapsed = arrive_after
+		phase = Phase.INBOUND
+		# Vol avancé jusqu'à la pose.
+		_dispatch.call_deferred(2.0 * EnemyTransport.APPROACH_DISTANCE / EnemyTransport.APPROACH_SPEED + EnemyTransport.DESCENT_TIME)
 
 
 ## Heure d'arrivée à l'horloge de la mission (texte « 14 h 05 »), ou vide.
@@ -174,10 +185,15 @@ func board_problem() -> String:
 		return "l'hélicoptère n'est pas posé"
 	if not can_be_stolen:
 		return "pas question de le prendre"
+	var objectives := get_tree().get_first_node_in_group(Objectives.GROUP) as Objectives
+	if objective_id != &"" and objectives and objectives.has_objective(String(objective_id)) and not objectives.done_except(String(objective_id)):
+		return "objectifs à remplir d'abord"
 	var center := transport.global_position
 	for unit in _team():
 		if unit.global_position.distance_to(center) > BOARD_RANGE:
 			return "%s n'est pas à l'hélicoptère" % unit.get(&"display_name")
+	if disguised_board and _team().all(func(unit: Node3D) -> bool: return unit is Commando and (unit as Commando).passes_as_guard()):
+		return ""
 	for node in get_tree().get_nodes_in_group(&"enemies"):
 		var enemy := node as Enemy
 		if enemy and not enemy.is_dead and not enemy.is_stunned() and enemy.global_position.distance_to(center) <= GUARD_RANGE:
@@ -190,7 +206,7 @@ func _watch_boarding(delta: float) -> void:
 	if _check_left > 0.0:
 		return
 	_check_left = CHECK_INTERVAL
-	if not is_instance_valid(transport) or transport.destroyed:
+	if not can_be_stolen or not is_instance_valid(transport) or transport.destroyed:
 		return
 	var near := false
 	for node in get_tree().get_nodes_in_group(&"commandos"):

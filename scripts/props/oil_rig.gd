@@ -204,6 +204,8 @@ const CONTENT_GROUPS: Array[StringName] = [&"climbables", &"hiding_spots", &"all
 ## prenant la salle de contrôle ; vides : aucun.
 @export var landing_objective: StringName = &""
 @export var control_objective: StringName = &""
+## Rempli quand la salle de commandement du bloc est prise (vide : aucun).
+@export var command_objective: StringName = &""
 ## Lampes allumées (éclairage de nuit) : plafonniers du pont inférieur,
 ## projecteurs des ponts, lampadaires du ponton.
 @export var lamps: bool = false
@@ -2977,3 +2979,5 @@ func _check_command_room() -> void:
 	elif radio_call:
 		cut = " Ils ne pourront plus appeler de renforts."
 	EventBus.radio_message.emit("%s : « Salle de commandement prise. J'ai les gardes sur les écrans.%s »" % [taker.display_name, cut])
+	if command_objective != &"":
+		EventBus.objective_completed.emit(command_objective)

@@ -1501,6 +1501,12 @@ static func can_be_stripped(enemy: Enemy) -> bool:
 			and enemy.carrier == null and not enemy.is_dog()
 
 
+## Couleurs et couvre-chef de son uniforme (`Commando.wear_disguise`),
+## sans le lui prendre.
+func uniform_look() -> Dictionary:
+	return _model.guard_uniform()
+
+
 ## Lui prend son uniforme (`DisguiseGesture`) : il reste en maillot clair.
 ## Renvoie les couleurs et le couvre-chef (`Commando.wear_disguise`), vide
 ## si c'est impossible.
