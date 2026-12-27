@@ -3790,3 +3790,8 @@
 ## Salle de commandement
 
 - Avec `OilRig.habitation` : un opérateur qui entre dans la salle de commandement du bloc d'habitation, sans garde dedans, la prend. Pendant 60 s, un repère rouge flotte au-dessus de chaque garde, vu à travers les murs et les ponts effacés (`GuardReveal`), et l'appel de renforts par radio (`radio_call`) est coupé, en cours ou à venir.
+
+## Vie à bord : emploi du temps des gardes
+
+- `GuardSchedule` et ses créneaux `GuardShift` : chaque garde a une place par tranche horaire (poste fixe, ronde, ou couchette où il dort). Au lancement, chacun est à la place de l'heure de la mission : cantine pleine à midi, dortoir plein la nuit. Quand l'heure tourne, le garde au calme gagne à pied sa nouvelle place. Un dormeur ne voit rien (repère « z z z ») ; un bruit qui l'inquiète ou l'alerte le réveille.
+- Tests `test_guard_schedule.gd`.
