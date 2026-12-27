@@ -163,6 +163,11 @@ const SWITCHBOARD_REACH := 0.7
 ## Salle de commandement prise : durée (s) du repérage des gardes.
 const COMMAND_REVEAL_TIME := 60.0
 const MACHINERY := Rect2(73, 3, 20, 12)
+## Grue de l'annexe (pied du fût) ; places du conteneur : à l'écart, à
+## l'est du bloc, ou en travers du débouché de la passerelle.
+const ANNEX_CRANE := Vector3(86.0, MAIN_Y, -15.5)
+const CRANE_SPOT_OPEN := Vector3(97.5, MAIN_Y, -5.0)
+const CRANE_SPOT_BLOCK := Vector3(67.5, MAIN_Y, 0.0)
 const ANNEX_HELI := Rect2(68, -45.7, 26, 26)
 const ANNEX_HELI_STAIR: Array = [MAIN_Y, UPPER_Y, Vector2(72, -18), Vector2(1, 0), Vector2(0, -1), 2]
 ## Hangar du convertible, au nord de l'hélipont de l'annexe, au même
@@ -234,6 +239,8 @@ var machinery: Building
 var hangar_shell: Node3D
 ## Remorquage du convertible entre l'hélipont et le hangar de l'annexe.
 var hangar_tow: HangarTow
+## Grue de l'annexe et son conteneur.
+var crane: RigCrane
 ## Courant coupé encore pendant ce temps (s) ; 0 : courant.
 var power_left: float = 0.0
 var _lamp_lights: Array[Light3D] = []
@@ -2134,6 +2141,7 @@ func _build_annex() -> void:
 	_build_annex_main()
 	if habitation:
 		_build_quarters_block()
+		_build_annex_crane()
 		_build_machinery()
 		_build_annex_heli()
 		_build_annex_hangar()
@@ -2353,6 +2361,23 @@ func _build_quarters_block() -> void:
 	add_child(quarters_block)
 	(_level_nodes[2] as Array).append(quarters_block)
 	for child in quarters_block.find_children("*", "CollisionObject3D", true, false):
+		child.set_meta(LEVEL_META, 2)
+		child.set_meta(RIG_META, self)
+
+
+## Grue sur colonne au nord du bloc d'habitation : son conteneur ferme ou
+## rouvre le débouché de la passerelle ; sa plate-forme est un point haut.
+## Effacée avec le pont principal.
+func _build_annex_crane() -> void:
+	crane = RigCrane.new()
+	crane.name = "AnnexCrane"
+	crane.position = ANNEX_CRANE
+	crane.rotation.y = -PI * 0.5
+	crane.spot_a = to_global(CRANE_SPOT_OPEN)
+	crane.spot_b = to_global(CRANE_SPOT_BLOCK)
+	add_child(crane)
+	(_level_nodes[2] as Array).append(crane)
+	for child in crane.find_children("*", "CollisionObject3D", true, false):
 		child.set_meta(LEVEL_META, 2)
 		child.set_meta(RIG_META, self)
 

@@ -198,6 +198,24 @@ func test_command_room_reveals_the_guards() -> void:
 	assert_eq(get_tree().get_nodes_in_group(GuardReveal.GROUP).size(), 1, "gardes repérés")
 
 
+func test_crane_container_closes_the_bridge() -> void:
+	await load_level(MAP)
+	var crane := _rig().crane
+	assert_not_null(crane, "grue de l'annexe")
+	var post := crane.to_global(RigCrane.POST)
+	assert_lt(_reach(post), 1.0, "plate-forme de la grue accessible")
+	var map := level.get_world_3d().navigation_map
+	var bridge := Vector3(50.0, OilRig.MAIN_Y, 0.0)
+	var open_path := NavigationServer3D.map_get_path(map, bridge, START, true, 1)
+	assert_lt(open_path[open_path.size() - 1].distance_to(START), 1.0, "passerelle ouverte")
+	assert_true(crane.move_container(), "manœuvre lancée")
+	await frames_until(func() -> bool: return not crane.is_busy(), 3000)
+	assert_true(crane.at_b, "conteneur en travers de la passerelle")
+	await frames(120)
+	var closed := NavigationServer3D.map_get_path(map, bridge, START, true, 1)
+	assert_gt(closed[closed.size() - 1].distance_to(START), 3.0, "passerelle fermée")
+
+
 func test_convertible_waits_on_the_annex_helideck() -> void:
 	await load_level(MAP)
 	var craft := node("NavigationRegion3D/Convertible") as Tiltrotor

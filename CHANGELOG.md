@@ -3795,3 +3795,8 @@
 
 - `GuardSchedule` et ses créneaux `GuardShift` : chaque garde a une place par tranche horaire (poste fixe, ronde, ou couchette où il dort). Au lancement, chacun est à la place de l'heure de la mission : cantine pleine à midi, dortoir plein la nuit. Quand l'heure tourne, le garde au calme gagne à pied sa nouvelle place. Un dormeur ne voit rien (repère « z z z ») ; un bruit qui l'inquiète ou l'alerte le réveille.
 - Tests `test_guard_schedule.gd`.
+
+## Grue de l'annexe
+
+- `RigCrane` : grue sur colonne, plate-forme de manœuvre à 8 m (échelle, garde-corps : un point haut pour un tireur), cabine, flèche en treillis de 27 m, câble et crochet. Un opérateur sur le disque jaune de la plate-forme fait porter le conteneur d'une place à l'autre : il monte au-dessus du bloc, la flèche pivote, il se pose. Posé, il barre le passage et la navigation est recalculée.
+- Avec `OilRig.habitation`, la grue est au nord du bloc d'habitation : son conteneur, d'abord à l'écart, peut fermer le débouché de la passerelle sur l'annexe.
