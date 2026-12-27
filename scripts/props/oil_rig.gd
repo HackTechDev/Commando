@@ -115,6 +115,9 @@ const CONTENT_GROUPS: Array[StringName] = [&"climbables", &"hiding_spots", &"all
 ## Lampes allumées (éclairage de nuit) : plafonniers du pont inférieur,
 ## projecteurs des ponts, lampadaires du ponton.
 @export var lamps: bool = false
+## Ambiance (`RigAmbience`) : écume au pied des jambes, mouettes, sons des
+## machines et du vent.
+@export var ambience: bool = false
 ## Alarme générale : quand un garde de la plateforme passe en alerte, la
 ## sirène retentit au bout de `ALARM_DELAY` s (si la salle de contrôle n'est
 ## pas prise d'ici là) ; toute la garnison accourt vers lui et ces renforts
@@ -261,6 +264,10 @@ func _ready() -> void:
 	_build_pipework()
 	if lamps:
 		_build_lamps()
+	if ambience:
+		var extra := RigAmbience.new()
+		extra.name = "Ambience"
+		add_child(extra)
 	_finalize()
 
 

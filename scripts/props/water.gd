@@ -18,6 +18,9 @@ extends Node3D
 ##   plongent (`Commando.toggle_underwater`) : sous la surface, les gardes ne les
 ##   voient plus, le temps d'une réserve d'air (`DIVE_AIR_TIME`).
 ##
+## Houle (`swell`, m) : la surface ondule en longues vagues (pleine mer) ;
+## seul le dessin bouge, pas la nage ni la navigation.
+##
 ## Repère : centrée sur l'origine, au sol ; `size` en x et z.
 
 const GROUP := &"waters"
@@ -79,6 +82,14 @@ const MUD_COLOR := Color(0.3, 0.24, 0.16)
 	set(value):
 		depth = maxf(value, 0.05)
 		_queue_rebuild()
+## Houle : hauteur des longues vagues (m) ; 0 : surface plate.
+@export_range(0.0, 1.0, 0.01, "suffix:m") var swell: float = 0.0:
+	set(value):
+		swell = value
+		_queue_rebuild()
+## Pas de la houle (m entre deux sommets de vertex) : la surface est
+## subdivisée d'autant.
+const SWELL_STEP := 3.0
 
 var _rebuild_queued: bool = false
 
@@ -157,6 +168,9 @@ func _build() -> void:
 	surface.name = "Surface"
 	var plane := PlaneMesh.new()
 	plane.size = size
+	if swell > 0.0:
+		plane.subdivide_width = mini(int(size.x / SWELL_STEP), 200)
+		plane.subdivide_depth = mini(int(size.y / SWELL_STEP), 200)
 	surface.mesh = plane
 	surface.material_override = _surface_material()
 	surface.position.y = SURFACE
@@ -174,13 +188,24 @@ func _surface_material() -> ShaderMaterial:
 	shader.code = """shader_type spatial;
 render_mode blend_mix, cull_back;
 uniform vec4 tint : source_color;
+uniform float swell = 0.0;
 varying vec3 world;
+varying float crest;
 void vertex() {
 	world = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+	float a = sin(world.x * 0.11 + world.z * 0.05 + TIME * 0.55);
+	float b = sin(world.z * 0.17 - world.x * 0.04 + TIME * 0.8);
+	crest = 0.6 * a + 0.4 * b;
+	VERTEX.y += swell * crest;
+	if (swell > 0.0) {
+		float dx = swell * (0.6 * cos(world.x * 0.11 + world.z * 0.05 + TIME * 0.55) * 0.11 - 0.4 * cos(world.z * 0.17 - world.x * 0.04 + TIME * 0.8) * 0.04);
+		float dz = swell * (0.6 * cos(world.x * 0.11 + world.z * 0.05 + TIME * 0.55) * 0.05 + 0.4 * cos(world.z * 0.17 - world.x * 0.04 + TIME * 0.8) * 0.17);
+		NORMAL = normalize(vec3(-dx, 1.0, -dz));
+	}
 }
 void fragment() {
 	float ripple = sin(world.x * 1.3 + world.z * 0.4 + TIME * 0.9) + 0.6 * sin(world.z * 2.1 - world.x * 0.7 - TIME * 0.7) + 0.4 * sin((world.x - world.z) * 3.3 + TIME * 1.3);
-	ALBEDO = tint.rgb + vec3(0.012) * ripple;
+	ALBEDO = tint.rgb + vec3(0.012) * ripple + vec3(0.05) * smoothstep(0.75, 1.0, crest) * step(0.001, swell);
 	ALPHA = tint.a;
 	ROUGHNESS = 0.06;
 	METALLIC = 0.3;
@@ -190,6 +215,7 @@ void fragment() {
 	material.shader = shader
 	var share := clampf((depth - 0.2) / 1.5, 0.0, 1.0)
 	material.set_shader_parameter(&"tint", FORD_COLOR.lerp(DEEP_COLOR, share))
+	material.set_shader_parameter(&"swell", swell)
 	return material
 
 

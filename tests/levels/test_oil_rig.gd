@@ -339,3 +339,24 @@ func test_emergency_valve_puts_out_the_flare() -> void:
 	assert_true(await frames_until(func() -> bool: return not rig.flare_lit, int(60 * (OilRig.VALVE_TIME + 1.0))), "vanne fermée")
 	assert_false((rig.get_node("Decor2/FlareFlame") as Node3D).visible, "flamme éteinte")
 	assert_has(done, &"rig_valve")
+
+
+func test_sea_swells_foam_beats_the_legs_and_gulls_take_off() -> void:
+	await load_level(MAP)
+	_freeze_enemies()
+	for sea in level.find_children("Sea*", "Water", true, false):
+		assert_gt((sea as Water).swell, 0.0, "houle (%s)" % sea.name)
+	var ambience := _rig().get_node("Ambience") as RigAmbience
+	assert_eq(ambience.find_children("Foam", "MeshInstance3D", false, false).size(), OilRig.LEGS.size(), "écume à chaque jambe")
+	assert_not_null(ambience.get_node("Wind") as AudioStreamPlayer)
+	assert_not_null(Sfx.stream(&"machinery"))
+	var count := ambience.gulls.size()
+	assert_eq(count, RigAmbience.PERCHES.size())
+	var gull := ambience.gulls[0]
+	var alpha := node("Units/Alpha") as Commando
+	alpha.global_position = gull.global_position + Vector3(2, 0, 0)
+	await frames(30)
+	assert_false(ambience.gulls.has(gull), "elle s'envole")
+	var start := gull.global_position
+	await frames(30)
+	assert_gt(gull.global_position.y, start.y, "elle monte")

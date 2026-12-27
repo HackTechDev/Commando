@@ -18,6 +18,8 @@ const MAX_VOICES := 32
 ## Boucle des moteurs : durée et fondu enchaîné du raccord (s).
 const ENGINE_LOOP := 2.0
 const ENGINE_CROSSFADE := 0.25
+## Boucle du vent (s).
+const WIND_LOOP := 8.0
 
 var _streams: Dictionary = {}
 var _voices: Array[AudioStreamPlayer3D] = []
@@ -322,6 +324,27 @@ func _build_library() -> void:
 		_pulsed_noise(loop, 8.0 * 4.0, 10.0, 0.12, 0.35),
 		_tone([2240.0, 2240.0], loop, 0.025, 0.001, 1.0e6),
 	]), int(ENGINE_CROSSFADE * MIX_RATE))
+	# Machines d'une plateforme (turbines, compresseur), en boucle :
+	# ronronnement grave, bourdonnement électrique et souffle.
+	_streams[&"machinery"] = _wav_loop(_mix([
+		_noise(loop, 0.001, 1.0e6, 0.05, 0.6),
+		_throb(loop, 48.0, 4.0, 0.4),
+		_throb(loop, 96.0, 4.0, 0.15),
+		_tone([400.0, 400.0], loop, 0.05, 0.001, 1.0e6),
+		_tone([1600.0, 1600.0], loop, 0.015, 0.001, 1.0e6),
+	]), int(ENGINE_CROSSFADE * MIX_RATE))
+	# Vent du large, en boucle de 8 s : souffle sourd qui enfle en rafales
+	# (nombre entier de rafales sur la boucle).
+	var gusts := _noise(WIND_LOOP + ENGINE_CROSSFADE, 0.001, 1.0e6, 0.03, 0.9)
+	var whistle := _noise(WIND_LOOP + ENGINE_CROSSFADE, 0.001, 1.0e6, 0.25, 0.12)
+	for i in gusts.size():
+		var t := float(i) / MIX_RATE
+		var gust := 0.55 + 0.3 * sin(TAU * t / WIND_LOOP) + 0.15 * sin(TAU * 3.0 * t / WIND_LOOP + 1.0)
+		gusts[i] = gusts[i] * gust + whistle[i] * gust * gust
+	_streams[&"wind"] = _wav_loop(gusts, int(ENGINE_CROSSFADE * MIX_RATE))
+	# Cri de mouette : trois appels aigus qui retombent.
+	var call := _mix([_tone([2100.0, 1350.0], 0.2, 0.28, 0.01, 0.14), _tone([4200.0, 2700.0], 0.2, 0.06, 0.01, 0.14)])
+	_streams[&"gull"] = _wav(_concat([call, _silence(0.09), call, _silence(0.12), call]))
 	# Moteur à essence (Sabre, voitures, pick-up), en boucle : ronflement
 	# grave, explosions des cylindres (24 Hz sur la boucle : raccord propre),
 	# souffle de l'échappement et sifflement léger.

@@ -3695,3 +3695,10 @@
 - Pupitre d'arrêt d'urgence contre la paroi ouest de la salle de contrôle (armoire, volant rouge, repère jaune au sol).
 - Un opérateur qui y reste 2,5 s, sans ennemi debout dans la salle, ferme la vanne : la torchère et sa lumière s'éteignent ; objectif `rig_valve` (`OilRig.valve_objective`).
 - Test `test_emergency_valve_puts_out_the_flare`.
+
+## Plateforme pétrolière : houle, écume, mouettes et sons
+
+- `Water.swell` : la surface ondule en longues vagues (dessin seulement), crêtes un peu plus claires ; houle de 30 cm autour de la plateforme.
+- `RigAmbience` (`OilRig.ambience`) : écume animée au pied des quatre jambes ; six mouettes perchées (garde-corps, hélipont, ponton) qui s'envolent en criant quand un opérateur passe à moins de 6 m ; ronronnement des machines (turbines, compresseur, groupe électrogène) et vent du large.
+- Nouveaux sons : « machinery », « wind » (boucles), « gull ».
+- Test `test_sea_swells_foam_beats_the_legs_and_gulls_take_off`.
