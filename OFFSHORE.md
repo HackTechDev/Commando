@@ -8,10 +8,6 @@ Chaque point a un numéro (section.point, puis une lettre pour les sous-points) 
 
 - **1.1 Avion de transport au parking** : un bimoteur à hélices devant un hangar, soute arrière ouverte (rampe praticable), où cacher un corps ou un opérateur ; décor qu'on peut saboter (charge sur un moteur).
 - **1.2 Atterrissages et décollages** : un avion arrive à heure fixe (`OperationClock`), roule jusqu'à un hangar, repart ; tout ce qui reste sur la piste à son passage est fauché ; le bruit des moteurs couvre les pas et les tirs étouffés pendant quelques secondes.
-- **1.3 Intérieur des hangars** :
-  - **a)** établis, caisses, fûts de kérosène (explosifs), chariot à bagages ;
-  - **b)** un avion en maintenance sous bâche, mécaniciens civils (même règle que les ouvriers) ;
-  - **c)** bureau du chef d'escale à l'étage, avec le registre des vols (documents en bonus).
 - **1.4 Tour de contrôle praticable** : escalier, poste de guet vitré qui voit toute la piste ; la prendre coupe les feux de piste et la radio de l'aérodrome (lien avec le brouilleur et la salle de commandement).
 - **1.5 Gardes et patrouilles** : sentinelles aux portes des hangars, ronde à pied le long de la piste, véhicule de piste (tracteur, voiture de suivi) qui fait le tour.
 - **1.6 Balisage commandé** : feux de piste qu'on éteint depuis la tour ou un coffret électrique ; un avion ne peut pas se poser la nuit sans eux (diversion, ou empêcher les renforts d'arriver).

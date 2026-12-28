@@ -440,3 +440,18 @@ func test_requin_decks_and_lifts() -> void:
 	await frames_until(func() -> bool: return not lift.is_towing(), 900)
 	assert_almost_eq(lift.aircraft.global_position.y, ship.to_global(Vector3(0, RequinModel.TOP, 0)).y, 0.05, "sur le pont d'envol")
 	assert_false(lift.holds(lift.aircraft))
+
+
+func test_airstrip_hangar_contents() -> void:
+	await load_level(MAP)
+	var strip := node("NavigationRegion3D/Airstrip") as OffshoreAirstrip
+	await frames(60)
+	var alpha := node("Units/Alpha") as Commando
+	var flight_log := strip.get_node("FlightLog") as FlightLog
+	alpha.global_position = flight_log.global_position + Vector3(1.0, -0.75, 0.0)
+	await frames_until(func() -> bool: return flight_log.taken, 120)
+	assert_true(alpha.has_documents, "registre des vols récupéré")
+	var drums := strip.get_node("FuelDrums") as FuelDrums
+	Explosion.detonate(strip, drums.global_position + Vector3(3.0, 0.5, 0.0), 4.0, 50.0, 30.0)
+	await frames(10)
+	assert_true(drums.exploded, "les fûts sautent")

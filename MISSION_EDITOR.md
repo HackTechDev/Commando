@@ -307,6 +307,8 @@ Les textures externes s'affichent dans l'éditeur mais ne sont jamais enregistr�
 | | Objectifs du pétrolier (`Tanker`) | case du pétrolier | — | `bridge_objective` : passerelle prise (dernier étage du château, sans garde debout dans le château) ; `loading_objective` : 4 s à la nage contre la bouée pour larguer la manche. |
 | | Relève déguisée (`StartDisguise`) | 1 clic | racine du niveau | Tous les opérateurs commencent dans l'uniforme du garde `model`. |
 | | Piste d'atterrissage flottante (`OffshoreAirstrip`) | 1 clic | sur l'eau | Piste de 220 m, trois hangars ouverts sur le côté, tour de contrôle, appontement et rampe d'accès. |
+| | Fûts de kérosène (`FuelDrums`) | 1 clic | sol | Sautent à une explosion proche. |
+| | Registre des vols (`FlightLog`) | 1 clic | bureau | Pris en passant : compte comme des documents ; `objective_id` facultatif. |
 | | Navire-base Requin (`RequinShip`) | 1 clic | sur l'eau | Catamaran de 185 m : quartiers, poste de commandement, soute à trois ascenseurs (`AircraftLift`) sous trois aires de pose. Poser les Stingray (convertible, cellule Stingray) dans la soute, aux z 28, 50, 72 du navire, à 8,3 m. |
 | | Salle de commandement (`OilRig.command_objective`) | case de la plateforme | — | Objectif rempli quand la salle de commandement du bloc est prise. |
 | | Ponton-cible (`TargetPontoon`) | 1 clic | `NavigationRegion3D` | Stand de tir en mer : pont en caillebotis sur flotteurs (`length` m × 5 m, à 0,6 m de l'eau), panneaux-cibles aux deux bouts, bouées d'ancrage, fanion. Y poser des gardes désarmés et immobiles (`armed`, `stationary`) pour essayer les tourelles. Repère : longueur selon X. |

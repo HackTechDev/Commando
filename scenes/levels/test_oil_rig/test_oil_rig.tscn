@@ -237,6 +237,22 @@ look_seed = 11
 from_hour = 0.0
 to_hour = 24.0
 
+[node name="MechanicPlane" type="Node3D" parent="NavigationRegion3D"]
+script = ExtResource("rig_worker")
+points = PackedVector3Array(3, 4, 177, 21, 4, 177)
+look_seed = 23
+from_hour = 0.0
+to_hour = 24.0
+overall_color = Color(0.3, 0.38, 0.5, 1)
+
+[node name="MechanicStore" type="Node3D" parent="NavigationRegion3D"]
+script = ExtResource("rig_worker")
+points = PackedVector3Array(46, 4, 174, 62, 4, 180)
+look_seed = 29
+from_hour = 0.0
+to_hour = 24.0
+overall_color = Color(0.3, 0.38, 0.5, 1)
+
 [node name="TankerSearchlight" type="Node3D" parent="NavigationRegion3D"]
 transform = Transform3D(-0.99619, 0, -0.08716, 0, 1, 0, 0.08716, 0, -0.99619, -10, 18, -126)
 script = ExtResource("searchlight")

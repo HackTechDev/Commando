@@ -10,6 +10,13 @@ extends Node3D
 ## roulage vers chacun, une tour de contrôle au bout. Un appontement
 ## à hauteur de bastingage et une rampe montent au pont, côté -Z.
 ##
+## Dans les hangars : au premier, une mezzanine (bureau du chef d'escale et
+## registre des vols, `FlightLog`) au-dessus des établis ; au deuxième, un
+## avion en maintenance sous bâche et ses servantes ; au troisième, caisses,
+## fûts de kérosène (`FuelDrums`, explosifs) et chariot à bagages. Le haut
+## des murs et le toit d'un hangar (`Shell`) s'effacent quand un opérateur
+## est dedans.
+##
 ## Pont, rampe, ponton : sol (marche, clics) ; murs, tour : obstacles.
 ##
 ## Repère : centre de la plateforme au niveau de la mer ; piste selon x.
@@ -32,8 +39,18 @@ const PONTOON := Rect2(-52.0, -WIDTH * 0.5 - 13.4, 10.0, 6.0)
 const PONTOON_Y := 1.6
 const RAMP_WIDTH := 3.0
 const SWIM_MARGIN := 0.6
+## Bas des murs gardé en vue quand le toit s'efface (m).
+const CUT := 1.2
+## Mezzanine du premier hangar (x, z locaux), hauteur ; rampe d'accès
+## (x, de z0 à z1).
+const MEZZANINE := Rect2(-74.0, 15.5, 12.6, 7.0)
+const MEZZANINE_Y := DECK_Y + 3.6
+const MEZZ_RAMP := Rect2(-63.0, 9.5, 1.4, 6.0)
+const CHECK_INTERVAL := 0.15
 
 var _materials: Dictionary = {}
+var _shells: Array[Node3D] = []
+var _check_left: float = 0.0
 
 
 func _ready() -> void:
@@ -48,14 +65,23 @@ func _ready() -> void:
 		"door": _material(Color(0.5, 0.54, 0.58), 0.6, 0.4),
 		"dark": _material(Color(0.1, 0.1, 0.11), 0.8, 0.2),
 		"glass": _material(Color(0.25, 0.45, 0.55), 0.2, 0.6),
+		"wood": _material(Color(0.4, 0.3, 0.2), 0.8, 0.0),
+		"tarp": _material(Color(0.5, 0.48, 0.36), 0.95, 0.0),
+		"crate": _material(Color(0.42, 0.36, 0.24), 0.9, 0.0),
+		"red": _material(Color(0.6, 0.12, 0.1), 0.7, 0.1),
+		"blue": _material(Color(0.18, 0.28, 0.45), 0.8, 0.1),
 	}
 	for child in get_children():
 		child.queue_free()
+	_shells.clear()
 	_build_deck()
 	_build_markings()
 	_build_lights()
 	for x in HANGAR_X:
 		_build_hangar(x)
+	_build_workshop(HANGAR_X[0])
+	_build_maintenance(HANGAR_X[1])
+	_build_store(HANGAR_X[2])
 	_build_tower()
 	_build_access()
 	if not Engine.is_editor_hint():
@@ -146,28 +172,33 @@ func _build_lights() -> void:
 
 func _build_hangar(x: float) -> void:
 	var body := _body("Hangar%d" % int(x), LAYER_SOLID)
+	var shell := Node3D.new()
+	shell.name = "Shell%d" % int(x)
+	add_child(shell)
+	_shells.append(shell)
 	var size := HANGAR_SIZE
 	var back := WIDTH * 0.5 - 0.3
 	var front := back - size.z
 	var y := DECK_Y
 	var cz := (back + front) * 0.5
-	# Mur du fond, murs latéraux (le devant est ouvert vers la piste).
-	_box(body, Vector3(size.x, size.y, 0.4), Vector3(x, y + size.y * 0.5, back), "wall", true)
+	# Mur du fond, murs latéraux (le devant est ouvert vers la piste) : le
+	# bas reste en vue, le haut s'efface avec le toit.
+	_wall(body, shell, Vector3(size.x, size.y, 0.4), Vector3(x, y, back))
 	for side: float in [-1.0, 1.0]:
-		_box(body, Vector3(0.4, size.y, size.z), Vector3(x + side * size.x * 0.5, y + size.y * 0.5, cz), "wall", true)
+		_wall(body, shell, Vector3(0.4, size.y, size.z), Vector3(x + side * size.x * 0.5, y, cz))
 	# Toit cintré : trois pans.
 	var span := size.x / 3.0
 	for k in 3:
 		var tilt := (float(k) - 1.0) * -0.18
 		var rise := 1.2 if k == 1 else 0.6
-		_box(body, Vector3(span + 0.6, 0.35, size.z + 0.8), Vector3(x + (float(k) - 1.0) * span, y + size.y + rise, cz), "roof", false, Basis(Vector3.BACK, tilt))
+		_box(shell, Vector3(span + 0.6, 0.35, size.z + 0.8), Vector3(x + (float(k) - 1.0) * span, y + size.y + rise, cz), "roof", false, Basis(Vector3.BACK, tilt))
 	# Fronton au-dessus des portes, portes coulissantes ouvertes aux deux
 	# tiers (rangées contre les murs latéraux).
-	_box(body, Vector3(size.x, 2.0, 0.4), Vector3(x, y + size.y - 1.0, front), "wall", false)
+	_box(shell, Vector3(size.x, 2.0, 0.4), Vector3(x, y + size.y - 1.0, front), "wall", false)
 	for side: float in [-1.0, 1.0]:
-		_box(body, Vector3(size.x * 0.17, size.y - 2.0, 0.3), Vector3(x + side * (size.x * 0.5 - size.x * 0.085), y + (size.y - 2.0) * 0.5, front - 0.4), "door", true)
+		_wall(body, shell, Vector3(size.x * 0.17, size.y - 2.0, 0.3), Vector3(x + side * (size.x * 0.5 - size.x * 0.085), y, front - 0.4), "door")
 	# Numéro du hangar, bandeau sombre au fronton.
-	_box(body, Vector3(6.0, 1.2, 0.05), Vector3(x, y + size.y - 1.0, front - 0.23), "dark", false)
+	_box(shell, Vector3(6.0, 1.2, 0.05), Vector3(x, y + size.y - 1.0, front - 0.23), "dark", false)
 	# Lampe intérieure.
 	if not Engine.is_editor_hint():
 		var light := OmniLight3D.new()
@@ -176,6 +207,132 @@ func _build_hangar(x: float) -> void:
 		light.omni_range = 16.0
 		light.position = Vector3(x, y + size.y - 1.5, cz)
 		add_child(light)
+
+
+## Mur de `size` posé sur `base` : obstacle entier, bas (`CUT`) dans
+## `body`, haut dans `shell`.
+func _wall(body: StaticBody3D, shell: Node3D, size: Vector3, base: Vector3, material: String = "wall") -> void:
+	var shape := CollisionShape3D.new()
+	var box := BoxShape3D.new()
+	box.size = size
+	shape.shape = box
+	shape.position = base + Vector3.UP * size.y * 0.5
+	body.add_child(shape)
+	_box(body, Vector3(size.x, CUT, size.z), base + Vector3.UP * CUT * 0.5, material, false)
+	_box(shell, Vector3(size.x, size.y - CUT, size.z), base + Vector3.UP * (CUT + (size.y - CUT) * 0.5), material, false)
+
+
+## Premier hangar : établis sous une mezzanine (bureau du chef d'escale,
+## registre des vols), rampe d'accès, garde-corps.
+func _build_workshop(x: float) -> void:
+	var body := _body("Workshop", LAYER_SOLID)
+	var floor_body := _body("Mezzanine", LAYER_FLOOR)
+	var y := DECK_Y
+	var m := MEZZANINE
+	_box(floor_body, Vector3(m.size.x, 0.3, m.size.y), Vector3(m.get_center().x, MEZZANINE_Y - 0.15, m.get_center().y), "steel", true)
+	for px: float in [m.position.x + 0.3, m.end.x - 0.3]:
+		_box(body, Vector3(0.3, MEZZANINE_Y - y, 0.3), Vector3(px, (y + MEZZANINE_Y) * 0.5, m.position.y + 0.3), "steel", true)
+	# Rampe, de la dalle à la mezzanine.
+	var r := MEZZ_RAMP
+	var rise := MEZZANINE_Y - y
+	var slope := atan2(rise, r.size.y)
+	_box(floor_body, Vector3(r.size.x, 0.25, r.size.y / cos(slope) + 0.3), Vector3(r.get_center().x, y + rise * 0.5 - 0.12, r.get_center().y), "steel", true, Basis(Vector3.RIGHT, -slope))
+	# Garde-corps du bord de la mezzanine, sauf l'arrivée de la rampe.
+	_box(body, Vector3(r.position.x - m.position.x, 1.0, 0.08), Vector3((m.position.x + r.position.x) * 0.5, MEZZANINE_Y + 0.5, m.position.y), "yellow", true)
+	_box(body, Vector3(0.08, 1.0, m.size.y), Vector3(m.end.x, MEZZANINE_Y + 0.5, m.get_center().y), "yellow", true)
+	# Bureau vitré du chef d'escale.
+	_box(body, Vector3(0.1, 2.4, m.size.y), Vector3(m.position.x + 5.0, MEZZANINE_Y + 1.2, m.get_center().y), "glass", true)
+	_box(body, Vector3(2.0, 0.75, 1.0), Vector3(m.position.x + 2.5, MEZZANINE_Y + 0.375, m.position.y + 3.5), "wood", true)
+	_box(body, Vector3(0.6, 1.6, 1.2), Vector3(m.position.x + 0.5, MEZZANINE_Y + 0.8, m.end.y - 1.0), "steel", true)
+	_box(body, Vector3(0.5, 0.5, 0.5), Vector3(m.position.x + 2.5, MEZZANINE_Y + 0.25, m.position.y + 2.5), "blue", false)
+	if not Engine.is_editor_hint():
+		var flight_log := FlightLog.new()
+		flight_log.name = "FlightLog"
+		flight_log.position = Vector3(m.position.x + 2.5, MEZZANINE_Y + 0.75, m.position.y + 3.5)
+		add_child(flight_log)
+	# Établis et armoires à outils contre le fond, sous la mezzanine.
+	for k in 3:
+		_box(body, Vector3(3.0, 0.9, 0.9), Vector3(x - 12.0 + k * 3.6, y + 0.45, WIDTH * 0.5 - 1.0), "steel", true)
+		_box(body, Vector3(0.4, 0.3, 0.3), Vector3(x - 12.5 + k * 3.6, y + 1.05, WIDTH * 0.5 - 1.0), "red", false)
+	for k in 2:
+		_box(body, Vector3(1.0, 1.8, 0.6), Vector3(x + 9.0 + k * 1.2, y + 0.9, WIDTH * 0.5 - 0.9), "red", true)
+
+
+## Deuxième hangar : avion léger en maintenance, couvert d'une bâche, sur
+## chandelles ; servantes d'outils, escabeau.
+func _build_maintenance(x: float) -> void:
+	var body := _body("Maintenance", LAYER_SOLID)
+	var y := DECK_Y
+	var cz := WIDTH * 0.5 - 0.3 - HANGAR_SIZE.z * 0.5
+	# Fuselage (nez vers la piste), ailes, empennage : bâchés.
+	_box(body, Vector3(2.4, 2.4, 11.0), Vector3(x, y + 2.2, cz), "tarp", true)
+	_box(body, Vector3(1.6, 1.8, 2.0), Vector3(x, y + 2.0, cz - 6.2), "tarp", false)
+	_box(body, Vector3(13.0, 0.35, 2.6), Vector3(x, y + 2.9, cz - 1.0), "tarp", true)
+	_box(body, Vector3(4.8, 0.25, 1.5), Vector3(x, y + 2.7, cz + 5.0), "tarp", false)
+	_box(body, Vector3(0.25, 2.2, 1.6), Vector3(x, y + 4.2, cz + 5.0), "tarp", false)
+	# Hélice démontée posée au sol, chandelles sous les ailes.
+	_box(body, Vector3(2.6, 0.15, 0.3), Vector3(x + 5.5, y + 0.1, cz - 5.5), "dark", false)
+	for side: float in [-1.0, 1.0]:
+		_box(body, Vector3(0.3, 2.7, 0.3), Vector3(x + side * 4.5, y + 1.35, cz - 1.0), "yellow", false)
+	# Servantes et escabeau.
+	for k in 2:
+		_box(body, Vector3(0.8, 1.0, 0.5), Vector3(x - 9.0 + k * 18.0, y + 0.5, cz + 3.0), "red", true)
+	_box(body, Vector3(0.8, 2.2, 1.6), Vector3(x + 3.0, y + 1.1, cz + 2.0), "steel", true)
+
+
+## Troisième hangar : caisses, fûts de kérosène, chariot à bagages.
+func _build_store(x: float) -> void:
+	var body := _body("Store", LAYER_SOLID)
+	var y := DECK_Y
+	var back := WIDTH * 0.5 - 0.3
+	for i in 4:
+		for j in 2:
+			for h in 2 - (i % 2):
+				_box(body, Vector3(1.4, 1.2, 1.4), Vector3(x - 12.0 + i * 1.5, y + 0.6 + h * 1.2, back - 1.0 - j * 1.5), "crate", true)
+	# Chariot à bagages : plateau, timon, valises.
+	_box(body, Vector3(3.0, 0.5, 1.6), Vector3(x + 2.0, y + 0.45, back - 6.0), "dark", true)
+	_box(body, Vector3(0.1, 0.1, 1.4), Vector3(x + 2.0, y + 0.35, back - 7.4), "steel", false)
+	for k in 4:
+		_box(body, Vector3(0.6, 0.45 + 0.1 * (k % 2), 0.9), Vector3(x + 0.9 + k * 0.75, y + 0.95, back - 6.0), "blue" if k % 2 == 0 else "red", false)
+	if not Engine.is_editor_hint():
+		var drums := FuelDrums.new()
+		drums.name = "FuelDrums"
+		drums.position = Vector3(x + 10.0, y, back - 2.0)
+		add_child(drums)
+
+
+## Efface le haut d'un hangar quand un opérateur est dedans.
+func _process(delta: float) -> void:
+	if Engine.is_editor_hint():
+		return
+	_check_left -= delta
+	if _check_left > 0.0:
+		return
+	_check_left = CHECK_INTERVAL
+	var inside: Array[bool] = [false, false, false]
+	for node in get_tree().get_nodes_in_group(&"commandos"):
+		var unit := node as Node3D
+		if unit == null:
+			continue
+		var local := to_local(unit.global_position)
+		if local.y < DECK_Y - 0.5 or local.y > DECK_Y + HANGAR_SIZE.y or local.z < WIDTH * 0.5 - HANGAR_SIZE.z - 0.8:
+			continue
+		for k in HANGAR_X.size():
+			if absf(local.x - HANGAR_X[k]) < HANGAR_SIZE.x * 0.5:
+				inside[k] = true
+	for k in _shells.size():
+		_shells[k].visible = not inside[k]
+
+
+## Hangar où se trouve `point` (monde), -1 : dehors.
+func hangar_at(point: Vector3) -> int:
+	var local := to_local(point)
+	if local.y < DECK_Y - 0.5 or local.y > DECK_Y + HANGAR_SIZE.y or local.z < WIDTH * 0.5 - HANGAR_SIZE.z - 0.3:
+		return -1
+	for k in HANGAR_X.size():
+		if absf(local.x - HANGAR_X[k]) < HANGAR_SIZE.x * 0.5:
+			return k
+	return -1
 
 
 func _build_tower() -> void:

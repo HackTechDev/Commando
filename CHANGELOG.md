@@ -3921,3 +3921,9 @@
 
 - Monte-charge (`FreightLift`) : le mât ne plonge plus dans la mer ; il part sous le premier pont et il est ancré au bord de chaque pont par deux entretoises.
 - Hangar du convertible : les entretoises basses de ses poteaux rejoignent les poteaux de l'hélipont au lieu de finir dans le vide.
+
+## Piste d'atterrissage : intérieur des hangars
+
+- Premier hangar : établis sous une mezzanine (rampe, bureau vitré du chef d'escale) où l'on prend le registre des vols (`FlightLog`, compte comme des documents).
+- Deuxième : avion en maintenance sous bâche, servantes, escabeau ; troisième : caisses, chariot à bagages, fûts de kérosène qui sautent à une explosion (`FuelDrums`).
+- Deux mécaniciens civils (règle des ouvriers) sur la plateforme d'essai ; le haut des murs et le toit d'un hangar s'effacent quand un opérateur y entre.
