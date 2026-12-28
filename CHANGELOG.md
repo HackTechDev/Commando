@@ -3955,4 +3955,4 @@
 - `ProductionPlatform` : plateforme de 60 × 60 m sur huit jambes, cinq ponts (têtes de puits, séparateurs, turbines et ateliers, habitation, hélipont avec grue et mât radio), reliés par des rampes le long du bord nord.
 - Passerelle en treillis vers l'ouvrage voisin (`bridge_to`), appontement et rampe depuis la mer ; un opérateur sur un pont efface ceux du dessus.
 - `OilRig.east_link` : ouverture dans le garde-corps est de l'annexe pour la passerelle.
-- Plateforme d'essai : la plateforme de production à l'est de l'annexe.
+- Plateforme d'essai : la plateforme de production à l'est de l'annexe, dans l'axe de la passerelle, à l'écart de l'appontement de l'annexe et des tourelles en mer ; le Requin et ses Stingray reculés de 25 m vers l'est, mer et fond élargis d'autant.
