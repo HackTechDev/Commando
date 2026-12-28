@@ -3916,3 +3916,8 @@
 - `RequinShip` : navire praticable sur trois niveaux (`RequinInterior`) : quartiers d'équipage (infirmerie, cabines, sanitaires, cuisine, carré, salle de repos), passerelle (poste de commandement, opérations, cabine du commandant, transmissions, briefing), soute ; deux escaliers ; coupe quand un opérateur est dedans.
 - `AircraftLift` : trois ascenseurs montent les Stingray de la soute aux aires de pose, ou les y redescendent (poste au sol de la soute ; un ordre de décollage dans la soute monte d'abord l'appareil).
 - Plateforme d'essai : le Requin remplace la vedette, avec trois Stingray dans sa soute.
+
+## Complexe pétrolier : raccords de structure
+
+- Monte-charge (`FreightLift`) : le mât ne plonge plus dans la mer ; il part sous le premier pont et il est ancré au bord de chaque pont par deux entretoises.
+- Hangar du convertible : les entretoises basses de ses poteaux rejoignent les poteaux de l'hélipont au lieu de finir dans le vide.

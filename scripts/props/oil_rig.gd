@@ -2679,7 +2679,8 @@ func _build_annex_hangar() -> void:
 		_cyl(_decor[0], "leg", foot, Vector3(x, y - SLAB - GIRDER, foot.z), 1.0, 12)
 		_cyl(_decor[0], "yellow", Vector3(x, -0.6, foot.z), Vector3(x, 3.0, foot.z), 1.05, 12, false)
 		_cyl_shape(posts, Vector3(x, (y - SLAB - GIRDER) * 0.5, foot.z), 1.0, y - SLAB - GIRDER + 3.0)
-		_beam(_decor[0], "leg", Vector3(x, 2.0, foot.z), Vector3(r.get_center().x, 2.0, r.end.y + 0.5), 0.5)
+		# Entretoise vers le poteau de l'hélipont, au sud, même x.
+		_beam(_decor[0], "leg", Vector3(x, 2.0, foot.z), Vector3(x, 2.0, ANNEX_HELI.position.y + 0.5), 0.5)
 	# Murs : ossature (poteaux tous les 4 m) et bardage ; obstacles.
 	var walls := _body("AnnexHangarWalls", 2, LAYER_SOLID)
 	var t := 0.3

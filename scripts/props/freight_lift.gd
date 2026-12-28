@@ -178,11 +178,21 @@ func _build() -> void:
 	post_color.emission_energy_multiplier = 0.4
 	var top: float = levels.max() + 3.0
 	var mast_z := -(SIZE + GAP + 0.4)
-	# Mât en treillis, du pied (dans l'eau) au-dessus du dernier pont.
+	# Mât en treillis, du pied (sous le premier pont) au-dessus du dernier,
+	# ancré au bord de chaque pont par deux entretoises qui longent la
+	# plate-forme.
+	var foot: float = levels.min() - 1.5
 	for x: float in [-0.4, 0.4]:
 		for z: float in [mast_z - 0.4, mast_z + 0.4]:
-			_beam(self, Vector3(x, -2.0, z), Vector3(x, top, z), 0.12, yellow)
-	var y := 0.0
+			_beam(self, Vector3(x, foot, z), Vector3(x, top, z), 0.12, yellow)
+	_beam(self, Vector3(0, foot, mast_z - 0.5), Vector3(0, foot, mast_z + 0.5), 0.5, steel)
+	for level in levels:
+		var tie := level - 0.45
+		for side: float in [-1.0, 1.0]:
+			var outer := side * (SIZE * 0.5 + 0.25)
+			_beam(self, Vector3(side * 0.4, tie, mast_z), Vector3(outer, tie, mast_z), 0.1, steel)
+			_beam(self, Vector3(outer, tie, mast_z), Vector3(outer, tie, 0.8), 0.1, steel)
+	var y := foot
 	while y < top:
 		_beam(self, Vector3(-0.4, y, mast_z - 0.4), Vector3(0.4, y + 1.0, mast_z + 0.4), 0.05, yellow)
 		y += 1.0
