@@ -8,6 +8,7 @@
 [ext_resource type="Script" path="res://scripts/props/oil_rig.gd" id="rig"]
 [ext_resource type="Script" path="res://scripts/props/requin_ship.gd" id="requin"]
 [ext_resource type="Script" path="res://scripts/props/shuttle_boat.gd" id="shuttle_boat"]
+[ext_resource type="Script" path="res://scripts/props/subsea_pipeline.gd" id="subsea_pipeline"]
 [ext_resource type="Script" path="res://scripts/props/hovercraft.gd" id="hovercraft"]
 [ext_resource type="Script" path="res://scripts/props/tiltrotor.gd" id="tiltrotor"]
 [ext_resource type="Script" path="res://scripts/props/defense_turret.gd" id="turret"]
@@ -189,6 +190,10 @@ script = ExtResource("shuttle_boat")
 hull_number = "L 3"
 stops = PackedVector3Array(30, 0.25, 43, 53, 0, 126.9)
 wait_time = 45.0
+
+[node name="Pipeline" type="Node3D" parent="NavigationRegion3D"]
+script = ExtResource("subsea_pipeline")
+points = PackedVector3Array(12, 0, 46, 12, 0, 95, 46, 0, 126)
 
 [node name="HovercraftDock" type="Node3D" parent="NavigationRegion3D"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -20, 0, 36)

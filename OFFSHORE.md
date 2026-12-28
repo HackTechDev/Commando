@@ -13,7 +13,6 @@ Chaque point a un numéro (section.point, puis une lettre pour les sous-points) 
 
 ## 2. Relier la piste au complexe
 
-- **2.2 Câble ou pipeline sous-marin** : reliant les deux plateformes ; un plongeur le suit pour s'orienter dans le noir, ou y pose une charge.
 - **2.3 Carte de mission complète** : la piste ajoutée à la carte de la mission d'otage (ou à une nouvelle), avec un objectif de chaque côté.
 
 ## 3. Missions

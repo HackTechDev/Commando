@@ -493,3 +493,16 @@ func test_shuttle_sails_to_the_airstrip() -> void:
 	await frames_until(func() -> bool: return not boat._sailing, 4800)
 	assert_eq(boat.stop_index, 1, "arrivée à la piste")
 	assert_true(boat.is_moored(), "amarrée")
+
+
+func test_pipeline_charge_by_a_swimmer() -> void:
+	await load_level(MAP)
+	var pipe := node("NavigationRegion3D/Pipeline") as SubseaPipeline
+	await frames(480)
+	var alpha := node("Units/Alpha") as Commando
+	alpha.global_position = pipe.junction_point() + Vector3(0.5, 0.0, 0.0)
+	await frames_until(func() -> bool: return pipe.planted, 600)
+	assert_true(pipe.planted, "charge posée à la nage")
+	pipe.fuse_left = 0.1
+	await frames(10)
+	assert_true(pipe.ruptured, "conduite crevée")

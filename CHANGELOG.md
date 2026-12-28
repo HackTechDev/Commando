@@ -3943,3 +3943,9 @@
 - `ShuttleBoat` : vedette qui fait seule la navette entre ses escales (`stops`), amarrée `wait_time` s à chacune ; on s'y cache à bord ; un opérateur à la barre la prend (vedette ordinaire).
 - Plateforme d'essai : navette entre l'appontement du complexe et celui de la piste, déplacé à l'est (loin de l'aéroglisseur).
 - Vedettes : l'eau sous un ouvrage posé sur la mer (piste flottante, Requin, pétrolier) n'est plus navigable (`Water.under_blocker`).
+
+## Conduite sous-marine
+
+- `SubseaPipeline` : conduite entre deux ouvrages, devinée sous la surface et jalonnée d'anodes qui luisent (plus fort la nuit) pour guider un nageur.
+- Collecteur sous une bouée jaune : un nageur y pose une charge en restant à côté ; elle saute 20 s plus tard (nappe et bouillonnement, bruit, `objective_id`).
+- Plateforme d'essai : conduite du ponton du complexe à l'appontement de la piste.
