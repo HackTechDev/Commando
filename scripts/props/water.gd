@@ -151,6 +151,16 @@ static func at(tree: SceneTree, point: Vector3) -> Water:
 	return best
 
 
+## Vrai si `point` est sous un ouvrage posé sur l'eau (piste flottante,
+## navire au mouillage, pétrolier : `SWIM_BLOCKERS`).
+static func under_blocker(tree: SceneTree, point: Vector3) -> bool:
+	var flat := Vector2(point.x, point.z)
+	for node in tree.get_nodes_in_group(SWIM_BLOCKERS):
+		if node.has_method(&"swim_footprint") and Geometry2D.is_point_in_polygon(flat, node.call(&"swim_footprint")):
+			return true
+	return false
+
+
 ## Fond du gué où se trouve `point` (m) ; 0 hors de l'eau ou en eau
 ## profonde.
 static func ford_at(tree: SceneTree, point: Vector3) -> float:

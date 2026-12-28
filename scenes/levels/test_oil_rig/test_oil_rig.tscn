@@ -7,6 +7,7 @@
 [ext_resource type="Script" path="res://scripts/props/water.gd" id="water"]
 [ext_resource type="Script" path="res://scripts/props/oil_rig.gd" id="rig"]
 [ext_resource type="Script" path="res://scripts/props/requin_ship.gd" id="requin"]
+[ext_resource type="Script" path="res://scripts/props/shuttle_boat.gd" id="shuttle_boat"]
 [ext_resource type="Script" path="res://scripts/props/hovercraft.gd" id="hovercraft"]
 [ext_resource type="Script" path="res://scripts/props/tiltrotor.gd" id="tiltrotor"]
 [ext_resource type="Script" path="res://scripts/props/defense_turret.gd" id="turret"]
@@ -181,6 +182,13 @@ airframe = 3
 tail_number = "R3"
 objective_id = &""
 ends_mission = false
+
+[node name="Shuttle" type="StaticBody3D" parent="NavigationRegion3D"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 40, 0, 70)
+script = ExtResource("shuttle_boat")
+hull_number = "L 3"
+stops = PackedVector3Array(30, 0.25, 43, 53, 0, 126.9)
+wait_time = 45.0
 
 [node name="HovercraftDock" type="Node3D" parent="NavigationRegion3D"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -20, 0, 36)

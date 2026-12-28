@@ -278,8 +278,9 @@ func _headlight_mounts() -> Array[Vector3]:
 ## Vrai si `point` est en eau profonde.
 func _deep(point: Vector3) -> bool:
 	var water := Water.at(get_tree(), point)
-	# Un haut-fond (`Reef`) : pas assez d'eau sous la quille.
-	return water != null and water.is_deep() and Reef.at(get_tree(), point) == null
+	# Un haut-fond (`Reef`) : pas assez d'eau sous la quille ; un ouvrage
+	# posé sur l'eau (piste flottante, navire) : on ne passe pas dessous.
+	return water != null and water.is_deep() and Reef.at(get_tree(), point) == null and not Water.under_blocker(get_tree(), point)
 
 
 ## Vrai si la vedette placée en `frame` flotte : milieu, étrave et poupe en

@@ -3937,3 +3937,9 @@
 
 - Disque jaune au pupitre de la cabine de la tour et au coffret électrique du pont : un opérateur qui y reste allume ou éteint les feux de la piste.
 - De nuit, piste éteinte : `OffshoreAirstrip.landing_problem` ; des renforts aéroportés (`Reinforcements`) qui devaient s'y poser font demi-tour.
+
+## Vedette de liaison
+
+- `ShuttleBoat` : vedette qui fait seule la navette entre ses escales (`stops`), amarrée `wait_time` s à chacune ; on s'y cache à bord ; un opérateur à la barre la prend (vedette ordinaire).
+- Plateforme d'essai : navette entre l'appontement du complexe et celui de la piste, déplacé à l'est (loin de l'aéroglisseur).
+- Vedettes : l'eau sous un ouvrage posé sur la mer (piste flottante, Requin, pétrolier) n'est plus navigable (`Water.under_blocker`).

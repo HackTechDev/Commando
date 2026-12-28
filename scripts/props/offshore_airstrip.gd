@@ -48,7 +48,7 @@ const HANGAR_SIZE := Vector3(30.0, 11.0, 14.0)
 const HANGAR_X: Array[float] = [-60.0, -18.0, 24.0]
 const TOWER := Vector3(78.0, 0.0, 15.0)
 ## Ponton et rampe d'accès (côté -Z).
-const PONTOON := Rect2(-52.0, -WIDTH * 0.5 - 13.4, 10.0, 6.0)
+const PONTOON := Rect2(18.0, -WIDTH * 0.5 - 13.4, 10.0, 6.0)
 const PONTOON_Y := 1.6
 const RAMP_WIDTH := 3.0
 const SWIM_MARGIN := 0.6

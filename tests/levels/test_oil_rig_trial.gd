@@ -480,3 +480,16 @@ func test_airstrip_lights_switch_from_power_box() -> void:
 	(node("Units/Alpha") as Commando).global_position = strip.to_global(OffshoreAirstrip.SWITCH_BOX)
 	await frames_until(func() -> bool: return not strip.runway_lit, 240)
 	assert_false(strip.runway_lit, "balisage éteint depuis le coffret")
+
+
+func test_shuttle_sails_to_the_airstrip() -> void:
+	await load_level(MAP)
+	var boat := node("NavigationRegion3D/Shuttle") as ShuttleBoat
+	await frames(30)
+	assert_eq(boat._berths.size(), 2, "deux escales")
+	assert_true(boat.is_moored(), "à quai au départ")
+	boat._wait_left = 0.1
+	await frames_until(func() -> bool: return boat._sailing, 60)
+	await frames_until(func() -> bool: return not boat._sailing, 4800)
+	assert_eq(boat.stop_index, 1, "arrivée à la piste")
+	assert_true(boat.is_moored(), "amarrée")
