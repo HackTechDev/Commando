@@ -3964,3 +3964,7 @@
 ## Vue subjective : décor entier
 
 - En vue subjective (première ou troisième personne), plus aucune coupe : ponts du complexe pétrolier et de la plateforme de production, Requin, hangars et tour de la piste, immeubles à étages, convertible, Prometheus et Mantis restent entiers ; la coupe revient en quittant la vue.
+
+## Curseur par défaut
+
+- La flèche du système est remplacée, dès le lancement, par une flèche claire à contour sombre, dessinée comme les autres curseurs (`GameCursor.Kind.DEFAULT`, `GameCursor.install`).

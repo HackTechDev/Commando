@@ -19,6 +19,7 @@ var path: String = PATH
 func _ready() -> void:
 	_config.load(path)
 	apply()
+	GameCursor.install()
 
 
 ## Bascule sur le fichier `file` (relu ; vide s'il n'existe pas).

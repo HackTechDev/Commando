@@ -3,8 +3,9 @@ extends RefCounted
 ## Curseurs contextuels, dessinés par code (32 × 32, contour sombre) :
 ## tir sur un ennemi, attaque au corps à corps ou lancer, escalade d'une
 ## caisse ou d'un toit, prise d'une caisse, ordres au VIP, grappin, lieu
-## inaccessible.
-## `apply` remplace le curseur flèche du système (`Kind.DEFAULT` le rétablit).
+## inaccessible ; et la flèche ordinaire (`Kind.DEFAULT`), claire, qui
+## remplace celle du système dès le lancement (`install`).
+## `apply` change le curseur affiché.
 
 enum Kind { DEFAULT, ATTACK, MELEE, THROW, GRENADE, CLIMB, CRATE, ORDERS, FORBIDDEN, GRAPPLE }
 
@@ -12,7 +13,11 @@ const SIZE := 32
 const CENTER := Vector2(16, 16)
 const OUTLINE := Color(0.02, 0.03, 0.04, 0.9)
 
+## Flèche ordinaire : contour (pointe en haut à gauche, sur le point actif).
+const ARROW := [Vector2(3, 2), Vector2(3, 24), Vector2(9, 18.5), Vector2(13, 28), Vector2(17, 26.2), Vector2(13, 17), Vector2(21, 17)]
+
 const COLORS := {
+	Kind.DEFAULT: Color(0.93, 0.95, 0.88),
 	Kind.ATTACK: Color(1.0, 0.28, 0.22),
 	Kind.MELEE: Color(0.8, 0.45, 1.0),
 	Kind.THROW: Color(0.8, 0.45, 1.0),
@@ -28,6 +33,14 @@ static var _textures: Dictionary = {}
 static var _current: Kind = Kind.DEFAULT
 
 
+## Pose la flèche ordinaire à la place de celle du système (au lancement).
+static func install() -> void:
+	if DisplayServer.get_name() == "headless":
+		return
+	_current = Kind.DEFAULT
+	Input.set_custom_mouse_cursor(texture(Kind.DEFAULT), Input.CURSOR_ARROW, hotspot(Kind.DEFAULT))
+
+
 ## Curseur affiché.
 static func current() -> Kind:
 	return _current
@@ -38,15 +51,17 @@ static func apply(kind: Kind) -> void:
 	if kind == _current:
 		return
 	_current = kind
-	if kind == Kind.DEFAULT:
-		Input.set_custom_mouse_cursor(null, Input.CURSOR_ARROW)
-		return
 	Input.set_custom_mouse_cursor(texture(kind), Input.CURSOR_ARROW, hotspot(kind))
 
 
-## Point actif : le centre, sauf pour la flèche d'escalade (sa pointe).
+## Point actif : le centre, sauf pour les flèches (leur pointe).
 static func hotspot(kind: Kind) -> Vector2:
-	return Vector2(16, 3) if kind == Kind.CLIMB else CENTER
+	match kind:
+		Kind.CLIMB:
+			return Vector2(16, 3)
+		Kind.DEFAULT:
+			return ARROW[0]
+	return CENTER
 
 
 ## Image du curseur `kind` (calculée une fois).
@@ -56,12 +71,16 @@ static func texture(kind: Kind) -> Texture2D:
 	return _textures[kind]
 
 
-## Formes du curseur : segments [a, b] et cercles [centre, rayon].
+## Formes du curseur : segments [a, b], cercles [centre, rayon], points
+## pleins et polygones pleins.
 static func _shapes(kind: Kind) -> Dictionary:
 	var segments: Array = []
 	var rings: Array = []
 	var dots: Array = []
+	var polygons: Array = []
 	match kind:
+		Kind.DEFAULT:
+			polygons.append(PackedVector2Array(ARROW))
 		Kind.ATTACK:
 			rings.append([CENTER, 9.0])
 			for d: Vector2 in [Vector2.UP, Vector2.DOWN, Vector2.LEFT, Vector2.RIGHT]:
@@ -111,7 +130,7 @@ static func _shapes(kind: Kind) -> Dictionary:
 		Kind.FORBIDDEN:
 			rings.append([CENTER, 11.0])
 			segments.append([CENTER + Vector2(-7.5, 7.5), CENTER + Vector2(7.5, -7.5)])
-	return {"segments": segments, "rings": rings, "dots": dots}
+	return {"segments": segments, "rings": rings, "dots": dots, "polygons": polygons}
 
 
 static func _draw(kind: Kind) -> Image:
@@ -142,6 +161,11 @@ static func _distance(p: Vector2, shapes: Dictionary) -> float:
 		best = minf(best, absf(p.distance_to(ring[0]) - ring[1]))
 	for dot: Array in shapes["dots"]:
 		best = minf(best, maxf(p.distance_to(dot[0]) - dot[1], 0.0))
+	for polygon: PackedVector2Array in shapes["polygons"]:
+		if Geometry2D.is_point_in_polygon(p, polygon):
+			return 0.0
+		for i in polygon.size():
+			best = minf(best, _segment_distance(p, polygon[i], polygon[(i + 1) % polygon.size()]))
 	return best
 
 
