@@ -3909,3 +3909,10 @@
 ## Piste d'atterrissage flottante
 
 - `OffshoreAirstrip` : plateforme de 220 × 46 m sur flotteurs, piste peinte (seuils, axe, marques de toucher) et balisée, trois hangars ouverts sur le côté avec leurs lignes de roulage, tour de contrôle ; appontement à hauteur de bastingage et rampe d'accès. Placée au sud de la plateforme d'essai.
+
+## Navire-base Requin
+
+- `RequinModel` : catamaran furtif de 185 × 51 m d'après les images de référence (étraves perce-vagues, superstructure à facettes, passerelle vitrée, pyramide et mât, pont d'envol arrière).
+- `RequinShip` : navire praticable sur trois niveaux (`RequinInterior`) : quartiers d'équipage (infirmerie, cabines, sanitaires, cuisine, carré, salle de repos), passerelle (poste de commandement, opérations, cabine du commandant, transmissions, briefing), soute ; deux escaliers ; coupe quand un opérateur est dedans.
+- `AircraftLift` : trois ascenseurs montent les Stingray de la soute aux aires de pose, ou les y redescendent (poste au sol de la soute ; un ordre de décollage dans la soute monte d'abord l'appareil).
+- Plateforme d'essai : le Requin remplace la vedette, avec trois Stingray dans sa soute.

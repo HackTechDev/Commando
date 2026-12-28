@@ -1,7 +1,7 @@
 extends LevelTest
 ## Essai du complexe pétrolier : sans ennemi armé (stand de tir), en plein jour ; bloc
 ## d'habitation à étages, armurerie, machinerie, tourelles de défense,
-## plateformes armées, hélipont du convertible, aéroglisseur et vedette à quai,
+## plateformes armées, hélipont du convertible, aéroglisseur et navire-base Requin,
 ## grue de l'annexe, pétrolier amarré.
 
 const MAP := "res://scenes/levels/test_oil_rig/test_oil_rig.tscn"
@@ -29,7 +29,7 @@ func test_map_is_a_daylight_trial_without_armed_enemies() -> void:
 	var info := LevelCatalog.find((level as LevelRoot).level_key())
 	assert_true(info != null and info.test, "carte d'essai")
 	assert_not_null(level.find_child("Hovercraft", true, false), "aéroglisseur")
-	assert_true((node("NavigationRegion3D/Vedette") as PatrolBoat).is_moored(), "vedette à quai")
+	assert_not_null(node("NavigationRegion3D/Requin") as RequinShip, "navire-base au mouillage")
 
 
 func test_crewed_turret_shoots_the_range_targets() -> void:
@@ -420,3 +420,23 @@ func test_airstrip_is_walkable_from_its_pontoon() -> void:
 		var path := NavigationServer3D.map_get_path(map, pontoon, hangar, true, 1)
 		assert_gt(path.size(), 1, "chemin vers le hangar %d" % int(x))
 		assert_lt(path[path.size() - 1].distance_to(hangar), 1.0, "jusque dans le hangar %d" % int(x))
+
+
+func test_requin_decks_and_lifts() -> void:
+	await load_level(MAP)
+	var ship := node("NavigationRegion3D/Requin") as RequinShip
+	await frames(480)
+	var map := ship.get_world_3d().navigation_map
+	var hold := ship.to_global(Vector3(-15.0, RequinModel.MAIN, 40.0))
+	for local: Vector3 in [Vector3(0, RequinModel.MAIN, -55), Vector3(12, RequinModel.MAIN, -24), Vector3(0, RequinModel.BRIDGE, -40), Vector3(14, RequinModel.TOP, 60)]:
+		var goal := ship.to_global(local)
+		var path := NavigationServer3D.map_get_path(map, hold, goal, true, 1)
+		assert_gt(path.size(), 1, "chemin vers %s" % local)
+		assert_lt(path[path.size() - 1].distance_to(goal), 1.0, "jusqu'à %s" % local)
+	assert_eq(ship.lifts.size(), 3, "trois ascenseurs")
+	var lift := ship.lifts[0]
+	assert_true(lift.holds(lift.aircraft), "Stingray garé dans la soute")
+	assert_true(lift.toggle(), "on le monte")
+	await frames_until(func() -> bool: return not lift.is_towing(), 900)
+	assert_almost_eq(lift.aircraft.global_position.y, ship.to_global(Vector3(0, RequinModel.TOP, 0)).y, 0.05, "sur le pont d'envol")
+	assert_false(lift.holds(lift.aircraft))
