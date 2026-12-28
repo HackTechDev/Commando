@@ -3927,3 +3927,8 @@
 - Premier hangar : établis sous une mezzanine (rampe, bureau vitré du chef d'escale) où l'on prend le registre des vols (`FlightLog`, compte comme des documents).
 - Deuxième : avion en maintenance sous bâche, servantes, escabeau ; troisième : caisses, chariot à bagages, fûts de kérosène qui sautent à une explosion (`FuelDrums`).
 - Deux mécaniciens civils (règle des ouvriers) sur la plateforme d'essai ; le haut des murs et le toit d'un hangar s'effacent quand un opérateur y entre.
+
+## Piste d'atterrissage : tour de contrôle praticable
+
+- Escalier extérieur de quatre volées autour du fût, cabine vitrée (pupitres face à la piste, radio) dont le haut s'efface quand on y entre.
+- Un opérateur dans la cabine, plus aucun garde debout : tour prise (`tower_objective`), balisage de la piste éteint, radio de l'aérodrome (`radio_call`) coupée.

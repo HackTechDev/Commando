@@ -455,3 +455,18 @@ func test_airstrip_hangar_contents() -> void:
 	Explosion.detonate(strip, drums.global_position + Vector3(3.0, 0.5, 0.0), 4.0, 50.0, 30.0)
 	await frames(10)
 	assert_true(drums.exploded, "les fûts sautent")
+
+
+func test_airstrip_tower_is_walkable_and_taken() -> void:
+	await load_level(MAP)
+	var strip := node("NavigationRegion3D/Airstrip") as OffshoreAirstrip
+	await frames(480)
+	var map := strip.get_world_3d().navigation_map
+	var cab := strip.to_global(Vector3(OffshoreAirstrip.TOWER.x + 1.0, OffshoreAirstrip.CAB_Y, OffshoreAirstrip.TOWER.z + 1.0))
+	var path := NavigationServer3D.map_get_path(map, strip.to_global(Vector3(60, OffshoreAirstrip.DECK_Y, 0)), cab, true, 1)
+	assert_gt(path.size(), 1, "chemin vers la cabine")
+	assert_lt(path[path.size() - 1].distance_to(cab), 1.0, "jusqu'en haut")
+	(node("Units/Alpha") as Commando).global_position = cab
+	await frames_until(func() -> bool: return strip.tower_taken, 120)
+	assert_true(strip.tower_taken, "tour prise")
+	assert_false(strip.runway_lit, "balisage éteint")

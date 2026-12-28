@@ -17,6 +17,13 @@ extends Node3D
 ## des murs et le toit d'un hangar (`Shell`) s'effacent quand un opérateur
 ## est dedans.
 ##
+## Tour de contrôle praticable : un escalier extérieur de quatre volées
+## tourne autour du fût jusqu'à la cabine vitrée (pupitres, radio). Un
+## opérateur dans la cabine, plus aucun garde debout : la tour est prise
+## (`tower_taken`) ; le balisage de la piste s'éteint, la radio de
+## l'aérodrome (`radio_call`) ne peut plus appeler de renforts, et l'objectif
+## `tower_objective` est rempli.
+##
 ## Pont, rampe, ponton : sol (marche, clics) ; murs, tour : obstacles.
 ##
 ## Repère : centre de la plateforme au niveau de la mer ; piste selon x.
@@ -47,6 +54,24 @@ const MEZZANINE := Rect2(-74.0, 15.5, 12.6, 7.0)
 const MEZZANINE_Y := DECK_Y + 3.6
 const MEZZ_RAMP := Rect2(-63.0, 9.5, 1.4, 6.0)
 const CHECK_INTERVAL := 0.15
+## Tour : demi-côté du fût, largeur de l'escalier, hauteur d'une volée,
+## plancher et hauteur de la cabine.
+const TOWER_HALF := 3.0
+const TOWER_STAIR := 1.4
+const TOWER_FLIGHT := 3.0
+const CAB_Y := DECK_Y + 4.0 * TOWER_FLIGHT
+const CAB_HEIGHT := 3.2
+const CAB_HALF := TOWER_HALF + TOWER_STAIR
+
+## Rempli quand la tour est prise (vide : aucun).
+@export var tower_objective: StringName = &""
+## Renforts que la radio de l'aérodrome appelle ; prendre la tour les coupe.
+@export var radio_call: Reinforcements
+
+var tower_taken: bool = false
+var runway_lit: bool = true
+var _tower_shell: Node3D
+var _edge_lights: Node3D
 
 var _materials: Dictionary = {}
 var _shells: Array[Node3D] = []
@@ -86,6 +111,7 @@ func _ready() -> void:
 	_build_access()
 	if not Engine.is_editor_hint():
 		add_to_group(Water.SWIM_BLOCKERS)
+		add_to_group(QuickSave.GROUP)
 
 
 ## Emprise retirée de la zone de nage (`Water`) : le pont, avec la rampe et
@@ -155,6 +181,7 @@ func _build_lights() -> void:
 	var lights := Node3D.new()
 	lights.name = "EdgeLights"
 	add_child(lights)
+	_edge_lights = lights
 	var white := _glow(Color(1.0, 0.95, 0.8))
 	var green := _glow(Color(0.2, 1.0, 0.3))
 	var red := _glow(Color(1.0, 0.15, 0.1))
@@ -322,6 +349,13 @@ func _process(delta: float) -> void:
 				inside[k] = true
 	for k in _shells.size():
 		_shells[k].visible = not inside[k]
+	var in_cab := false
+	for node in get_tree().get_nodes_in_group(&"commandos"):
+		if in_tower_cab((node as Node3D).global_position):
+			in_cab = true
+	if _tower_shell:
+		_tower_shell.visible = not in_cab
+	_check_tower()
 
 
 ## Hangar où se trouve `point` (monde), -1 : dehors.
@@ -335,16 +369,128 @@ func hangar_at(point: Vector3) -> int:
 	return -1
 
 
+## Coin `k` (0 à 3, sens trigonométrique depuis le coin -X -Z) de
+## l'escalier de la tour, au milieu de la volée (x, z locaux à la tour).
+static func tower_corner(k: int) -> Vector2:
+	var h := TOWER_HALF + TOWER_STAIR * 0.5
+	return [Vector2(-h, -h), Vector2(h, -h), Vector2(h, h), Vector2(-h, h)][k % 4]
+
+
 func _build_tower() -> void:
 	var body := _body("Tower", LAYER_SOLID)
+	var floor_body := _body("TowerStairs", LAYER_FLOOR)
 	var base := Vector3(TOWER.x, DECK_Y, TOWER.z)
-	_box(body, Vector3(5.0, 12.0, 5.0), base + Vector3(0, 6.0, 0), "wall", true)
-	_box(body, Vector3(7.0, 3.0, 7.0), base + Vector3(0, 13.5, 0), "glass", false)
-	_box(body, Vector3(7.6, 0.4, 7.6), base + Vector3(0, 15.2, 0), "roof", false)
-	_box(body, Vector3(7.6, 0.3, 7.6), base + Vector3(0, 12.0, 0), "roof", false)
-	_box(body, Vector3(0.15, 4.0, 0.15), base + Vector3(2.0, 17.4, 2.0), "steel", false)
+	_box(body, Vector3(2.0 * TOWER_HALF, CAB_Y - DECK_Y, 2.0 * TOWER_HALF), base + Vector3(0, (CAB_Y - DECK_Y) * 0.5, 0), "wall", true)
+	# Quatre volées autour du fût, paliers aux coins.
+	for k in 4:
+		var a := tower_corner(k)
+		var b := tower_corner(k + 1)
+		var y0 := DECK_Y + k * TOWER_FLIGHT
+		var along := (b - a).normalized()
+		var run := a.distance_to(b) - TOWER_STAIR
+		var start := a + along * TOWER_STAIR * 0.5
+		var mid := start + along * run * 0.5
+		var slope := atan2(TOWER_FLIGHT, run)
+		var yaw := atan2(along.x, along.y)
+		var tilt := Basis(Vector3.UP, yaw) * Basis(Vector3.RIGHT, -slope)
+		_box(floor_body, Vector3(TOWER_STAIR, 0.25, run / cos(slope) + 0.3), Vector3(base.x + mid.x, y0 + TOWER_FLIGHT * 0.5 - 0.12, base.z + mid.y), "steel", true, tilt)
+		# Limon extérieur et main courante.
+		var out := Vector2(-along.y, along.x)
+		if out.dot(mid) < 0.0:
+			out = -out
+		var rail := mid + out * TOWER_STAIR * 0.5
+		_box(body, Vector3(0.08, 0.08, run / cos(slope)), Vector3(base.x + rail.x, y0 + TOWER_FLIGHT * 0.5 + 1.0, base.z + rail.y), "yellow", false, tilt)
+		if k < 3:
+			var landing := tower_corner(k + 1)
+			_box(floor_body, Vector3(TOWER_STAIR, 0.25, TOWER_STAIR), Vector3(base.x + landing.x, y0 + TOWER_FLIGHT - 0.12, base.z + landing.y), "steel", true)
+	# Cabine : plancher (percé au-dessus de la dernière volée), allège,
+	# vitrage, toit ; le haut s'efface quand un opérateur y est.
+	var hole := Rect2(-CAB_HALF, -TOWER_HALF, TOWER_STAIR, 2.0 * CAB_HALF - TOWER_STAIR)
+	for rect in RequinModel.split(Rect2(-CAB_HALF, -CAB_HALF, 2.0 * CAB_HALF, 2.0 * CAB_HALF), [hole]):
+		_box(floor_body, Vector3(rect.size.x, 0.3, rect.size.y), Vector3(base.x + rect.get_center().x, CAB_Y - 0.15, base.z + rect.get_center().y), "roof", true)
+	_tower_shell = Node3D.new()
+	_tower_shell.name = "TowerShell"
+	add_child(_tower_shell)
+	for side in 4:
+		var a := Vector2(-CAB_HALF, -CAB_HALF).rotated(-PI * 0.5 * side)
+		var b := Vector2(CAB_HALF, -CAB_HALF).rotated(-PI * 0.5 * side)
+		var mid := (a + b) * 0.5
+		var size := Vector3(absf(b.x - a.x) + 0.1, 0.0, absf(b.y - a.y) + 0.1)
+		_box(body, size + Vector3(0, 1.0, 0), Vector3(base.x + mid.x, CAB_Y + 0.5, base.z + mid.y), "wall", true)
+		var shape := CollisionShape3D.new()
+		var box := BoxShape3D.new()
+		box.size = size + Vector3(0, CAB_HEIGHT - 1.0, 0)
+		shape.shape = box
+		shape.position = Vector3(base.x + mid.x, CAB_Y + 1.0 + (CAB_HEIGHT - 1.0) * 0.5, base.z + mid.y)
+		body.add_child(shape)
+		_box(_tower_shell, size + Vector3(0, CAB_HEIGHT - 1.0, 0), shape.position, "glass", false)
+	_box(_tower_shell, Vector3(2.0 * CAB_HALF + 0.8, 0.4, 2.0 * CAB_HALF + 0.8), base + Vector3(0, CAB_Y + CAB_HEIGHT + 0.2 - DECK_Y, 0), "roof", false)
+	_box(_tower_shell, Vector3(0.15, 4.0, 0.15), base + Vector3(2.0, CAB_Y + CAB_HEIGHT + 2.4 - DECK_Y, 2.0), "steel", false)
 	# Manche à air au bout du mât.
-	_box(body, Vector3(0.6, 0.6, 2.2), base + Vector3(2.0, 19.2, 3.1), "float", false)
+	_box(_tower_shell, Vector3(0.6, 0.6, 2.2), base + Vector3(2.0, CAB_Y + CAB_HEIGHT + 4.2 - DECK_Y, 3.1), "float", false)
+	# Pupitres face à la piste, radio de l'aérodrome.
+	var cab := Vector3(base.x, CAB_Y, base.z)
+	for k in 3:
+		_box(body, Vector3(2.0, 0.9, 0.8), cab + Vector3(-2.2 + k * 2.2, 0.45, -CAB_HALF + 0.7), "dark", true)
+		_box(body, Vector3(1.6, 0.6, 0.06), cab + Vector3(-2.2 + k * 2.2, 1.25, -CAB_HALF + 0.45), "glass", false)
+	_box(body, Vector3(0.8, 1.4, 2.0), cab + Vector3(CAB_HALF - 0.6, 0.7, 1.0), "steel", true)
+	_box(body, Vector3(0.06, 0.3, 0.6), cab + Vector3(CAB_HALF - 1.03, 1.2, 1.0), "red", false)
+	if not Engine.is_editor_hint():
+		var light := OmniLight3D.new()
+		light.light_color = Color(0.85, 0.95, 1.0)
+		light.light_energy = 0.8
+		light.omni_range = 8.0
+		light.position = cab + Vector3(0, 2.6, 0)
+		_tower_shell.add_child(light)
+
+
+## Vrai si `point` (monde) est dans la cabine de la tour.
+func in_tower_cab(point: Vector3) -> bool:
+	var local := to_local(point) - Vector3(TOWER.x, 0.0, TOWER.z)
+	return absf(local.x) < CAB_HALF and absf(local.z) < CAB_HALF and local.y > CAB_Y - 0.5 and local.y < CAB_Y + CAB_HEIGHT
+
+
+## Allume ou éteint le balisage de la piste.
+func set_runway_lights(lit: bool) -> void:
+	runway_lit = lit
+	if _edge_lights:
+		_edge_lights.visible = lit
+
+
+## Tour prise : un opérateur dans la cabine, aucun garde debout dedans.
+func _check_tower() -> void:
+	if tower_taken:
+		return
+	var taker: Commando = null
+	for node in get_tree().get_nodes_in_group(&"commandos"):
+		var unit := node as Commando
+		if unit and not unit.is_dead and in_tower_cab(unit.global_position):
+			taker = unit
+			break
+	if taker == null:
+		return
+	for node in get_tree().get_nodes_in_group(&"enemies"):
+		var enemy := node as Enemy
+		if enemy and not enemy.is_dead and enemy.state != Enemy.State.STUNNED and in_tower_cab(enemy.global_position):
+			return
+	tower_taken = true
+	set_runway_lights(false)
+	var cut := ""
+	if radio_call and radio_call.is_counting():
+		radio_call.cancel()
+		cut = " L'appel de renforts est coupé."
+	EventBus.radio_message.emit("%s : « Tour de contrôle prise. Balisage éteint, radio de l'aérodrome coupée.%s »" % [taker.display_name, cut])
+	if tower_objective != &"":
+		EventBus.objective_completed.emit(tower_objective)
+
+
+func save_state() -> Dictionary:
+	return {"tower_taken": tower_taken, "runway_lit": runway_lit}
+
+
+func load_state(data: Dictionary) -> void:
+	tower_taken = data.get("tower_taken", false)
+	set_runway_lights(data.get("runway_lit", true))
 
 
 func _build_access() -> void:
