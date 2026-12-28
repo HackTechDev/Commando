@@ -521,3 +521,25 @@ func test_production_platform_five_decks_linked() -> void:
 	assert_eq(pf.level_at(pf.to_global(Vector3(0.0, ProductionPlatform.LEVELS[2] + 0.1, 0.0))), 2, "pont des machines")
 	pf._apply_cut(1)
 	assert_false(pf._levels[3].visible, "ponts du dessus effacés")
+
+
+func test_first_person_keeps_decks_whole() -> void:
+	await load_level(MAP)
+	var ship := node("NavigationRegion3D/Requin") as RequinShip
+	var pf := node("NavigationRegion3D/ProductionPlatform") as ProductionPlatform
+	var alpha := node("Units/Alpha") as Commando
+	var bravo := node("Units/Bravo") as Commando
+	alpha.global_position = ship.to_global(Vector3(-15.0, RequinModel.MAIN + 0.1, 40.0))
+	bravo.global_position = pf.to_global(Vector3(0.0, ProductionPlatform.LEVELS[1] + 0.1, 10.0))
+	var picked: Array[Commando] = [alpha]
+	SelectionManager.select(picked)
+	await frames(60)
+	assert_true(ship._top_floor.get_meta(OcclusionFader.FADED_META, false), "Requin coupé vu de dessus")
+	assert_false(pf._levels[3].visible, "plateforme coupée vu de dessus")
+	FirstPersonView.toggle(alpha)
+	await frames(60)
+	assert_false(ship._top_floor.get_meta(OcclusionFader.FADED_META, false), "Requin entier en vue subjective")
+	assert_true(pf._levels[3].visible, "plateforme entière en vue subjective")
+	FirstPersonView.toggle(alpha)
+	await frames(60)
+	assert_false(pf._levels[3].visible, "coupe rétablie")

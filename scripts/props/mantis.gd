@@ -491,7 +491,8 @@ func _physics_process(delta: float) -> void:
 			if unit and not unit.is_dead and contains(unit.global_position + Vector3.UP * 0.3):
 				occupied = true
 				_check_logbook(unit)
-		is_cut = occupied
+		# Vue subjective : la coque reste entière.
+		is_cut = occupied and not OcclusionFader.first_person
 	var goal := 1.0 if is_cut else 0.0
 	if not is_equal_approx(_fade, goal):
 		_fade = move_toward(_fade, goal, delta / FADE_TIME)

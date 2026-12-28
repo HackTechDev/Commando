@@ -3960,3 +3960,7 @@
 ## Plateforme d'essai agrandie
 
 - Mer, fond, zone de navigation et limites de la caméra agrandis d'environ 60 m de chaque côté (586 × 560 m de mer).
+
+## Vue subjective : décor entier
+
+- En vue subjective (première ou troisième personne), plus aucune coupe : ponts du complexe pétrolier et de la plateforme de production, Requin, hangars et tour de la piste, immeubles à étages, convertible, Prometheus et Mantis restent entiers ; la coupe revient en quittant la vue.

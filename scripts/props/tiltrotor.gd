@@ -3070,7 +3070,8 @@ func _physics_process(delta: float) -> void:
 	# Plus personne à bord : la prochaine fois, la coque s'estompe d'office.
 	if not aboard:
 		hull_opaque = false
-	var cut := aboard and not hull_opaque
+	# Vue subjective : la coque reste opaque.
+	var cut := aboard and not hull_opaque and not OcclusionFader.first_person
 	if cut != model.is_cut():
 		model.set_cutaway(cut)
 	_settle_passengers()

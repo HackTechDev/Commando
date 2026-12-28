@@ -1132,7 +1132,7 @@ func _update_cut(delta: float) -> void:
 			if unit and not unit.is_dead and contains(unit.global_position + Vector3.UP * 0.3):
 				occupied = true
 				break
-		is_cut = occupied and not destroyed and not away
+		is_cut = occupied and not destroyed and not away and not OcclusionFader.first_person
 	var goal := PrometheusModel.HOLD_FLOOR + PrometheusModel.CUT_ABOVE if is_cut else CUT_TOP
 	var current := model.cut_height if is_finite(model.cut_height) else CUT_TOP
 	if not is_equal_approx(current, goal):

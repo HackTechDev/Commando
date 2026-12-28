@@ -365,13 +365,14 @@ func _process(delta: float) -> void:
 			if absf(local.x - HANGAR_X[k]) < HANGAR_SIZE.x * 0.5:
 				inside[k] = true
 	for k in _shells.size():
-		_shells[k].visible = not inside[k]
+		# Vue subjective : les hangars restent entiers.
+		_shells[k].visible = not inside[k] or OcclusionFader.first_person
 	var in_cab := false
 	for node in get_tree().get_nodes_in_group(&"commandos"):
 		if in_tower_cab((node as Node3D).global_position):
 			in_cab = true
 	if _tower_shell:
-		_tower_shell.visible = not in_cab
+		_tower_shell.visible = not in_cab or OcclusionFader.first_person
 	_check_tower()
 	_watch_switches()
 

@@ -2116,6 +2116,9 @@ func load_state(data: Dictionary) -> void:
 ## Niveau à afficher en coupe : le plus bas pont couvert où se trouve un
 ## opérateur, borné par le niveau de vue choisi ; -1 : aucun.
 func _wanted_cut() -> int:
+	# Vue subjective : le complexe reste entier.
+	if OcclusionFader.first_person:
+		return -1
 	var level := -1
 	for node in get_tree().get_nodes_in_group(&"commandos"):
 		var unit := node as Commando
@@ -2650,7 +2653,7 @@ func _update_hangar() -> void:
 		if ANNEX_HANGAR.has_point(Vector2(local.x, local.z)) and local.y > UPPER_Y - 0.6 and local.y < UPPER_Y + HANGAR_HEIGHT:
 			inside = true
 			break
-	hangar_shell.visible = not inside
+	hangar_shell.visible = not inside or OcclusionFader.first_person
 
 
 ## Hangar du convertible au nord de l'hélipont de l'annexe : dalle dans le

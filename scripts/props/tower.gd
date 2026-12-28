@@ -425,6 +425,9 @@ func _physics_process(delta: float) -> void:
 ## Étage à afficher en coupe : le plus bas occupé par un opérateur (le toit
 ## ne coupe rien), borné par le niveau de vue choisi ; -1 : aucun.
 func _wanted_cut() -> int:
+	# Vue subjective : l'immeuble reste entier.
+	if OcclusionFader.first_person:
+		return -1
 	var level := -1
 	for node in get_tree().get_nodes_in_group(&"commandos"):
 		var unit := node as Commando

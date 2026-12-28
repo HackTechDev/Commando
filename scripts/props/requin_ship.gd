@@ -251,7 +251,8 @@ func _process(delta: float) -> void:
 			level = here
 		elif selected == chosen:
 			level = maxi(level, here)
-	_apply_cut(level)
+	# Vue subjective : le navire reste entier.
+	_apply_cut(0 if OcclusionFader.first_person else level)
 
 
 ## 0 : vu du dehors ; 1 : coupe au pont principal ; 2 : à la passerelle.

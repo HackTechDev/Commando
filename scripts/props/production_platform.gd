@@ -427,7 +427,8 @@ func _process(delta: float) -> void:
 			level = here
 		elif selected == chosen:
 			level = maxi(level, here)
-	_apply_cut(level)
+	# Vue subjective : la plateforme reste entière.
+	_apply_cut(-1 if OcclusionFader.first_person else level)
 
 
 ## Ponts au-dessus de `level` effacés (-1 : tout affiché).
