@@ -5,9 +5,10 @@ extends FacetModel
 ## `CommandoAsset/vehicles/requin`, construit en code et agrandi pour porter
 ## trois convertibles (1 unité = 1 m, environ 185 × 51 m) :
 ##
-## - deux coques à étrave perce-vagues (pointe au ras de l'eau, arête du
-##   pont qui recule), flancs à facettes et bouchain saillant, réunies par
-##   une structure dont l'avant forme une voûte en V ;
+## - deux coques à étrave perce-vagues inversée (pointe à la flottaison,
+##   arête du haut et pied qui reculent), avant haut à facettes, bouchain
+##   saillant et flancs rentrants au-dessus, réunies par une structure dont
+##   l'avant forme un chevron plongeant vers une voûte en ogive ;
 ## - plage avant avec la tourelle furtive du canon ;
 ## - superstructure à flancs rentrants : passerelle vitrée en bandeau,
 ##   pyramide de veille sur le toit, mât à plateformes et dôme radar ;
@@ -34,8 +35,16 @@ const BOW := -95.0
 const STERN := 90.0
 ## Structure entre les coques : dessous, avant de la voûte.
 const DECK_UNDER := 4.5
-const ARCH_FRONT := -64.0
+const ARCH_FRONT := -60.0
 const ARCH_BACK := -52.0
+## Voûte avant entre les coques : hauteur au pied (contre les coques) et au
+## sommet ; avant de la plage en chevron : pointe et coins (contre les
+## coques, puis au bord).
+const ARCH_SIDE_Y := 2.4
+const ARCH_TOP_Y := 6.4
+const CHEVRON_TIP := -67.0
+const CHEVRON_SIDE := -63.5
+const FOREDECK_SIDE := -61.0
 ## Superstructure : avant (pied, à la passerelle), arrière ; demi-largeur au
 ## pont principal et au toit ; vitrage de la passerelle.
 const HOUSE_FRONT := -50.0
@@ -105,12 +114,14 @@ func _build() -> void:
 
 # --- Coques ---------------------------------------------------------------------
 
-## Couple d'une coque à `z` : demi-largeur en haut, haut du pont, fond.
-func _hull_ring(center: float, z: float, half: float, top: float, keel: float) -> PackedVector3Array:
-	var knuckle := minf(KNUCKLE_Y, top - 0.3)
+## Couple d'une coque à `z` : demi-largeur au bouchain `knuckle`, haut du
+## pont `top`, fond `keel`, part `tuck` de la demi-largeur gardée au pont
+## (flancs rentrants au-dessus du bouchain).
+func _hull_ring(center: float, z: float, knuckle: float, top: float, keel: float, tuck: float) -> PackedVector3Array:
+	var chine := minf(KNUCKLE_Y, top * 0.42)
 	var flat: Array[Vector2] = [
-		Vector2(half, top), Vector2(half + 0.9 * half / HULL_HALF, knuckle), Vector2(half * 0.82, 0.0), Vector2(half * 0.35, keel * 0.85), Vector2(0.0, keel),
-		Vector2(-half * 0.35, keel * 0.85), Vector2(-half * 0.82, 0.0), Vector2(-(half + 0.9 * half / HULL_HALF), knuckle), Vector2(-half, top),
+		Vector2(knuckle * tuck, top), Vector2(knuckle, chine), Vector2(knuckle * 0.73, 0.0), Vector2(knuckle * 0.31, keel * 0.85), Vector2(0.0, keel),
+		Vector2(-knuckle * 0.31, keel * 0.85), Vector2(-knuckle * 0.73, 0.0), Vector2(-knuckle, chine), Vector2(-knuckle * tuck, top),
 	]
 	var ring := PackedVector3Array()
 	for p in flat:
@@ -118,54 +129,94 @@ func _hull_ring(center: float, z: float, half: float, top: float, keel: float) -
 	return ring
 
 
-## Coque `side` : étrave perce-vagues (la pointe au ras de l'eau, l'arête du
-## pont reculée), puis section pleine jusqu'au tableau.
+## Coque `side` : étrave perce-vagues inversée (la pointe à la flottaison,
+## l'arête du haut et le pied qui reculent), avant haut à facettes, flancs
+## rentrants au-dessus du bouchain, puis section pleine jusqu'au tableau.
 func _build_hull(side: float) -> void:
 	var center := side * HULL_X
-	# [z, part de la demi-largeur, haut, fond]
-	var stations: Array[Vector4] = [
-		Vector4(BOW, 0.04, 0.8, -0.2), Vector4(-86.0, 0.3, 3.6, -1.6), Vector4(-76.0, 0.65, 6.2, -3.0),
-		Vector4(-66.0, 0.92, 7.7, -3.8), Vector4(-58.0, 1.0, MAIN, KEEL), Vector4(84.0, 1.0, MAIN, KEEL), Vector4(STERN, 0.97, MAIN, -3.2),
+	var wide := HULL_HALF * 1.12
+	# [z, part de la demi-largeur, haut, fond, part gardée au pont]
+	var stations: Array = [
+		[BOW, 0.05, 3.6, -1.0, 1.0], [-90.0, 0.32, 4.9, -2.6, 0.66], [-82.0, 0.6, 6.1, -3.4, 0.66],
+		[-73.0, 0.84, 7.1, KEEL, 0.74], [-65.0, 0.96, 7.7, KEEL, 0.84], [-59.0, 1.0, MAIN, KEEL, 0.89],
+		[84.0, 1.0, MAIN, KEEL, 0.89], [STERN, 0.97, MAIN, -3.2, 0.89],
 	]
 	var rings: Array[PackedVector3Array] = []
-	for s in stations:
-		rings.append(_hull_ring(center, s.x, HULL_HALF * s.y, s.z, s.w))
-	_loft(rings, func(_s: int, i: int) -> StringName:
-		# Fond rouge sous la flottaison, flancs gris, haut fermé par le pont.
+	for k in stations.size():
+		var st: Array = stations[k]
+		var ring := _hull_ring(center, st[0], wide * st[1], st[2], st[3], st[4])
+		if k == 0:
+			# Étrave inversée : au-dessus de l'eau l'arête recule, dessous le
+			# pied aussi ; la pointe reste à la flottaison.
+			for n in ring.size():
+				var y := ring[n].y
+				ring[n].z += y * 0.9 if y > 0.0 else -y * 1.4
+		rings.append(ring)
+	var last_bow := 4
+	_loft(rings, func(s: int, i: int) -> StringName:
+		# Dessus : gris de coque sur l'étrave, platelage ensuite ; fond rouge
+		# sous la flottaison, flancs gris.
 		if i == 8:
-			return &"deck"
+			return &"hull" if s <= last_bow else &"deck"
 		if i >= 2 and i <= 5:
 			return &"boot"
 		return &"hull" if i == 0 or i == 7 else &"hull_dark")
-	# Ligne de flottaison : liseré clair.
-	for s in stations.size() - 1:
-		var a := stations[s]
-		var b := stations[s + 1]
+	# Ligne de flottaison : liseré clair (pas sur la pointe de l'étrave).
+	for k in range(1, stations.size() - 1):
+		var za: float = stations[k][0]
+		var zb: float = stations[k + 1][0]
+		var ha: float = wide * stations[k][1] * 0.73
+		var hb: float = wide * stations[k + 1][1] * 0.73
 		for edge: float in [-1.0, 1.0]:
-			var pa := Vector3(center + edge * HULL_HALF * a.y * 0.82, 0.05, a.x)
-			var pb := Vector3(center + edge * HULL_HALF * b.y * 0.82, 0.05, b.x)
-			_quad(&"white", pa, pb, pb + Vector3.UP * 0.25, pa + Vector3.UP * 0.25, Vector3(center, 0.1, (a.x + b.x) * 0.5))
+			var pa := Vector3(center + edge * ha, 0.05, za)
+			var pb := Vector3(center + edge * hb, 0.05, zb)
+			_quad(&"white", pa, pb, pb + Vector3.UP * 0.25, pa + Vector3.UP * 0.25, Vector3(center, 0.1, (za + zb) * 0.5))
 
 
-## Structure entre les coques : la voûte en V à l'avant, puis le dessous à
-## `DECK_UNDER` jusqu'au tableau.
+## Structure entre les coques : à l'avant, un chevron qui plonge du pont
+## jusqu'à la voûte en ogive (sommet au milieu), puis le dessous en ogive
+## jusqu'au tableau.
 func _build_cross_deck() -> void:
 	var inner := HULL_X - HULL_HALF + 0.2
-	var front := PackedVector3Array([
-		Vector3(-inner, MAIN, ARCH_FRONT), Vector3(inner, MAIN, ARCH_FRONT), Vector3(inner, MAIN - 0.4, ARCH_FRONT), Vector3(0.0, MAIN - 1.2, ARCH_FRONT), Vector3(-inner, MAIN - 0.4, ARCH_FRONT),
-	])
-	var back := PackedVector3Array([
-		Vector3(-inner, MAIN, ARCH_BACK), Vector3(inner, MAIN, ARCH_BACK), Vector3(inner, DECK_UNDER, ARCH_BACK), Vector3(0.0, DECK_UNDER - 1.0, ARCH_BACK), Vector3(-inner, DECK_UNDER, ARCH_BACK),
-	])
-	var stern := PackedVector3Array()
-	for p in back:
-		stern.append(Vector3(p.x, p.y, STERN))
-	_loft([front, back, stern], func(_s: int, i: int) -> StringName: return &"deck" if i == 0 else &"hull_dark")
+	var top_l := Vector3(-inner, MAIN, CHEVRON_SIDE)
+	var top_c := Vector3(0.0, MAIN, CHEVRON_TIP)
+	var top_r := Vector3(inner, MAIN, CHEVRON_SIDE)
+	var arch: Array[Vector3] = [Vector3(-inner, ARCH_SIDE_Y, ARCH_FRONT), Vector3(0.0, ARCH_TOP_Y, ARCH_FRONT + 2.0), Vector3(inner, ARCH_SIDE_Y, ARCH_FRONT)]
+	var inside := Vector3(0.0, MAIN, -40.0)
+	_quad(&"hull_dark", top_l, top_c, arch[1], arch[0], inside)
+	_quad(&"hull_dark", top_c, top_r, arch[2], arch[1], inside)
+	# Dessous en ogive : de la voûte avant à `ARCH_BACK`, puis au tableau.
+	var under: Array = [arch]
+	for z: float in [ARCH_BACK, STERN]:
+		under.append([Vector3(-inner, DECK_UNDER, z), Vector3(0.0, DECK_UNDER + 1.4, z), Vector3(inner, DECK_UNDER, z)])
+	for k in under.size() - 1:
+		var a: Array = under[k]
+		var b: Array = under[k + 1]
+		for n in 2:
+			_quad(&"hull_dark", a[n], a[n + 1], b[n + 1], b[n], Vector3(0.0, MAIN + 5.0, (a[0].z + b[0].z) * 0.5))
+	# Tableau arrière entre les coques.
+	var stern: Array = under[under.size() - 1]
+	_quad(&"hull_dark", stern[0], stern[2], Vector3(inner, MAIN, STERN), Vector3(-inner, MAIN, STERN), Vector3(0.0, MAIN * 0.5, 0.0))
+	_tri(&"hull_dark", stern[0], stern[1], stern[2], Vector3(0.0, MAIN, 0.0))
 
 
+## Plage avant : platelage de bord à bord, son avant en chevron au-dessus de
+## la voûte, bordé d'un liseré ; chasse-mer et tourelle furtive du canon.
 func _build_foredeck() -> void:
-	# Plage avant : platelage entre les coques, bordé de chasse-mer.
-	_box(&"deck", Vector3(0, MAIN - 0.1, (ARCH_FRONT + HOUSE_FRONT) * 0.5), Vector3(2.0 * (HULL_X + HULL_HALF), 0.2, HOUSE_FRONT - ARCH_FRONT))
+	var front: Array[Vector2] = [
+		Vector2(-DECK_HALF - 0.5, FOREDECK_SIDE), Vector2(-(HULL_X - HULL_HALF + 0.2), CHEVRON_SIDE), Vector2(0.0, CHEVRON_TIP),
+		Vector2(HULL_X - HULL_HALF + 0.2, CHEVRON_SIDE), Vector2(DECK_HALF + 0.5, FOREDECK_SIDE),
+	]
+	var back := HOUSE_FRONT + 0.5
+	var below := Vector3(0.0, 0.0, -55.0)
+	for k in front.size() - 1:
+		var a := front[k]
+		var b := front[k + 1]
+		_quad(&"deck", Vector3(a.x, MAIN, a.y), Vector3(b.x, MAIN, b.y), Vector3(b.x, MAIN, back), Vector3(a.x, MAIN, back), below)
+		# Tranche du pont et liseré jaune le long du bord.
+		_quad(&"hull", Vector3(a.x, MAIN, a.y), Vector3(b.x, MAIN, b.y), Vector3(b.x, MAIN - 0.35, b.y), Vector3(a.x, MAIN - 0.35, a.y), Vector3(0.0, MAIN, -40.0))
+		var inward := 0.35
+		_quad(&"yellow", Vector3(a.x, MAIN + 0.02, a.y + inward), Vector3(b.x, MAIN + 0.02, b.y + inward), Vector3(b.x, MAIN + 0.02, b.y + inward + 0.12), Vector3(a.x, MAIN + 0.02, a.y + inward + 0.12), below)
 	for side: float in [-1.0, 1.0]:
 		_quad(&"hull", Vector3(side * 4.0, MAIN, -62.5), Vector3(side * 13.0, MAIN, -59.5), Vector3(side * 13.0, MAIN + 0.9, -59.8), Vector3(side * 4.0, MAIN + 0.9, -62.8), Vector3(0, MAIN, -50))
 	# Tourelle furtive : socle, masque à facettes, tube.

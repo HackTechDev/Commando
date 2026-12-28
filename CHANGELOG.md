@@ -3968,3 +3968,8 @@
 ## Curseur par défaut
 
 - La flèche du système est remplacée, dès le lancement, par une flèche claire à contour sombre, dessinée comme les autres curseurs (`GameCursor.Kind.DEFAULT`, `GameCursor.install`).
+
+## Requin : proue redessinée
+
+- Étraves perce-vagues inversées (pointe à la flottaison, arête du haut et pied qui reculent), avant des coques plus haut, flancs rentrants au-dessus du bouchain.
+- Entre les coques : avant de la plage en chevron qui plonge vers une voûte en ogive, dessous en ogive jusqu'au tableau.
