@@ -3949,3 +3949,10 @@
 - `SubseaPipeline` : conduite entre deux ouvrages, devinée sous la surface et jalonnée d'anodes qui luisent (plus fort la nuit) pour guider un nageur.
 - Collecteur sous une bouée jaune : un nageur y pose une charge en restant à côté ; elle saute 20 s plus tard (nappe et bouillonnement, bruit, `objective_id`).
 - Plateforme d'essai : conduite du ponton du complexe à l'appontement de la piste.
+
+## Plateforme de production
+
+- `ProductionPlatform` : plateforme de 60 × 60 m sur huit jambes, cinq ponts (têtes de puits, séparateurs, turbines et ateliers, habitation, hélipont avec grue et mât radio), reliés par des rampes le long du bord nord.
+- Passerelle en treillis vers l'ouvrage voisin (`bridge_to`), appontement et rampe depuis la mer ; un opérateur sur un pont efface ceux du dessus.
+- `OilRig.east_link` : ouverture dans le garde-corps est de l'annexe pour la passerelle.
+- Plateforme d'essai : la plateforme de production à l'est de l'annexe.

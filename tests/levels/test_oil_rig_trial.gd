@@ -506,3 +506,18 @@ func test_pipeline_charge_by_a_swimmer() -> void:
 	pipe.fuse_left = 0.1
 	await frames(10)
 	assert_true(pipe.ruptured, "conduite crevée")
+
+
+func test_production_platform_five_decks_linked() -> void:
+	await load_level(MAP)
+	var pf := node("NavigationRegion3D/ProductionPlatform") as ProductionPlatform
+	await frames(60)
+	var map := (node("NavigationRegion3D") as NavigationRegion3D).get_navigation_map()
+	var from := Vector3(85.0, OilRig.MAIN_Y, 13.0)
+	for level in ProductionPlatform.LEVELS.size():
+		var goal := pf.to_global(Vector3(-20.0, ProductionPlatform.LEVELS[level], 0.0))
+		var path := NavigationServer3D.map_get_path(map, from, goal, true, 1)
+		assert_lt(path[path.size() - 1].distance_to(goal), 1.0, "pont %d atteint depuis l'annexe" % level)
+	assert_eq(pf.level_at(pf.to_global(Vector3(0.0, ProductionPlatform.LEVELS[2] + 0.1, 0.0))), 2, "pont des machines")
+	pf._apply_cut(1)
+	assert_false(pf._levels[3].visible, "ponts du dessus effacés")

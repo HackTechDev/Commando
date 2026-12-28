@@ -143,6 +143,9 @@ const ANNEX_LEGS: Array[Vector2] = [Vector2(72, -12), Vector2(96, -12), Vector2(
 const ANNEX_LANDING := Rect2(101, -8, 9, 18)
 const ANNEX_ZONE := Rect2(30, -24, 84, 48)
 const BRIDGE := Rect2(32, -2, 34, 4)
+## Passerelle vers une plateforme voisine à l'est (`east_link`), au pont
+## principal de l'annexe.
+const EAST_LINK := Rect2(102, 11.5, 10, 3)
 const ANNEX_STAIRS: Array = [
 	[PONTOON_Y, CELLAR_Y, Vector2(102, -2), Vector2(0, 1), Vector2(1, 0), 0],
 	[CELLAR_Y, MAIN_Y, Vector2(92, -18), Vector2(-1, 0), Vector2(0, -1), 1],
@@ -235,6 +238,9 @@ const CONTENT_GROUPS: Array[StringName] = [&"climbables", &"hiding_spots", &"all
 @export var radio_call: Reinforcements
 ## Annexe à l'est, reliée par une passerelle, avec son appontement.
 @export var annex: bool = false
+## Ouverture dans le garde-corps est de l'annexe pour une passerelle
+## (`EAST_LINK`, bâtie par la plateforme voisine : `ProductionPlatform`).
+@export var east_link: bool = false
 ## Avec l'annexe : bloc d'habitation à étages, machinerie, hélipont du
 ## convertible.
 @export var habitation: bool = false
@@ -407,6 +413,8 @@ func _ready() -> void:
 		# Bouts de la passerelle : ouvertures dans les garde-corps.
 		for x: float in [BRIDGE.position.x, BRIDGE.end.x]:
 			_add_gap(2, Rect2(x - 1.0, BRIDGE.position.y - 0.1, 2.0, BRIDGE.size.y + 0.2))
+		if east_link:
+			_add_gap(2, Rect2(EAST_LINK.position.x - 1.0, EAST_LINK.position.y - 0.1, 2.0, EAST_LINK.size.y + 0.2))
 	_build_ladders()
 	if annex and habitation:
 		_build_pump_shaft()

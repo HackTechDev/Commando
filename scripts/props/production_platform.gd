@@ -1,0 +1,518 @@
+@tool
+class_name ProductionPlatform
+extends Node3D
+## Grande plateforme de production : un carré de `HALF` × 2 m sur huit
+## jambes, cinq ponts (`LEVELS`), reliés par des escaliers (rampes que la
+## navigation suit) le long du bord nord. Une passerelle en treillis la
+## relie, au pont principal, à l'ouvrage voisin à l'ouest (`bridge_to`) ;
+## un appontement et une rampe montent de la mer au pont inférieur, au sud.
+##
+## - pont inférieur (10 m) : têtes de puits et pompes ;
+## - pont principal (18 m) : séparateurs, rack de tuyauterie ;
+## - pont des machines (26 m) : turbines, ateliers ;
+## - pont de vie (34 m) : modules d'habitation, réfectoire ;
+## - pont supérieur (42 m) : hélipont, grue, mât radio.
+##
+## Coupe : un opérateur sur un pont efface les ponts au-dessus (ils laissent
+## passer les clics).
+##
+## Repère : centre de la plateforme, au niveau de la mer.
+
+const LAYER_FLOOR := 0b11
+const LAYER_SOLID := 0b10
+const HALF := 30.0
+const LEVELS: Array[float] = [10.0, 18.0, 26.0, 34.0, 42.0]
+const SLAB := 0.3
+const RAIL := 1.1
+const LEG_RADIUS := 2.0
+const LEGS: Array[Vector2] = [Vector2(-26, -26), Vector2(0, -26), Vector2(26, -26), Vector2(-26, 0), Vector2(26, 0), Vector2(-26, 26), Vector2(0, 26), Vector2(26, 26)]
+## Escaliers : x du bas et du haut (sens alterné), couloirs (z) A et B.
+const STAIR_X := 6.5
+const STAIR_LANES: Array[float] = [-27.8, -25.2]
+const STAIR_WIDTH := 2.4
+## Appontement et rampe d'accès depuis la mer (sud).
+const PONTOON := Rect2(-14.0, HALF + 0.5, 6.0, 6.0)
+const PONTOON_Y := 1.6
+const RAMP_Z := HALF + 1.7
+const RAMP_FROM_X := -8.0
+const RAMP_TO_X := 5.5
+## Passerelle : largeur.
+const BRIDGE_WIDTH := 3.0
+const CHECK_INTERVAL := 0.15
+
+## Point du bord de l'ouvrage voisin (monde) où arrive la passerelle, au
+## niveau de son pont ; vide (`Vector3.INF`) : pas de passerelle.
+@export var bridge_to: Vector3 = Vector3.INF
+
+var _materials: Dictionary = {}
+var _levels: Array[Node3D] = []
+var _floors: Array[StaticBody3D] = []
+var _gaps: Dictionary = {}
+var _check_left: float = 0.0
+var _cut: int = -2
+
+
+func _ready() -> void:
+	for child in get_children():
+		child.queue_free()
+	_levels.clear()
+	_floors.clear()
+	_gaps.clear()
+	_materials = {
+		"steel": _material(Color(0.42, 0.43, 0.42), 0.6, 0.5),
+		"leg": _material(Color(0.55, 0.52, 0.45), 0.7, 0.3),
+		"grating": _material(Color(0.24, 0.25, 0.25), 0.85, 0.4),
+		"yellow": _material(Color(0.92, 0.72, 0.1), 0.6, 0.2),
+		"white": _material(Color(0.88, 0.88, 0.85), 0.7, 0.1),
+		"orange": _material(Color(0.95, 0.45, 0.1), 0.6, 0.1),
+		"red": _material(Color(0.7, 0.15, 0.1), 0.6, 0.2),
+		"blue": _material(Color(0.2, 0.32, 0.55), 0.7, 0.2),
+		"green": _material(Color(0.22, 0.4, 0.25), 0.6, 0.3),
+		"pipe": _material(Color(0.6, 0.6, 0.55), 0.4, 0.7),
+		"heli": _material(Color(0.25, 0.32, 0.28), 0.9, 0.1),
+		"dark": _material(Color(0.1, 0.1, 0.11), 0.8, 0.2),
+		"glass": _material(Color(0.25, 0.4, 0.5), 0.2, 0.6),
+	}
+	for i in LEVELS.size():
+		var node := Node3D.new()
+		node.name = "Level%d" % i
+		add_child(node)
+		_levels.append(node)
+	# Ouvertures des garde-corps : arrivées d'escalier, passerelle, rampe.
+	_gap(0, Rect2(RAMP_TO_X - 0.2, HALF - 1.0, 3.0, 2.0))
+	var bridge_z := _bridge_z()
+	if not is_nan(bridge_z):
+		_gap(1, Rect2(-HALF - 1.0, bridge_z - BRIDGE_WIDTH * 0.5 - 0.1, 2.0, BRIDGE_WIDTH + 0.2))
+	_build_legs()
+	for i in LEVELS.size():
+		_build_deck(i)
+	for k in LEVELS.size() - 1:
+		_build_stair(k)
+	_build_access()
+	if not is_nan(bridge_z):
+		_build_bridge(bridge_z)
+	_build_wells(_levels[0], LEVELS[0])
+	_build_process(_levels[1], LEVELS[1])
+	_build_power(_levels[2], LEVELS[2])
+	_build_living(_levels[3], LEVELS[3])
+	_build_top(_levels[4], LEVELS[4])
+	if not Engine.is_editor_hint():
+		_build_lights()
+
+
+# --- Structure --------------------------------------------------------------------
+
+func _build_legs() -> void:
+	var body := _body("Legs", LAYER_SOLID)
+	for leg in LEGS:
+		_cyl(self, "leg", Vector3(leg.x, -3.0, leg.y), Vector3(leg.x, LEVELS[0] - SLAB, leg.y), LEG_RADIUS, 14)
+		_cyl(self, "yellow", Vector3(leg.x, -0.6, leg.y), Vector3(leg.x, 3.0, leg.y), LEG_RADIUS + 0.05, 14)
+		_cyl_shape(body, Vector3(leg.x, (LEVELS[0] - 3.0) * 0.5, leg.y), LEG_RADIUS, LEVELS[0] + 3.0)
+		# Poteaux entre les ponts.
+		for i in LEVELS.size() - 1:
+			_cyl(_levels[i + 1], "steel", Vector3(leg.x, LEVELS[i], leg.y), Vector3(leg.x, LEVELS[i + 1] - SLAB, leg.y), 0.7, 10)
+			_cyl_shape(body, Vector3(leg.x, (LEVELS[i] + LEVELS[i + 1]) * 0.5, leg.y), 0.7, LEVELS[i + 1] - LEVELS[i])
+	# Croix de Saint-André entre les jambes, sous le pont inférieur.
+	for side in 4:
+		var a := Vector2(-26, -26).rotated(-PI * 0.5 * side)
+		var b := Vector2(26, -26).rotated(-PI * 0.5 * side)
+		var m := (a + b) * 0.5
+		for half: Array in [[a, m], [m, b]]:
+			var p: Vector2 = half[0]
+			var q: Vector2 = half[1]
+			_beam(self, "leg", Vector3(p.x, 1.5, p.y), Vector3(q.x, LEVELS[0] - 1.0, q.y), 0.45)
+			_beam(self, "leg", Vector3(p.x, LEVELS[0] - 1.0, p.y), Vector3(q.x, 1.5, q.y), 0.45)
+		_beam(self, "leg", Vector3(a.x, 1.5, a.y), Vector3(b.x, 1.5, b.y), 0.5)
+
+
+## Trous d'un pont : arrivée de l'escalier du dessous.
+func _holes(level: int) -> Array[Rect2]:
+	if level == 0:
+		return []
+	var lane := STAIR_LANES[(level - 1) % 2]
+	return [Rect2(-STAIR_X, lane - STAIR_WIDTH * 0.5, 2.0 * STAIR_X, STAIR_WIDTH)]
+
+
+func _build_deck(level: int) -> void:
+	var y := LEVELS[level]
+	var node := _levels[level]
+	var body := _body("Floor%d" % level, LAYER_FLOOR)
+	_floors.append(body)
+	var area := Rect2(-HALF, -HALF, 2.0 * HALF, 2.0 * HALF)
+	for rect in RequinModel.split(area, _holes(level)):
+		var center := Vector3(rect.get_center().x, y - SLAB * 0.5, rect.get_center().y)
+		_shape(body, center, Vector3(rect.size.x, SLAB, rect.size.y))
+		_box(node, "grating", center, Vector3(rect.size.x, SLAB, rect.size.y))
+	# Poutres de rive.
+	for side in 4:
+		var a := Vector2(-HALF, -HALF).rotated(-PI * 0.5 * side)
+		var b := Vector2(HALF, -HALF).rotated(-PI * 0.5 * side)
+		_beam(node, "steel", Vector3(a.x, y - SLAB - 0.4, a.y), Vector3(b.x, y - SLAB - 0.4, b.y), 0.8)
+	# Garde-corps : pourtour (sauf ouvertures), bords des trous.
+	var rails := _body("Rails%d" % level, LAYER_SOLID)
+	for side in 4:
+		var a := Vector2(-HALF, -HALF).rotated(-PI * 0.5 * side)
+		var b := Vector2(HALF, -HALF).rotated(-PI * 0.5 * side)
+		_rail_line(node, rails, level, a, b, y)
+	for hole in _holes(level):
+		# Côté sud du trou (vers le pont) et bout bas de la rampe.
+		var low_x := -STAIR_X if (level - 1) % 2 == 0 else STAIR_X
+		_rail_line(node, rails, -1, Vector2(hole.position.x, hole.end.y), Vector2(hole.end.x, hole.end.y), y)
+		_rail_line(node, rails, -1, Vector2(low_x, hole.position.y), Vector2(low_x, hole.end.y), y)
+
+
+## Garde-corps de `a` à `b` (x, z) à la hauteur `y`, par tronçons de 2 m,
+## sauf dans les ouvertures du pont `level`.
+func _rail_line(node: Node3D, rails: StaticBody3D, level: int, a: Vector2, b: Vector2, y: float) -> void:
+	var count := ceili(a.distance_to(b) / 2.0)
+	for k in count:
+		var p := a.lerp(b, float(k) / count)
+		var q := a.lerp(b, float(k + 1) / count)
+		var m := (p + q) * 0.5
+		var skipped := false
+		for gap: Rect2 in _gaps.get(level, []):
+			if gap.has_point(m):
+				skipped = true
+		if skipped:
+			continue
+		_beam(node, "yellow", Vector3(p.x, y + RAIL, p.y), Vector3(q.x, y + RAIL, q.y), 0.06)
+		_beam(node, "yellow", Vector3(p.x, y + 0.55, p.y), Vector3(q.x, y + 0.55, q.y), 0.05)
+		_beam(node, "yellow", Vector3(p.x, y, p.y), Vector3(p.x, y + RAIL, p.y), 0.05)
+		_shape(rails, Vector3(m.x, y + RAIL * 0.5, m.y), Vector3(maxf(absf(q.x - p.x), 0.1), RAIL, maxf(absf(q.y - p.y), 0.1)))
+
+
+func _gap(level: int, rect: Rect2) -> void:
+	if not _gaps.has(level):
+		_gaps[level] = []
+	(_gaps[level] as Array).append(rect)
+
+
+## Rampe du pont `k` au pont `k + 1`, le long du bord nord ; sens alterné.
+func _build_stair(k: int) -> void:
+	var y0 := LEVELS[k]
+	var y1 := LEVELS[k + 1]
+	var lane := STAIR_LANES[k % 2]
+	var dir := 1.0 if k % 2 == 0 else -1.0
+	var run := 2.0 * STAIR_X
+	var rise := y1 - y0
+	var slope := atan2(rise, run)
+	var body := _body("Stair%d" % k, LAYER_FLOOR)
+	var center := Vector3(0.0, (y0 + y1) * 0.5 - 0.15, lane)
+	var size := Vector3(run / cos(slope) + 0.3, 0.3, STAIR_WIDTH)
+	var shape := CollisionShape3D.new()
+	var box := BoxShape3D.new()
+	box.size = size
+	shape.shape = box
+	shape.transform = Transform3D(Basis(Vector3.BACK, slope * dir), center)
+	body.add_child(shape)
+	var node := _levels[k + 1]
+	var steps := 20
+	for s in steps:
+		var x := lerpf(-STAIR_X * dir, STAIR_X * dir, (s + 0.5) / steps)
+		_box(node, "steel", Vector3(x, y0 + rise * (s + 0.5) / steps - 0.1, lane), Vector3(run / steps + 0.02, 0.2, STAIR_WIDTH))
+	for side: float in [-1.0, 1.0]:
+		var z := lane + side * STAIR_WIDTH * 0.5
+		_beam(node, "yellow", Vector3(-STAIR_X * dir, y0 + RAIL, z), Vector3(STAIR_X * dir, y1 + RAIL, z), 0.05)
+
+
+## Appontement au sud et rampe jusqu'au pont inférieur.
+func _build_access() -> void:
+	var node := _levels[0]
+	var body := _body("Access", LAYER_FLOOR)
+	var p := PONTOON
+	_shape(body, Vector3(p.get_center().x, PONTOON_Y - 0.25, p.get_center().y), Vector3(p.size.x, 0.5, p.size.y))
+	_box(self, "grating", Vector3(p.get_center().x, PONTOON_Y - 0.25, p.get_center().y), Vector3(p.size.x, 0.5, p.size.y))
+	for dx: float in [-1.8, 1.8]:
+		_box(self, "orange", Vector3(p.get_center().x + dx, (PONTOON_Y - 0.5) * 0.5 - 0.2, p.get_center().y), Vector3(1.6, PONTOON_Y + 0.1, p.size.y - 0.8))
+	var rise := LEVELS[0] - PONTOON_Y
+	var run := RAMP_TO_X - RAMP_FROM_X
+	var slope := atan2(rise, run)
+	var center := Vector3((RAMP_FROM_X + RAMP_TO_X) * 0.5, (PONTOON_Y + LEVELS[0]) * 0.5 - 0.15, RAMP_Z)
+	var shape := CollisionShape3D.new()
+	var box := BoxShape3D.new()
+	box.size = Vector3(run / cos(slope) + 0.3, 0.3, STAIR_WIDTH)
+	shape.shape = box
+	shape.transform = Transform3D(Basis(Vector3.BACK, slope), center)
+	body.add_child(shape)
+	_box(self, "steel", center, box.size, Basis(Vector3.BACK, slope))
+	# Palier contre le bord du pont.
+	var landing_depth := RAMP_Z + STAIR_WIDTH * 0.5 - HALF + 0.5
+	var landing := Vector3(RAMP_TO_X + 1.25, LEVELS[0] - 0.15, HALF - 0.5 + landing_depth * 0.5)
+	_shape(body, landing, Vector3(2.5, 0.3, landing_depth))
+	_box(node, "grating", landing, Vector3(2.5, 0.3, landing_depth))
+	_beam(self, "yellow", Vector3(RAMP_FROM_X, PONTOON_Y + RAIL, RAMP_Z + STAIR_WIDTH * 0.5), Vector3(RAMP_TO_X, LEVELS[0] + RAIL, RAMP_Z + STAIR_WIDTH * 0.5), 0.05)
+	# Poteaux sous la rampe.
+	for t: float in [0.35, 0.7]:
+		var x := lerpf(RAMP_FROM_X, RAMP_TO_X, t)
+		_beam(self, "steel", Vector3(x, -1.0, RAMP_Z), Vector3(x, lerpf(PONTOON_Y, LEVELS[0], t) - 0.3, RAMP_Z), 0.25)
+
+
+func _bridge_z() -> float:
+	if bridge_to == Vector3.INF or not is_inside_tree():
+		return NAN
+	return to_local(bridge_to).z
+
+
+## Passerelle en treillis du bord ouest jusqu'à `bridge_to`.
+func _build_bridge(z: float) -> void:
+	var node := _levels[1]
+	var y := LEVELS[1]
+	var x0 := to_local(bridge_to).x
+	var x1 := -HALF
+	var body := _body("Bridge", LAYER_FLOOR)
+	var center := Vector3((x0 + x1) * 0.5, y - SLAB * 0.5, z)
+	_shape(body, center, Vector3(absf(x1 - x0) + 0.4, SLAB, BRIDGE_WIDTH))
+	_box(node, "grating", center, Vector3(absf(x1 - x0) + 0.4, SLAB, BRIDGE_WIDTH))
+	var rails := _body("BridgeRails", LAYER_SOLID)
+	for side: float in [-1.0, 1.0]:
+		var zz := z + side * BRIDGE_WIDTH * 0.5
+		_beam(node, "steel", Vector3(x0, y - 2.5, zz), Vector3(x1, y - 2.5, zz), 0.3)
+		_beam(node, "steel", Vector3(x0, y + RAIL + 0.2, zz), Vector3(x1, y + RAIL + 0.2, zz), 0.22)
+		_beam(node, "yellow", Vector3(x0, y + 0.55, zz), Vector3(x1, y + 0.55, zz), 0.04)
+		_shape(rails, Vector3((x0 + x1) * 0.5, y + RAIL * 0.5, zz), Vector3(absf(x1 - x0), RAIL, 0.1))
+		var panels := 5
+		for k in panels + 1:
+			var x := lerpf(x0, x1, float(k) / panels)
+			_beam(node, "steel", Vector3(x, y - 2.5, zz), Vector3(x, y + RAIL + 0.2, zz), 0.2)
+			if k < panels:
+				var xn := lerpf(x0, x1, float(k + 1) / panels)
+				_beam(node, "steel", Vector3(x, y - 2.5, zz), Vector3(xn, y - SLAB, zz), 0.15)
+
+
+# --- Équipements -----------------------------------------------------------------
+
+func _build_wells(node: Node3D, y: float) -> void:
+	var body := _body("Wells", LAYER_SOLID)
+	# Têtes de puits (arbres de Noël) en grille, pompes.
+	for i in 3:
+		for j in 3:
+			var at := Vector3(-12.0 + i * 8.0, y, -6.0 + j * 8.0)
+			_cyl(node, "red", at, at + Vector3(0, 2.2, 0), 0.45, 10)
+			_cyl(node, "steel", at + Vector3(-0.9, 1.2, 0), at + Vector3(0.9, 1.2, 0), 0.25, 8)
+			_cyl(node, "yellow", at + Vector3(0, 2.2, 0), at + Vector3(0, 2.5, 0), 0.6, 10)
+			_cyl_shape(body, at + Vector3(0, 1.25, 0), 0.7, 2.5)
+	for k in 3:
+		var at := Vector3(16.0, y, -10.0 + k * 9.0)
+		_box(node, "blue", at + Vector3(0, 1.0, 0), Vector3(4.0, 2.0, 2.4))
+		_cyl(node, "pipe", at + Vector3(-2.0, 1.0, 0), at + Vector3(-6.0, 1.0, 0), 0.3, 8)
+		_shape(body, at + Vector3(0, 1.0, 0), Vector3(4.0, 2.0, 2.4))
+
+
+func _build_process(node: Node3D, y: float) -> void:
+	var body := _body("Process", LAYER_SOLID)
+	# Séparateurs horizontaux sur berceaux.
+	for k in 3:
+		var z := -8.0 + k * 9.0
+		_cyl(node, "white", Vector3(-14.0, y + 2.0, z), Vector3(2.0, y + 2.0, z), 1.6, 16)
+		for x: float in [-11.0, -1.0]:
+			_box(node, "steel", Vector3(x, y + 0.4, z), Vector3(0.6, 0.8, 2.6))
+		_shape(body, Vector3(-6.0, y + 1.8, z), Vector3(16.0, 3.6, 3.2))
+	# Rack de tuyauterie est-ouest au sud, colonnes vers l'est.
+	for x in range(-24, 25, 6):
+		_beam(node, "steel", Vector3(x, y, 22.0), Vector3(x, y + 4.0, 22.0), 0.3)
+	for h: float in [3.0, 3.8]:
+		for dz: float in [-0.6, 0.0, 0.6]:
+			_cyl(node, "pipe" if dz != 0.0 else "green", Vector3(-24.0, y + h, 22.0 + dz), Vector3(24.0, y + h, 22.0 + dz), 0.22, 8)
+	for k in 2:
+		var at := Vector3(14.0 + k * 6.0, y, -6.0)
+		_cyl(node, "white", at, at + Vector3(0, 9.0, 0), 1.3, 14)
+		_cyl_shape(body, at + Vector3(0, 4.5, 0), 1.3, 9.0)
+
+
+func _build_power(node: Node3D, y: float) -> void:
+	var body := _body("Power", LAYER_SOLID)
+	# Deux turbogénérateurs en caisson, cheminées.
+	for k in 2:
+		var at := Vector3(-12.0 + k * 16.0, y, -4.0)
+		_box(node, "green", at + Vector3(0, 2.5, 0), Vector3(12.0, 5.0, 6.0))
+		_box(node, "dark", at + Vector3(0, 2.5, 3.02), Vector3(10.0, 3.0, 0.05))
+		_cyl(node, "steel", at + Vector3(4.0, 5.0, 0), at + Vector3(4.0, 15.0, 0), 0.8, 12)
+		_shape(body, at + Vector3(0, 2.5, 0), Vector3(12.0, 5.0, 6.0))
+	# Ateliers en conteneurs.
+	for k in 3:
+		var at := Vector3(-18.0 + k * 9.0, y, 16.0)
+		_box(node, ["blue", "orange", "red"][k], at + Vector3(0, 1.3, 0), Vector3(6.0, 2.6, 2.5))
+		_box(node, "dark", at + Vector3(0, 1.1, 1.27), Vector3(1.0, 2.1, 0.05))
+		_shape(body, at + Vector3(0, 1.3, 0), Vector3(6.0, 2.6, 2.5))
+
+
+func _build_living(node: Node3D, y: float) -> void:
+	var body := _body("Living", LAYER_SOLID)
+	# Modules d'habitation en deux rangées, réfectoire vitré.
+	for row in 2:
+		for k in 4:
+			var at := Vector3(-18.0 + k * 9.0, y, -6.0 + row * 12.0)
+			_box(node, "white", at + Vector3(0, 1.5, 0), Vector3(7.5, 3.0, 4.0))
+			for wx: float in [-2.0, 2.0]:
+				_box(node, "glass", at + Vector3(wx, 1.8, 2.02 * (1.0 if row == 1 else -1.0)), Vector3(1.0, 0.8, 0.05))
+			_box(node, "dark", at + Vector3(0, 1.1, 2.02 * (-1.0 if row == 1 else 1.0)), Vector3(1.0, 2.1, 0.05))
+			_shape(body, at + Vector3(0, 1.5, 0), Vector3(7.5, 3.0, 4.0))
+	_box(node, "white", Vector3(18.0, y + 1.6, 18.0), Vector3(10.0, 3.2, 7.0))
+	_box(node, "glass", Vector3(18.0, y + 1.8, 14.48), Vector3(8.0, 1.4, 0.05))
+	_shape(body, Vector3(18.0, y + 1.6, 18.0), Vector3(10.0, 3.2, 7.0))
+
+
+func _build_top(node: Node3D, y: float) -> void:
+	var body := _body("Top", LAYER_SOLID)
+	# Hélipont peint au sud-ouest.
+	var pad := Vector3(-12.0, y + 0.01, 12.0)
+	_box(node, "heli", pad, Vector3(22.0, 0.02, 22.0))
+	var segments := 28
+	for k in segments:
+		var a0 := TAU * k / segments
+		var a1 := TAU * (k + 1) / segments
+		_beam(node, "yellow", pad + Vector3(cos(a0), 0, sin(a0)) * 8.0, pad + Vector3(cos(a1), 0, sin(a1)) * 8.0, 0.4)
+	for dx: float in [-2.0, 2.0]:
+		_box(node, "white", pad + Vector3(dx, 0.01, 0), Vector3(0.7, 0.02, 5.6))
+	_box(node, "white", pad + Vector3(0, 0.01, 0), Vector3(4.0, 0.02, 0.7))
+	# Grue sur piédestal, flèche au repos ; mât radio.
+	var crane := Vector3(16.0, y, 14.0)
+	_cyl(node, "yellow", crane, crane + Vector3(0, 6.0, 0), 1.2, 14)
+	_box(node, "yellow", crane + Vector3(0, 7.0, 0), Vector3(3.0, 2.0, 3.0))
+	_beam(node, "yellow", crane + Vector3(0, 7.0, 0), crane + Vector3(-14.0, 14.0, -10.0), 0.6)
+	_cyl_shape(body, crane + Vector3(0, 3.0, 0), 1.2, 6.0)
+	var mast := Vector3(18.0, y, -14.0)
+	for leg: Vector2 in [Vector2(-1.5, -1.5), Vector2(1.5, -1.5), Vector2(0, 1.5)]:
+		_beam(node, "red", mast + Vector3(leg.x, 0, leg.y), mast + Vector3(0, 22.0, 0), 0.2)
+	_box(node, "white", mast + Vector3(0, 16.0, 0), Vector3(1.2, 1.2, 0.3))
+	_shape(body, mast + Vector3(0, 2.0, 0), Vector3(3.2, 4.0, 3.2))
+	# Locaux techniques.
+	_box(node, "blue", Vector3(14.0, y + 1.5, -4.0), Vector3(8.0, 3.0, 5.0))
+	_shape(body, Vector3(14.0, y + 1.5, -4.0), Vector3(8.0, 3.0, 5.0))
+
+
+func _build_lights() -> void:
+	for i in LEVELS.size():
+		for at: Vector2 in [Vector2(-15, -10), Vector2(15, -10), Vector2(-15, 15), Vector2(15, 15)]:
+			var light := OmniLight3D.new()
+			light.light_color = Color(1.0, 0.9, 0.7)
+			light.light_energy = 0.9
+			light.omni_range = 14.0
+			light.position = Vector3(at.x, LEVELS[i] + 6.0, at.y)
+			_levels[i].add_child(light)
+
+
+# --- Coupe -----------------------------------------------------------------------
+
+## Pont où se trouve `point` (monde), -1 : pas sur la plateforme.
+func level_at(point: Vector3) -> int:
+	var local := to_local(point)
+	if absf(local.x) > HALF + 0.5 or absf(local.z) > HALF + 0.5:
+		return -1
+	for i in range(LEVELS.size() - 1, -1, -1):
+		if local.y > LEVELS[i] - 0.6:
+			return i
+	return -1
+
+
+func _process(delta: float) -> void:
+	if Engine.is_editor_hint():
+		return
+	_check_left -= delta
+	if _check_left > 0.0:
+		return
+	_check_left = CHECK_INTERVAL
+	var level := -1
+	var chosen := false
+	for node in get_tree().get_nodes_in_group(&"commandos"):
+		var unit := node as Commando
+		if unit == null or unit.is_dead:
+			continue
+		var here := level_at(unit.global_position)
+		if here < 0:
+			continue
+		var selected := unit in SelectionManager.selected
+		if selected and not chosen:
+			chosen = true
+			level = here
+		elif selected == chosen:
+			level = maxi(level, here)
+	_apply_cut(level)
+
+
+## Ponts au-dessus de `level` effacés (-1 : tout affiché).
+func _apply_cut(level: int) -> void:
+	if level == _cut:
+		return
+	_cut = level
+	for i in _levels.size():
+		var hidden := level >= 0 and i > level
+		_levels[i].visible = not hidden
+		_floors[i].set_meta(OcclusionFader.FADED_META, hidden)
+
+
+# --- Outils ---------------------------------------------------------------------
+
+func _material(color: Color, roughness: float, metallic: float) -> StandardMaterial3D:
+	var material := StandardMaterial3D.new()
+	material.albedo_color = color
+	material.roughness = roughness
+	material.metallic = metallic
+	return material
+
+
+func _body(body_name: String, layer: int) -> StaticBody3D:
+	var body := StaticBody3D.new()
+	body.name = body_name
+	body.collision_layer = layer
+	body.collision_mask = 0
+	add_child(body)
+	return body
+
+
+func _shape(body: StaticBody3D, center: Vector3, size: Vector3) -> void:
+	var shape := CollisionShape3D.new()
+	var box := BoxShape3D.new()
+	box.size = size
+	shape.shape = box
+	shape.position = center
+	body.add_child(shape)
+
+
+func _cyl_shape(body: StaticBody3D, center: Vector3, radius: float, height: float) -> void:
+	var shape := CollisionShape3D.new()
+	var cylinder := CylinderShape3D.new()
+	cylinder.radius = radius
+	cylinder.height = height
+	shape.shape = cylinder
+	shape.position = center
+	body.add_child(shape)
+
+
+func _box(parent: Node3D, material: String, center: Vector3, size: Vector3, basis: Basis = Basis()) -> void:
+	var cube := BoxMesh.new()
+	cube.size = size
+	var instance := MeshInstance3D.new()
+	instance.mesh = cube
+	instance.material_override = _materials[material]
+	instance.transform = Transform3D(basis, center)
+	parent.add_child(instance)
+
+
+func _beam(parent: Node3D, material: String, a: Vector3, b: Vector3, width: float) -> void:
+	var length := a.distance_to(b)
+	if length < 0.01:
+		return
+	var dir := (b - a) / length
+	var up := Vector3.UP if absf(dir.y) < 0.95 else Vector3.RIGHT
+	var basis := Basis.looking_at(dir, up)
+	_box(parent, material, (a + b) * 0.5, Vector3(width, width, length), basis)
+
+
+func _cyl(parent: Node3D, material: String, a: Vector3, b: Vector3, radius: float, sides: int) -> void:
+	var length := a.distance_to(b)
+	if length < 0.01:
+		return
+	var mesh := CylinderMesh.new()
+	mesh.top_radius = radius
+	mesh.bottom_radius = radius
+	mesh.height = length
+	mesh.radial_segments = sides
+	var instance := MeshInstance3D.new()
+	instance.mesh = mesh
+	instance.material_override = _materials[material]
+	var dir := (b - a) / length
+	var side := dir.cross(Vector3.FORWARD if absf(dir.z) < 0.95 else Vector3.RIGHT).normalized()
+	var basis := Basis(side, dir, side.cross(dir))
+	instance.transform = Transform3D(basis, (a + b) * 0.5)
+	parent.add_child(instance)
