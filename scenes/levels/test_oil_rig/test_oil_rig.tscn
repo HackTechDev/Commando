@@ -46,17 +46,17 @@ geometry_parsed_geometry_type = 1
 geometry_collision_mask = 3
 agent_height = 1.75
 agent_radius = 0.5
-filter_baking_aabb = AABB(-115, -3, -175, 375, 70, 375)
+filter_baking_aabb = AABB(-175, -3, -235, 500, 70, 500)
 
 [sub_resource type="BoxShape3D" id="ground_shape"]
-size = Vector3(520.0, 1, 520.0)
+size = Vector3(586.0, 1, 560.0)
 
 [sub_resource type="StandardMaterial3D" id="ground_mat"]
 albedo_color = Color(0.2, 0.3, 0.36, 1)
 
 [sub_resource type="BoxMesh" id="ground_mesh"]
 material = SubResource("ground_mat")
-size = Vector3(520.0, 1, 520.0)
+size = Vector3(586.0, 1, 560.0)
 
 
 [sub_resource type="Curve3D" id="curve_TankerPatrol"]
@@ -84,45 +84,45 @@ navigation_mesh = SubResource("nav")
 collision_mask = 0
 
 [node name="CollisionShape3D" type="CollisionShape3D" parent="NavigationRegion3D/Ground"]
-position = Vector3(0, -0.5, 0)
+position = Vector3(37, -0.5, 0)
 shape = SubResource("ground_shape")
 
 [node name="MeshInstance3D" type="MeshInstance3D" parent="NavigationRegion3D/Ground"]
-position = Vector3(0, -0.5, 0)
+position = Vector3(37, -0.5, 0)
 mesh = SubResource("ground_mesh")
 
 [node name="SeaNorth" type="Node3D" parent="NavigationRegion3D"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 37, 0, -114)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 37, 0, -144)
 script = ExtResource("water")
-size = Vector2(466, 212)
+size = Vector2(586, 272)
 depth = 20.0
 swell = 0.2
 
 [node name="SeaLandingWest" type="Node3D" parent="NavigationRegion3D"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -48, 0, 0)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -78, 0, 0)
 script = ExtResource("water")
-size = Vector2(296, 16)
+size = Vector2(356, 16)
 depth = 20.0
 swell = 0.2
 
 [node name="SeaLandingEast" type="Node3D" parent="NavigationRegion3D"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 190, 0, 0)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 220, 0, 0)
 script = ExtResource("water")
-size = Vector2(160, 16)
+size = Vector2(220, 16)
 depth = 20.0
 swell = 0.2
 
 [node name="SeaMiddle" type="Node3D" parent="NavigationRegion3D"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 37, 0, 16)
 script = ExtResource("water")
-size = Vector2(466, 16)
+size = Vector2(586, 16)
 depth = 20.0
 swell = 0.2
 
 [node name="SeaSouth" type="Node3D" parent="NavigationRegion3D"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 37, 0, 132)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 37, 0, 162)
 script = ExtResource("water")
-size = Vector2(466, 176)
+size = Vector2(586, 236)
 depth = 20.0
 swell = 0.2
 
@@ -134,16 +134,16 @@ depth = 20.0
 swell = 0.2
 
 [node name="SeaWest" type="Node3D" parent="NavigationRegion3D"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -118, 0, 34)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -148, 0, 34)
 script = ExtResource("water")
-size = Vector2(156, 20)
+size = Vector2(216, 20)
 depth = 20.0
 swell = 0.2
 
 [node name="SeaEast" type="Node3D" parent="NavigationRegion3D"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 159, 0, 34)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 189, 0, 34)
 script = ExtResource("water")
-size = Vector2(222, 20)
+size = Vector2(282, 20)
 depth = 20.0
 swell = 0.2
 
@@ -427,7 +427,7 @@ position = Vector3(78.0, 0, 20.0)
 distance = 160.0
 max_size = 110.0
 start_size = 45.0
-bounds = AABB(-120, 0, -180, 385, 0, 385)
+bounds = AABB(-180, 0, -240, 510, 0, 510)
 
 [node name="HUD" parent="." instance=ExtResource("hud")]
 
