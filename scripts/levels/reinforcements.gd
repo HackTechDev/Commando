@@ -232,6 +232,13 @@ func _fly_in(start_at: float = 0.0) -> void:
 				_delivered += 1)
 	if aircraft == HOVERCRAFT:
 		_transport = EnemyLandingCraft.dispatch(get_parent(), global_transform, landed, start_at)
+		return
+	var problem := OffshoreAirstrip.landing_problem(get_tree(), global_position)
+	if problem != "":
+		# Piste éteinte de nuit : l'appareil fait demi-tour, personne ne
+		# débarque.
+		_over = true
+		EventBus.radio_message.emit("Radio ennemie : « %s, impossible de nous poser. Demi-tour. »" % (problem.left(1).to_upper() + problem.substr(1)))
 	else:
 		_transport = EnemyTransport.dispatch(get_parent(), global_transform, aircraft, landed, start_at)
 

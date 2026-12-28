@@ -3932,3 +3932,8 @@
 
 - Escalier extérieur de quatre volées autour du fût, cabine vitrée (pupitres face à la piste, radio) dont le haut s'efface quand on y entre.
 - Un opérateur dans la cabine, plus aucun garde debout : tour prise (`tower_objective`), balisage de la piste éteint, radio de l'aérodrome (`radio_call`) coupée.
+
+## Piste d'atterrissage : balisage commandé
+
+- Disque jaune au pupitre de la cabine de la tour et au coffret électrique du pont : un opérateur qui y reste allume ou éteint les feux de la piste.
+- De nuit, piste éteinte : `OffshoreAirstrip.landing_problem` ; des renforts aéroportés (`Reinforcements`) qui devaient s'y poser font demi-tour.

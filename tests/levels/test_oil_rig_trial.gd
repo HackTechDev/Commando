@@ -470,3 +470,13 @@ func test_airstrip_tower_is_walkable_and_taken() -> void:
 	await frames_until(func() -> bool: return strip.tower_taken, 120)
 	assert_true(strip.tower_taken, "tour prise")
 	assert_false(strip.runway_lit, "balisage éteint")
+
+
+func test_airstrip_lights_switch_from_power_box() -> void:
+	await load_level(MAP)
+	var strip := node("NavigationRegion3D/Airstrip") as OffshoreAirstrip
+	await frames(30)
+	assert_true(strip.runway_lit)
+	(node("Units/Alpha") as Commando).global_position = strip.to_global(OffshoreAirstrip.SWITCH_BOX)
+	await frames_until(func() -> bool: return not strip.runway_lit, 240)
+	assert_false(strip.runway_lit, "balisage éteint depuis le coffret")

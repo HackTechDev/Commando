@@ -24,6 +24,12 @@ extends Node3D
 ## l'aérodrome (`radio_call`) ne peut plus appeler de renforts, et l'objectif
 ## `tower_objective` est rempli.
 ##
+## Balisage commandé : un opérateur qui reste `SWITCH_TIME` s sur le disque
+## jaune du pupitre de la cabine (`SWITCH_TOWER`) ou du coffret électrique
+## du pont (`SWITCH_BOX`) allume ou éteint les feux de la piste. De nuit, un
+## appareil ne se pose pas sur une piste éteinte (`landing_problem`) : des
+## renforts aéroportés qui devaient s'y poser font demi-tour.
+##
 ## Pont, rampe, ponton : sol (marche, clics) ; murs, tour : obstacles.
 ##
 ## Repère : centre de la plateforme au niveau de la mer ; piste selon x.
@@ -62,6 +68,13 @@ const TOWER_FLIGHT := 3.0
 const CAB_Y := DECK_Y + 4.0 * TOWER_FLIGHT
 const CAB_HEIGHT := 3.2
 const CAB_HALF := TOWER_HALF + TOWER_STAIR
+## Commandes du balisage (disques, repère local) : pupitre de la cabine,
+## coffret électrique au bout ouest du pont ; temps sur le disque.
+const SWITCH_TOWER := Vector3(TOWER.x + CAB_HALF - 1.6, CAB_Y, TOWER.z + 1.0)
+const SWITCH_BOX := Vector3(-LENGTH * 0.5 + 6.0, DECK_Y, WIDTH * 0.5 - 2.0)
+const SWITCH_TIME := 1.5
+const SWITCH_REACH := 0.7
+const GROUP := &"airstrips"
 
 ## Rempli quand la tour est prise (vide : aucun).
 @export var tower_objective: StringName = &""
@@ -71,6 +84,8 @@ const CAB_HALF := TOWER_HALF + TOWER_STAIR
 var tower_taken: bool = false
 var runway_lit: bool = true
 var _tower_shell: Node3D
+var _switch_time: float = 0.0
+var _switch_latched: bool = false
 var _edge_lights: Node3D
 
 var _materials: Dictionary = {}
@@ -109,9 +124,11 @@ func _ready() -> void:
 	_build_store(HANGAR_X[2])
 	_build_tower()
 	_build_access()
+	_build_switches()
 	if not Engine.is_editor_hint():
 		add_to_group(Water.SWIM_BLOCKERS)
 		add_to_group(QuickSave.GROUP)
+		add_to_group(GROUP)
 
 
 ## Emprise retirée de la zone de nage (`Water`) : le pont, avec la rampe et
@@ -356,6 +373,7 @@ func _process(delta: float) -> void:
 	if _tower_shell:
 		_tower_shell.visible = not in_cab
 	_check_tower()
+	_watch_switches()
 
 
 ## Hangar où se trouve `point` (monde), -1 : dehors.
@@ -482,6 +500,64 @@ func _check_tower() -> void:
 	EventBus.radio_message.emit("%s : « Tour de contrôle prise. Balisage éteint, radio de l'aérodrome coupée.%s »" % [taker.display_name, cut])
 	if tower_objective != &"":
 		EventBus.objective_completed.emit(tower_objective)
+
+
+## Disques jaunes des commandes du balisage, coffret électrique.
+func _build_switches() -> void:
+	var disc := _glow(Color(1.0, 0.8, 0.1))
+	disc.emission_energy_multiplier = 0.4
+	for at: Vector3 in [SWITCH_TOWER, SWITCH_BOX]:
+		var mesh := CylinderMesh.new()
+		mesh.top_radius = 0.4
+		mesh.bottom_radius = 0.4
+		mesh.height = 0.02
+		var instance := MeshInstance3D.new()
+		instance.mesh = mesh
+		instance.material_override = disc
+		instance.position = at + Vector3.UP * 0.03
+		add_child(instance)
+	var body := _body("PowerBox", LAYER_SOLID)
+	_box(body, Vector3(1.2, 1.6, 0.6), SWITCH_BOX + Vector3(0, 0.8, 1.2), "dark", true)
+	_box(body, Vector3(1.0, 0.25, 0.05), SWITCH_BOX + Vector3(0, 1.3, 0.88), "yellow", false)
+
+
+## Un opérateur sur un disque de commande : le balisage bascule au bout de
+## `SWITCH_TIME` s ; il doit en descendre pour le rebasculer.
+func _watch_switches() -> void:
+	var on_switch: Commando = null
+	for node in get_tree().get_nodes_in_group(&"commandos"):
+		var unit := node as Commando
+		if unit == null or unit.is_dead:
+			continue
+		var local := to_local(unit.global_position)
+		for at: Vector3 in [SWITCH_TOWER, SWITCH_BOX]:
+			if absf(local.y - at.y) < 1.0 and Vector2(local.x - at.x, local.z - at.z).length() < SWITCH_REACH:
+				on_switch = unit
+	if on_switch == null:
+		_switch_time = 0.0
+		_switch_latched = false
+		return
+	if _switch_latched:
+		return
+	_switch_time += CHECK_INTERVAL
+	if _switch_time < SWITCH_TIME:
+		return
+	_switch_latched = true
+	set_runway_lights(not runway_lit)
+	EventBus.radio_message.emit("%s : « Balisage de la piste %s. »" % [on_switch.display_name, "allumé" if runway_lit else "éteint"])
+
+
+## Raison pour laquelle un appareil ne peut pas se poser à `point` (monde),
+## vide sinon : de nuit, sur une piste au balisage éteint.
+static func landing_problem(tree: SceneTree, point: Vector3) -> String:
+	for node in tree.get_nodes_in_group(GROUP):
+		var strip := node as OffshoreAirstrip
+		if strip == null or strip.runway_lit or not LevelRoot.is_night(strip):
+			continue
+		var local := strip.to_local(point)
+		if absf(local.x) <= LENGTH * 0.5 and absf(local.z) <= WIDTH * 0.5:
+			return "piste non balisée"
+	return ""
 
 
 func save_state() -> Dictionary:
