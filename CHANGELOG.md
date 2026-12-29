@@ -4002,3 +4002,7 @@
 ## Correctif : textures du curseur à la fermeture
 
 - `GameCursor.uninstall` (appelé quand l'autoload `Settings` quitte l'arbre) rend la flèche du système et libère les images des curseurs avant l'arrêt du serveur de rendu : plus de « RIDs of type Texture were leaked » ni de « RenderingServer::get_singleton() is null » en quittant le jeu.
+
+## Correctif : bouton « Menu » du HUD sans infobulle
+
+- L'infobulle du bouton « Menu » (en haut à droite) était encore ouverte quand la fenêtre de confirmation, exclusive, s'affichait : Godot écrivait « Attempt to disconnect a nonexistent connection … 'focus_entered' / 'tree_exited' » (même cause que pour les descriptions de la liste des cartes). La fenêtre de confirmation dit déjà ce que fait le bouton.
