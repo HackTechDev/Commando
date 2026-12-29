@@ -596,3 +596,6 @@ func test_north_platform_heliport_reachable() -> void:
 	var path := NavigationServer3D.map_get_path(map, Vector3(0.0, OilRig.MAIN_Y, -10.0), goal, true, 1)
 	assert_lt(path[path.size() - 1].distance_to(goal), 1.0, "hélipont atteint depuis le complexe")
 	assert_eq(platform.level_at(goal), ProductionPlatform.LEVELS.size() - 1, "sur l'hélipont : pont supérieur")
+	var dap := node("NavigationRegion3D/HeliportDap") as Tiltrotor
+	assert_eq(dap.airframe, Tiltrotor.Airframe.DAP, "hélicoptère")
+	assert_lt(dap.global_position.distance_to(goal), 0.5, "posé au centre de l'hélipont")

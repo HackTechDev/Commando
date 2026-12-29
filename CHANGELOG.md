@@ -4011,3 +4011,7 @@
 
 - `ProductionPlatform.heliport` : hélipont surélevé (26 × 26 m, à 46,5 m) en porte-à-faux au-dessus du bord sud du pont supérieur, à la place de l'aire peinte : cercle et H, bordure, filet de sécurité incliné, feux verts de périmètre, manche à air, poteaux et jambes de force, escalier depuis le pont supérieur. Il est coupé avec le pont supérieur.
 - Plateforme d'essai : la plateforme de production nord en est équipée (l'hélipont surplombe le large, au nord).
+
+## Hélicoptère sur l'hélipont nord
+
+- Plateforme d'essai : un DAP gris (`Tiltrotor`, indicatif H4) posé au centre de l'hélipont de la plateforme de production nord, nez vers l'escalier ; sans objectif, sa destruction ne termine pas la partie.

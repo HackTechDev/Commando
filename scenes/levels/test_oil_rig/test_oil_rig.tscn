@@ -218,6 +218,15 @@ script = ExtResource("production_platform")
 bridge_to = Vector3(168, 18, -17)
 heliport = true
 
+[node name="HeliportDap" type="StaticBody3D" parent="NavigationRegion3D"]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 140, 46.5, -91)
+script = ExtResource("tiltrotor")
+airframe = 2
+livery = 1
+tail_number = "H4"
+objective_id = &""
+ends_mission = false
+
 [node name="PrometheusPad" type="Node3D" parent="NavigationRegion3D"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -175, 0, -3)
 script = ExtResource("prometheus_pad")
