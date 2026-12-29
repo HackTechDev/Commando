@@ -41,6 +41,16 @@ static func install() -> void:
 	Input.set_custom_mouse_cursor(texture(Kind.DEFAULT), Input.CURSOR_ARROW, hotspot(Kind.DEFAULT))
 
 
+## Rend la flèche du système et libère les images, à la fermeture du jeu :
+## gardées par une variable statique, elles seraient libérées après le
+## serveur de rendu (« RIDs of type Texture were leaked »).
+static func uninstall() -> void:
+	if not _textures.is_empty():
+		Input.set_custom_mouse_cursor(null, Input.CURSOR_ARROW)
+	_textures.clear()
+	_current = Kind.DEFAULT
+
+
 ## Curseur affiché.
 static func current() -> Kind:
 	return _current

@@ -3998,3 +3998,7 @@
 
 - `WindTurbine` : grande éolienne (monopieu jaune, plateforme de service à 18 m avec échelle de nage et porte du mât, mât blanc effilé, nacelle à 95 m, rotor tripale de 56 m qui tourne, bouts de pales rouges, feu d'obstacle clignotant).
 - Plateforme d'essai : trois éoliennes au sud-ouest, face au vent d'ouest, rotors déphasés.
+
+## Correctif : textures du curseur à la fermeture
+
+- `GameCursor.uninstall` (appelé quand l'autoload `Settings` quitte l'arbre) rend la flèche du système et libère les images des curseurs avant l'arrêt du serveur de rendu : plus de « RIDs of type Texture were leaked » ni de « RenderingServer::get_singleton() is null » en quittant le jeu.

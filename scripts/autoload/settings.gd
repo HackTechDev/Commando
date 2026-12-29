@@ -22,6 +22,10 @@ func _ready() -> void:
 	GameCursor.install()
 
 
+func _exit_tree() -> void:
+	GameCursor.uninstall()
+
+
 ## Bascule sur le fichier `file` (relu ; vide s'il n'existe pas).
 func use_file(file: String) -> void:
 	path = file
