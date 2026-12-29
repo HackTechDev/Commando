@@ -4015,3 +4015,7 @@
 ## Hélicoptère sur l'hélipont nord
 
 - Plateforme d'essai : un DAP gris (`Tiltrotor`, indicatif H4) posé au centre de l'hélipont de la plateforme de production nord, nez vers l'escalier ; sans objectif, sa destruction ne termine pas la partie.
+
+## Hélicoptère sur l'hélipont de la plateforme principale
+
+- Plateforme d'essai : un DAP vert olive (indicatif H1) posé au centre de l'hélipont de la plateforme pétrolière, nez vers l'escalier, comme dans les missions de la plateforme ; sans objectif.

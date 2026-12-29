@@ -599,3 +599,12 @@ func test_north_platform_heliport_reachable() -> void:
 	var dap := node("NavigationRegion3D/HeliportDap") as Tiltrotor
 	assert_eq(dap.airframe, Tiltrotor.Airframe.DAP, "hélicoptère")
 	assert_lt(dap.global_position.distance_to(goal), 0.5, "posé au centre de l'hélipont")
+
+
+func test_rig_helideck_helicopter() -> void:
+	await load_level(MAP)
+	var dap := node("NavigationRegion3D/HelideckDap") as Tiltrotor
+	assert_eq(dap.airframe, Tiltrotor.Airframe.DAP, "hélicoptère")
+	var center := Vector3(OilRig.HELI.get_center().x, OilRig.HELI_Y, OilRig.HELI.get_center().y)
+	assert_lt(dap.global_position.distance_to(center), 0.5, "posé au centre de l'hélipont")
+	assert_false(dap.ends_mission, "sa perte ne termine pas l'essai")
