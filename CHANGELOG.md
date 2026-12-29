@@ -4024,3 +4024,8 @@
 
 - Plateforme d'essai : un DAP en livrée sable (indicatif H2) posé au centre de l'hélipont de l'annexe, nez vers l'escalier ; le convertible commence rangé dans son hangar.
 - `HangarTow.pad_blocked` : un autre appareil posé sur la zone de pose empêche de sortir l'appareil rangé (« zone de pose occupée », pour le remorquage, le décollage et le vol stationnaire) ; un hélicoptère (DAP) n'est jamais pris pour l'appareil du hangar.
+
+## Export Windows
+
+- `export_windows.sh` : exporte le jeu en `build/windows/Commando-<commit>-<AAMMJJ>.exe` (paquet embarqué), avec `--archive` (zip), `--debug` (lanceur console) et `--run` (Wine) ; vérifie le modèle d'export et crée le lien `build/CommandoAsset`.
+- `export_presets.cfg` : préréglage « Windows » (x86_64, mêmes exclusions que Linux, sans modification des ressources du `.exe`).

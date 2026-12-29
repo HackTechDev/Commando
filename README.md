@@ -111,6 +111,29 @@ ou dans les dossiers donnés par `COMMANDO_TEXTURES`, `COMMANDO_MAPS` et `COMMAN
 elles, les murs et sols gardent leur seule couleur et les cartes UFO:AI
 n'apparaissent pas ; un pavé gris remplace le Serenity.
 
+## Export Windows
+
+Il faut les modèles d'export Windows de Godot 4.7.2
+(`~/.local/share/godot/export_templates/4.7.2.stable/windows_release_x86_64.exe`), puis :
+
+```sh
+./export_windows.sh             # exporte dans build/windows/Commando-<commit>-<AAMMJJ>.exe
+./export_windows.sh --archive   # puis range le dossier dans build/Commando-windows-<commit>-<AAMMJJ>.zip
+./export_windows.sh --debug     # export en mode débogage (avec un lanceur console)
+./export_windows.sh --run       # puis lance le jeu avec Wine, s'il est installé
+```
+
+Le préréglage « Windows » produit un seul fichier `.exe` (paquet embarqué),
+sans les tests, GUT, les scripts de rendu ni le paquet Web. Le site web n'est
+pas mis à jour. L'icône et les informations de version du `.exe` ne sont pas
+posées (il faudrait `rcedit`). Le rendu demandé est Direct3D 12 ; à défaut,
+Godot passe à Vulkan.
+
+Comme sous Linux, les textures et cartes UFO:AI ne sont pas embarquées : copier
+le dossier `CommandoAsset` à côté du dossier du jeu (`windows\` et
+`CommandoAsset\` côte à côte), ou donner leurs chemins par `COMMANDO_TEXTURES`,
+`COMMANDO_MAPS` et `COMMANDO_MODELS`.
+
 ## Export Web (HTML)
 
 ```sh
