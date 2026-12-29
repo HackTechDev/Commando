@@ -3981,3 +3981,8 @@
 - Pont : lisses à chandeliers, pavois du gaillard, trous d'homme des citernes, mâts de dégazage, canons à mousse.
 - Château : ailerons de passerelle et feux de côté, cheminée sur le toit (bande et initiale), mât radar, canot en chute libre sur sa rampe, canot de secours au bossoir, radeaux, treuils d'amarrage.
 - Marques : nom à l'avant et au tableau, port d'attache, tirants d'eau, propulseur d'étrave.
+
+## Deux autres plateformes de production
+
+- `ProductionPlatform` : la passerelle part du bord qui fait face à `bridge_to` (n'importe lequel), avec des piles en mer tous les 25 m au plus ; `open_edges` ouvre le garde-corps du pont principal où arrive la passerelle d'une voisine.
+- Plateforme d'essai : deux grandes plateformes de plus, au nord (tournée, appontement au nord) et au sud de la première, reliées à elle au pont principal ; la petite plateforme armée du nord-est déplacée.

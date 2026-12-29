@@ -543,3 +543,16 @@ func test_first_person_keeps_decks_whole() -> void:
 	FirstPersonView.toggle(alpha)
 	await frames(60)
 	assert_false(pf._levels[3].visible, "coupe rétablie")
+
+
+func test_two_more_platforms_linked() -> void:
+	await load_level(MAP)
+	await frames(60)
+	var map := (node("NavigationRegion3D") as NavigationRegion3D).get_navigation_map()
+	var from := Vector3(85.0, OilRig.MAIN_Y, 13.0)
+	for pname: String in ["ProductionPlatformSouth", "ProductionPlatformNorth"]:
+		var pf := node("NavigationRegion3D/" + pname) as ProductionPlatform
+		for level in ProductionPlatform.LEVELS.size():
+			var goal := pf.to_global(Vector3(-20.0, ProductionPlatform.LEVELS[level], 0.0))
+			var path := NavigationServer3D.map_get_path(map, from, goal, true, 1)
+			assert_lt(path[path.size() - 1].distance_to(goal), 1.0, "%s : pont %d atteint depuis l'annexe" % [pname, level])

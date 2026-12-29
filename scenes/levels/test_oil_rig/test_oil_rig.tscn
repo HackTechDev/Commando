@@ -201,6 +201,17 @@ points = PackedVector3Array(12, 0, 46, 12, 0, 95, 46, 0, 126)
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 146, 0, 13)
 script = ExtResource("production_platform")
 bridge_to = Vector3(102, 18, 13)
+open_edges = PackedVector3Array(168, 18, 43, 168, 18, -17)
+
+[node name="ProductionPlatformSouth" type="Node3D" parent="NavigationRegion3D"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 150, 0, 100)
+script = ExtResource("production_platform")
+bridge_to = Vector3(168, 18, 43)
+
+[node name="ProductionPlatformNorth" type="Node3D" parent="NavigationRegion3D"]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 150, 0, -55)
+script = ExtResource("production_platform")
+bridge_to = Vector3(168, 18, -17)
 
 [node name="HovercraftDock" type="Node3D" parent="NavigationRegion3D"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -20, 0, 36)
@@ -352,7 +363,7 @@ transform = Transform3D(0.7071, 0, -0.7071, 0, 1, 0, 0.7071, 0, 0.7071, -85, 0, 
 script = ExtResource("turret_platform")
 
 [node name="PlatformNE" type="Node3D" parent="NavigationRegion3D"]
-transform = Transform3D(0.7071, 0, 0.7071, 0, 1, 0, -0.7071, 0, 0.7071, 140, 0, -60)
+transform = Transform3D(0.7071, 0, 0.7071, 0, 1, 0, -0.7071, 0, 0.7071, 100, 0, -100)
 script = ExtResource("turret_platform")
 
 [node name="PlatformSE" type="Node3D" parent="NavigationRegion3D"]

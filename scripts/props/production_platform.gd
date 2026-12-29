@@ -4,7 +4,9 @@ extends Node3D
 ## Grande plateforme de production : un carré de `HALF` × 2 m sur huit
 ## jambes, cinq ponts (`LEVELS`), reliés par des escaliers (rampes que la
 ## navigation suit) le long du bord nord. Une passerelle en treillis la
-## relie, au pont principal, à l'ouvrage voisin à l'ouest (`bridge_to`) ;
+## relie, au pont principal, à l'ouvrage voisin (`bridge_to`, du bord qui
+## lui fait face ; piles en mer si elle est longue) ; `open_edges` ouvre le
+## garde-corps du pont principal où arrive la passerelle d'une voisine ;
 ## un appontement et une rampe montent de la mer au pont inférieur, au sud.
 ##
 ## - pont inférieur (10 m) : têtes de puits et pompes ;
@@ -38,11 +40,16 @@ const RAMP_FROM_X := -8.0
 const RAMP_TO_X := 5.5
 ## Passerelle : largeur.
 const BRIDGE_WIDTH := 3.0
+## Écart maximal (m) entre les piles d'une longue passerelle.
+const PIER_STEP := 25.0
 const CHECK_INTERVAL := 0.15
 
 ## Point du bord de l'ouvrage voisin (monde) où arrive la passerelle, au
 ## niveau de son pont ; vide (`Vector3.INF`) : pas de passerelle.
 @export var bridge_to: Vector3 = Vector3.INF
+## Points (monde) du bord de ce pont principal où arrivent les passerelles
+## d'autres plateformes : ouvertures dans le garde-corps.
+@export var open_edges: PackedVector3Array = PackedVector3Array()
 
 var _materials: Dictionary = {}
 var _levels: Array[Node3D] = []
@@ -80,17 +87,21 @@ func _ready() -> void:
 		_levels.append(node)
 	# Ouvertures des garde-corps : arrivées d'escalier, passerelle, rampe.
 	_gap(0, Rect2(RAMP_TO_X - 0.2, HALF - 1.0, 3.0, 2.0))
-	var bridge_z := _bridge_z()
-	if not is_nan(bridge_z):
-		_gap(1, Rect2(-HALF - 1.0, bridge_z - BRIDGE_WIDTH * 0.5 - 0.1, 2.0, BRIDGE_WIDTH + 0.2))
+	var bridge := _bridge_ends()
+	if not bridge.is_empty():
+		_open_edge(bridge[0])
+	if is_inside_tree():
+		for point in open_edges:
+			var local := to_local(point)
+			_open_edge(_edge_point(Vector2(local.x, local.z)))
 	_build_legs()
 	for i in LEVELS.size():
 		_build_deck(i)
 	for k in LEVELS.size() - 1:
 		_build_stair(k)
 	_build_access()
-	if not is_nan(bridge_z):
-		_build_bridge(bridge_z)
+	if not bridge.is_empty():
+		_build_bridge(bridge[0], bridge[1])
 	_build_wells(_levels[0], LEVELS[0])
 	_build_process(_levels[1], LEVELS[1])
 	_build_power(_levels[2], LEVELS[2])
@@ -247,36 +258,87 @@ func _build_access() -> void:
 		_beam(self, "steel", Vector3(x, -1.0, RAMP_Z), Vector3(x, lerpf(PONTOON_Y, LEVELS[0], t) - 0.3, RAMP_Z), 0.25)
 
 
-func _bridge_z() -> float:
+## Passerelle : point de départ sur le bord qui fait face à `bridge_to`, et
+## point d'arrivée (x, z locaux) ; vide sans passerelle.
+func _bridge_ends() -> Array[Vector2]:
 	if bridge_to == Vector3.INF or not is_inside_tree():
-		return NAN
-	return to_local(bridge_to).z
+		return []
+	var target := to_local(bridge_to)
+	var flat := Vector2(target.x, target.z)
+	return [_edge_point(flat), flat]
 
 
-## Passerelle en treillis du bord ouest jusqu'à `bridge_to`.
-func _build_bridge(z: float) -> void:
+## Point du bord le plus proche dans la direction de `toward` (x, z locaux),
+## à la même coordonnée transversale.
+static func _edge_point(toward: Vector2) -> Vector2:
+	if absf(toward.x) >= absf(toward.y):
+		return Vector2(signf(toward.x) * HALF, clampf(toward.y, -HALF + 2.0, HALF - 2.0))
+	return Vector2(clampf(toward.x, -HALF + 2.0, HALF - 2.0), signf(toward.y) * HALF)
+
+
+## Ouverture du garde-corps du pont principal en `edge` (sur un bord).
+func _open_edge(edge: Vector2) -> void:
+	var half := BRIDGE_WIDTH * 0.5 + 0.1
+	if absf(edge.x) >= HALF - 0.01:
+		_gap(1, Rect2(edge.x - 1.0, edge.y - half, 2.0, 2.0 * half))
+	else:
+		_gap(1, Rect2(edge.x - half, edge.y - 1.0, 2.0 * half, 2.0))
+
+
+## Passerelle en treillis de `from` (sur notre bord) à `to` (bord voisin),
+## au pont principal ; piles en mer tous les `PIER_STEP` m au plus.
+func _build_bridge(from: Vector2, to: Vector2) -> void:
 	var node := _levels[1]
 	var y := LEVELS[1]
-	var x0 := to_local(bridge_to).x
-	var x1 := -HALF
+	var dir := (to - from).normalized()
+	var side := Vector2(-dir.y, dir.x)
+	var length := from.distance_to(to)
+	var mid := (from + to) * 0.5
+	var basis := Basis(Vector3.UP, atan2(dir.x, dir.y))
 	var body := _body("Bridge", LAYER_FLOOR)
-	var center := Vector3((x0 + x1) * 0.5, y - SLAB * 0.5, z)
-	_shape(body, center, Vector3(absf(x1 - x0) + 0.4, SLAB, BRIDGE_WIDTH))
-	_box(node, "grating", center, Vector3(absf(x1 - x0) + 0.4, SLAB, BRIDGE_WIDTH))
+	var deck := CollisionShape3D.new()
+	var slab := BoxShape3D.new()
+	slab.size = Vector3(BRIDGE_WIDTH, SLAB, length + 0.4)
+	deck.shape = slab
+	deck.transform = Transform3D(basis, Vector3(mid.x, y - SLAB * 0.5, mid.y))
+	body.add_child(deck)
+	_box(node, "grating", Vector3(mid.x, y - SLAB * 0.5, mid.y), Vector3(BRIDGE_WIDTH, SLAB, length + 0.4), basis)
 	var rails := _body("BridgeRails", LAYER_SOLID)
-	for side: float in [-1.0, 1.0]:
-		var zz := z + side * BRIDGE_WIDTH * 0.5
-		_beam(node, "steel", Vector3(x0, y - 2.5, zz), Vector3(x1, y - 2.5, zz), 0.3)
-		_beam(node, "steel", Vector3(x0, y + RAIL + 0.2, zz), Vector3(x1, y + RAIL + 0.2, zz), 0.22)
-		_beam(node, "yellow", Vector3(x0, y + 0.55, zz), Vector3(x1, y + 0.55, zz), 0.04)
-		_shape(rails, Vector3((x0 + x1) * 0.5, y + RAIL * 0.5, zz), Vector3(absf(x1 - x0), RAIL, 0.1))
-		var panels := 5
-		for k in panels + 1:
-			var x := lerpf(x0, x1, float(k) / panels)
-			_beam(node, "steel", Vector3(x, y - 2.5, zz), Vector3(x, y + RAIL + 0.2, zz), 0.2)
-			if k < panels:
-				var xn := lerpf(x0, x1, float(k + 1) / panels)
-				_beam(node, "steel", Vector3(x, y - 2.5, zz), Vector3(xn, y - SLAB, zz), 0.15)
+	var panels := maxi(2, ceili(length / 7.0))
+	for k: float in [-1.0, 1.0]:
+		var a := from + side * k * BRIDGE_WIDTH * 0.5
+		var b := to + side * k * BRIDGE_WIDTH * 0.5
+		var a3 := Vector3(a.x, 0.0, a.y)
+		var b3 := Vector3(b.x, 0.0, b.y)
+		_beam(node, "steel", a3 + Vector3.UP * (y - 2.5), b3 + Vector3.UP * (y - 2.5), 0.3)
+		_beam(node, "steel", a3 + Vector3.UP * (y + RAIL + 0.2), b3 + Vector3.UP * (y + RAIL + 0.2), 0.22)
+		_beam(node, "yellow", a3 + Vector3.UP * (y + 0.55), b3 + Vector3.UP * (y + 0.55), 0.04)
+		var rail := CollisionShape3D.new()
+		var box := BoxShape3D.new()
+		box.size = Vector3(0.1, RAIL, length)
+		rail.shape = box
+		rail.transform = Transform3D(basis, (a3 + b3) * 0.5 + Vector3.UP * (y + RAIL * 0.5))
+		rails.add_child(rail)
+		for n in panels + 1:
+			var p := a3.lerp(b3, float(n) / panels)
+			_beam(node, "steel", p + Vector3.UP * (y - 2.5), p + Vector3.UP * (y + RAIL + 0.2), 0.2)
+			if n < panels:
+				var q := a3.lerp(b3, float(n + 1) / panels)
+				_beam(node, "steel", p + Vector3.UP * (y - 2.5), q + Vector3.UP * (y - SLAB), 0.15)
+	# Piles : deux poteaux et une entretoise, de la mer au bas du treillis.
+	var piers := floori(length / PIER_STEP)
+	var legs := _body("BridgePiers", LAYER_SOLID)
+	for n in range(1, piers + 1):
+		var at := from.lerp(to, float(n) / (piers + 1))
+		for k: float in [-1.0, 1.0]:
+			var foot := at + side * k * (BRIDGE_WIDTH * 0.5 + 0.4)
+			_cyl(self, "leg", Vector3(foot.x, -3.0, foot.y), Vector3(foot.x, y - 2.5, foot.y), 0.6, 10)
+			_cyl(self, "yellow", Vector3(foot.x, -0.6, foot.y), Vector3(foot.x, 2.0, foot.y), 0.65, 10)
+			_cyl_shape(legs, Vector3(foot.x, (y - 5.5) * 0.5, foot.y), 0.6, y - 2.5 + 3.0)
+		var l := at - side * (BRIDGE_WIDTH * 0.5 + 0.4)
+		var r := at + side * (BRIDGE_WIDTH * 0.5 + 0.4)
+		_beam(self, "leg", Vector3(l.x, 2.5, l.y), Vector3(r.x, y - 3.0, r.y), 0.3)
+		_beam(self, "leg", Vector3(r.x, 2.5, r.y), Vector3(l.x, y - 3.0, l.y), 0.3)
 
 
 # --- Équipements -----------------------------------------------------------------
