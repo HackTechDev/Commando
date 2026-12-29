@@ -4019,3 +4019,8 @@
 ## Hélicoptère sur l'hélipont de la plateforme principale
 
 - Plateforme d'essai : un DAP vert olive (indicatif H1) posé au centre de l'hélipont de la plateforme pétrolière, nez vers l'escalier, comme dans les missions de la plateforme ; sans objectif.
+
+## Hélicoptère sur l'hélipont de l'annexe
+
+- Plateforme d'essai : un DAP en livrée sable (indicatif H2) posé au centre de l'hélipont de l'annexe, nez vers l'escalier ; le convertible commence rangé dans son hangar.
+- `HangarTow.pad_blocked` : un autre appareil posé sur la zone de pose empêche de sortir l'appareil rangé (« zone de pose occupée », pour le remorquage, le décollage et le vol stationnaire) ; un hélicoptère (DAP) n'est jamais pris pour l'appareil du hangar.

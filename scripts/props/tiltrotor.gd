@@ -897,6 +897,8 @@ func take_off_problem() -> String:
 		return "atterrir d'abord"
 	if hangar and hangar.is_towing():
 		return "remorquage en cours"
+	if hangar and hangar.holds(self) and hangar.pad_blocked():
+		return "zone de pose occupée"
 	var weather := SeaWeather.flight_problem(get_tree())
 	if weather != "":
 		return weather
@@ -970,6 +972,8 @@ func rise_problem() -> String:
 		return "garé dans la soute : sortir d'abord"
 	if hangar and hangar.is_towing():
 		return "remorquage en cours"
+	if hangar and hangar.holds(self) and hangar.pad_blocked():
+		return "zone de pose occupée"
 	return _start_problem()
 
 

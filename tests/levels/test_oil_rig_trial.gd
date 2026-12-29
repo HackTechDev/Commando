@@ -1,7 +1,7 @@
 extends LevelTest
 ## Essai du complexe pétrolier : sans ennemi armé (stand de tir), en plein jour ; bloc
 ## d'habitation à étages, armurerie, machinerie, tourelles de défense,
-## plateformes armées, hélipont du convertible, aéroglisseur et navire-base Requin,
+## plateformes armées, hélipont de l'annexe et hangar du convertible, aéroglisseur et navire-base Requin,
 ## grue de l'annexe, pétrolier amarré.
 
 const MAP := "res://scenes/levels/test_oil_rig/test_oil_rig.tscn"
@@ -110,7 +110,8 @@ func test_turrets_and_sea_platforms_are_armed() -> void:
 func test_hangar_opens_on_the_helideck_and_shows_its_inside() -> void:
 	await load_level(MAP)
 	var hangar := OilRig.ANNEX_HANGAR
-	var inside := Vector3(hangar.get_center().x, OilRig.UPPER_Y, hangar.get_center().y)
+	# Le long du convertible rangé au milieu.
+	var inside := Vector3(hangar.position.x + 2.5, OilRig.UPPER_Y, hangar.get_center().y)
 	assert_lt(_reach(inside), 1.0, "dans le hangar")
 	assert_lt(_reach(Vector3(hangar.position.x + 3.0, OilRig.UPPER_Y, hangar.position.y + 3.0)), 1.0, "au fond du hangar")
 	assert_true(_rig().hangar_shell.visible, "toit visible")
@@ -124,17 +125,18 @@ func test_tractor_tows_the_convertible_in_and_out_for_take_off() -> void:
 	var tow := _rig().hangar_tow
 	var craft := node("NavigationRegion3D/Convertible") as Tiltrotor
 	await frames(5)
-	assert_eq(tow.aircraft, craft, "appareil attelé au hangar")
-	assert_false(tow.holds(craft), "posé dehors")
+	assert_eq(tow.aircraft, craft, "appareil attelé au hangar (pas l'hélicoptère)")
+	assert_true(tow.holds(craft), "rangé au hangar")
 	var units: Array[Commando] = [node("Units/Alpha") as Commando, node("Units/Bravo") as Commando, node("Units/Charlie") as Commando]
-	units[0].global_position = tow.post
-	await frames_until(func() -> bool: return tow.is_towing(), 120)
-	units[0].global_position = Vector3(81.0, OilRig.UPPER_Y, -50.0)
-	await frames_until(func() -> bool: return not tow.is_towing(), 1800)
-	assert_true(tow.holds(craft), "rentré au hangar")
 	for i in 3:
 		units[i].global_position = craft.cabin_point(i)
 	await frames(20)
+	assert_true(tow.pad_blocked(), "hélicoptère sur la zone de pose")
+	assert_eq(craft.take_off_problem(), "zone de pose occupée", "sortie impossible")
+	assert_false(craft.take_off(units[0]), "pas de décollage")
+	node("NavigationRegion3D/AnnexDap").free()
+	await frames(5)
+	assert_false(tow.pad_blocked(), "zone de pose libre")
 	assert_true(craft.take_off(units[0]), "décollage ordonné dans le hangar")
 	await frames_until(func() -> bool: return craft.is_flying, 1800)
 	assert_true(craft.is_flying, "sorti puis parti")
@@ -368,6 +370,7 @@ func test_storm_slows_boats_and_grounds_the_convertible() -> void:
 	weather.storm_time = 30.0
 	await frames_until(func() -> bool: return weather.wind >= 1.0, 300)
 	assert_almost_eq(SeaWeather.speed_factor(get_tree()), SeaWeather.STORM_SPEED, 0.01, "bateaux ralentis")
+	node("NavigationRegion3D/AnnexDap").free()
 	var convertible := node("NavigationRegion3D/Convertible") as Tiltrotor
 	assert_eq(convertible.take_off_problem(), "vent trop fort", "convertible au sol")
 
@@ -402,11 +405,15 @@ func test_crane_container_closes_the_bridge() -> void:
 	assert_gt(closed[closed.size() - 1].distance_to(START), 3.0, "passerelle fermée")
 
 
-func test_convertible_waits_on_the_annex_helideck() -> void:
+func test_convertible_in_the_hangar_helicopter_on_the_annex_helideck() -> void:
 	await load_level(MAP)
 	var craft := node("NavigationRegion3D/Convertible") as Tiltrotor
 	assert_false(craft.ends_mission, "ne termine pas la mission")
-	assert_true(OilRig.ANNEX_HELI.has_point(Vector2(craft.global_position.x, craft.global_position.z)), "sur l'hélipont")
+	assert_true(OilRig.ANNEX_HANGAR.has_point(Vector2(craft.global_position.x, craft.global_position.z)), "convertible au hangar")
+	var dap := node("NavigationRegion3D/AnnexDap") as Tiltrotor
+	assert_eq(dap.airframe, Tiltrotor.Airframe.DAP, "hélicoptère")
+	assert_true(OilRig.ANNEX_HELI.has_point(Vector2(dap.global_position.x, dap.global_position.z)), "hélicoptère sur l'hélipont")
+	assert_false(dap.ends_mission, "sa perte ne termine pas l'essai")
 
 
 func test_airstrip_is_walkable_from_its_pontoon() -> void:

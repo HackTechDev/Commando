@@ -226,6 +226,15 @@ tail_number = "H1"
 objective_id = &""
 ends_mission = false
 
+[node name="AnnexDap" type="StaticBody3D" parent="NavigationRegion3D"]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 81, 26, -32.7)
+script = ExtResource("tiltrotor")
+airframe = 2
+livery = 3
+tail_number = "H2"
+objective_id = &""
+ends_mission = false
+
 [node name="HeliportDap" type="StaticBody3D" parent="NavigationRegion3D"]
 transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 140, 46.5, -91)
 script = ExtResource("tiltrotor")
@@ -269,7 +278,7 @@ script = ExtResource("hovercraft")
 hull_number = "614"
 
 [node name="Convertible" type="StaticBody3D" parent="NavigationRegion3D"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 81.0, 26.0, -34.6)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 81.0, 26.0, -58.7)
 script = ExtResource("tiltrotor")
 tail_number = "12"
 objective_id = &""

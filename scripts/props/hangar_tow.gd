@@ -29,6 +29,9 @@ const POST_REACH := 0.7
 const CHECK_INTERVAL := 0.2
 ## Demi-largeur du passage de l'appareil, gardé libre (m).
 const LANE_HALF_WIDTH := 10.5
+## Distance (m) en deçà de laquelle un autre appareil au sol occupe la zone
+## de pose.
+const PAD_CLEARANCE := 12.0
 
 ## Centre de l'appareil garé sur la zone de pose, et dans le hangar.
 @export var pad_point: Vector3
@@ -62,12 +65,13 @@ func _ready() -> void:
 	_find_aircraft.call_deferred()
 
 
-## Le convertible le plus proche de la zone de pose ou du hangar.
+## Le convertible le plus proche de la zone de pose ou du hangar (un
+## hélicoptère posé là ne se remorque pas : il gêne seulement la sortie).
 func _find_aircraft() -> void:
 	var best := 30.0
 	for node in get_tree().get_nodes_in_group(Tiltrotor.GROUP):
 		var craft := node as Tiltrotor
-		if craft == null:
+		if craft == null or craft.airframe == Tiltrotor.Airframe.DAP:
 			continue
 		for point: Vector3 in [pad_point, inside_point]:
 			var gap := Vector2(craft.global_position.x - point.x, craft.global_position.z - point.z).length()
@@ -89,6 +93,18 @@ func holds(craft: Tiltrotor) -> bool:
 	return Vector2(at.x - inside_point.x, at.z - inside_point.z).length() < Vector2(at.x - pad_point.x, at.z - pad_point.z).length()
 
 
+## Vrai si un autre appareil, au sol, occupe la zone de pose : l'appareil
+## rangé ne peut pas sortir.
+func pad_blocked() -> bool:
+	for node in get_tree().get_nodes_in_group(Tiltrotor.GROUP):
+		var craft := node as Tiltrotor
+		if craft == null or craft == aircraft or craft.is_flying or craft.is_away or craft.is_inbound:
+			continue
+		if Vector2(craft.global_position.x - pad_point.x, craft.global_position.z - pad_point.z).length() < PAD_CLEARANCE:
+			return true
+	return false
+
+
 ## Vrai pendant l'attelage et le remorquage (le retour du tracteur à sa
 ## place ne gêne rien).
 func is_towing() -> bool:
@@ -106,6 +122,8 @@ func tow_problem() -> String:
 		return "appareil détruit"
 	if aircraft.is_flying or aircraft.is_airborne or aircraft.is_moving or aircraft.is_away or aircraft.is_inbound:
 		return "appareil en vol"
+	if holds(aircraft) and pad_blocked():
+		return "zone de pose occupée"
 	var from := aircraft.global_position
 	var to := pad_point if holds(aircraft) else inside_point
 	var aboard := aircraft.passengers()

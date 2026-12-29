@@ -724,3 +724,7 @@ Le brouilleur de drones sert aussi aux transmissions d'une plateforme : la même
 ## Houle du coup de vent
 
 La houle du coup de vent ne change que l'affichage (paramètre du shader et hauteur de la surface) : reconstruire les nappes referait les zones de nage et la navigation en pleine partie. Le gameplay passe par `SeaWeather.speed_factor` et `flight_problem`.
+
+## Hangar du convertible et zone de pose occupée
+
+Un appareil posé sur la zone de pose d'un hangar (hélicoptère du décor) en bloque la sortie : remorquage, décollage et vol stationnaire depuis le hangar sont refusés (« zone de pose occupée ») tant qu'il est là, au sol. Le tracteur ne pousse pas l'autre appareil. Un DAP n'est jamais l'appareil remorqué.
