@@ -4029,3 +4029,7 @@
 
 - `export_windows.sh` : exporte le jeu en `build/windows/Commando-<commit>-<AAMMJJ>.exe` (paquet embarqué), avec `--archive` (zip), `--debug` (lanceur console) et `--run` (Wine) ; vérifie le modèle d'export et crée le lien `build/CommandoAsset`.
 - `export_presets.cfg` : préréglage « Windows » (x86_64, mêmes exclusions que Linux, sans modification des ressources du `.exe`).
+
+## Hélicoptère sur l'hélipont de la plateforme sud
+
+- Plateforme d'essai : un DAP en livrée hiver (indicatif H3) posé sur l'aire peinte du pont supérieur de la plateforme de production sud ; sans objectif.
