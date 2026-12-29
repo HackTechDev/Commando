@@ -556,3 +556,18 @@ func test_two_more_platforms_linked() -> void:
 			var goal := pf.to_global(Vector3(-20.0, ProductionPlatform.LEVELS[level], 0.0))
 			var path := NavigationServer3D.map_get_path(map, from, goal, true, 1)
 			assert_lt(path[path.size() - 1].distance_to(goal), 1.0, "%s : pont %d atteint depuis l'annexe" % [pname, level])
+
+
+func test_prometheus_pad_raised_and_linked() -> void:
+	await load_level(MAP)
+	await frames(60)
+	var pad := node("NavigationRegion3D/PrometheusPad") as PrometheusPad
+	var ship := node("NavigationRegion3D/Prometheus") as Prometheus
+	assert_almost_eq(ship.global_position.distance_to(pad.landing_point()), 0.0, 0.01, "vaisseau posé au centre de l'aire")
+	assert_false(ship.in_flight, "posé")
+	var map := (node("NavigationRegion3D") as NavigationRegion3D).get_navigation_map()
+	var from := Vector3(0.0, OilRig.MAIN_Y, -10.0)
+	for local: Vector3 in [Vector3(40, 18, -10), Vector3(-20, 10, 30), Vector3(0, 26, 30), Vector3(50, PrometheusPad.PAD_Y, -46)]:
+		var goal := pad.to_global(local)
+		var path := NavigationServer3D.map_get_path(map, from, goal, true, 1)
+		assert_lt(path[path.size() - 1].distance_to(goal), 1.0, "aire : %s atteint depuis le complexe" % local)

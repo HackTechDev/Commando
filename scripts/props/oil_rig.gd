@@ -241,6 +241,10 @@ const CONTENT_GROUPS: Array[StringName] = [&"climbables", &"hiding_spots", &"all
 ## Ouverture dans le garde-corps est de l'annexe pour une passerelle
 ## (`EAST_LINK`, bâtie par la plateforme voisine : `ProductionPlatform`).
 @export var east_link: bool = false
+## Points (monde) du bord du pont principal où arrivent des passerelles
+## d'autres ouvrages (`ProductionPlatform.bridge_to`) : ouvertures dans le
+## garde-corps.
+@export var link_edges: PackedVector3Array = PackedVector3Array()
 ## Avec l'annexe : bloc d'habitation à étages, machinerie, hélipont du
 ## convertible.
 @export var habitation: bool = false
@@ -415,6 +419,12 @@ func _ready() -> void:
 			_add_gap(2, Rect2(x - 1.0, BRIDGE.position.y - 0.1, 2.0, BRIDGE.size.y + 0.2))
 		if east_link:
 			_add_gap(2, Rect2(EAST_LINK.position.x - 1.0, EAST_LINK.position.y - 0.1, 2.0, EAST_LINK.size.y + 0.2))
+	if is_inside_tree():
+		for point in link_edges:
+			var local := to_local(point)
+			# Bord est ou ouest du pont : ouverture en travers, sinon en long.
+			var across := absf(absf(local.x) - DECK.end.x) < 1.0 or absf(local.x - DECK.position.x) < 1.0
+			_add_gap(2, Rect2(local.x - 1.0, local.z - 1.7, 2.0, 3.4) if across else Rect2(local.x - 1.7, local.z - 1.0, 3.4, 2.0))
 	_build_ladders()
 	if annex and habitation:
 		_build_pump_shaft()

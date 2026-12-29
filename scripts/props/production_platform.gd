@@ -79,14 +79,17 @@ func _ready() -> void:
 		"heli": _material(Color(0.25, 0.32, 0.28), 0.9, 0.1),
 		"dark": _material(Color(0.1, 0.1, 0.11), 0.8, 0.2),
 		"glass": _material(Color(0.25, 0.4, 0.5), 0.2, 0.6),
+		"pad": _material(Color(0.3, 0.31, 0.32), 0.95, 0.05),
 	}
-	for i in LEVELS.size():
+	var levels := heights()
+	var h := half()
+	for i in levels.size():
 		var node := Node3D.new()
 		node.name = "Level%d" % i
 		add_child(node)
 		_levels.append(node)
 	# Ouvertures des garde-corps : arrivées d'escalier, passerelle, rampe.
-	_gap(0, Rect2(RAMP_TO_X - 0.2, HALF - 1.0, 3.0, 2.0))
+	_gap(0, Rect2(RAMP_TO_X - 0.2, h.y - 1.0, 3.0, 2.0))
 	var bridge := _bridge_ends()
 	if not bridge.is_empty():
 		_open_edge(bridge[0])
@@ -95,81 +98,118 @@ func _ready() -> void:
 			var local := to_local(point)
 			_open_edge(_edge_point(Vector2(local.x, local.z)))
 	_build_legs()
-	for i in LEVELS.size():
+	for i in levels.size():
 		_build_deck(i)
-	for k in LEVELS.size() - 1:
+	for k in levels.size() - 1:
 		_build_stair(k)
 	_build_access()
 	if not bridge.is_empty():
 		_build_bridge(bridge[0], bridge[1])
+	_build_equipment()
+	if not Engine.is_editor_hint():
+		_build_lights()
+
+
+## Équipement des ponts (une sous-classe le remplace).
+func _build_equipment() -> void:
 	_build_wells(_levels[0], LEVELS[0])
 	_build_process(_levels[1], LEVELS[1])
 	_build_power(_levels[2], LEVELS[2])
 	_build_living(_levels[3], LEVELS[3])
 	_build_top(_levels[4], LEVELS[4])
-	if not Engine.is_editor_hint():
-		_build_lights()
+
+
+## Jambes (x, z locaux) et couloirs (z) des escaliers, le long du bord nord.
+func legs() -> Array[Vector2]:
+	return LEGS
+
+
+func stair_lanes() -> Array[float]:
+	var h := half()
+	return [-h.y + 2.2, -h.y + 4.8]
+
+
+## Coins du pont, dans l'ordre.
+func _corners() -> Array[Vector2]:
+	var h := half()
+	return [Vector2(-h.x, -h.y), Vector2(h.x, -h.y), Vector2(h.x, h.y), Vector2(-h.x, h.y)]
 
 
 # --- Structure --------------------------------------------------------------------
 
 func _build_legs() -> void:
+	var levels := heights()
 	var body := _body("Legs", LAYER_SOLID)
-	for leg in LEGS:
-		_cyl(self, "leg", Vector3(leg.x, -3.0, leg.y), Vector3(leg.x, LEVELS[0] - SLAB, leg.y), LEG_RADIUS, 14)
+	for leg in legs():
+		_cyl(self, "leg", Vector3(leg.x, -3.0, leg.y), Vector3(leg.x, levels[0] - SLAB, leg.y), LEG_RADIUS, 14)
 		_cyl(self, "yellow", Vector3(leg.x, -0.6, leg.y), Vector3(leg.x, 3.0, leg.y), LEG_RADIUS + 0.05, 14)
-		_cyl_shape(body, Vector3(leg.x, (LEVELS[0] - 3.0) * 0.5, leg.y), LEG_RADIUS, LEVELS[0] + 3.0)
+		_cyl_shape(body, Vector3(leg.x, (levels[0] - 3.0) * 0.5, leg.y), LEG_RADIUS, levels[0] + 3.0)
 		# Poteaux entre les ponts.
-		for i in LEVELS.size() - 1:
-			_cyl(_levels[i + 1], "steel", Vector3(leg.x, LEVELS[i], leg.y), Vector3(leg.x, LEVELS[i + 1] - SLAB, leg.y), 0.7, 10)
-			_cyl_shape(body, Vector3(leg.x, (LEVELS[i] + LEVELS[i + 1]) * 0.5, leg.y), 0.7, LEVELS[i + 1] - LEVELS[i])
-	# Croix de Saint-André entre les jambes, sous le pont inférieur.
-	for side in 4:
-		var a := Vector2(-26, -26).rotated(-PI * 0.5 * side)
-		var b := Vector2(26, -26).rotated(-PI * 0.5 * side)
-		var m := (a + b) * 0.5
-		for half: Array in [[a, m], [m, b]]:
-			var p: Vector2 = half[0]
-			var q: Vector2 = half[1]
-			_beam(self, "leg", Vector3(p.x, 1.5, p.y), Vector3(q.x, LEVELS[0] - 1.0, q.y), 0.45)
-			_beam(self, "leg", Vector3(p.x, LEVELS[0] - 1.0, p.y), Vector3(q.x, 1.5, q.y), 0.45)
-		_beam(self, "leg", Vector3(a.x, 1.5, a.y), Vector3(b.x, 1.5, b.y), 0.5)
+		for i in levels.size() - 1:
+			_cyl(_levels[i + 1], "steel", Vector3(leg.x, levels[i], leg.y), Vector3(leg.x, levels[i + 1] - SLAB, leg.y), 0.7, 10)
+			_cyl_shape(body, Vector3(leg.x, (levels[i] + levels[i + 1]) * 0.5, leg.y), 0.7, levels[i + 1] - levels[i])
+	# Croix de Saint-André entre les jambes voisines du pourtour, sous le
+	# pont inférieur.
+	var outer: Array[Vector2] = []
+	var reach := Vector2.ZERO
+	for leg in legs():
+		reach = Vector2(maxf(reach.x, absf(leg.x)), maxf(reach.y, absf(leg.y)))
+	for leg in legs():
+		if is_equal_approx(absf(leg.x), reach.x) or is_equal_approx(absf(leg.y), reach.y):
+			outer.append(leg)
+	for a in outer:
+		for b in outer:
+			if a >= b:
+				continue
+			var same_side := (is_equal_approx(a.x, b.x) and is_equal_approx(absf(a.x), reach.x)) or (is_equal_approx(a.y, b.y) and is_equal_approx(absf(a.y), reach.y))
+			if not same_side:
+				continue
+			# Voisines : aucune autre jambe du pourtour entre elles.
+			var between := outer.any(func(c: Vector2) -> bool: return c != a and c != b and absf(c.distance_to(a) + c.distance_to(b) - a.distance_to(b)) < 0.01)
+			if between:
+				continue
+			_beam(self, "leg", Vector3(a.x, 1.5, a.y), Vector3(b.x, levels[0] - 1.0, b.y), 0.45)
+			_beam(self, "leg", Vector3(a.x, levels[0] - 1.0, a.y), Vector3(b.x, 1.5, b.y), 0.45)
+			_beam(self, "leg", Vector3(a.x, 1.5, a.y), Vector3(b.x, 1.5, b.y), 0.5)
 
 
 ## Trous d'un pont : arrivée de l'escalier du dessous.
 func _holes(level: int) -> Array[Rect2]:
 	if level == 0:
 		return []
-	var lane := STAIR_LANES[(level - 1) % 2]
+	var lane := stair_lanes()[(level - 1) % 2]
 	return [Rect2(-STAIR_X, lane - STAIR_WIDTH * 0.5, 2.0 * STAIR_X, STAIR_WIDTH)]
 
 
 func _build_deck(level: int) -> void:
-	var y := LEVELS[level]
+	var y := heights()[level]
+	var h := half()
 	var node := _levels[level]
 	var body := _body("Floor%d" % level, LAYER_FLOOR)
 	_floors.append(body)
-	var area := Rect2(-HALF, -HALF, 2.0 * HALF, 2.0 * HALF)
+	var area := Rect2(-h.x, -h.y, 2.0 * h.x, 2.0 * h.y)
 	for rect in RequinModel.split(area, _holes(level)):
 		var center := Vector3(rect.get_center().x, y - SLAB * 0.5, rect.get_center().y)
 		_shape(body, center, Vector3(rect.size.x, SLAB, rect.size.y))
-		_box(node, "grating", center, Vector3(rect.size.x, SLAB, rect.size.y))
-	# Poutres de rive.
-	for side in 4:
-		var a := Vector2(-HALF, -HALF).rotated(-PI * 0.5 * side)
-		var b := Vector2(HALF, -HALF).rotated(-PI * 0.5 * side)
-		_beam(node, "steel", Vector3(a.x, y - SLAB - 0.4, a.y), Vector3(b.x, y - SLAB - 0.4, b.y), 0.8)
-	# Garde-corps : pourtour (sauf ouvertures), bords des trous.
+		_box(node, _deck_material(level), center, Vector3(rect.size.x, SLAB, rect.size.y))
+	# Poutres de rive ; garde-corps : pourtour (sauf ouvertures), bords des
+	# trous.
+	var corners := _corners()
 	var rails := _body("Rails%d" % level, LAYER_SOLID)
 	for side in 4:
-		var a := Vector2(-HALF, -HALF).rotated(-PI * 0.5 * side)
-		var b := Vector2(HALF, -HALF).rotated(-PI * 0.5 * side)
+		var a := corners[side]
+		var b := corners[(side + 1) % 4]
+		_beam(node, "steel", Vector3(a.x, y - SLAB - 0.4, a.y), Vector3(b.x, y - SLAB - 0.4, b.y), 0.8)
 		_rail_line(node, rails, level, a, b, y)
 	for hole in _holes(level):
 		# Côté sud du trou (vers le pont) et bout bas de la rampe.
 		var low_x := -STAIR_X if (level - 1) % 2 == 0 else STAIR_X
 		_rail_line(node, rails, -1, Vector2(hole.position.x, hole.end.y), Vector2(hole.end.x, hole.end.y), y)
 		_rail_line(node, rails, -1, Vector2(low_x, hole.position.y), Vector2(low_x, hole.end.y), y)
+
+
+func _deck_material(_level: int) -> String:
+	return "grating"
 
 
 ## Garde-corps de `a` à `b` (x, z) à la hauteur `y`, par tronçons de 2 m,
@@ -200,9 +240,9 @@ func _gap(level: int, rect: Rect2) -> void:
 
 ## Rampe du pont `k` au pont `k + 1`, le long du bord nord ; sens alterné.
 func _build_stair(k: int) -> void:
-	var y0 := LEVELS[k]
-	var y1 := LEVELS[k + 1]
-	var lane := STAIR_LANES[k % 2]
+	var y0 := heights()[k]
+	var y1 := heights()[k + 1]
+	var lane := stair_lanes()[k % 2]
 	var dir := 1.0 if k % 2 == 0 else -1.0
 	var run := 2.0 * STAIR_X
 	var rise := y1 - y0
@@ -229,16 +269,19 @@ func _build_stair(k: int) -> void:
 ## Appontement au sud et rampe jusqu'au pont inférieur.
 func _build_access() -> void:
 	var node := _levels[0]
+	var bottom := heights()[0]
+	var h := half()
+	var p := Rect2(PONTOON.position.x, h.y + 0.5, PONTOON.size.x, PONTOON.size.y)
+	var ramp_z := h.y + 1.7
 	var body := _body("Access", LAYER_FLOOR)
-	var p := PONTOON
 	_shape(body, Vector3(p.get_center().x, PONTOON_Y - 0.25, p.get_center().y), Vector3(p.size.x, 0.5, p.size.y))
 	_box(self, "grating", Vector3(p.get_center().x, PONTOON_Y - 0.25, p.get_center().y), Vector3(p.size.x, 0.5, p.size.y))
 	for dx: float in [-1.8, 1.8]:
 		_box(self, "orange", Vector3(p.get_center().x + dx, (PONTOON_Y - 0.5) * 0.5 - 0.2, p.get_center().y), Vector3(1.6, PONTOON_Y + 0.1, p.size.y - 0.8))
-	var rise := LEVELS[0] - PONTOON_Y
+	var rise := bottom - PONTOON_Y
 	var run := RAMP_TO_X - RAMP_FROM_X
 	var slope := atan2(rise, run)
-	var center := Vector3((RAMP_FROM_X + RAMP_TO_X) * 0.5, (PONTOON_Y + LEVELS[0]) * 0.5 - 0.15, RAMP_Z)
+	var center := Vector3((RAMP_FROM_X + RAMP_TO_X) * 0.5, (PONTOON_Y + bottom) * 0.5 - 0.15, ramp_z)
 	var shape := CollisionShape3D.new()
 	var box := BoxShape3D.new()
 	box.size = Vector3(run / cos(slope) + 0.3, 0.3, STAIR_WIDTH)
@@ -247,15 +290,15 @@ func _build_access() -> void:
 	body.add_child(shape)
 	_box(self, "steel", center, box.size, Basis(Vector3.BACK, slope))
 	# Palier contre le bord du pont.
-	var landing_depth := RAMP_Z + STAIR_WIDTH * 0.5 - HALF + 0.5
-	var landing := Vector3(RAMP_TO_X + 1.25, LEVELS[0] - 0.15, HALF - 0.5 + landing_depth * 0.5)
+	var landing_depth := ramp_z + STAIR_WIDTH * 0.5 - h.y + 0.5
+	var landing := Vector3(RAMP_TO_X + 1.25, bottom - 0.15, h.y - 0.5 + landing_depth * 0.5)
 	_shape(body, landing, Vector3(2.5, 0.3, landing_depth))
 	_box(node, "grating", landing, Vector3(2.5, 0.3, landing_depth))
-	_beam(self, "yellow", Vector3(RAMP_FROM_X, PONTOON_Y + RAIL, RAMP_Z + STAIR_WIDTH * 0.5), Vector3(RAMP_TO_X, LEVELS[0] + RAIL, RAMP_Z + STAIR_WIDTH * 0.5), 0.05)
+	_beam(self, "yellow", Vector3(RAMP_FROM_X, PONTOON_Y + RAIL, ramp_z + STAIR_WIDTH * 0.5), Vector3(RAMP_TO_X, bottom + RAIL, ramp_z + STAIR_WIDTH * 0.5), 0.05)
 	# Poteaux sous la rampe.
 	for t: float in [0.35, 0.7]:
 		var x := lerpf(RAMP_FROM_X, RAMP_TO_X, t)
-		_beam(self, "steel", Vector3(x, -1.0, RAMP_Z), Vector3(x, lerpf(PONTOON_Y, LEVELS[0], t) - 0.3, RAMP_Z), 0.25)
+		_beam(self, "steel", Vector3(x, -1.0, ramp_z), Vector3(x, lerpf(PONTOON_Y, bottom, t) - 0.3, ramp_z), 0.25)
 
 
 ## Passerelle : point de départ sur le bord qui fait face à `bridge_to`, et
@@ -268,18 +311,29 @@ func _bridge_ends() -> Array[Vector2]:
 	return [_edge_point(flat), flat]
 
 
+## Demi-dimensions (x, z) et hauteurs des ponts ; une sous-classe
+## (`PrometheusPad`) les redéfinit.
+func half() -> Vector2:
+	return Vector2(HALF, HALF)
+
+
+func heights() -> Array[float]:
+	return LEVELS
+
+
 ## Point du bord le plus proche dans la direction de `toward` (x, z locaux),
 ## à la même coordonnée transversale.
-static func _edge_point(toward: Vector2) -> Vector2:
-	if absf(toward.x) >= absf(toward.y):
-		return Vector2(signf(toward.x) * HALF, clampf(toward.y, -HALF + 2.0, HALF - 2.0))
-	return Vector2(clampf(toward.x, -HALF + 2.0, HALF - 2.0), signf(toward.y) * HALF)
+func _edge_point(toward: Vector2) -> Vector2:
+	var h := half()
+	if absf(toward.x) / h.x >= absf(toward.y) / h.y:
+		return Vector2(signf(toward.x) * h.x, clampf(toward.y, -h.y + 2.0, h.y - 2.0))
+	return Vector2(clampf(toward.x, -h.x + 2.0, h.x - 2.0), signf(toward.y) * h.y)
 
 
 ## Ouverture du garde-corps du pont principal en `edge` (sur un bord).
 func _open_edge(edge: Vector2) -> void:
 	var half := BRIDGE_WIDTH * 0.5 + 0.1
-	if absf(edge.x) >= HALF - 0.01:
+	if absf(edge.x) >= half().x - 0.01:
 		_gap(1, Rect2(edge.x - 1.0, edge.y - half, 2.0, 2.0 * half))
 	else:
 		_gap(1, Rect2(edge.x - half, edge.y - 1.0, 2.0 * half, 2.0))
@@ -289,7 +343,7 @@ func _open_edge(edge: Vector2) -> void:
 ## au pont principal ; piles en mer tous les `PIER_STEP` m au plus.
 func _build_bridge(from: Vector2, to: Vector2) -> void:
 	var node := _levels[1]
-	var y := LEVELS[1]
+	var y := heights()[1]
 	var dir := (to - from).normalized()
 	var side := Vector2(-dir.y, dir.x)
 	var length := from.distance_to(to)
@@ -444,13 +498,15 @@ func _build_top(node: Node3D, y: float) -> void:
 
 
 func _build_lights() -> void:
-	for i in LEVELS.size():
-		for at: Vector2 in [Vector2(-15, -10), Vector2(15, -10), Vector2(-15, 15), Vector2(15, 15)]:
+	var h := half()
+	var levels := heights()
+	for i in levels.size():
+		for at: Vector2 in [Vector2(-0.5, -0.33), Vector2(0.5, -0.33), Vector2(-0.5, 0.5), Vector2(0.5, 0.5)]:
 			var light := OmniLight3D.new()
 			light.light_color = Color(1.0, 0.9, 0.7)
 			light.light_energy = 0.9
 			light.omni_range = 14.0
-			light.position = Vector3(at.x, LEVELS[i] + 6.0, at.y)
+			light.position = Vector3(at.x * h.x, levels[i] + 6.0, at.y * h.y)
 			_levels[i].add_child(light)
 
 
@@ -459,10 +515,12 @@ func _build_lights() -> void:
 ## Pont où se trouve `point` (monde), -1 : pas sur la plateforme.
 func level_at(point: Vector3) -> int:
 	var local := to_local(point)
-	if absf(local.x) > HALF + 0.5 or absf(local.z) > HALF + 0.5:
+	var h := half()
+	var levels := heights()
+	if absf(local.x) > h.x + 0.5 or absf(local.z) > h.y + 0.5:
 		return -1
-	for i in range(LEVELS.size() - 1, -1, -1):
-		if local.y > LEVELS[i] - 0.6:
+	for i in range(levels.size() - 1, -1, -1):
+		if local.y > levels[i] - 0.6:
 			return i
 	return -1
 

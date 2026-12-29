@@ -3986,3 +3986,10 @@
 
 - `ProductionPlatform` : la passerelle part du bord qui fait face à `bridge_to` (n'importe lequel), avec des piles en mer tous les 25 m au plus ; `open_edges` ouvre le garde-corps du pont principal où arrive la passerelle d'une voisine.
 - Plateforme d'essai : deux grandes plateformes de plus, au nord (tournée, appontement au nord) et au sud de la première, reliées à elle au pont principal ; la petite plateforme armée du nord-est déplacée.
+
+## Aire d'atterrissage du Prometheus
+
+- `PrometheusPad` (hérite de `ProductionPlatform`) : aire de 130 × 100 m en mer, surélevée sur trois étages (citernes et pompes ; atelier, magasin et poste de contrôle ; quartiers et salle d'opérations), l'aire au sommet à 34 m (cercle, croix, carré des jambes, flèche d'approche, feux de bord, abris d'angle, manches à air, projecteurs sur mâts).
+- `ProductionPlatform` : dimensions, hauteurs des ponts, jambes et équipements redéfinissables (`half`, `heights`, `legs`, `_build_equipment`).
+- `OilRig.link_edges` : ouvertures du garde-corps du pont principal pour les passerelles d'autres ouvrages.
+- Plateforme d'essai : l'aire à l'ouest du complexe, reliée à son pont principal par une passerelle sur piles, le Prometheus posé dessus ; carte de navigation élargie à l'ouest et en hauteur.
