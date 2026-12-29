@@ -617,11 +617,12 @@ func test_rig_helideck_helicopter() -> void:
 	assert_false(dap.ends_mission, "sa perte ne termine pas l'essai")
 
 
-func test_south_platform_helicopter() -> void:
+func test_production_platform_helicopters() -> void:
 	await load_level(MAP)
-	var platform := node("NavigationRegion3D/ProductionPlatformSouth") as ProductionPlatform
-	var dap := node("NavigationRegion3D/SouthPlatformDap") as Tiltrotor
-	assert_eq(dap.airframe, Tiltrotor.Airframe.DAP, "hélicoptère")
-	var pad := platform.to_global(Vector3(-12.0, ProductionPlatform.LEVELS[4], 12.0))
-	assert_lt(dap.global_position.distance_to(pad), 0.5, "posé sur l'aire peinte du pont supérieur")
-	assert_false(dap.ends_mission, "sa perte ne termine pas l'essai")
+	for pair: Array in [["ProductionPlatformSouth", "SouthPlatformDap"], ["ProductionPlatform", "MainPlatformDap"]]:
+		var platform := node("NavigationRegion3D/" + pair[0]) as ProductionPlatform
+		var dap := node("NavigationRegion3D/" + pair[1]) as Tiltrotor
+		assert_eq(dap.airframe, Tiltrotor.Airframe.DAP, "%s : hélicoptère" % pair[1])
+		var pad := platform.to_global(Vector3(-12.0, ProductionPlatform.LEVELS[4], 12.0))
+		assert_lt(dap.global_position.distance_to(pad), 0.5, "%s : posé sur l'aire peinte du pont supérieur" % pair[1])
+		assert_false(dap.ends_mission, "%s : sa perte ne termine pas l'essai" % pair[1])

@@ -4033,3 +4033,7 @@
 ## Hélicoptère sur l'hélipont de la plateforme sud
 
 - Plateforme d'essai : un DAP en livrée hiver (indicatif H3) posé sur l'aire peinte du pont supérieur de la plateforme de production sud ; sans objectif.
+
+## Hélicoptère sur la plateforme de production principale
+
+- Plateforme d'essai : un DAP vert olive (indicatif H5) posé sur l'aire peinte du pont supérieur de la plateforme de production principale ; sans objectif.

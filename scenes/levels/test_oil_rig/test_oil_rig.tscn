@@ -235,6 +235,14 @@ tail_number = "H2"
 objective_id = &""
 ends_mission = false
 
+[node name="MainPlatformDap" type="StaticBody3D" parent="NavigationRegion3D"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 134, 42, 25)
+script = ExtResource("tiltrotor")
+airframe = 2
+tail_number = "H5"
+objective_id = &""
+ends_mission = false
+
 [node name="SouthPlatformDap" type="StaticBody3D" parent="NavigationRegion3D"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 138, 42, 112)
 script = ExtResource("tiltrotor")
