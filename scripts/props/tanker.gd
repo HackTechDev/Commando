@@ -29,8 +29,11 @@ const LENGTH := 140.0
 const BEAM := 24.0
 const DECK_HEIGHT := 9.0
 const DRAFT := 8.0
-## Longueur de l'étrave effilée, à l'avant de la partie droite (m).
-const BOW := 16.0
+## Longueur du gaillard d'avant, de l'étrave à sa cloison (m).
+const BOW := 22.0
+## Rampes du pont au gaillard : écart à l'axe, longueur au sol (m).
+const RAMP_X := 7.5
+const RAMP_RUN := 7.0
 const BUOY_DISTANCE := 40.0
 const BUOY_RADIUS := 5.0
 ## Château : emprise, centre (repère du nœud, sur le pont).
@@ -55,6 +58,7 @@ var _cut_held: float = 0.0
 var _check_left: float = 0.0
 
 var castle: Tower
+var _aft: StaticBody3D
 var _materials: Dictionary = {}
 
 
@@ -70,6 +74,9 @@ func _ready() -> void:
 		"red": _material(Color(0.75, 0.15, 0.1), 0.6, 0.2),
 		"orange": _material(Color(1.0, 0.45, 0.05), 0.7, 0.0),
 		"hose": _material(Color(0.08, 0.08, 0.08), 0.9, 0.0),
+		"light_white": _light(Color(1.0, 0.97, 0.85)),
+		"light_red": _light(Color(1.0, 0.1, 0.05)),
+		"light_green": _light(Color(0.1, 1.0, 0.3)),
 	}
 	_build_hull()
 	_build_deck_gear()
@@ -164,85 +171,157 @@ func load_state(data: Dictionary) -> void:
 
 
 ## Contour de la coque au ras de l'eau (monde, (x, z)), marge comprise :
-## la zone de nage le contourne (`Water.SWIM_BLOCKERS`). La bouée aussi.
+## la zone de nage le contourne (`Water.SWIM_BLOCKERS`). Pris au livet (le
+## pont déborde la flottaison à l'avant).
 func swim_footprint() -> PackedVector2Array:
-	var half := BEAM * 0.5 + SWIM_MARGIN
-	var stern := LENGTH * 0.5 + SWIM_MARGIN
-	var z0 := -LENGTH * 0.5 + BOW
-	var local: Array[Vector3] = [Vector3(-half, 0, stern), Vector3(half, 0, stern), Vector3(half, 0, z0), Vector3(0, 0, -LENGTH * 0.5 - SWIM_MARGIN), Vector3(-half, 0, z0)]
+	var sides := TankerModel.stations()
+	var starboard: Array[Vector2] = []
+	for k in sides.size():
+		var p := sides[k][0]
+		var z := p.z - SWIM_MARGIN if k == 0 else (p.z + SWIM_MARGIN if k == sides.size() - 1 else p.z)
+		starboard.append(Vector2(p.x + SWIM_MARGIN, z))
+	var local: Array[Vector2] = starboard.duplicate()
+	for k in range(starboard.size() - 1, -1, -1):
+		local.append(Vector2(-starboard[k].x, starboard[k].y))
 	var outline := PackedVector2Array()
 	for point in local:
-		var at := to_global(point)
+		var at := to_global(Vector3(point.x, 0.0, point.y))
 		outline.append(Vector2(at.x, at.z))
 	return outline
 
 
 # --- Coque ----------------------------------------------------------------------
 
+## Coque (`TankerModel`) ; collisions d'après ses couples : avant et arrière
+## convexes jusqu'au pont principal, partie droite en pavé, gaillard convexe
+## au-dessus ; deux rampes du pont au gaillard ; lisses, pavois, marques.
 func _build_hull() -> void:
 	var hull := _body("Hull", LAYER_FLOOR)
-	var half := BEAM * 0.5
-	var straight := LENGTH - BOW
-	var z0 := -LENGTH * 0.5 + BOW
-	var mid := Vector3(0, (DECK_HEIGHT - DRAFT) * 0.5, z0 + straight * 0.5)
-	_box(hull, Vector3(BEAM, DECK_HEIGHT + DRAFT, straight), mid, "hull", true)
-	_box(hull, Vector3(BEAM + 0.05, 1.6, straight + 0.05), Vector3(0, 0.2, mid.z), "boot", false)
-	_box(hull, Vector3(BEAM - 0.4, 0.1, straight - 0.4), Vector3(0, DECK_HEIGHT + 0.01, mid.z), "deck", false)
-	# Étrave : prisme effilé (pont triangulaire), collision convexe.
-	var tip := Vector3(0, 0, -LENGTH * 0.5)
-	var points := PackedVector3Array()
-	for y: float in [-DRAFT, DECK_HEIGHT]:
-		points.append(Vector3(-half, y, z0))
-		points.append(Vector3(half, y, z0))
-		points.append(Vector3(tip.x, y, tip.z if y > 0.0 else tip.z + 4.0))
-	var shape := CollisionShape3D.new()
-	var convex := ConvexPolygonShape3D.new()
-	convex.points = points
-	shape.shape = convex
-	hull.add_child(shape)
-	var bow := MeshInstance3D.new()
-	var st := SurfaceTool.new()
-	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var tris := [[0, 1, 2], [3, 5, 4], [0, 2, 5], [0, 5, 3], [1, 4, 5], [1, 5, 2]]
-	for tri: Array in tris:
-		var a: Vector3 = points[tri[0]]
-		var b: Vector3 = points[tri[1]]
-		var c: Vector3 = points[tri[2]]
-		var normal := (b - a).cross(c - a).normalized()
-		for p: Vector3 in [a, c, b]:
-			st.set_normal(-normal)
-			st.add_vertex(p)
-	bow.mesh = st.commit()
-	bow.material_override = _materials["hull"]
-	hull.add_child(bow)
-	var deck_tip := MeshInstance3D.new()
-	var dst := SurfaceTool.new()
-	dst.begin(Mesh.PRIMITIVE_TRIANGLES)
-	for p: Vector3 in [Vector3(-half + 0.2, DECK_HEIGHT + 0.01, z0), Vector3(0, DECK_HEIGHT + 0.01, tip.z + 0.4), Vector3(half - 0.2, DECK_HEIGHT + 0.01, z0)]:
-		dst.set_normal(Vector3.UP)
-		dst.add_vertex(p)
-	deck_tip.mesh = dst.commit()
-	deck_tip.material_override = _materials["deck"]
-	hull.add_child(deck_tip)
-	# Pavois bas le long des bords (décor) et lisse.
+	var model := TankerModel.new()
+	model.name = "Shell"
+	hull.add_child(model)
+	var sides := TankerModel.stations()
+	var fore := PackedVector3Array()
+	var aft := PackedVector3Array()
+	var castle_deck := PackedVector3Array()
+	for side in sides:
+		var z := side[0].z
+		for p in side:
+			var low := Vector3(p.x, minf(p.y, DECK_HEIGHT), p.z)
+			if z <= -40.0:
+				fore.append(low)
+				fore.append(Vector3(-low.x, low.y, low.z))
+			if z >= 45.0:
+				aft.append(low)
+				aft.append(Vector3(-low.x, low.y, low.z))
+		if z <= TankerModel.FORECASTLE_END and side[0].y > DECK_HEIGHT:
+			for y: float in [DECK_HEIGHT, TankerModel.FORECASTLE_Y]:
+				castle_deck.append(Vector3(side[0].x, y, side[0].z))
+				castle_deck.append(Vector3(-side[0].x, y, side[0].z))
+	for points: PackedVector3Array in [fore, aft, castle_deck]:
+		var shape := CollisionShape3D.new()
+		var convex := ConvexPolygonShape3D.new()
+		convex.points = points
+		shape.shape = convex
+		hull.add_child(shape)
+	var middle := CollisionShape3D.new()
+	var box := BoxShape3D.new()
+	box.size = Vector3(BEAM, DECK_HEIGHT + DRAFT, 85.0)
+	middle.shape = box
+	middle.position = Vector3(0.0, (DECK_HEIGHT - DRAFT) * 0.5, 2.5)
+	hull.add_child(middle)
+	_build_forecastle_ramps(hull)
 	var deco := _body("Bulwark", 0)
+	_build_rails(deco, sides)
+	_build_marks(deco)
+
+
+## Rampes en escalier du pont principal au gaillard, sur chaque bord.
+func _build_forecastle_ramps(hull: StaticBody3D) -> void:
+	var rise := TankerModel.FORECASTLE_Y - DECK_HEIGHT
+	var foot := TankerModel.FORECASTLE_END + RAMP_RUN
+	var slope := atan2(rise, RAMP_RUN)
 	for side: float in [-1.0, 1.0]:
-		_box(deco, Vector3(0.15, 1.0, straight - 4.0), Vector3(side * (half - 0.1), DECK_HEIGHT + 0.5, mid.z + 2.0), "white", false)
-		var bow_a := Vector3(side * (half - 0.1), DECK_HEIGHT + 0.5, z0)
-		var bow_b := Vector3(0, DECK_HEIGHT + 0.5, tip.z + 0.6)
-		_beam(deco, bow_a, bow_b, 0.15, "white", 1.0)
-	_box(deco, Vector3(BEAM - 0.2, 1.0, 0.15), Vector3(0, DECK_HEIGHT + 0.5, LENGTH * 0.5 - 0.1), "white", false)
-	# Nom et marques.
+		var x := side * RAMP_X
+		var center := Vector3(x, DECK_HEIGHT + rise * 0.5 - 0.15, foot - RAMP_RUN * 0.5)
+		var shape := CollisionShape3D.new()
+		var box := BoxShape3D.new()
+		box.size = Vector3(1.6, 0.3, RAMP_RUN / cos(slope) + 0.3)
+		shape.shape = box
+		shape.transform = Transform3D(Basis(Vector3.RIGHT, slope), center)
+		hull.add_child(shape)
+		var steps := 9
+		for k in steps:
+			var t := (k + 0.5) / steps
+			_box(hull, Vector3(1.6, 0.12, RAMP_RUN / steps + 0.05), Vector3(x, DECK_HEIGHT + rise * t - 0.06, foot - RAMP_RUN * t), "pipe", false)
+		for edge: float in [-0.8, 0.8]:
+			_beam(hull, Vector3(x + edge, DECK_HEIGHT + 1.0, foot), Vector3(x + edge, TankerModel.FORECASTLE_Y + 1.0, TankerModel.FORECASTLE_END), 0.06, "white")
+			_beam(hull, Vector3(x + edge, DECK_HEIGHT, foot), Vector3(x + edge, DECK_HEIGHT + 1.0, foot), 0.06, "white")
+
+
+## Pavois plein autour du gaillard, lisses à chandeliers le long du pont
+## principal et au tableau.
+func _build_rails(deco: StaticBody3D, sides: Array[PackedVector3Array]) -> void:
+	for mirror: float in [-1.0, 1.0]:
+		for k in sides.size() - 1:
+			var a := sides[k][0]
+			var b := sides[k + 1][0]
+			if a.z == b.z:
+				continue
+			var pa := Vector3(mirror * (a.x - 0.1), a.y, a.z)
+			var pb := Vector3(mirror * (b.x - 0.1), b.y, b.z)
+			if a.y > DECK_HEIGHT:
+				# Pavois du gaillard : tôle pleine, lisse blanche.
+				_beam(deco, pa + Vector3.UP * 0.65, pb + Vector3.UP * 0.65, 0.15, "hull", 1.3)
+				_beam(deco, pa + Vector3.UP * 1.32, pb + Vector3.UP * 1.32, 0.2, "white")
+				continue
+			var count := maxi(1, ceili(pa.distance_to(pb) / 3.0))
+			for n in count:
+				var p := pa.lerp(pb, float(n) / count)
+				_beam(deco, p, p + Vector3.UP * 1.1, 0.07, "white")
+			for h: float in [0.55, 1.1]:
+				_beam(deco, pa + Vector3.UP * h, pb + Vector3.UP * h, 0.05, "white")
+	var stern := sides[sides.size() - 1][0]
+	for h: float in [0.55, 1.1]:
+		_beam(deco, Vector3(-stern.x + 0.1, DECK_HEIGHT + h, stern.z - 0.1), Vector3(stern.x - 0.1, DECK_HEIGHT + h, stern.z - 0.1), 0.05, "white")
+	# Cloison du gaillard : portes du magasin et du local du maître d'équipage.
+	for x: float in [-3.0, 3.0]:
+		_box(deco, Vector3(1.0, 2.0, 0.05), Vector3(x, DECK_HEIGHT + 1.0, TankerModel.FORECASTLE_END + 0.03), "dark", false)
+
+
+## Nom à l'avant (deux bords) et au tableau, port d'attache, marques de
+## tirant d'eau, repère du propulseur d'étrave.
+func _build_marks(deco: StaticBody3D) -> void:
 	for side: float in [-1.0, 1.0]:
-		var name_plate := Label3D.new()
-		name_plate.text = "NORDIC SPIRIT"
-		name_plate.font_size = 220
-		name_plate.pixel_size = 0.01
-		name_plate.modulate = Color(0.92, 0.92, 0.9)
-		name_plate.outline_size = 0
-		name_plate.position = Vector3(side * (half + 0.03), DECK_HEIGHT - 2.0, z0 + 6.0)
-		name_plate.rotation.y = side * PI * 0.5
-		deco.add_child(name_plate)
+		# Nom le long du flanc évasé : même pente que la coque à cette hauteur.
+		var sides := TankerModel.stations()
+		var front_x := _hull_x_at(sides, -47.0, 7.4)
+		var back_x := _hull_x_at(sides, -39.0, 7.4)
+		var name_plate := _label(deco, "NORDIC SPIRIT", 100)
+		name_plate.position = Vector3(side * ((front_x + back_x) * 0.5 + 0.4), 7.4, -43.0)
+		name_plate.rotation.y = side * (PI * 0.5 + atan2(back_x - front_x, 8.0))
+		var thruster := _label(deco, "⊗", 260)
+		thruster.position = Vector3(side * 7.3, 2.2, -60.0)
+		thruster.rotation.y = side * PI * 0.5 - side * 0.3
+		for mark: Array in [[2.0, "10M"], [4.0, "12M"], [6.0, "14M"]]:
+			var draft := _label(deco, mark[1], 70)
+			draft.position = Vector3(side * (BEAM * 0.5 + 0.03), mark[0], 0.0)
+			draft.rotation.y = side * PI * 0.5
+	var stern := _label(deco, "NORDIC SPIRIT", 150)
+	stern.position = Vector3(0.0, 6.6, 70.05)
+	var port := _label(deco, "BERGEN", 100)
+	port.position = Vector3(0.0, 5.2, 70.05)
+
+
+func _label(parent: Node3D, text: String, size: int) -> Label3D:
+	var label := Label3D.new()
+	label.text = text
+	label.font_size = size
+	label.pixel_size = 0.01
+	label.modulate = Color(0.92, 0.92, 0.9)
+	label.outline_size = 0
+	parent.add_child(label)
+	return label
 
 
 # --- Équipement du pont -------------------------------------------------------------
@@ -252,7 +331,7 @@ func _build_deck_gear() -> void:
 	var solid := _body("DeckGear", LAYER_SOLID)
 	var deco := _body("DeckDecor", 0)
 	# Passerelle surélevée dans l'axe (décor, on passe dessous).
-	var z_start := -LENGTH * 0.5 + BOW + 2.0
+	var z_start := TankerModel.FORECASTLE_END + 1.0
 	var z_end := CASTLE_Z - CASTLE.y * 0.5 - 1.0
 	_box(deco, Vector3(1.4, 0.1, z_end - z_start), Vector3(-3.0, y + 2.4, (z_start + z_end) * 0.5), "yellow", false)
 	var z := z_start
@@ -272,9 +351,8 @@ func _build_deck_gear() -> void:
 		_beam(deco, Vector3(side * 5.0, y, 6.0), Vector3(side * 8.0, y + 7.0, 2.0), 0.4, "white")
 		_beam(deco, Vector3(side * 8.0, y + 7.0, 2.0), Vector3(side * 11.0, y + 4.0, 0.0), 0.3, "white")
 	_box(solid, Vector3(10.0, 2.0, 3.0), Vector3(0, y + 1.0, 0.0), "pipe", true)
-	# Treuils et bittes à l'avant, gaillard.
+	# Bittes le long des bords.
 	for side: float in [-1.0, 1.0]:
-		_cylinder_x(solid, 0.9, 2.4, Vector3(side * 4.0, y + 0.9, -LENGTH * 0.5 + BOW + 6.0), "dark", true)
 		for k in 3:
 			var bollard := Vector3(side * 9.5, y + 0.4, -30.0 + k * 30.0)
 			_box(solid, Vector3(0.6, 0.8, 1.4), bollard, "dark", true)
@@ -282,6 +360,83 @@ func _build_deck_gear() -> void:
 	for zc: float in [-20.0, 20.0]:
 		_box(solid, Vector3(1.2, 6.0, 1.2), Vector3(-9.0, y + 3.0, zc), "white", true)
 		_beam(deco, Vector3(-9.0, y + 6.0, zc), Vector3(-2.0, y + 9.0, zc + 4.0), 0.35, "white")
+	# Trous d'homme des citernes, en deux files ; mâts de dégazage ; canons
+	# à mousse.
+	var z_hatch := -38.0
+	while z_hatch < 42.0:
+		if z_hatch < -9.0 or z_hatch > 6.0:
+			for side: float in [-1.0, 1.0]:
+				_cylinder_y(deco, 0.55, 0.45, Vector3(side * 5.5, y + 0.22, z_hatch), "red")
+				_cylinder_y(deco, 0.35, 0.1, Vector3(side * 5.5, y + 0.5, z_hatch), "dark")
+		z_hatch += 10.0
+	for zv: float in [-34.0, -14.0, 16.0, 36.0]:
+		for side: float in [-1.0, 1.0]:
+			_beam(solid, Vector3(side * 9.0, y, zv), Vector3(side * 9.0, y + 4.5, zv), 0.3, "pipe")
+			_cylinder_y(deco, 0.35, 0.5, Vector3(side * 9.0, y + 4.7, zv), "white")
+	for at: Vector3 in [Vector3(-10.0, y, -12.0), Vector3(10.0, y, -12.0), Vector3(-6.0, y, 46.0), Vector3(6.0, y, 46.0)]:
+		_beam(solid, at, at + Vector3.UP * 1.6, 0.35, "red")
+		_beam(deco, at + Vector3.UP * 1.6, at + Vector3(0.0, 2.0, -1.0), 0.2, "red")
+	_build_forecastle_gear()
+
+
+## Gaillard : guindeaux et leurs chaînes jusqu'aux écubiers, ancres
+## au bossoir, mât avant et son feu, chaumards, poste de chargement par
+## l'étrave (pétrolier navette).
+func _build_forecastle_gear() -> void:
+	var y := TankerModel.FORECASTLE_Y
+	var solid := _body("ForecastleGear", LAYER_SOLID)
+	var deco := _body("ForecastleDecor", 0)
+	for side: float in [-1.0, 1.0]:
+		var winch := Vector3(side * 3.4, y, -57.0)
+		_box(solid, Vector3(2.6, 0.6, 2.8), winch + Vector3(0, 0.3, 0), "dark", true)
+		_cylinder_x(solid, 0.75, 1.0, winch + Vector3(0, 1.2, 0), "dark", false)
+		_cylinder_x(deco, 0.95, 0.15, winch + Vector3(-0.55, 1.2, 0), "pipe", false)
+		_cylinder_x(deco, 0.95, 0.15, winch + Vector3(0.55, 1.2, 0), "pipe", false)
+		_box(deco, Vector3(1.0, 1.0, 1.2), winch + Vector3(side * 1.6, 0.9, 0.6), "white", false)
+		# Chaîne : du barbotin au stoppeur, puis à l'écubier de pont.
+		var stopper := Vector3(side * 4.6, y, -60.0)
+		var hawse := Vector3(side * 5.4, y, -62.2)
+		_box(deco, Vector3(0.6, 0.5, 1.2), stopper + Vector3(0, 0.25, 0), "yellow", false)
+		_beam(deco, winch + Vector3(0, 1.0, -0.6), stopper + Vector3(0, 0.4, 0), 0.25, "hose")
+		_beam(deco, stopper + Vector3(0, 0.4, 0), hawse + Vector3(0, 0.1, 0), 0.25, "hose")
+		_cylinder_y(deco, 0.55, 0.12, hawse + Vector3(0, 0.06, 0), "dark")
+		# Ancre au bossoir, contre le flanc évasé, sous l'écubier de coque.
+		var sides := TankerModel.stations()
+		var x := _hull_x_at(sides, -61.5, 7.6)
+		_cylinder_x(deco, 0.7, 0.3, Vector3(side * (x + 0.05), 8.6, -61.5), "dark", false)
+		var anchor := Vector3(side * (x + 0.35), 6.6, -61.5)
+		_box(deco, Vector3(0.35, 2.6, 0.35), anchor, "dark", false)
+		_box(deco, Vector3(0.4, 0.4, 2.2), anchor + Vector3(0, -1.2, 0), "dark", false)
+		for f: float in [-1.0, 1.0]:
+			_beam(deco, anchor + Vector3(0, -1.2, f * 1.1), anchor + Vector3(0, -0.3, f * 1.4), 0.3, "dark")
+		# Chaumards et bittes d'amarrage.
+		_box(solid, Vector3(0.6, 0.8, 1.4), Vector3(side * 7.0, y + 0.4, -52.0), "dark", true)
+		_box(deco, Vector3(1.2, 0.8, 0.5), Vector3(side * 2.2, y + 0.9, -68.3), "dark", false)
+	# Poste de chargement par l'étrave : caisson, trappe sur l'avant.
+	_box(solid, Vector3(3.2, 2.4, 3.6), Vector3(0, y + 1.2, -64.5), "white", true)
+	_box(deco, Vector3(1.6, 1.2, 0.05), Vector3(0, y + 1.0, -66.32), "dark", false)
+	_box(deco, Vector3(0.5, 0.5, 2.0), Vector3(0, y + 0.25, -67.6), "yellow", false)
+	# Mât avant : feu de tête de mât, cloche, vergue.
+	var mast := Vector3(0, y, -53.0)
+	_beam(solid, mast, mast + Vector3.UP * 9.0, 0.35, "white")
+	_box(deco, Vector3(2.4, 0.15, 0.15), mast + Vector3(0, 7.0, 0), "white", false)
+	_box(deco, Vector3(0.3, 0.3, 0.3), mast + Vector3(0, 9.15, 0), "light_white", false)
+	_cylinder_y(deco, 0.25, 0.4, mast + Vector3(0, 3.0, -0.4), "yellow")
+
+
+## Demi-largeur de la coque à `z` et à la hauteur `y` (interpolée entre les
+## couples, sur le flanc entre le livet et la flottaison).
+func _hull_x_at(sides: Array[PackedVector3Array], z: float, y: float) -> float:
+	for k in sides.size() - 1:
+		var a := sides[k]
+		var b := sides[k + 1]
+		if a[1].z <= z and z <= b[1].z and b[1].z > a[1].z:
+			var t := (z - a[1].z) / (b[1].z - a[1].z)
+			var deck := lerpf(a[0].x, b[0].x, t)
+			var flank := lerpf(a[1].x, b[1].x, t)
+			var top := lerpf(a[0].y, b[0].y, t)
+			return lerpf(flank, deck, clampf((y - 4.0) / (top - 4.0), 0.0, 1.0))
+	return BEAM * 0.5
 
 
 # --- Château --------------------------------------------------------------------
@@ -301,17 +456,55 @@ func _build_castle() -> void:
 	castle.position = Vector3(0.0, DECK_HEIGHT, CASTLE_Z)
 	add_child(castle)
 	var deco := _body("Funnel", LAYER_SOLID)
+	_aft = _body("AftGear", LAYER_SOLID)
 	var y := DECK_HEIGHT + castle.storeys * castle.storey_height
-	# Passerelle de navigation : ailerons de part et d'autre du toit.
-	_box(deco, Vector3(BEAM - 1.0, 0.3, 2.5), Vector3(0, y + 0.15, CASTLE_Z - CASTLE.y * 0.5 + 1.0), "white", false)
-	# Cheminée, en arrière du château.
-	_box(deco, Vector3(4.0, 8.0, 5.0), Vector3(0, DECK_HEIGHT + 4.0, CASTLE_Z + CASTLE.y * 0.5 + 3.5), "red", true)
-	_box(deco, Vector3(4.2, 1.2, 5.2), Vector3(0, DECK_HEIGHT + 7.6, CASTLE_Z + CASTLE.y * 0.5 + 3.5), "dark", false)
-	# Mât radar.
-	_beam(deco, Vector3(0, y, CASTLE_Z + 2.0), Vector3(0, y + 6.0, CASTLE_Z + 2.0), 0.2, "white")
-	_box(deco, Vector3(3.0, 0.2, 0.4), Vector3(0, y + 5.0, CASTLE_Z + 2.0), "dark", false)
-	# Canot de sauvetage en chute libre, sur la poupe.
-	_box(deco, Vector3(3.0, 3.0, 7.0), Vector3(0, DECK_HEIGHT + 2.0, LENGTH * 0.5 - 4.0), "orange", true, Basis(Vector3.RIGHT, -0.5))
+	var front := CASTLE_Z - CASTLE.y * 0.5
+	# Passerelle de navigation : ailerons de part et d'autre, au niveau du
+	# dernier étage, abris de bout d'aileron, feux de côté (rouge à bâbord).
+	var wing_y := DECK_HEIGHT + (castle.storeys - 1) * castle.storey_height
+	_box(deco, Vector3(BEAM - 0.6, 0.3, 2.6), Vector3(0, wing_y - 0.15, front + 1.3), "white", false)
+	for side: float in [-1.0, 1.0]:
+		_box(deco, Vector3(1.8, 2.6, 2.2), Vector3(side * (BEAM * 0.5 - 1.1), wing_y + 1.3, front + 1.3), "white", false)
+		_box(deco, Vector3(0.05, 0.9, 1.6), Vector3(side * (BEAM * 0.5 - 0.18), wing_y + 1.8, front + 1.3), "dark", false)
+		_box(deco, Vector3(0.3, 0.3, 0.3), Vector3(side * (BEAM * 0.5 - 0.1), wing_y + 2.8, front + 1.3), "light_green" if side > 0.0 else "light_red", false)
+		for h: float in [0.55, 1.1]:
+			_beam(deco, Vector3(side * 10.0, wing_y + h, front), Vector3(side * (BEAM * 0.5 - 2.0), wing_y + h, front), 0.05, "white")
+	# Cheminée sur l'arrière du toit : bande blanche, initiale, couronne
+	# noire, deux tuyaux d'échappement.
+	var funnel := Vector3(0, y, CASTLE_Z + CASTLE.y * 0.5 - 2.0)
+	_box(deco, Vector3(4.2, 7.0, 3.4), funnel + Vector3(0, 3.5, 0), "red", true)
+	_box(deco, Vector3(4.25, 1.0, 3.45), funnel + Vector3(0, 4.3, 0), "white", false)
+	_box(deco, Vector3(4.3, 0.8, 3.5), funnel + Vector3(0, 6.6, 0), "dark", false)
+	for dx: float in [-0.8, 0.8]:
+		_cylinder_y(deco, 0.3, 1.4, funnel + Vector3(dx, 7.7, 0.4), "dark")
+	for side: float in [-1.0, 1.0]:
+		var initial := _label(deco, "N", 180)
+		initial.modulate = Color(0.75, 0.15, 0.1)
+		initial.position = funnel + Vector3(side * 2.15, 4.3, 0)
+		initial.rotation.y = side * PI * 0.5
+	# Mât radar : deux antennes, dôme satellite, feu de tête.
+	var radar := Vector3(0, y, CASTLE_Z - 3.0)
+	_beam(deco, radar, radar + Vector3.UP * 7.0, 0.25, "white")
+	_box(deco, Vector3(3.6, 0.2, 0.4), radar + Vector3(0, 5.0, 0), "dark", false)
+	_box(deco, Vector3(2.6, 0.18, 0.35), radar + Vector3(0, 6.4, 0.4), "dark", false)
+	_box(deco, Vector3(3.0, 0.12, 0.12), radar + Vector3(0, 4.0, 0), "white", false)
+	_cylinder_y(deco, 0.7, 0.9, radar + Vector3(1.4, 4.5, 0), "white")
+	_box(deco, Vector3(0.3, 0.3, 0.3), radar + Vector3(0, 7.15, 0), "light_white", false)
+	# Canot de sauvetage en chute libre, sur sa rampe à la poupe.
+	_box(deco, Vector3(3.0, 3.0, 7.0), Vector3(0, DECK_HEIGHT + 2.6, LENGTH * 0.5 - 4.5), "orange", true, Basis(Vector3.RIGHT, -0.5))
+	for dx: float in [-1.7, 1.7]:
+		_beam(deco, Vector3(dx, DECK_HEIGHT, 62.0), Vector3(dx, DECK_HEIGHT + 4.6, 62.0), 0.25, "white")
+		_beam(deco, Vector3(dx, DECK_HEIGHT + 4.6, 62.0), Vector3(dx, DECK_HEIGHT + 0.6, 69.5), 0.25, "white")
+	# Canot de secours à tribord, sous son bossoir ; radeaux en conteneurs.
+	_box(deco, Vector3(1.8, 1.1, 4.6), Vector3(10.4, DECK_HEIGHT + 2.6, CASTLE_Z - 3.0), "orange", false)
+	_beam(deco, Vector3(9.0, DECK_HEIGHT, CASTLE_Z - 3.0), Vector3(9.0, DECK_HEIGHT + 4.2, CASTLE_Z - 3.0), 0.3, "white")
+	_beam(deco, Vector3(9.0, DECK_HEIGHT + 4.2, CASTLE_Z - 3.0), Vector3(10.4, DECK_HEIGHT + 3.7, CASTLE_Z - 3.0), 0.25, "white")
+	for k in 3:
+		_cylinder_x(deco, 0.45, 1.3, Vector3(-10.6, DECK_HEIGHT + 0.7, 62.0 + k * 1.2), "white", false)
+	# Pont arrière : treuils d'amarrage, bittes.
+	for side: float in [-1.0, 1.0]:
+		_cylinder_x(_aft, 0.6, 1.6, Vector3(side * 5.5, DECK_HEIGHT + 0.8, 64.0), "dark", true)
+		_box(_aft, Vector3(0.6, 0.8, 1.4), Vector3(side * 8.5, DECK_HEIGHT + 0.4, 67.5), "dark", true)
 
 
 # --- Bouée de chargement --------------------------------------------------------
@@ -355,6 +548,14 @@ func _build_buoy() -> void:
 
 
 # --- Outils ---------------------------------------------------------------------
+
+func _light(color: Color) -> StandardMaterial3D:
+	var material := _material(color, 0.4, 0.0)
+	material.emission_enabled = true
+	material.emission = color
+	material.emission_energy_multiplier = 2.5
+	return material
+
 
 func _material(color: Color, roughness: float, metallic: float) -> StandardMaterial3D:
 	var material := StandardMaterial3D.new()
@@ -407,6 +608,16 @@ func _cylinder_z(body: StaticBody3D, radius: float, length: float, at: Vector3, 
 		shape.shape = box
 		shape.position = at + Vector3(1.05, 0, 0)
 		body.add_child(shape)
+
+
+## Cylindre vertical (décor) centré sur `at`.
+func _cylinder_y(body: Node3D, radius: float, length: float, at: Vector3, material: String) -> void:
+	var cylinder := CylinderMesh.new()
+	cylinder.top_radius = radius
+	cylinder.bottom_radius = radius
+	cylinder.height = length
+	cylinder.radial_segments = 12
+	_mesh(body, cylinder, Transform3D(Basis(), at), material)
 
 
 func _cylinder_x(body: StaticBody3D, radius: float, length: float, at: Vector3, material: String, collide: bool) -> void:

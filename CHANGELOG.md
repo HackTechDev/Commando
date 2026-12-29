@@ -3973,3 +3973,11 @@
 
 - Étraves perce-vagues inversées (pointe à la flottaison, arête du haut et pied qui reculent), avant des coques plus haut, flancs rentrants au-dessus du bouchain.
 - Entre les coques : avant de la plage en chevron qui plonge vers une voûte en ogive, dessous en ogive jusqu'au tableau.
+
+## Pétrolier « Nordic Spirit » redessiné
+
+- Coque par couples (`TankerModel`) : étrave inclinée, flancs évasés, gaillard surélevé (rampes depuis le pont), bulbe d'étrave, partie droite à bouchain arrondi, arrière qui se resserre jusqu'au tableau, gouvernail ; liseré et fond rouges.
+- Gaillard : guindeaux, chaînes, stoppeurs, écubiers, ancres au bossoir, chaumards, mât avant et son feu, caisson de chargement par l'étrave.
+- Pont : lisses à chandeliers, pavois du gaillard, trous d'homme des citernes, mâts de dégazage, canons à mousse.
+- Château : ailerons de passerelle et feux de côté, cheminée sur le toit (bande et initiale), mât radar, canot en chute libre sur sa rampe, canot de secours au bossoir, radeaux, treuils d'amarrage.
+- Marques : nom à l'avant et au tableau, port d'attache, tirants d'eau, propulseur d'étrave.
