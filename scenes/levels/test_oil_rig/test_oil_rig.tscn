@@ -216,6 +216,7 @@ bridge_to = Vector3(168, 18, 43)
 transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 150, 0, -55)
 script = ExtResource("production_platform")
 bridge_to = Vector3(168, 18, -17)
+heliport = true
 
 [node name="PrometheusPad" type="Node3D" parent="NavigationRegion3D"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -175, 0, -3)

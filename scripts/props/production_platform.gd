@@ -13,7 +13,9 @@ extends Node3D
 ## - pont principal (18 m) : séparateurs, rack de tuyauterie ;
 ## - pont des machines (26 m) : turbines, ateliers ;
 ## - pont de vie (34 m) : modules d'habitation, réfectoire ;
-## - pont supérieur (42 m) : hélipont, grue, mât radio.
+## - pont supérieur (42 m) : hélipont peint, grue, mât radio ; avec
+##   `heliport`, un vrai hélipont (`HELIPORT`) en porte-à-faux au-dessus
+##   du bord sud, à `HELIPORT_Y`, et son escalier depuis le pont supérieur.
 ##
 ## Coupe : un opérateur sur un pont efface les ponts au-dessus (ils laissent
 ## passer les clics).
@@ -42,6 +44,13 @@ const RAMP_TO_X := 5.5
 const BRIDGE_WIDTH := 3.0
 ## Écart maximal (m) entre les piles d'une longue passerelle.
 const PIER_STEP := 25.0
+## Hélipont surélevé (`heliport`) : emprise (x, z locaux), hauteur ; son
+## escalier monte du pont supérieur le long de `HELIPORT_STAIR_Z`, de
+## `HELIPORT_STAIR_FROM_X` au bord ouest de l'hélipont.
+const HELIPORT := Rect2(-3.0, 23.0, 26.0, 26.0)
+const HELIPORT_Y := 46.5
+const HELIPORT_STAIR_Z := 25.4
+const HELIPORT_STAIR_FROM_X := -11.0
 const CHECK_INTERVAL := 0.15
 
 ## Point du bord de l'ouvrage voisin (monde) où arrive la passerelle, au
@@ -50,6 +59,9 @@ const CHECK_INTERVAL := 0.15
 ## Points (monde) du bord de ce pont principal où arrivent les passerelles
 ## d'autres plateformes : ouvertures dans le garde-corps.
 @export var open_edges: PackedVector3Array = PackedVector3Array()
+## Hélipont surélevé en porte-à-faux au-dessus du bord sud (à la place de
+## l'hélipont peint du pont supérieur).
+@export var heliport: bool = false
 
 var _materials: Dictionary = {}
 var _levels: Array[Node3D] = []
@@ -106,6 +118,8 @@ func _ready() -> void:
 	if not bridge.is_empty():
 		_build_bridge(bridge[0], bridge[1])
 	_build_equipment()
+	if heliport:
+		_build_heliport(_levels[_levels.size() - 1])
 	if not Engine.is_editor_hint():
 		_build_lights()
 
@@ -470,17 +484,9 @@ func _build_living(node: Node3D, y: float) -> void:
 
 func _build_top(node: Node3D, y: float) -> void:
 	var body := _body("Top", LAYER_SOLID)
-	# Hélipont peint au sud-ouest.
-	var pad := Vector3(-12.0, y + 0.01, 12.0)
-	_box(node, "heli", pad, Vector3(22.0, 0.02, 22.0))
-	var segments := 28
-	for k in segments:
-		var a0 := TAU * k / segments
-		var a1 := TAU * (k + 1) / segments
-		_beam(node, "yellow", pad + Vector3(cos(a0), 0, sin(a0)) * 8.0, pad + Vector3(cos(a1), 0, sin(a1)) * 8.0, 0.4)
-	for dx: float in [-2.0, 2.0]:
-		_box(node, "white", pad + Vector3(dx, 0.01, 0), Vector3(0.7, 0.02, 5.6))
-	_box(node, "white", pad + Vector3(0, 0.01, 0), Vector3(4.0, 0.02, 0.7))
+	# Hélipont peint au sud-ouest (sans hélipont surélevé).
+	if not heliport:
+		_paint_pad(node, Vector3(-12.0, y + 0.01, 12.0), 22.0, 8.0)
 	# Grue sur piédestal, flèche au repos ; mât radio.
 	var crane := Vector3(16.0, y, 14.0)
 	_cyl(node, "yellow", crane, crane + Vector3(0, 6.0, 0), 1.2, 14)
@@ -495,6 +501,99 @@ func _build_top(node: Node3D, y: float) -> void:
 	# Locaux techniques.
 	_box(node, "blue", Vector3(14.0, y + 1.5, -4.0), Vector3(8.0, 3.0, 5.0))
 	_shape(body, Vector3(14.0, y + 1.5, -4.0), Vector3(8.0, 3.0, 5.0))
+
+
+## Aire peinte : carré vert de côté `size`, cercle jaune de rayon `radius`,
+## H blanc.
+func _paint_pad(node: Node3D, pad: Vector3, size: float, radius: float) -> void:
+	_box(node, "heli", pad, Vector3(size, 0.02, size))
+	var segments := 28
+	for k in segments:
+		var a0 := TAU * k / segments
+		var a1 := TAU * (k + 1) / segments
+		_beam(node, "yellow", pad + Vector3(cos(a0), 0, sin(a0)) * radius, pad + Vector3(cos(a1), 0, sin(a1)) * radius, 0.4)
+	for dx: float in [-2.0, 2.0]:
+		_box(node, "white", pad + Vector3(dx, 0.01, 0), Vector3(0.7, 0.02, 5.6))
+	_box(node, "white", pad + Vector3(0, 0.01, 0), Vector3(4.0, 0.02, 0.7))
+
+
+## Hélipont surélevé : dalle en porte-à-faux, jambes de force jusqu'au pont
+## de vie, poteaux sur le pont supérieur, filet de sécurité incliné et
+## garde-corps invisibles (sauf à l'arrivée de l'escalier), feux verts de
+## périmètre, manche à air, escalier depuis le pont supérieur.
+func _build_heliport(node: Node3D) -> void:
+	var top := heights()[heights().size() - 1]
+	var below := heights()[heights().size() - 2]
+	var h := half()
+	var y := HELIPORT_Y
+	var r := HELIPORT
+	var lamp := _material(Color(0.2, 1.0, 0.3), 0.4, 0.0)
+	lamp.emission_enabled = true
+	lamp.emission = Color(0.2, 1.0, 0.3)
+	lamp.emission_energy_multiplier = 3.0
+	_materials["lamp_green"] = lamp
+	# Dalle : avec le sol du pont supérieur (même coupe).
+	var floor_body := _floors[_floors.size() - 1]
+	var center := Vector3(r.get_center().x, y - SLAB * 0.5, r.get_center().y)
+	_shape(floor_body, center, Vector3(r.size.x, SLAB, r.size.y))
+	_box(node, "heli", center, Vector3(r.size.x, SLAB, r.size.y))
+	_box(node, "steel", center - Vector3(0, SLAB * 0.5 + 0.4, 0), Vector3(r.size.x - 0.6, 0.8, r.size.y - 0.6))
+	var mid := Vector3(center.x, y + 0.01, center.z)
+	_paint_pad(node, mid, r.size.x - 2.0, 8.5)
+	# Bordure blanche, filet, feux, garde-corps invisibles.
+	var corners: Array[Vector2] = [r.position, Vector2(r.end.x, r.position.y), r.end, Vector2(r.position.x, r.end.y)]
+	var rails := _body("HeliportRails", LAYER_SOLID)
+	var arrival := Rect2(r.position.x - 0.5, HELIPORT_STAIR_Z - STAIR_WIDTH * 0.5, 1.0, STAIR_WIDTH)
+	for side in 4:
+		var a := corners[side]
+		var b := corners[(side + 1) % 4]
+		var inward := (r.get_center() - (a + b) * 0.5).normalized()
+		var outward := -inward
+		_beam(node, "white", Vector3(a.x + inward.x * 0.5, y + 0.015, a.y + inward.y * 0.5), Vector3(b.x + inward.x * 0.5, y + 0.015, b.y + inward.y * 0.5), 0.3)
+		var count := ceili(a.distance_to(b) / 2.0)
+		for k in count:
+			var p0 := a.lerp(b, float(k) / count)
+			var p1 := a.lerp(b, float(k + 1) / count)
+			var m := (p0 + p1) * 0.5
+			_box(node, "lamp_green", Vector3(p0.x + inward.x * 0.2, y + 0.08, p0.y + inward.y * 0.2), Vector3(0.2, 0.12, 0.2))
+			if arrival.has_point(m):
+				continue
+			var net := m + outward * 0.75
+			_box(node, "dark", Vector3(net.x, y - 0.15, net.y), Vector3(1.5, 0.03, p0.distance_to(p1)), Basis(Vector3.UP, atan2(p1.x - p0.x, p1.y - p0.y)) * Basis(Vector3.BACK, 0.17))
+			_shape(rails, Vector3(m.x, y + RAIL * 0.5, m.y), Vector3(maxf(absf(p1.x - p0.x), 0.1), RAIL, maxf(absf(p1.y - p0.y), 0.1)))
+	# Poteaux sur le pont supérieur, jambes de force jusqu'au bord du pont de
+	# vie sous le porte-à-faux.
+	var posts := _body("HeliportPosts", LAYER_SOLID)
+	for x: float in [r.position.x + 1.0, r.get_center().x, r.end.x - 1.0]:
+		var foot := Vector3(x, top, h.y - 1.0)
+		_cyl(node, "steel", foot, Vector3(x, y - SLAB - 0.8, h.y - 1.0), 0.35, 8)
+		_cyl_shape(posts, Vector3(x, (top + y) * 0.5, h.y - 1.0), 0.35, y - top)
+		_beam(node, "steel", Vector3(x, below + 1.0, h.y), Vector3(x, y - SLAB - 0.8, r.end.y - 1.0), 0.45)
+		_beam(node, "steel", Vector3(x, y - SLAB - 0.8, r.position.y + 0.5), Vector3(x, y - SLAB - 0.8, r.end.y - 0.5), 0.6)
+	# Manche à air, au coin nord-est.
+	var pole := Vector3(r.end.x - 1.0, y, r.end.y - 1.0)
+	_beam(node, "white", pole, pole + Vector3.UP * 4.0, 0.08)
+	_cyl(node, "orange", pole + Vector3(0.1, 3.9, 0), pole + Vector3(2.3, 3.6, 0.3), 0.32, 8)
+	# Escalier depuis le pont supérieur, vers l'est.
+	var body := _body("HeliportStair", LAYER_FLOOR)
+	var run := r.position.x - HELIPORT_STAIR_FROM_X
+	var rise := y - top
+	var slope := atan2(rise, run)
+	var stair_center := Vector3((HELIPORT_STAIR_FROM_X + r.position.x) * 0.5, (top + y) * 0.5 - 0.15, HELIPORT_STAIR_Z)
+	var shape := CollisionShape3D.new()
+	var box := BoxShape3D.new()
+	box.size = Vector3(run / cos(slope) + 0.3, 0.3, STAIR_WIDTH)
+	shape.shape = box
+	shape.transform = Transform3D(Basis(Vector3.BACK, slope), stair_center)
+	body.add_child(shape)
+	var steps := 14
+	for s in steps:
+		var t := (s + 0.5) / steps
+		_box(node, "steel", Vector3(lerpf(HELIPORT_STAIR_FROM_X, r.position.x, t), top + rise * t - 0.1, HELIPORT_STAIR_Z), Vector3(run / steps + 0.02, 0.2, STAIR_WIDTH))
+	for side: float in [-1.0, 1.0]:
+		var z := HELIPORT_STAIR_Z + side * STAIR_WIDTH * 0.5
+		_beam(node, "yellow", Vector3(HELIPORT_STAIR_FROM_X, top + RAIL, z), Vector3(r.position.x, y + RAIL, z), 0.05)
+		_beam(node, "yellow", Vector3(r.position.x - 1.0, top, z), Vector3(r.position.x - 1.0, y - 0.5, z), 0.12)
 
 
 func _build_lights() -> void:
@@ -517,6 +616,8 @@ func level_at(point: Vector3) -> int:
 	var local := to_local(point)
 	var h := half()
 	var levels := heights()
+	if heliport and local.y > HELIPORT_Y - 0.6 and HELIPORT.grow(0.5).has_point(Vector2(local.x, local.z)):
+		return levels.size() - 1
 	if absf(local.x) > h.x + 0.5 or absf(local.z) > h.y + 0.5:
 		return -1
 	for i in range(levels.size() - 1, -1, -1):

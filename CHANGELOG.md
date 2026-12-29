@@ -4006,3 +4006,8 @@
 ## Correctif : bouton « Menu » du HUD sans infobulle
 
 - L'infobulle du bouton « Menu » (en haut à droite) était encore ouverte quand la fenêtre de confirmation, exclusive, s'affichait : Godot écrivait « Attempt to disconnect a nonexistent connection … 'focus_entered' / 'tree_exited' » (même cause que pour les descriptions de la liste des cartes). La fenêtre de confirmation dit déjà ce que fait le bouton.
+
+## Hélipont de la plateforme de production nord
+
+- `ProductionPlatform.heliport` : hélipont surélevé (26 × 26 m, à 46,5 m) en porte-à-faux au-dessus du bord sud du pont supérieur, à la place de l'aire peinte : cercle et H, bordure, filet de sécurité incliné, feux verts de périmètre, manche à air, poteaux et jambes de force, escalier depuis le pont supérieur. Il est coupé avec le pont supérieur.
+- Plateforme d'essai : la plateforme de production nord en est équipée (l'hélipont surplombe le large, au nord).

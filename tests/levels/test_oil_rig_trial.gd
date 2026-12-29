@@ -584,3 +584,15 @@ func test_wind_turbines_spin_and_reachable() -> void:
 		var goal := turbine.to_global(Vector3(3.0, WindTurbine.DECK_Y, 3.0))
 		var path := NavigationServer3D.map_get_path(map, Vector3(-20.0, 0.2, 30.0), goal, true, 0b11)
 		assert_lt(path[path.size() - 1].distance_to(goal), 1.0, "plateforme de l'éolienne %d atteinte à la nage" % (i + 1))
+
+
+func test_north_platform_heliport_reachable() -> void:
+	await load_level(MAP)
+	await frames(60)
+	var platform := node("NavigationRegion3D/ProductionPlatformNorth") as ProductionPlatform
+	assert_true(platform.heliport, "hélipont surélevé")
+	var map := (node("NavigationRegion3D") as NavigationRegion3D).get_navigation_map()
+	var goal := platform.to_global(Vector3(ProductionPlatform.HELIPORT.get_center().x, ProductionPlatform.HELIPORT_Y, ProductionPlatform.HELIPORT.get_center().y))
+	var path := NavigationServer3D.map_get_path(map, Vector3(0.0, OilRig.MAIN_Y, -10.0), goal, true, 1)
+	assert_lt(path[path.size() - 1].distance_to(goal), 1.0, "hélipont atteint depuis le complexe")
+	assert_eq(platform.level_at(goal), ProductionPlatform.LEVELS.size() - 1, "sur l'hélipont : pont supérieur")
