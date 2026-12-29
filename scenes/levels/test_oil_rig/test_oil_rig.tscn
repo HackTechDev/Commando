@@ -12,6 +12,7 @@
 [ext_resource type="Script" path="res://scripts/props/production_platform.gd" id="production_platform"]
 [ext_resource type="Script" path="res://scripts/props/prometheus_pad.gd" id="prometheus_pad"]
 [ext_resource type="Script" path="res://scripts/props/prometheus.gd" id="prometheus"]
+[ext_resource type="Script" path="res://scripts/props/wind_turbine.gd" id="wind_turbine"]
 [ext_resource type="Script" path="res://scripts/props/hovercraft.gd" id="hovercraft"]
 [ext_resource type="Script" path="res://scripts/props/tiltrotor.gd" id="tiltrotor"]
 [ext_resource type="Script" path="res://scripts/props/defense_turret.gd" id="turret"]
@@ -224,6 +225,21 @@ bridge_to = Vector3(-32, 18, -3)
 [node name="Prometheus" type="Node3D" parent="NavigationRegion3D"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -175, 34, -3)
 script = ExtResource("prometheus")
+
+[node name="WindTurbine1" type="Node3D" parent="NavigationRegion3D"]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, -200, 0, 110)
+script = ExtResource("wind_turbine")
+phase = 0.0
+
+[node name="WindTurbine2" type="Node3D" parent="NavigationRegion3D"]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, -150, 0, 190)
+script = ExtResource("wind_turbine")
+phase = 40.0
+
+[node name="WindTurbine3" type="Node3D" parent="NavigationRegion3D"]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, -210, 0, 250)
+script = ExtResource("wind_turbine")
+phase = 80.0
 
 [node name="HovercraftDock" type="Node3D" parent="NavigationRegion3D"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -20, 0, 36)

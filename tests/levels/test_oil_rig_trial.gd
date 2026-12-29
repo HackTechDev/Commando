@@ -571,3 +571,16 @@ func test_prometheus_pad_raised_and_linked() -> void:
 		var goal := pad.to_global(local)
 		var path := NavigationServer3D.map_get_path(map, from, goal, true, 1)
 		assert_lt(path[path.size() - 1].distance_to(goal), 1.0, "aire : %s atteint depuis le complexe" % local)
+
+
+func test_wind_turbines_spin_and_reachable() -> void:
+	await load_level(MAP)
+	var map := (node("NavigationRegion3D") as NavigationRegion3D).get_navigation_map()
+	for i in 3:
+		var turbine := node("NavigationRegion3D/WindTurbine%d" % (i + 1)) as WindTurbine
+		var before := turbine.rotor.rotation.z
+		await frames(30)
+		assert_ne(turbine.rotor.rotation.z, before, "rotor %d qui tourne" % (i + 1))
+		var goal := turbine.to_global(Vector3(3.0, WindTurbine.DECK_Y, 3.0))
+		var path := NavigationServer3D.map_get_path(map, Vector3(-20.0, 0.2, 30.0), goal, true, 0b11)
+		assert_lt(path[path.size() - 1].distance_to(goal), 1.0, "plateforme de l'éolienne %d atteinte à la nage" % (i + 1))

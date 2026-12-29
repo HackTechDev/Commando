@@ -3993,3 +3993,8 @@
 - `ProductionPlatform` : dimensions, hauteurs des ponts, jambes et équipements redéfinissables (`half`, `heights`, `legs`, `_build_equipment`).
 - `OilRig.link_edges` : ouvertures du garde-corps du pont principal pour les passerelles d'autres ouvrages.
 - Plateforme d'essai : l'aire à l'ouest du complexe, reliée à son pont principal par une passerelle sur piles, le Prometheus posé dessus ; carte de navigation élargie à l'ouest et en hauteur.
+
+## Éoliennes en mer
+
+- `WindTurbine` : grande éolienne (monopieu jaune, plateforme de service à 18 m avec échelle de nage et porte du mât, mât blanc effilé, nacelle à 95 m, rotor tripale de 56 m qui tourne, bouts de pales rouges, feu d'obstacle clignotant).
+- Plateforme d'essai : trois éoliennes au sud-ouest, face au vent d'ouest, rotors déphasés.
