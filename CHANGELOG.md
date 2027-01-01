@@ -4182,3 +4182,10 @@
 ## Armes en low poly
 
 - Pièces des armes (carcasses, crosses, chargeurs, garde-mains, poignées, lunettes, holsters) aux arêtes finement chanfreinées ; canons, silencieux, lunettes et tubes à six pans. Pour toutes les armes, y compris l'arme de poing, le lance-grenades sous le canon, la lunette thermique et le fusil des ennemis.
+
+## Armure Multicam en low poly
+
+- Nouvelle armure de la tenue Multicam, modélisée par script Blender (`tools/blender/body_armor.py`, `assets/models/body_armor/body_armor.glb`, 1 208 triangles) d'après la vidéo de référence : gilet pare-balles (plaques avant et arrière épaisses, plaque en relief, ceinture sur les flancs, larges bretelles, rangées de sangles, poignée de traction), col balistique montant abaissé devant avec bavette en pointe, protection pelvienne (panneaux de hanche et panneau arrière sous le ceinturon), protection d'entrejambe (rabat en trapèze sous la boucle).
+- Elle remplace le gilet, le protège-cou et la protection d'entrejambe dessinés en code ; poches, chargeurs, écussons et ceinturon restent. Gilet et col sur le torse, protections du bassin sur les hanches, ajustés à la carrure (femme comprise).
+- Le rabat d'entrejambe pivote vers l'avant quand une cuisse se lève (coups de pied, genou, accroupi).
+- Trois nouvelles cases dans « Accessoires » : col balistique, protection pelvienne, protection d'entrejambe (le gilet garde la sienne). Purement visuelles : ni poids, ni protection, ni effet en jeu.

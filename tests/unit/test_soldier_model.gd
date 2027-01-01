@@ -268,11 +268,44 @@ func test_multicam_outfit_wears_its_protections() -> void:
 	soldier.silent = true
 	soldier.outfit = profile
 	add_child_autofree(soldier)
-	for part in ["NeckGuard", "ThroatGuard", "ArmGuard", "GroinGuard", "BattleBelt", "Watch", "KnuckleGuard", "Magazine", "Vest", "Balaclava"]:
+	for part in ["NeckGuard", "PelvicGuard", "ArmGuard", "GroinGuard", "BattleBelt", "Watch", "KnuckleGuard", "Magazine", "Vest", "Balaclava"]:
 		assert_not_null(soldier.find_child(part, true, false), part)
 	assert_null(soldier.find_child("AdminPouch", true, false), "écussons cousus à la place")
 	var texture := GearCatalog.camo_texture(&"multicam")
 	assert_eq(texture.get_width(), GearCatalog.MULTICAM_SIZE)
+
+
+## Armure Multicam (`body_armor.glb`) : chaque pièce se retire par son
+## interrupteur ; le rabat d'entrejambe se soulève avec la cuisse.
+func test_multicam_body_armor() -> void:
+	var profile := OperatorProfile.new()
+	profile.set_clothing(&"multicam")
+	var soldier := SoldierModel.new()
+	soldier.silent = true
+	soldier.outfit = profile
+	add_child_autofree(soldier)
+	for part in ["ArmorVest", "NeckGuard", "PelvicGuard", "GroinGuard"]:
+		assert_not_null(soldier.find_child(part, true, false), part)
+	var groin := soldier.find_child("GroinGuard", true, false) as Node3D
+	var leg := soldier.find_child("LegR", true, false) as Node3D
+	leg.rotation = Vector3(1.4, 0.0, 0.0)
+	soldier._update_groin_guard()
+	assert_gt(groin.basis.get_euler().x, 1.2, "la cuisse levée soulève le rabat")
+	leg.rotation = Vector3.ZERO
+	soldier._update_groin_guard()
+	assert_almost_eq(groin.basis.get_euler().x, 0.0, 0.01, "jambe droite : rabat pendant")
+	var bare := OperatorProfile.new()
+	bare.set_clothing(&"multicam")
+	bare.neck_guard = false
+	bare.pelvic_guard = false
+	bare.groin_guard = false
+	var other := SoldierModel.new()
+	other.silent = true
+	other.outfit = bare
+	add_child_autofree(other)
+	for part in ["NeckGuard", "PelvicGuard", "GroinGuard"]:
+		assert_null(other.find_child(part, true, false), part)
+	assert_not_null(other.find_child("ArmorVest", true, false), "le gilet a son propre interrupteur")
 
 
 ## Tenue Multicam de reconnaissance (vidéo de référence) : chapeau de

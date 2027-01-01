@@ -65,6 +65,7 @@ const CLOTHING: Dictionary = {
 			"camo": &"multicam", "pants_camo": &"=", "vest_camo": &"multicam", "headwear_camo": &"multicam",
 			"vest_color": Color(0.55, 0.5, 0.37), "headwear_color": Color(0.6, 0.54, 0.4),
 			"headwear": &"helmet", "balaclava": true, "sunglasses": true, "headset": true, "vest": true, "knee_pads": true,
+			"neck_guard": true, "pelvic_guard": true, "groin_guard": true,
 		},
 		"military": true,
 	},
@@ -207,6 +208,9 @@ const ACCESSORIES: Dictionary = {
 	&"backpack": "Sac à dos",
 	&"radio": "Radio",
 	&"knee_pads": "Genouillères",
+	&"neck_guard": "Col balistique (tenue Multicam)",
+	&"pelvic_guard": "Protection pelvienne (tenue Multicam)",
+	&"groin_guard": "Protection d'entrejambe (tenue Multicam)",
 	&"sunglasses": "Lunettes de soleil Oakley",
 	&"thermal_scope": "Lunette thermique (arme principale)",
 }

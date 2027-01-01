@@ -65,7 +65,7 @@ const HISTORY_SIZE := 50
 const ACCESSORY_PARTS: Dictionary = {
 	&"balaclava": &"head", &"nvg": &"head", &"headset": &"head", &"vest": &"torso",
 	&"backpack": &"torso", &"radio": &"torso", &"knee_pads": &"legs", &"sunglasses": &"head",
-	&"thermal_scope": &"weapon",
+	&"thermal_scope": &"weapon", &"neck_guard": &"torso", &"pelvic_guard": &"legs", &"groin_guard": &"legs",
 }
 ## Caractéristiques comparées des armes principales : nom affiché.
 const COMPARED: Array[String] = ["Portée", "Dégâts", "Cadence", "Chargeur", "Discrétion"]

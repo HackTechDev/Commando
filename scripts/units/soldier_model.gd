@@ -756,6 +756,9 @@ var _neck_mid: Node3D
 var _shaded_cache: Dictionary = {}
 ## Os d'aide des genoux et des coudes : [pivot d'aide, pivot du bas].
 var _joint_mids: Array = []
+## Protection d'entrejambe de l'armure Multicam (`body_armor.glb`) : rabat
+## qui pivote à sa charnière quand une cuisse se lève.
+var _groin_guard: Node3D
 var _leg_l: Node3D
 var _leg_r: Node3D
 var _knee_l: Node3D
@@ -1021,6 +1024,7 @@ func _rebuild() -> void:
 	_brows.clear()
 	_mouth = null
 	_neck_mid = null
+	_groin_guard = null
 	_joint_mids.clear()
 	_shaded_cache.clear()
 	_mouth_inner = null
@@ -1127,6 +1131,7 @@ func _build() -> void:
 
 func _process(delta: float) -> void:
 	_animate_frame(delta)
+	_update_groin_guard()
 	_sync_skin()
 
 
@@ -2930,39 +2935,20 @@ func _build_plate_carrier() -> float:
 	var scale := 0.93 if _female else 1.0
 	var front_half: float = PLATE_FRONT[0] * scale
 	var back_half: float = PLATE_BACK[0] * scale
-	_limb(vest, BodyMesh.band(_female, 0.145, 0.27, 0.016, _bulk), _m_gear).name = "Cummerbund"
-	# Recul des plaques : juste devant (derrière) le point le plus saillant du
-	# buste qu'elles couvrent.
-	var front_z := 0.0
-	var back_z := 0.0
-	for i in 9:
-		var x := lerpf(-front_half, front_half, i / 8.0)
-		for j in 7:
-			var y := lerpf(PLATE_FRONT[1], PLATE_FRONT[2] - PLATE_CUT.y, j / 6.0)
-			front_z = minf(front_z, _chest_front(y, x) - x * x * PLATE_CURVE)
-			var yb := lerpf(PLATE_BACK[1], PLATE_BACK[2], j / 6.0)
-			back_z = maxf(back_z, BodyMesh.torso_back(yb, x, _female, _bulk) + x * x * PLATE_CURVE)
-	front_z -= 0.004
-	back_z += 0.004
+	var recess := plate_recess(_female, _bulk)
+	var front_z := recess.x
+	var back_z := recess.y
 	var edge := _mat(_gear_tone().darkened(0.35), 0.9)
-	var plate := _plate_mesh(front_half, PLATE_FRONT[1], PLATE_FRONT[2], PLATE_FRONT[3], PLATE_CUT * scale, front_z, -1.0)
-	_mesh(vest, plate, Vector3.ZERO, _m_gear).name = "FrontPlate"
-	_mesh(vest, _plate_mesh(back_half, PLATE_BACK[1], PLATE_BACK[2], PLATE_BACK[3], Vector2(0.025, 0.03), back_z, 1.0), Vector3.ZERO, _m_gear).name = "BackPlate"
 	var outer_front := front_z - PLATE_FRONT[3]
-	var outer_back := back_z + PLATE_BACK[3]
-	# Bretelles : du haut de la plaque avant, par-dessus le trapèze, au haut
-	# de la plaque arrière ; rembourrées.
-	for side: float in [-1.0, 1.0]:
-		var x := (front_half - PLATE_CUT.x * scale - 0.03) * side
-		var path := [
-			Vector3(x, PLATE_FRONT[2] - 0.01, front_z - 0.012),
-			Vector3(x, 0.592, -0.055),
-			Vector3(x * 1.05, 0.606, 0.005),
-			Vector3(x * 1.08, 0.592, 0.065),
-			Vector3(x * 1.1, PLATE_BACK[2] - 0.01, back_z + 0.012),
-		]
-		for k in path.size() - 1:
-			_strap(path[k], path[k + 1], 0.058, 0.018, _m_gear, vest)
+	var armored := _body_armor()
+	if armored:
+		# Gilet pare-balles de l'armure Multicam : plaques, ceinture et
+		# bretelles d'une pièce ; poches et écussons posés sur sa plaque avant.
+		var fit := _armor_fit(0.38)
+		_armor_piece(&"Vest", vest, fit, edge).name = "ArmorVest"
+		outer_front = (fit * Vector3(0.0, 0.0, plate_recess(false, 1.0).x - PLATE_FRONT[3])).z
+	else:
+		_build_carrier_shell(vest, front_half, back_half, front_z, back_z, scale, edge)
 	# Porte-chargeurs à rabat, tournés selon le galbe de la plaque.
 	for i in 3:
 		var x := (float(i) - 1.0) * 0.088 * scale
@@ -2988,8 +2974,9 @@ func _build_plate_carrier() -> float:
 	if _multicam:
 		# Pas de poche au-dessus des chargeurs : écussons cousus sur le haut de
 		# la plaque (casque spartiate rouge, bandeau jaune et noir), écusson
-		# d'équipe au-dessus.
-		_padded(vest, Vector3(0.075, 0.03, 0.008), Vector3(0.0, 0.515, outer_front - 0.003), _m_team)
+		# d'équipe au-dessus (sur la bavette du col balistique s'il le porte).
+		if not (armored and _wears(&"neck_guard")):
+			_padded(vest, Vector3(0.075, 0.03, 0.008), Vector3(0.0, 0.515, outer_front - 0.003), _m_team)
 		_padded(vest, Vector3(0.042, 0.05, 0.006), Vector3(-0.04, 0.455, outer_front - 0.003), _mat(Color(0.28, 0.25, 0.2), 0.8))
 		_padded(vest, Vector3(0.024, 0.034, 0.004), Vector3(-0.04, 0.457, outer_front - 0.007), _m_red)
 		_padded(vest, Vector3(0.06, 0.03, 0.006), Vector3(0.04, 0.455, outer_front - 0.003), _mat(Color(0.86, 0.66, 0.1), 0.7))
@@ -2998,13 +2985,53 @@ func _build_plate_carrier() -> float:
 		var admin := _padded(vest, Vector3(0.15, 0.065, 0.026), Vector3(0.0, 0.43, outer_front - 0.013), _m_gear)
 		admin.name = "AdminPouch"
 		_padded(vest, Vector3(0.075, 0.032, 0.008), Vector3(0.0, 0.49, outer_front - 0.003), _m_team)
+	return outer_front
+
+
+## Recul (z) des plaques avant et arrière du gilet : juste devant (derrière)
+## le point le plus saillant du buste qu'elles couvrent.
+static func plate_recess(female: bool, bulk: float) -> Vector2:
+	var scale := 0.93 if female else 1.0
+	var front_half: float = PLATE_FRONT[0] * scale
+	var front_z := 0.0
+	var back_z := 0.0
+	for i in 9:
+		var x := lerpf(-front_half, front_half, i / 8.0)
+		for j in 7:
+			var y := lerpf(PLATE_FRONT[1], PLATE_FRONT[2] - PLATE_CUT.y, j / 6.0)
+			front_z = minf(front_z, BodyMesh.torso_front(y, x, female, bulk) - x * x * PLATE_CURVE)
+			var yb := lerpf(PLATE_BACK[1], PLATE_BACK[2], j / 6.0)
+			back_z = maxf(back_z, BodyMesh.torso_back(yb, x, female, bulk) + x * x * PLATE_CURVE)
+	return Vector2(front_z - 0.004, back_z + 0.004)
+
+
+## Coque du gilet porte-plaques : ceinture, plaques, bretelles, sangles et
+## poignée du dos.
+func _build_carrier_shell(vest: Node3D, front_half: float, back_half: float, front_z: float, back_z: float, scale: float, edge: Material) -> void:
+	_limb(vest, BodyMesh.band(_female, 0.145, 0.27, 0.016, _bulk), _m_gear).name = "Cummerbund"
+	var plate := _plate_mesh(front_half, PLATE_FRONT[1], PLATE_FRONT[2], PLATE_FRONT[3], PLATE_CUT * scale, front_z, -1.0)
+	_mesh(vest, plate, Vector3.ZERO, _m_gear).name = "FrontPlate"
+	_mesh(vest, _plate_mesh(back_half, PLATE_BACK[1], PLATE_BACK[2], PLATE_BACK[3], Vector2(0.025, 0.03), back_z, 1.0), Vector3.ZERO, _m_gear).name = "BackPlate"
+	var outer_back := back_z + PLATE_BACK[3]
+	# Bretelles : du haut de la plaque avant, par-dessus le trapèze, au haut
+	# de la plaque arrière ; rembourrées.
+	for side: float in [-1.0, 1.0]:
+		var x := (front_half - PLATE_CUT.x * scale - 0.03) * side
+		var path := [
+			Vector3(x, PLATE_FRONT[2] - 0.01, front_z - 0.012),
+			Vector3(x, 0.592, -0.055),
+			Vector3(x * 1.05, 0.606, 0.005),
+			Vector3(x * 1.08, 0.592, 0.065),
+			Vector3(x * 1.1, PLATE_BACK[2] - 0.01, back_z + 0.012),
+		]
+		for k in path.size() - 1:
+			_strap(path[k], path[k + 1], 0.058, 0.018, _m_gear, vest)
 	# Dos : rangées de sangles et poignée de traction en haut.
 	for k in 4:
 		var y := 0.28 + 0.06 * k
 		_mesh(vest, _plate_mesh(back_half - 0.012, y - 0.009, y + 0.009, 0.004, Vector2.ZERO, outer_back, 1.0), Vector3.ZERO, edge)
 	var handle := _padded(vest, Vector3(0.1, 0.022, 0.03), Vector3(0.0, PLATE_BACK[2] - 0.015, outer_back + 0.012), edge)
 	handle.name = "DragHandle"
-	return outer_front
 
 
 ## Plaque galbée : contour rectangulaire de demi-largeur `half`, de
@@ -3303,24 +3330,17 @@ func _build_casual() -> void:
 ## bavette sur le haut des plaques), ceinturon de combat rembourré et ses
 ## poches, protection d'entrejambe suspendue sous la boucle, poche radio et
 ## poche de vidage. `front` : devant des plaques (z).
-func _build_mc_protection(front: float) -> void:
+func _build_mc_protection(_front: float) -> void:
 	var kit := _pivot(_torso, Vector3.ZERO, "MulticamKit")
 	var edge := _mat(_gear_tone().darkened(0.35), 0.9)
 	if _recon:
 		_build_recon_kit(kit, edge)
 		return
-	# Protège-cou : col évasé posé sur les bretelles, bourrelet au bord
-	# supérieur, bavette sur le haut de la plaque avant.
-	var collar := _tapered(kit, 0.082, 0.14, 0.11, Vector3(0.0, 0.595, 0.008), _m_gear)
-	collar.name = "NeckGuard"
-	collar.scale.z = 1.05
-	var roll := LowPoly.torus(0.066, 0.096, 14, 6)
-	_mesh(kit, roll, Vector3(0.0, 0.648, 0.008), _m_gear).scale = Vector3(1.0, 0.85, 1.08)
-	var bib := _ellipsoid(kit, 0.1, Vector3(1.05, 0.62, 0.32), Vector3(0.0, 0.535, front + 0.035), _m_gear)
-	bib.name = "ThroatGuard"
-	# Écusson du protège-cou (rectangle beige brodé).
-	_box(kit, Vector3(0.05, 0.028, 0.006), Vector3(0.0, 0.565, front + 0.005), _mat(Color(0.7, 0.66, 0.55), 0.8))
-	_box(kit, Vector3(0.026, 0.014, 0.004), Vector3(0.0, 0.565, front + 0.002), _m_dark)
+	# Col balistique (`body_armor.glb`) : col montant, abaissé devant, bavette
+	# en pointe sur le haut du gilet, écusson d'équipe sur la bavette.
+	if _wears(&"neck_guard"):
+		var neck := _armor_piece(&"NeckGuard", kit, _armor_fit(0.52), edge)
+		_padded(neck.get_parent(), Vector3(0.05, 0.026, 0.006), ARMOR_BIB_PATCH, _m_team).name = "BibPatch"
 	# Ceinturon de combat : ceinture rembourrée par-dessus le ceinturon, sangle
 	# intérieure plus sombre, boucle.
 	_limb(kit, BodyMesh.band(_female, 0.04, 0.125, 0.024, _bulk), _m_gear).name = "BattleBelt"
@@ -3347,14 +3367,114 @@ func _build_mc_protection(front: float) -> void:
 	_box(radio, Vector3(0.05, 0.12, 0.07), Vector3(-0.012, 0.0, 0.0), _m_gear)
 	_box(radio, Vector3(0.04, 0.03, 0.05), Vector3(-0.012, 0.075, 0.0), _m_dark)
 	_cylinder(radio, 0.005, 0.12, Vector3(-0.012, 0.15, 0.012), _m_dark)
-	# Protection d'entrejambe : rabat rembourré suspendu à la boucle,
-	# arrondi en bas, deux attaches.
-	var groin := _pivot(kit, Vector3(0.0, 0.045, _chest_front(0.0, 0.0) - 0.022), "GroinGuard")
-	groin.rotation.x = -0.12
-	_box(groin, Vector3(0.15, 0.13, 0.022), Vector3(0.0, -0.065, 0.0), _m_gear)
-	_ellipsoid(groin, 0.075, Vector3(1.0, 0.55, 0.15), Vector3(0.0, -0.13, 0.0), _m_gear)
-	for x: float in [-0.05, 0.05]:
-		_box(groin, Vector3(0.018, 0.04, 0.026), Vector3(x, 0.0, 0.0), edge)
+	# Protection pelvienne (panneaux de hanche et arrière, sous le ceinturon)
+	# et d'entrejambe (rabat suspendu à la boucle), sur le bassin.
+	var pelvis := _pelvis_fit()
+	if _wears(&"pelvic_guard"):
+		_armor_piece(&"PelvicGuard", _hips, pelvis, edge)
+	if _wears(&"groin_guard"):
+		_groin_guard = _armor_piece(&"GroinGuard", _hips, pelvis, edge)
+
+
+# --- Armure Multicam (`body_armor.glb`) ----------------------------------------
+
+## Modèle de l'armure, fait par `tools/blender/body_armor.py` pour le torse
+## d'un homme de corpulence 1, dans le repère du torse (origine aux hanches).
+const BODY_ARMOR_PATH := "res://assets/models/body_armor/body_armor.glb"
+## Écusson de la bavette du col (face de la bavette, relevée par le script).
+const ARMOR_BIB_PATCH := Vector3(0.0, 0.535, -0.1469)
+## Soulèvement du rabat d'entrejambe : part de l'angle de la cuisse la plus
+## levée, puis part au-delà de `GROIN_LIFT_START` (la cuisse le rattrape).
+const GROIN_LIFT_SHARE := 0.3
+const GROIN_LIFT_START := 0.6
+const GROIN_LIFT_EXTRA := 1.2
+const GROIN_LIFT_MAX := 1.9
+const GROIN_SIDE_SHARE := 0.5
+
+## Maillages de l'armure par objet : [maillage, placement].
+static var _armor_cache: Dictionary = {}
+
+
+## Vrai si l'opérateur porte l'armure Multicam (tenue d'assaut, pas la
+## reconnaissance) à la place des protections dessinées en code.
+func _body_armor() -> bool:
+	return _multicam and not _recon
+
+
+static func _armor_data(piece: StringName) -> Array:
+	if _armor_cache.is_empty():
+		var root := (load(BODY_ARMOR_PATH) as PackedScene).instantiate()
+		for node in root.find_children("*", "MeshInstance3D", true, false):
+			var mesh_node := node as MeshInstance3D
+			var placed := mesh_node.transform
+			var parent := mesh_node.get_parent()
+			while parent != root and parent is Node3D:
+				placed = (parent as Node3D).transform * placed
+				parent = parent.get_parent()
+			_armor_cache[StringName(mesh_node.name)] = [mesh_node.mesh, placed]
+		root.free()
+	return _armor_cache[piece]
+
+
+## Pièce `piece` de l'armure sous `parent`, ajustée au corps par `fit` ;
+## matériaux du modèle remplacés : toile (Camo), sangles (Strap), boucles
+## (Hardware).
+func _armor_piece(piece: StringName, parent: Node3D, fit: Transform3D, strap: Material) -> MeshInstance3D:
+	var holder := _pivot(parent, Vector3.ZERO, "%sFit" % piece)
+	holder.transform = fit
+	var data := _armor_data(piece)
+	var mesh_node := MeshInstance3D.new()
+	mesh_node.name = String(piece)
+	mesh_node.mesh = data[0]
+	mesh_node.transform = data[1]
+	var materials := {"Camo": _m_gear, "Strap": strap, "Hardware": _m_dark}
+	for i in mesh_node.mesh.get_surface_count():
+		var source := mesh_node.mesh.surface_get_material(i)
+		var key := source.resource_name if source else ""
+		mesh_node.set_surface_override_material(i, materials.get(key, _m_gear))
+	holder.add_child(mesh_node)
+	return mesh_node
+
+
+## Ajustement du gilet et du col au buste : largeur de la section à `y`,
+## profondeur calée sur le recul des plaques (`plate_recess`).
+func _armor_fit(y: float) -> Transform3D:
+	var ref := plate_recess(false, 1.0)
+	var own := plate_recess(_female, _bulk)
+	var depth := (own.y - own.x) / (ref.y - ref.x)
+	var width: float = BodyMesh._section_at(BodyMesh._torso_sections(_female, _bulk), y)[1] / BodyMesh._section_at(BodyMesh._torso_sections(false, 1.0), y)[1]
+	return Transform3D(Basis.from_scale(Vector3(width, 1.0, depth)), Vector3(0.0, 0.0, own.x - depth * ref.x))
+
+
+## Ajustement des protections du bassin : section sous le ceinturon.
+func _pelvis_fit() -> Transform3D:
+	const Y := 0.05
+	var front := BodyMesh.torso_front(Y, 0.0, _female, _bulk)
+	var back := BodyMesh.torso_back(Y, 0.0, _female, _bulk)
+	var ref_front := BodyMesh.torso_front(Y, 0.0, false)
+	var ref_back := BodyMesh.torso_back(Y, 0.0, false)
+	var depth := (back - front) / (ref_back - ref_front)
+	var width: float = BodyMesh._section_at(BodyMesh._torso_sections(_female, _bulk), Y)[1] / BodyMesh._section_at(BodyMesh._torso_sections(false, 1.0), Y)[1]
+	return Transform3D(Basis.from_scale(Vector3(width, 1.0, depth)), Vector3(0.0, 0.0, front - depth * ref_front))
+
+
+## Rabat d'entrejambe : pivote vers l'avant, à sa charnière, quand une cuisse
+## se lève (coup de pied, genou, accroupi), pour ne pas la traverser.
+func _update_groin_guard() -> void:
+	if _groin_guard == null or _leg_l == null:
+		return
+	var thigh := maxf(_thigh_raise(_leg_l), _thigh_raise(_leg_r))
+	var lift := minf(GROIN_LIFT_SHARE * thigh + maxf(thigh - GROIN_LIFT_START, 0.0) * GROIN_LIFT_EXTRA, GROIN_LIFT_MAX)
+	_groin_guard.basis = Basis(Vector3.RIGHT, lift)
+
+
+## Élévation (rad) de la cuisse `leg` dans le repère du bassin : vers l'avant,
+## ou sur le côté pour une part (`GROIN_SIDE_SHARE`) ; nulle jambe en arrière.
+static func _thigh_raise(leg: Node3D) -> float:
+	var along := leg.basis * Vector3.DOWN
+	var forward := atan2(-along.z, -along.y)
+	var side := atan2(absf(along.x), -along.y)
+	return maxf(maxf(forward, side * GROIN_SIDE_SHARE), 0.0)
 
 
 # --- Tenue Multicam de reconnaissance (vidéo de référence) --------------------

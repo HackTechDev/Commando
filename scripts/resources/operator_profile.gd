@@ -62,6 +62,12 @@ const NAME_TAPE_LENGTH := 10
 @export var backpack: bool = true
 @export var radio: bool = true
 @export var knee_pads: bool = true
+## Armure de la tenue Multicam (`SoldierModel`, modèle `body_armor.glb`) :
+## col balistique, protection pelvienne, protection d'entrejambe. Purement
+## visuelles : ni poids ni protection en jeu.
+@export var neck_guard: bool = true
+@export var pelvic_guard: bool = true
+@export var groin_guard: bool = true
 ## Lunettes de soleil (enveloppantes, verres miroir).
 @export var sunglasses: bool = false
 ## Tenue (`GearCatalog.CLOTHING`) : treillis ou tenue civile.
@@ -123,7 +129,7 @@ const PART_CAMO_KEYS: Array[String] = ["pants_camo", "vest_camo", "headwear_camo
 ## Propriétés d'une tenue : apparence (hors visage) et armement.
 const OUTFIT_KEYS: Array[String] = [
 	"clothing", "sunglasses", "camo", "pants_camo", "vest_camo", "headwear_camo", "top_color", "pants_color", "vest_color", "headwear_color", "headwear",
-	"balaclava", "nvg", "headset", "vest", "backpack", "radio", "knee_pads",
+	"balaclava", "nvg", "headset", "vest", "backpack", "radio", "knee_pads", "neck_guard", "pelvic_guard", "groin_guard",
 	"primary", "secondary", "throwing_knives", "grenades", "smoke_grenades", "stun_grenades", "explosives", "medkit", "shield", "grapnel", "hatchet",
 	"launcher_grenades", "launcher_smoke", "launcher_gas", "taser", "jammer", "thermal_scope",
 ]
@@ -131,12 +137,12 @@ const OUTFIT_KEYS: Array[String] = [
 ## couleurs, couvre-chef et accessoires, sans l'armement.
 const LOOK_KEYS: Array[String] = [
 	"clothing", "sunglasses", "camo", "pants_camo", "vest_camo", "headwear_camo", "top_color", "pants_color", "vest_color", "headwear_color", "headwear",
-	"balaclava", "nvg", "headset", "vest", "backpack", "radio", "knee_pads",
+	"balaclava", "nvg", "headset", "vest", "backpack", "radio", "knee_pads", "neck_guard", "pelvic_guard", "groin_guard",
 ]
 
 const _COLOR_KEYS: Array[String] = ["top_color", "pants_color", "vest_color", "headwear_color"]
 const _NAME_KEYS: Array[String] = ["body", "clothing", "camo", "pants_camo", "vest_camo", "headwear_camo", "nose", "jaw", "eyes", "scar", "face_paint", "hair_style", "beard", "headwear", "primary", "secondary", "specialty"]
-const _BOOL_KEYS: Array[String] = ["balaclava", "nvg", "headset", "vest", "backpack", "radio", "knee_pads", "sunglasses", "thermal_scope"]
+const _BOOL_KEYS: Array[String] = ["balaclava", "nvg", "headset", "vest", "backpack", "radio", "knee_pads", "neck_guard", "pelvic_guard", "groin_guard", "sunglasses", "thermal_scope"]
 const _INT_KEYS: Array[String] = ["skin", "hair_color", "throwing_knives", "grenades", "smoke_grenades", "stun_grenades", "explosives", "medkit", "shield", "grapnel", "hatchet",
 	"launcher_grenades", "launcher_smoke", "launcher_gas", "taser", "jammer"]
 

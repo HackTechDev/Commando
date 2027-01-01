@@ -877,3 +877,12 @@ Voie intermédiaire entre les pièces rigides et un modèle animé dans Blender 
 ## Armes en low poly
 
 - `_part` : `LowPoly.block` avec un biseau de 20 % de la plus petite dimension (1,5 à 8 mm) ; sous 1 cm (dents de rail, verres, fentes, pontets), simple boîte. `_tube` et `_barrel` : cylindres à six pans. Tailles et placements inchangés : les prises en main et les animations restent valables.
+
+## Armure Multicam en low poly
+
+- Premier modèle de personnage fait dans Blender (à la demande) plutôt qu'en code : le script `tools/blender/body_armor.py` est relançable, et lit les cotes du buste relevées dans le jeu (`tools/godot/body_armor_fit.gd` → `tools/blender/body_armor_fit.json`) pour que l'armure épouse le corps.
+- Chaque pièce est une coque : face visible et bords chanfreinés qui s'enfoncent de 2 mm dans le corps, sans face dessous (sauf le rabat, vu de dos quand il se soulève). Facettes à plat ; coutures, sangles et bordures par la couleur (matériau `Strap`).
+- Le modèle est fait pour un homme de corpulence 1 ; le jeu l'ajuste par une mise à l'échelle : largeur de la section du torse, profondeur calée sur le recul des plaques (`plate_recess`) pour le gilet et le col, sur la section sous le ceinturon pour le bassin.
+- Rabat d'entrejambe : rotation par script à sa charnière, d'après l'élévation de la cuisse la plus levée (vers l'avant, ou la moitié de l'élévation sur le côté) : 0,3 × l'angle, plus 1,2 × ce qui dépasse 0,6 rad, au plus 1,9 rad. Il suit la cuisse à l'accroupi sans la traverser.
+- Panneaux de hanche coupés en biais vers l'avant (bas à -2 cm devant, -9 cm sur le côté) : la cuisse qui se lève passe dessous.
+- Seulement sur la tenue Multicam d'assaut (pas la reconnaissance). Les trois interrupteurs n'ont pas de poids : l'armure ne change ni les animations, ni les zones touchées, ni le jeu.
