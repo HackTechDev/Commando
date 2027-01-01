@@ -5158,15 +5158,24 @@ static func _brow_mesh(side: float, female: bool, jaw_shape: StringName, pivot: 
 	var key := "%s/%s/%s" % [side, female, jaw_shape]
 	if _brow_cache.has(key):
 		return _brow_cache[key]
-	const COLUMNS := 6
+	var COLUMNS := 8 if female else 6
 	var rows: Array = []
 	for c in COLUMNS + 1:
 		var u := float(c) / COLUMNS
 		var x := side * lerpf(0.017, 0.06, u)
 		# Arc : sommet aux deux tiers, la queue redescend.
-		var arch := (0.009 if female else 0.006) * sin(u * PI * 0.85)
+		var arch := 0.006 * sin(u * PI * 0.85)
 		var y := 0.207 + arch - 0.005 * u * u
-		var height := lerpf(0.0062 if female else 0.0105, 0.0014, pow(u, 1.3))
+		var height := lerpf(0.0105, 0.0014, pow(u, 1.3))
+		if female:
+			# Femme : tête assez pleine côté nez, montée droite jusqu'à une
+			# pointe d'arc aux deux tiers, queue fine qui redescend ; un peu
+			# plus près de l'œil.
+			x = side * lerpf(0.018, 0.058, u)
+			var peak := 0.65
+			arch = 0.0065 * (u / peak if u < peak else 1.0 - 1.1 * pow((u - peak) / (1.0 - peak), 1.2))
+			y = 0.2055 + arch
+			height = lerpf(0.0052, 0.0068, smoothstep(0.0, 0.2, u)) if u < 0.3 else lerpf(0.0068, 0.0011, pow((u - 0.3) / 0.7, 1.1))
 		var column: Array[Vector3] = []
 		for f: float in [-0.5, 0.0, 0.5]:
 			var py := y + f * height

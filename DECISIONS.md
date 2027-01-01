@@ -857,3 +857,7 @@ Voie intermédiaire entre les pièces rigides et un modèle animé dans Blender 
 ## Coupe militaire à l'iroquoise
 
 - `_hair_mesh` : `crown` remplacé par `strip`, demi-largeur de la bande sur la sphère unité (0,3) ; chaque colonne s'arrête où |x| = sin θ·|sin φ| dépasse la bande, jamais sous la ligne du front ni plus bas que cos θ = -0,15 derrière. Épaisseur 7,5 mm.
+
+## Sourcils féminins
+
+- `_brow_mesh` (femme) : 8 colonnes, x 0,018 → 0,058, base y 0,2055 ; arc linéaire jusqu'à 65 % (6,5 mm) puis descente ; épaisseur 5,2 → 6,8 mm sur le premier tiers, puis effilée à 1,1 mm. Sourcils masculins inchangés.
