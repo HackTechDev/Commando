@@ -2828,7 +2828,7 @@ func _build_torso() -> void:
 		_box(_torso, Vector3(0.07, 0.09, 0.06), Vector3(-0.2, 0.05, 0.0), _m_gear)
 	# Col de la veste : ovale comme le cou, qu'il entoure avec un peu de
 	# jeu (sinon leurs facettes se croisent en dents de scie).
-	var collar := _tapered(_torso, 0.063 * (0.88 if _female else 1.0), 0.075 * (0.9 if _female else 1.0), 0.04, Vector3(0.0, 0.575, 0.004), _m_top)
+	var collar := _tapered(_torso, 0.057 * (0.88 if _female else 1.0), 0.071 * (0.9 if _female else 1.0), 0.04, Vector3(0.0, 0.575, 0.004), _m_top)
 	collar.name = "Collar"
 	collar.scale.z = 1.15
 	var front := -0.12
@@ -3875,7 +3875,7 @@ func _build_head() -> void:
 	# (`_neck_mid`) : le cou se courbe au lieu de pivoter d'un bloc.
 	var neck := 0.86 if _female else 1.0
 	_neck_mid = _pivot(_torso, _head.position, "NeckMid")
-	_skinned(BodyMesh.neck(0.058 * neck, 0.064 * neck, 0.15, Vector3(0.0, 0.04, 0.0), 1.12, -0.03), [_head, _neck_mid, _torso], _head, _m_gear if masked else _m_skin, "Neck")
+	_skinned(BodyMesh.neck(0.05 * neck, 0.057 * neck, 0.15, Vector3(0.0, 0.04, 0.0), 1.1, -0.03), [_head, _neck_mid, _torso], _head, _m_gear if masked else _m_skin, "Neck")
 	_build_head_parts()
 	_skull = _pivot(_head, Vector3.ZERO, "Skull")
 	_skull.scale = SKULL_SCALE
