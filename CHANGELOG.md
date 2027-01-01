@@ -4127,3 +4127,7 @@
 
 - Frange refaite : sept mèches pointues qui partent du dessus de la chevelure et balaient le front vers un côté, plus longues de ce côté, sans cacher les sourcils.
 - Portraits de visage : plus d'avertissement « Sub-surface scattering is not supported in viewports with a transparent background ».
+
+## Écran « Opérateurs » : erreur « disconnect » à l'ouverture
+
+- Plus d'infobulle sur « Retirer de l'équipe » : ce bouton tombe sous la souris quand on ouvre l'écran depuis le menu, et son infobulle provoquait les erreurs « Attempt to disconnect a nonexistent connection… focus_entered / tree_exited ».

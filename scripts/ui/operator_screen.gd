@@ -481,9 +481,11 @@ func _refresh_team_buttons() -> void:
 		_add_button.tooltip_text = "Équipe complète (%d opérateurs au plus)" % OperatorRoster.MAX_SIZE if not roster.can_add() else \
 			"Ajouter un opérateur à l'équipe (%d / %d)" % [roster.operators.size(), OperatorRoster.MAX_SIZE]
 	if _remove_button:
+		# Pas d'infobulle : le bouton ouvre une confirmation, et il tombe sous
+		# la souris à l'ouverture de l'écran (à la place du bouton
+		# « Opérateurs » du menu) ; une infobulle ouverte avec une fenêtre
+		# exclusive fait débrancher deux fois ses signaux de la fenêtre.
 		_remove_button.disabled = not roster.can_remove(current)
-		_remove_button.tooltip_text = "Retirer cet opérateur de l'équipe." if roster.can_remove(current) else \
-			"Les %d premiers opérateurs restent dans l'équipe ; seuls ceux qu'on a ajoutés peuvent la quitter." % OperatorRoster.SIZE
 
 
 ## Petite vue 3D du visage de l'opérateur `index`, pour son sélecteur.

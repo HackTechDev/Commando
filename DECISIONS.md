@@ -818,3 +818,7 @@ Voie intermédiaire entre les pièces rigides et un modèle animé dans Blender 
 
 - `_fringe_mesh` : 7 mèches, chacune une coque fermée de 2,8 mm (5 rangées × 3 colonnes, arête au milieu), posée au-dessus de la chevelure en haut puis descendant vers la peau ; balayage vers +x croissant avec la longueur.
 - `SoldierModel.subsurface` : coupée par `FacePortrait`, dont la vue est à fond transparent (Godot y désactive la diffusion sous la peau avec un avertissement à chaque rendu).
+
+## Pas d'infobulle sur « Retirer de l'équipe »
+
+- Le bouton ouvre une confirmation (fenêtre exclusive) et se trouve, en 1920 × 1080, à la place du bouton « Opérateurs » du menu : son infobulle s'affichait dès l'ouverture de l'écran et Godot débranchait deux fois ses signaux de la fenêtre. Le bouton reste grisé pour les trois premiers opérateurs, sans explication au survol.
