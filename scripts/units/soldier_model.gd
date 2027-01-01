@@ -547,7 +547,9 @@ const ANKLE_MAX := 1.0
 ## bas, un peu vers l'avant).
 const KNEEL_REAR_KNEE := -1.8
 const KNEEL_REAR_FOOT := -1.22
-const IRIS_REST := Vector3(0.036, 0.192, -0.098)
+const IRIS_REST := Vector3(0.036, 0.192, -0.0945)
+## Profondeur du centre des yeux : dans l'orbite, sous l'arcade.
+const EYE_DEPTH := -0.09
 ## Échelle verticale de la paupière, œil ouvert (1 : fermé).
 const LID_OPEN := 0.08
 ## Paupière ouverte selon la forme des yeux (`GearCatalog.EYES`).
@@ -3949,21 +3951,147 @@ func _build_guard_helmet() -> void:
 		_strap(Vector3(0.135 * side, 0.17, 0.02), Vector3(0.07 * side, 0.06, -0.06), 0.012, 0.004, _m_dark)
 
 
-## Oreille : pavillon aplati, ourlet (hélix) en anneau, lobe ; tournée un
-## peu vers l'avant et décollée en arrière.
+## Oreille low poly à facettes : pavillon d'un seul tenant, ourlet (hélix)
+## en relief, conque creusée, lobe ; tournée un peu vers l'avant et décollée
+## en arrière.
 func _build_ear(side: float) -> void:
 	var ear := _pivot(_head, Vector3(0.101 * side, 0.18, 0.016), "Ear")
 	ear.rotation = Vector3(-0.12, 0.3 * side, -0.12 * side)
-	_ellipsoid(ear, 0.026, Vector3(0.3, 1.0, 0.66), Vector3.ZERO, _m_face)
-	var rim := TorusMesh.new()
-	rim.inner_radius = 0.016
-	rim.outer_radius = 0.023
-	rim.rings = 18
-	rim.ring_segments = 6
-	var helix := _mesh(ear, rim, Vector3(0.005 * side, 0.004, 0.002), _m_face)
-	helix.rotation.z = PI / 2.0
-	helix.scale = Vector3(1.0, 0.45, 0.68)
-	_sphere(ear, 0.009, Vector3(0.002 * side, -0.021, -0.002), _m_face).scale = Vector3(0.7, 1.0, 0.9)
+	_mesh(ear, _ear_mesh(side), Vector3.ZERO, _m_face).name = "Pinna"
+
+
+## Contour du pavillon (y, z ; -z vers le visage), de l'attache avant-haut,
+## par le haut et l'arrière, jusqu'au lobe et au tragus.
+const EAR_OUTLINE: Array[Vector2] = [
+	Vector2(0.012, -0.009), Vector2(0.024, -0.005), Vector2(0.029, 0.004),
+	Vector2(0.027, 0.013), Vector2(0.018, 0.019), Vector2(0.005, 0.02),
+	Vector2(-0.008, 0.017), Vector2(-0.018, 0.011), Vector2(-0.025, 0.004),
+	Vector2(-0.026, -0.003), Vector2(-0.02, -0.007), Vector2(-0.009, -0.009),
+	Vector2(0.001, -0.011),
+]
+static var _ear_cache: Dictionary = {}
+
+
+## Pavillon à facettes. Anneaux : ourlet (dessus), tranche, dos (collé à la
+## tête) ; dedans, sillon, crête de l'anthélix, bord de la conque puis son
+## fond. L'ourlet se décolle
+## vers l'arrière et le haut, reste plaqué à l'avant.
+static func _ear_mesh(side: float) -> ArrayMesh:
+	if _ear_cache.has(side):
+		return _ear_cache[side]
+	var count := EAR_OUTLINE.size()
+	var rim: Array[Vector3] = []
+	var edge: Array[Vector3] = []
+	var back: Array[Vector3] = []
+	var groove: Array[Vector3] = []
+	var ridge: Array[Vector3] = []
+	var inner: Array[Vector3] = []
+	var center := Vector2(0.001, 0.004)
+	# Conque : devant et en bas du pavillon, vers le conduit.
+	var bowl := Vector2(-0.004, -0.002)
+	for i in count:
+		var o: Vector2 = EAR_OUTLINE[i]
+		# Décollement : nul à l'attache avant, maximal en haut et derrière.
+		var flare := clampf((o.y + 0.012) / 0.03, 0.0, 1.0) * 0.6 + clampf(o.x / 0.03, 0.0, 1.0) * 0.4
+		var lift := 0.0015 + 0.0065 * flare
+		rim.append(Vector3(lift, o.x, o.y))
+		var out := center + (o - center) * 1.08
+		edge.append(Vector3(lift - 0.0035, out.x, out.y))
+		var rear := center + (o - center) * 0.92
+		back.append(Vector3(-0.004, rear.x, rear.y))
+		# Sillon derrière l'ourlet, crête de l'anthélix, bord de la conque.
+		var dip := center + (o - center) * 0.8
+		groove.append(Vector3(lift - 0.0035, dip.x, dip.y))
+		var crest := center.lerp(bowl, 0.3) + (o - center) * 0.58
+		ridge.append(Vector3(lift * 0.6, crest.x, crest.y))
+		var cup := bowl + (o - center) * 0.34
+		inner.append(Vector3(-0.001, cup.x, cup.y))
+	var hollow := Vector3(-0.0035, bowl.x, bowl.y)
+	var rear_center := Vector3(-0.009, center.x, center.y)
+	var tool := SurfaceTool.new()
+	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+	tool.set_smooth_group(0xFFFFFFFF)
+	var mirror := Vector3(side, 1.0, 1.0)
+	var faces: Array = []
+	for i in count:
+		var j := (i + 1) % count
+		# Dessus de l'ourlet, tranche, dos : vers l'extérieur ; conque : vers
+		# le dehors de l'oreille.
+		faces.append([rim[i], rim[j], edge[j], edge[i], Vector3.ZERO])
+		faces.append([edge[i], edge[j], back[j], back[i], Vector3.ZERO])
+		faces.append([groove[i], groove[j], rim[j], rim[i], Vector3(1.0, 0.0, 0.0)])
+		faces.append([ridge[i], ridge[j], groove[j], groove[i], Vector3(1.0, 0.0, 0.0)])
+		faces.append([inner[i], inner[j], ridge[j], ridge[i], Vector3(1.0, 0.0, 0.0)])
+		faces.append([hollow, inner[j], inner[i], Vector3(1.0, 0.0, 0.0)])
+		faces.append([rear_center, back[i], back[j], Vector3(-1.0, 0.0, 0.0)])
+	for face: Array in faces:
+		var points: Array[Vector3] = []
+		for k in face.size() - 1:
+			points.append(face[k] * mirror)
+		var facing: Vector3 = face[face.size() - 1]
+		var centroid := Vector3.ZERO
+		for q in points:
+			centroid += q
+		centroid /= points.size()
+		if facing == Vector3.ZERO:
+			# Tranche et dessus de l'ourlet : vers l'extérieur du contour.
+			facing = Vector3(0.3, centroid.y - center.x, centroid.z - center.y)
+		facing *= mirror
+		var tris: Array = [[points[0], points[1], points[2]]]
+		if points.size() == 4:
+			tris.append([points[0], points[2], points[3]])
+		for t: Array in tris:
+			var a: Vector3 = t[0]
+			var b: Vector3 = t[1]
+			var c: Vector3 = t[2]
+			# Faces avant dans le sens horaire : (b - a) × (c - a) vers
+			# l'intérieur.
+			if (b - a).cross(c - a).dot(facing) > 0.0:
+				var swap := b
+				b = c
+				c = swap
+			tool.add_vertex(a)
+			tool.add_vertex(b)
+			tool.add_vertex(c)
+	tool.generate_normals()
+	_ear_cache[side] = tool.commit()
+	return _ear_cache[side]
+
+
+## Boule à facettes de rayon 1 (yeux, paupières), ombrage plat.
+static var _ball_cache: Dictionary = {}
+
+
+static func _facet_ball(segments: int, rings: int) -> ArrayMesh:
+	var key := Vector2i(segments, rings)
+	if _ball_cache.has(key):
+		return _ball_cache[key]
+	var tool := SurfaceTool.new()
+	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+	tool.set_smooth_group(0xFFFFFFFF)
+	var point := func(i: int, j: int) -> Vector3:
+		var phi := PI * i / rings
+		var theta := TAU * j / segments
+		return Vector3(sin(phi) * sin(theta), cos(phi), sin(phi) * cos(theta))
+	for i in rings:
+		for j in segments:
+			var quad: Array[Vector3] = [point.call(i, j), point.call(i, j + 1), point.call(i + 1, j + 1), point.call(i + 1, j)]
+			for t: Array in [[quad[0], quad[1], quad[2]], [quad[0], quad[2], quad[3]]]:
+				var a: Vector3 = t[0]
+				var b: Vector3 = t[1]
+				var c: Vector3 = t[2]
+				if (b - a).cross(c - a).length_squared() < 1e-10:
+					continue
+				if (b - a).cross(c - a).dot(a + b + c) > 0.0:
+					var swap := b
+					b = c
+					c = swap
+				tool.add_vertex(a)
+				tool.add_vertex(b)
+				tool.add_vertex(c)
+	tool.generate_normals()
+	_ball_cache[key] = tool.commit()
+	return _ball_cache[key]
 
 
 ## Visage découvert : tête, yeux, sourcils, nez, cheveux et barbe d'`outfit`.
@@ -4550,14 +4678,21 @@ func _build_eyes() -> void:
 	_lid_open = form["lid"]
 	var spacing: float = form["spacing"]
 	for side: float in [-1.0, 1.0]:
-		_ellipsoid(_head, 0.013, Vector3(1.1, form["height"], 0.5), Vector3(spacing * side, 0.192, -0.094), _m_eye)
+		# Globe à facettes, enfoncé dans l'orbite : seul son devant dépasse,
+		# en amande (hauteur selon la forme des yeux).
+		var white := _mesh(_head, _facet_ball(10, 6), Vector3(spacing * side, 0.192, EYE_DEPTH), _m_eye)
+		white.scale = Vector3(0.0125, 0.0125 * form["height"], 0.006)
 		var iris := _pivot(_head, IRIS_REST * Vector3(side, 1.0, 1.0), "Iris")
-		_sphere(iris, 0.0062, Vector3.ZERO, _m_iris)
+		_mesh(iris, _facet_ball(8, 4), Vector3.ZERO, _m_iris).scale = Vector3(0.0055, 0.0055, 0.0028)
 		_irises.append(iris)
+		# Ligne des cils sur le bord haut de l'œil, derrière la paupière qui
+		# la couvre en se fermant.
+		var lash := _box(_head, Vector3(0.023, 0.0016, 0.002), Vector3(spacing * side, 0.192 + 0.0125 * form["height"] - 0.0017, EYE_DEPTH - 0.0046), _m_dark)
+		lash.rotation.z = 0.08 * side
 		# Paupière : pivot au bord supérieur de l'œil, aplati quand l'œil est
 		# ouvert, étiré vers le bas pour le fermer.
-		var lid := _pivot(_head, Vector3(spacing * side, 0.2, -0.094), "Eyelid")
-		_ellipsoid(lid, 0.0145, Vector3(1.15, 0.7, 0.75), Vector3(0.0, -0.008, -0.001), _m_face)
+		var lid := _pivot(_head, Vector3(spacing * side, 0.2, EYE_DEPTH), "Eyelid")
+		_mesh(lid, _facet_ball(10, 6), Vector3(0.0, -0.008, -0.001), _m_face).scale = Vector3(0.0155, 0.01, 0.0095)
 		lid.scale.y = _lid_open
 		_lids.append(lid)
 		var brow := _box(_head, Vector3(0.034, 0.005, 0.01) if _female else Vector3(0.036, 0.008, 0.012), Vector3(0.038 * side, 0.211, face_depth(0.038 * side, 0.211, _female, _jaw) - 0.002), _m_hair)

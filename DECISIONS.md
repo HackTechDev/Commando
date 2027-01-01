@@ -784,3 +784,9 @@ Voie intermédiaire entre les pièces rigides et un modèle animé dans Blender 
 
 - Tête low poly : entre la pommette (y 0,168) et l'angle de la mâchoire (y 0,1), les colonnes latérales du visage (4 à 8) sont interpolées en ligne droite, pour de grands plans sans lamelles ; seul le creux sous la pommette (colonne 3) reste sculpté.
 - Épaules : `SHOULDER_HALF_WIDTH` à 0,21 m (carrure réelle d'environ 23 à 24 cm par côté au deltoïde) ; les bras sont placés par cinématique inverse, la tenue des armes ne change pas. Écusson, panneau de reconnaissance et protection multicam suivent le bras affiné.
+
+## Yeux et oreilles à facettes
+
+- Joues : colonnes 2 et 3 de la tête low poly en ligne droite par morceaux (nœud au creux, y 0,133) ; le renflement des joues de femme suit les mêmes plans.
+- Yeux : globe (`_facet_ball`, 10 × 6) centré à `EYE_DEPTH` (-0,09), dans l'orbite sous l'arcade ; iris à facettes aplati ; cils en trait sombre au bord haut, derrière la paupière qui les couvre en se fermant. Les nœuds `Iris` et `Eyelid` et leur animation ne changent pas.
+- Oreilles : `_ear_mesh`, pavillon construit à partir d'un contour (`EAR_OUTLINE`) en anneaux (ourlet, tranche, dos ; sillon, anthélix, conque), décollé en haut et derrière, plaqué à l'avant ; ombrage plat.

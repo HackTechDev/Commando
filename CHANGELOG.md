@@ -4093,3 +4093,9 @@
 
 - Joues : pommettes en saillie, creux dessous, côtés du visage en grands plans de la pommette à l'angle de la mâchoire ; menton plus avancé, lèvres plus pleines.
 - Épaules : articulation rapprochée du cou (21 cm de l'axe au lieu de 23) et deltoïde affiné qui prolonge la pente du torse, au lieu d'une boule en épaulette.
+
+## Joues lissées, yeux et oreilles refaits
+
+- Joues : devant des joues en deux plans droits (de la pommette au creux, du creux à la mâchoire), sans reflets en bandes.
+- Yeux : globe et iris à facettes, enfoncés dans l'orbite, plus petits, avec une ligne de cils ; paupières animées inchangées.
+- Oreilles : pavillon low poly d'un seul tenant, avec ourlet en relief, sillon, anthélix, conque et lobe.
