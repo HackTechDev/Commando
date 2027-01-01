@@ -4088,3 +4088,8 @@
 ## Corps à facettes
 
 - Torse, membres, cou et doigts à facettes, à la taille de celles de la tête low poly, rangées sur les repères du corps ; le corps passe de 12 800 à 5 900 triangles.
+
+## Tête et épaules retouchées
+
+- Joues : pommettes en saillie, creux dessous, côtés du visage en grands plans de la pommette à l'angle de la mâchoire ; menton plus avancé, lèvres plus pleines.
+- Épaules : articulation rapprochée du cou (21 cm de l'axe au lieu de 23) et deltoïde affiné qui prolonge la pente du torse, au lieu d'une boule en épaulette.

@@ -779,3 +779,8 @@ Voie intermédiaire entre les pièces rigides et un modèle animé dans Blender 
 - Reliefs, ombre des creux, salissure et squelette inchangés. Les ceinturons (`band`) partagent les sections et donc les facettes du torse : ils ne le traversent pas.
 - `BodyMesh.facets = false` rend l'ancien corps lisse (28 côtés, 3 rangées par section), pour comparer.
 
+
+## Joues et épaules
+
+- Tête low poly : entre la pommette (y 0,168) et l'angle de la mâchoire (y 0,1), les colonnes latérales du visage (4 à 8) sont interpolées en ligne droite, pour de grands plans sans lamelles ; seul le creux sous la pommette (colonne 3) reste sculpté.
+- Épaules : `SHOULDER_HALF_WIDTH` à 0,21 m (carrure réelle d'environ 23 à 24 cm par côté au deltoïde) ; les bras sont placés par cinématique inverse, la tenue des armes ne change pas. Écusson, panneau de reconnaissance et protection multicam suivent le bras affiné.

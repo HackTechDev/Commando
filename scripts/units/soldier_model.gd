@@ -493,7 +493,7 @@ const HIP_HEIGHT := 0.92
 const JOINT_BLEND := 0.08
 ## Écart des épaules (m, de l'axe à l'articulation) : un peu plus que chez un
 ## adulte moyen (0,19 m), pour une silhouette lisible vue de haut.
-const SHOULDER_HALF_WIDTH := 0.23
+const SHOULDER_HALF_WIDTH := 0.21
 ## Main : de l'articulation du poignet aux jointures, et allongement des
 ## doigts (proportions d'une main d'adulte, environ 18 cm).
 const PALM_LENGTH := 0.078
@@ -3466,7 +3466,7 @@ func _build_recon_sleeve(shoulder: Node3D, side: float, arm: float) -> void:
 	# Panneau incliné sur la pente du deltoïde.
 	var top := _arm_relief(-0.035, arm)
 	var bottom := _arm_relief(-0.125, arm)
-	var out := 0.066 * arm + maxf(_arm_relief(-0.08, arm), (top + bottom) * 0.5)
+	var out := 0.059 * arm + maxf(_arm_relief(-0.08, arm), (top + bottom) * 0.5)
 	var panel := _pivot(shoulder, Vector3(out * side, -0.08, 0.0), "SleevePatches")
 	panel.rotation.z = atan2(top - bottom, 0.09) * side
 	_box(panel, Vector3(0.006, 0.1, 0.075), Vector3.ZERO, _mat(_gear_tone().darkened(0.12), 0.9))
@@ -3512,12 +3512,12 @@ func _build_recon_pack(back: float) -> void:
 ## droit : bandeau jaune et noir, écusson rond rouge et jaune), écusson
 ## d'équipe au-dessus.
 func _build_mc_arm_guard(shoulder: Node3D, side: float, arm: float) -> void:
-	var guard := _ellipsoid(shoulder, 0.066 * arm, Vector3(1.0, 1.75, 1.08), Vector3((0.01 + _arm_relief(-0.06, arm)) * side, -0.1, 0.0), _m_gear)
+	var guard := _ellipsoid(shoulder, 0.06 * arm, Vector3(1.0, 1.75, 1.08), Vector3((0.008 + _arm_relief(-0.06, arm)) * side, -0.1, 0.0), _m_gear)
 	guard.name = "ArmGuard"
 	var cuff := _tapered(shoulder, 0.06 * arm, 0.058 * arm, 0.02, Vector3(0.006 * side, -0.205, 0.0), _mat(_gear_tone().darkened(0.35), 0.9))
 	cuff.name = "ArmGuardStrap"
 	# Posés sur le protège-bras, décalé comme lui.
-	var out := 0.071 * arm + _arm_relief(-0.06, arm)
+	var out := 0.063 * arm + _arm_relief(-0.06, arm)
 	var panel := _pivot(shoulder, Vector3(out * side, -0.105, 0.0), "ArmPatches")
 	_box(panel, Vector3(0.008, 0.12, 0.08), Vector3.ZERO, _mat(_gear_tone().darkened(0.12), 0.9))
 	_box(panel, Vector3(0.006, 0.026, 0.05), Vector3(0.004 * side, 0.072, 0.0), _m_team)
@@ -4465,10 +4465,10 @@ static func _lip_mesh(female: bool, jaw_shape: StringName, rise: float, upper: b
 	var key := "%s/%s/%s/%s" % [female, jaw_shape, snappedf(rise, 0.0001), upper]
 	if _lips_cache.has(key):
 		return _lips_cache[key]
-	var half_width := 0.024 if female else 0.025
+	var half_width := 0.026 if female else 0.027
 	# Hauteur et avancée de la lèvre (m).
-	var height := (0.0068 if female else 0.0055) if upper else (0.0085 if female else 0.0072)
-	var forward := (0.0055 if female else 0.0045) if upper else (0.0068 if female else 0.0058)
+	var height := (0.0078 if female else 0.0064) if upper else (0.0095 if female else 0.0082)
+	var forward := (0.0062 if female else 0.0052) if upper else (0.0075 if female else 0.0066)
 	var center := face_depth(0.0, MOUTH_HEIGHT, female, jaw_shape)
 	var side := 1.0 if upper else -1.0
 	# Rangées : bord de la lèvre, bombé, commissure (y = 0).
@@ -5596,7 +5596,7 @@ func _build_arm(side: float) -> void:
 	var arm := 0.88 if _female else 1.0
 	# Rotule de l'épaule (comble le creux quand le bras se lève), puis bras
 	# sculpté : deltoïde qui rentre dans le torse, biceps, triceps.
-	_sphere(shoulder, 0.058 * arm, Vector3(-0.012 * side, -0.01, 0.0), _m_top)
+	_sphere(shoulder, 0.05 * arm, Vector3(-0.014 * side, -0.012, 0.0), _m_top)
 	if _recon:
 		_build_recon_sleeve(shoulder, side, arm)
 	elif _multicam:
@@ -5605,7 +5605,7 @@ func _build_arm(side: float) -> void:
 		# Écusson incliné sur la pente du deltoïde.
 		var top := _arm_relief(-0.05, arm)
 		var bottom := _arm_relief(-0.12, arm)
-		var patch := _box(shoulder, Vector3(0.012, 0.07, 0.07), Vector3((0.067 + maxf(_arm_relief(-0.085, arm), (top + bottom) * 0.5)) * side, -0.085, 0.0), _m_team)
+		var patch := _box(shoulder, Vector3(0.012, 0.07, 0.07), Vector3((0.061 + maxf(_arm_relief(-0.085, arm), (top + bottom) * 0.5)) * side, -0.085, 0.0), _m_team)
 		patch.rotation.z = atan2(top - bottom, 0.07) * side
 	if outfit and outfit.specialty == &"medic":
 		# Brassard blanc à croix rouge.
