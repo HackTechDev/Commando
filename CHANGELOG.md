@@ -4245,3 +4245,8 @@
 ## Scripts rangés dans tools/
 
 - `play.sh`, `run_tests.sh`, `export_linux.sh`, `export_windows.sh`, `export_web.sh`, `update_website.sh` et `build_website.sh` passent de la racine du projet à `tools/` (ex. : `./tools/play.sh`, `./tools/run_tests.sh`). Ils se lancent de n'importe quel dossier.
+
+## Site web : téléchargement pour Windows
+
+- Le site propose l'archive Windows (`.zip`) à côté de l'archive Linux : bouton, version, taille, marche à suivre sous Windows (extraction, avertissement SmartScreen), empreinte dans `SHA256SUMS`.
+- `tools/update_website.sh` traite les deux plateformes (sans argument : les dernières archives Linux et Windows de `build/`) ; `tools/export_windows.sh` met le site à jour comme l'export Linux (commit propre, hors débogage ; `--no-site` pour s'en passer) ; `tools/build_website.sh` exporte les deux.

@@ -1,12 +1,13 @@
 #!/usr/bin/env bash
 # Construit le site web du jeu : exporte la version Linux, vérifie qu'elle se
-# lance, met le site à jour avec son archive, puis contrôle le résultat
+# lance, exporte la version Windows, met le site à jour avec leurs archives,
+# puis contrôle le résultat
 # (empreinte, liens et images de la page). Les textes et les images du site ne
 # changent pas.
 #
 # Usage :
 #   ./tools/build_website.sh                 exporte et met le site à jour
-#   ./tools/build_website.sh --no-export     reprend l'archive la plus récente de build/
+#   ./tools/build_website.sh --no-export     reprend les archives les plus récentes de build/
 #   ./tools/build_website.sh --serve [port]  sert ensuite le site en local (port 8000 par défaut)
 #
 # L'export demande un dossier de travail sans changement non commité : le site
@@ -43,7 +44,7 @@ while [[ $# -gt 0 ]]; do
 			fi
 			;;
 		-h|--help)
-			sed -n '2,17p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'
+			sed -n '2,18p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'
 			exit 0
 			;;
 		*)
@@ -70,6 +71,7 @@ if $export_game; then
 	# Met lui-même le site à jour (update_website.sh), sauf si le jeu exporté
 	# signale des erreurs au lancement.
 	"$PROJECT_DIR/tools/export_linux.sh" --check
+	"$PROJECT_DIR/tools/export_windows.sh"
 else
 	"$PROJECT_DIR/tools/update_website.sh"
 fi

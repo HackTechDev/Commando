@@ -9,6 +9,11 @@
 #   ./tools/export_windows.sh --debug     exporte en mode débogage (avec la console : Commando-….console.exe)
 #   ./tools/export_windows.sh --archive   exporte puis range le dossier dans build/Commando-windows-<commit>-<AAMMJJ>.zip (sans les ressources UFO:AI)
 #   ./tools/export_windows.sh --run       exporte puis lance le jeu avec Wine (s'il est installé)
+#   ./tools/export_windows.sh --no-site   exporte sans toucher au site web
+#
+# Si le site web existe (COMMANDO_WEBSITE, sinon ../Commando_website), chaque
+# export d'un commit propre, hors débogage, fait aussi l'archive et met le
+# site à jour (update_website.sh).
 #
 # Les textures et cartes UFO:AI ne sont pas dans l'exécutable : sous Windows,
 # placer le dossier CommandoAsset à côté du dossier du jeu (comme
@@ -39,6 +44,7 @@ ASSETS_LINK="$PROJECT_DIR/build/CommandoAsset"
 mode="--export-release"
 run=false
 archive=false
+site=true
 
 while [[ $# -gt 0 ]]; do
 	case "$1" in
@@ -51,8 +57,11 @@ while [[ $# -gt 0 ]]; do
 		--archive)
 			archive=true
 			;;
+		--no-site)
+			site=false
+			;;
 		-h|--help)
-			sed -n '2,23p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'
+			sed -n '2,28p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'
 			exit 0
 			;;
 		*)
@@ -126,6 +135,22 @@ else
 	echo "(ou indiquez-les par COMMANDO_TEXTURES et COMMANDO_MAPS)." >&2
 fi
 
+# --- Site web : seulement un commit propre, en version finale ---------------------
+SITE="${COMMANDO_WEBSITE:-$PROJECT_DIR/../Commando_website}"
+if $site && [[ -f "$SITE/index.html" ]]; then
+	if [[ "$mode" == "--export-debug" ]]; then
+		echo "Site web non mis à jour : export de débogage."
+		site=false
+	elif [[ "$commit" == *-modif || "$commit" == "inconnu" ]]; then
+		echo "Site web non mis à jour : changements non commités ($commit)."
+		site=false
+	else
+		archive=true
+	fi
+else
+	site=false
+fi
+
 # --- Archive ----------------------------------------------------------------------
 if $archive; then
 	if ! command -v zip >/dev/null; then
@@ -136,6 +161,9 @@ if $archive; then
 	rm -f "$zipfile"
 	(cd "$PROJECT_DIR/build" && zip -qr "$zipfile" windows)
 	echo "Archive : build/$ARCHIVE ($(du -sh "$zipfile" | cut -f1)), sans les ressources UFO:AI."
+fi
+if $site; then
+	"$PROJECT_DIR/tools/update_website.sh" "$PROJECT_DIR/build/$ARCHIVE"
 fi
 
 # --- Lancement ----------------------------------------------------------------------

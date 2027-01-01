@@ -97,9 +97,9 @@ tirés du paquet `Godot_v4.8-stable_export_templates.tpz`), puis :
 ./tools/export_linux.sh --archive   # puis range l'exécutable dans build/Commando-linux-<commit>-<AAMMJJ>.tar.gz
 ./tools/export_linux.sh --debug     # export en mode débogage
 ./tools/export_linux.sh --no-site   # export sans toucher au site web
-./tools/update_website.sh           # met le site web à jour avec la dernière archive de build/
-./tools/build_website.sh            # tout d'un coup : export, essai de lancement, mise à jour et contrôle du site
-./tools/build_website.sh --no-export --serve   # reprend la dernière archive, puis sert le site sur http://localhost:8000
+./tools/update_website.sh           # met le site web à jour avec les dernières archives Linux et Windows de build/
+./tools/build_website.sh            # tout d'un coup : exports Linux et Windows, essai de lancement, mise à jour et contrôle du site
+./tools/build_website.sh --no-export --serve   # reprend les dernières archives, puis sert le site sur http://localhost:8000
 ```
 
 Si le site web du jeu existe (`../Commando_website`, ou le dossier donné par
@@ -133,11 +133,13 @@ Il faut les modèles d'export Windows de Godot 4.8
 ./tools/export_windows.sh --archive   # puis range le dossier dans build/Commando-windows-<commit>-<AAMMJJ>.zip
 ./tools/export_windows.sh --debug     # export en mode débogage (avec un lanceur console)
 ./tools/export_windows.sh --run       # puis lance le jeu avec Wine, s'il est installé
+./tools/export_windows.sh --no-site   # export sans toucher au site web
 ```
 
 Le préréglage « Windows » produit un seul fichier `.exe` (paquet embarqué),
-sans les tests, GUT, les scripts de rendu ni le paquet Web. Le site web n'est
-pas mis à jour. L'icône et les informations de version du `.exe` ne sont pas
+sans les tests, GUT, les scripts de rendu ni le paquet Web. Comme sous Linux,
+chaque export d'un commit propre, hors débogage, fait l'archive `.zip` et met
+le site web à jour (bouton « Télécharger pour Windows »). L'icône et les informations de version du `.exe` ne sont pas
 posées (il faudrait `rcedit`). Le rendu demandé est Direct3D 12 ; à défaut,
 Godot passe à Vulkan.
 
