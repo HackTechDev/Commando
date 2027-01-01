@@ -728,3 +728,7 @@ La houle du coup de vent ne change que l'affichage (paramètre du shader et haut
 ## Hangar du convertible et zone de pose occupée
 
 Un appareil posé sur la zone de pose d'un hangar (hélicoptère du décor) en bloque la sortie : remorquage, décollage et vol stationnaire depuis le hangar sont refusés (« zone de pose occupée ») tant qu'il est là, au sol. Le tracteur ne pousse pas l'autre appareil. Un DAP n'est jamais l'appareil remorqué.
+
+## Squelette des membres, construit par le code
+
+Voie intermédiaire entre les pièces rigides et un modèle animé dans Blender : seuls les membres (jambes, bras) sont des maillages déformés par un `Skeleton3D`. Les pivots restent la source de la pose (toutes les animations procédurales, l'IK des bras et des pieds, les poses clés) ; les os sont des os racines du squelette, placé sous `_body` (échelle uniforme), qui recopient à chaque image la pose de leur pivot dans le repère du corps (`_sync_skin`, après l'animation). Le maillage d'un membre est dans le repère de l'articulation du haut : liaison identité pour l'os du haut, décalée de la longueur du segment pour celui du bas. Fondu linéaire à deux os (6 cm de part et d'autre de la jointure) : la pliure perd un peu de volume à angle droit, accepté. Le torse, la tête, les mains et l'équipement restent rigides.

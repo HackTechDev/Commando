@@ -4037,3 +4037,9 @@
 ## Hélicoptère sur la plateforme de production principale
 
 - Plateforme d'essai : un DAP vert olive (indicatif H5) posé sur l'aire peinte du pont supérieur de la plateforme de production principale ; sans objectif.
+
+## Membres d'un seul tenant, déformés par un squelette
+
+- `SoldierModel` : jambes (cuisse, genou, mollet) et bras (bras, coude, avant-bras) sont chacun un seul maillage déformé par un `Skeleton3D` construit par le code, au lieu de deux pièces rigides et d'une boule d'articulation : genoux et coudes plient en douceur. Les huit os suivent à chaque image les pivots existants (hanches, genoux, épaules, coudes), que les animations procédurales continuent de piloter ; l'équipement reste porté par les pivots.
+- `BodyMesh.skinned_limb` : sections des deux parties raccordées sous la jointure, deux os par sommet, fondu de part et d'autre de la jointure.
+- Test `test_limbs_are_skinned_and_follow_their_joints`.

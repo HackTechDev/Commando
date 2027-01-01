@@ -179,6 +179,43 @@ static func limb(kind: StringName, side: float, scale: float = 1.0, flare: float
 	return _cache[key]
 
 
+## Membre entier d'un seul tenant, à déformer par un squelette : cuisse et
+## jambe (`&"leg"`) ou bras et avant-bras (`&"arm"`), dans le repère de
+## l'articulation du haut, l'articulation du milieu (genou, coude) à
+## `-joint`. Les sections des deux parties sont raccordées sous la jointure ;
+## chaque sommet porte deux os (0 : partie haute, 1 : partie basse), leur
+## part passant de l'un à l'autre sur `blend` m de part et d'autre de la
+## jointure : le membre plie en douceur au lieu de se casser.
+static func skinned_limb(kind: StringName, side: float, joint: float, upper_scale: float, lower_scale: float, flare: float = 0.0, blend: float = 0.06) -> ArrayMesh:
+	var key := "skin/%s/%s/%s/%s/%s/%s/%s" % [kind, side, joint, upper_scale, lower_scale, flare, blend]
+	if _cache.has(key):
+		return _cache[key]
+	var upper: Array = THIGH if kind == &"leg" else UPPER_ARM
+	var lower: Array = SHIN if kind == &"leg" else FOREARM
+	# Haut : jusqu'au-dessus de la jointure ; bas : depuis son renflement.
+	var upper_end := -0.42 if kind == &"leg" else -0.28
+	var lower_start := -0.01 if kind == &"leg" else -0.04
+	var sections: Array = []
+	var top: float = upper[0][0]
+	for row: Array in upper:
+		if row[0] < upper_end - 0.0001:
+			continue
+		var lift := clampf(1.0 - (top - row[0]) / 0.2, 0.0, 1.0)
+		sections.append([row[0], row[1] * upper_scale, row[2] * upper_scale, row[3] * upper_scale, row[4], (row[5] + flare * lift) * side, row[6]])
+	for row: Array in lower:
+		if row[0] > lower_start + 0.0001:
+			continue
+		sections.append([row[0] - joint, row[1] * lower_scale, row[2] * lower_scale, row[3] * lower_scale, row[4], row[5] * side, row[6]])
+	_cache[key] = _loft(sections, [], -INF, INF, 0.0, Vector2(-joint, blend))
+	return _cache[key]
+
+
+## Part de l'os du bas (genou, coude) à la hauteur `y`, la jointure en
+## `skin.x`, fondu sur `skin.y` m de part et d'autre.
+static func lower_share(y: float, skin: Vector2) -> float:
+	return smoothstep(skin.x + skin.y, skin.x - skin.y, y)
+
+
 ## Profondeur (z) du devant du torse à la hauteur `y` et à l'écart `x` de
 ## l'axe (même surface que `torso`).
 static func torso_front(y: float, x: float, female: bool, bulk: float = 1.0) -> float:
@@ -250,7 +287,7 @@ static func _bumps(bumps: Array, x: float, y: float, facing: float, weight: floa
 
 ## Surface fermée par les sections (les premières et dernières doivent se
 ## resserrer en pointe), entre `bottom` et `top`.
-static func _loft(sections: Array, bumps: Array, bottom: float, top: float, grow: float = 0.0) -> ArrayMesh:
+static func _loft(sections: Array, bumps: Array, bottom: float, top: float, grow: float = 0.0, skin: Vector2 = Vector2(NAN, 0.0)) -> ArrayMesh:
 	var heights: Array[float] = []
 	for i in sections.size() - 1:
 		var a: float = sections[i][0]
@@ -267,10 +304,17 @@ static func _loft(sections: Array, bumps: Array, bottom: float, top: float, grow
 	if bottom > heights[heights.size() - 1] and rows[rows.size() - 1] > bottom:
 		rows.append(bottom)
 	var tool := SurfaceTool.new()
+	var skinned := not is_nan(skin.x)
+	if skinned:
+		tool.set_skin_weight_count(SurfaceTool.SKIN_4_WEIGHTS)
 	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
 	tool.set_smooth_group(0)
 	for y in rows:
 		var section := _grown(_section_at(sections, y), grow)
+		if skinned:
+			var share := lower_share(y, skin)
+			tool.set_bones(PackedInt32Array([0, 1, 0, 0]))
+			tool.set_weights(PackedFloat32Array([1.0 - share, share, 0.0, 0.0]))
 		var n: float = section[4]
 		for j in SEGMENTS:
 			var angle := TAU * j / SEGMENTS

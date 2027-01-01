@@ -835,6 +835,10 @@ var _grab_time: float = 0.0
 var _mag_dropped: bool = false
 ## Pivots des bras : [épaule gauche, coude gauche, épaule droite, coude droit].
 var _arm_joints: Array[Node3D] = []
+## Squelette des membres d'un seul tenant (`_skinned_limb`) et pivots que
+## suivent ses os, dans l'ordre des os.
+var _skeleton: Skeleton3D
+var _skin_pivots: Array[Node3D] = []
 ## Plis du tissu au creux des articulations (`_update_folds`) : {"kind",
 ## "joint", "ridges"}.
 var _folds: Array[Dictionary] = []
@@ -963,6 +967,8 @@ func _rebuild() -> void:
 	remove_child(old)
 	old.free()
 	_arm_joints.clear()
+	_skeleton = null
+	_skin_pivots.clear()
 	_swim_parts.clear()
 	_folds.clear()
 	_arm_poses.clear()
@@ -1069,6 +1075,12 @@ func _build() -> void:
 
 
 func _process(delta: float) -> void:
+	_animate_frame(delta)
+	_sync_skin()
+
+
+## Pose de l'image : pivots du corps, de l'arme et du visage.
+func _animate_frame(delta: float) -> void:
 	# Dans l'éditeur : une seule pose, sans bruit de pas.
 	if Engine.is_editor_hint():
 		if _editor_posed:
@@ -2657,15 +2669,14 @@ func _build_legs() -> void:
 		var leg := _pivot(_hips, Vector3(0.11 * side, 0.0, 0.0), "LegL" if side < 0.0 else "LegR")
 		# Cuisse sculptée (`BodyMesh`) : haut arrondi, quadriceps, effilée
 		# vers le genou ; plus pleine et évasée vers la hanche chez une femme.
-		_limb(leg, BodyMesh.limb(&"thigh", side, (1.04 if _female else 1.0) * _limb_bulk(), 0.014 if _female else 0.0), _m_pants)
 		if not _civil:
 			# Poche cargo et son rabat.
 			_box(leg, Vector3(0.035, 0.13, 0.115), Vector3(0.078 * side, -0.25, 0.0), _m_pants)
 			_box(leg, Vector3(0.042, 0.03, 0.122), Vector3(0.08 * side, -0.175, 0.0), _m_pants)
 		var knee := _pivot(leg, Vector3(0.0, -THIGH_LENGTH, 0.0), "Knee")
-		_sphere(knee, 0.058, Vector3.ZERO, _m_pants)
-		# Jambe et mollet (le bas du pantalon bouffe sur la botte).
-		_limb(knee, BodyMesh.limb(&"shin", side, (0.96 if _female else 1.0) * _limb_bulk()), _m_pants)
+		# Cuisse, genou et mollet d'un seul tenant, déformés par le squelette
+		# (le bas du pantalon bouffe sur la botte).
+		_skinned_limb(&"leg", leg, knee, side, THIGH_LENGTH, (1.04 if _female else 1.0) * _limb_bulk(), (0.96 if _female else 1.0) * _limb_bulk(), 0.014 if _female else 0.0, _m_pants)
 		if _wears(&"knee_pads"):
 			var pad := _ellipsoid(knee, 0.072, Vector3(1.0, 1.15, 0.55), Vector3(0.0, -0.02, -0.05), _m_gear)
 			pad.name = "KneePad"
@@ -5513,7 +5524,6 @@ func _build_arm(side: float) -> void:
 	# Rotule de l'épaule (comble le creux quand le bras se lève), puis bras
 	# sculpté : deltoïde qui rentre dans le torse, biceps, triceps.
 	_sphere(shoulder, 0.058 * arm, Vector3(-0.012 * side, -0.01, 0.0), _m_top)
-	_limb(shoulder, BodyMesh.limb(&"upper_arm", side, arm * _limb_bulk()), _m_top)
 	if _recon:
 		_build_recon_sleeve(shoulder, side, arm)
 	elif _multicam:
@@ -5528,8 +5538,8 @@ func _build_arm(side: float) -> void:
 		_box(band, Vector3(0.006, 0.012, 0.04), Vector3(0.062 * side, 0.0, 0.0), _m_red)
 	# Coude, avant-bras, manchette et main gantée (pouce vers l'avant).
 	var elbow := _pivot(shoulder, Vector3(0.0, -UPPER_ARM_LENGTH, 0.0), "Elbow")
-	_sphere(elbow, 0.046 * arm, Vector3.ZERO, _m_top)
-	_limb(elbow, BodyMesh.limb(&"forearm", side, arm * _limb_bulk()), _m_top)
+	# Bras, coude et avant-bras d'un seul tenant, déformés par le squelette.
+	_skinned_limb(&"arm", shoulder, elbow, side, UPPER_ARM_LENGTH, arm * _limb_bulk(), arm * _limb_bulk(), 0.0, _m_top)
 	# Plis de la manche au creux du coude.
 	_add_folds(FoldKind.ELBOW, elbow, [
 		[shoulder, Vector3(0.0, -UPPER_ARM_LENGTH + 0.04, -0.03 * arm), 0.042 * arm, 0.0],
@@ -5780,6 +5790,55 @@ func _update_folds() -> void:
 
 
 ## Volume sculpté (`BodyMesh`) posé au pivot `parent`.
+## Membre d'un seul tenant (`BodyMesh.skinned_limb`) : deux os du squelette
+## suivent les pivots `upper` (hanche, épaule) et `lower` (genou, coude,
+## à `joint` m sous `upper` au repos) ; le maillage, dans le repère de
+## `upper`, plie en douceur à la jointure.
+func _skinned_limb(kind: StringName, upper: Node3D, lower: Node3D, side: float, joint: float, upper_scale: float, lower_scale: float, flare: float, material: Material) -> MeshInstance3D:
+	if _skeleton == null:
+		_skeleton = Skeleton3D.new()
+		_skeleton.name = "Skeleton"
+		_body.add_child(_skeleton)
+	var skin := Skin.new()
+	for k in 2:
+		var pivot := upper if k == 0 else lower
+		var bone := _skeleton.add_bone("%s%d" % [upper.name, k])
+		_skeleton.set_bone_rest(bone, _body_space(pivot))
+		_skin_pivots.append(pivot)
+		# Liaison : du repère du maillage (celui de `upper`) à celui de l'os.
+		skin.add_named_bind(_skeleton.get_bone_name(bone), Transform3D.IDENTITY if k == 0 else Transform3D(Basis(), Vector3(0.0, joint, 0.0)))
+	var instance := MeshInstance3D.new()
+	instance.name = "%sSkin" % upper.name
+	instance.mesh = BodyMesh.skinned_limb(kind, side, joint, upper_scale, lower_scale, flare)
+	instance.skin = skin
+	instance.material_override = material
+	_skeleton.add_child(instance)
+	instance.skeleton = NodePath("..")
+	_sync_skin()
+	return instance
+
+
+## Repère du pivot `node` dans celui du corps (`_body`, sans échelle).
+func _body_space(node: Node3D) -> Transform3D:
+	var result := node.transform
+	var parent := node.get_parent() as Node3D
+	while parent != null and parent != _body:
+		result = parent.transform * result
+		parent = parent.get_parent() as Node3D
+	return result
+
+
+## Les os du squelette reprennent la pose des pivots qu'ils suivent.
+func _sync_skin() -> void:
+	if _skeleton == null:
+		return
+	for bone in _skin_pivots.size():
+		var pose := _body_space(_skin_pivots[bone])
+		_skeleton.set_bone_pose_position(bone, pose.origin)
+		_skeleton.set_bone_pose_rotation(bone, pose.basis.get_rotation_quaternion())
+		_skeleton.set_bone_pose_scale(bone, pose.basis.get_scale())
+
+
 func _limb(parent: Node3D, mesh: ArrayMesh, material: Material) -> MeshInstance3D:
 	return _mesh(parent, mesh, Vector3.ZERO, material)
 

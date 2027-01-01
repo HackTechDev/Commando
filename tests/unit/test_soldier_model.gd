@@ -300,3 +300,25 @@ func test_turning_in_place_steps() -> void:
 	_run(1.0)
 	assert_lt(model._turn_step, 0.01, "arrêté, il ne piétine plus")
 	assert_almost_eq(model._leg_l.rotation.x, rest[0], 0.05, "pied reposé")
+
+
+func test_limbs_are_skinned_and_follow_their_joints() -> void:
+	var skeleton := model.find_child("Skeleton", true, false) as Skeleton3D
+	assert_not_null(skeleton, "squelette des membres")
+	assert_eq(skeleton.get_bone_count(), 8, "hanche et genou, épaule et coude, des deux côtés")
+	var skins := skeleton.find_children("*Skin", "MeshInstance3D", false, false)
+	assert_eq(skins.size(), 4, "deux jambes et deux bras d'un seul tenant")
+	for node in skins:
+		var limb := node as MeshInstance3D
+		assert_not_null(limb.skin, "%s : liaison aux os" % limb.name)
+		assert_eq(limb.get_skeleton_path(), NodePath(".."), "%s : déformé par le squelette" % limb.name)
+	model.posture = SoldierModel.Posture.CROUCHED
+	_run(1.0)
+	# Chaque os reprend la pose de son pivot, dans le repère du corps.
+	var knee := model.find_child("LegL", true, false).get_node("Knee") as Node3D
+	var bone := skeleton.find_bone("LegL1")
+	var body := skeleton.get_parent() as Node3D
+	var expected := body.global_transform.affine_inverse() * knee.global_transform
+	var pose := skeleton.get_bone_global_pose(bone)
+	assert_lt(pose.origin.distance_to(expected.origin), 0.001, "os du genou à la place du genou")
+	assert_gt(absf(knee.rotation.x), 0.3, "genou plié accroupi")
