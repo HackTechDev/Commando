@@ -4430,8 +4430,8 @@ static func _nose_mesh(female: bool, shape: StringName = &"straight", jaw_shape:
 	var droop: float = form["droop"]
 	# Points : x, y, avancée devant la surface du visage (négatif : enfoncé).
 	var spec := {
-		"root": Vector3(0.0, 0.19, 0.002),
-		"bridge_l": Vector3(-0.009, 0.175, 0.004), "bridge_r": Vector3(0.009, 0.175, 0.004),
+		"root": Vector3(0.0, 0.19, 0.0),
+		"bridge_l": Vector3(-0.009, 0.176, 0.0035), "bridge_r": Vector3(0.009, 0.176, 0.0035),
 		"ridge": Vector3(0.0, 0.168, 0.016),
 		"tip": Vector3(0.0, 0.148, 0.028),
 		"tip_l": Vector3(-0.01, 0.147, 0.021), "tip_r": Vector3(0.01, 0.147, 0.021),
@@ -4439,7 +4439,7 @@ static func _nose_mesh(female: bool, shape: StringName = &"straight", jaw_shape:
 		"base": Vector3(0.0, 0.137, 0.011),
 		"nostril_l": Vector3(-0.009, 0.138, 0.009), "nostril_r": Vector3(0.009, 0.138, 0.009),
 		# Ancrages sous la peau.
-		"in_root": Vector3(0.0, 0.195, -0.006),
+		"in_root": Vector3(0.0, 0.2, -0.004),
 		"in_l": Vector3(-0.016, 0.168, -0.004), "in_r": Vector3(0.016, 0.168, -0.004),
 		"in_wing_l": Vector3(-0.022, 0.139, -0.004), "in_wing_r": Vector3(0.022, 0.139, -0.004),
 		"in_base": Vector3(0.0, 0.132, -0.004),
