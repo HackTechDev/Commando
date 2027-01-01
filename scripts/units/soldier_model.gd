@@ -751,6 +751,8 @@ var _head: Node3D
 var _skull: Node3D
 ## Milieu du cou : suit la moitié de la rotation de la tête (`_sync_skin`).
 var _neck_mid: Node3D
+## Étoffes du corps lisant les couleurs de sommet (`_shaded`).
+var _shaded_cache: Dictionary = {}
 ## Os d'aide des genoux et des coudes : [pivot d'aide, pivot du bas].
 var _joint_mids: Array = []
 var _leg_l: Node3D
@@ -1009,6 +1011,7 @@ func _rebuild() -> void:
 	_mouth = null
 	_neck_mid = null
 	_joint_mids.clear()
+	_shaded_cache.clear()
 	_mouth_inner = null
 	_shield = null
 	_butt_keys.clear()
@@ -1020,7 +1023,7 @@ func _build() -> void:
 	_m_gear = _webbing(gear_color)
 	_m_boot = _mat(boot_color, 0.7)
 	_m_weapon = _mat(weapon_color, 0.45, 0.6)
-	_m_skin = _mat(skin_color, 0.8)
+	_m_skin = _skin_mat(skin_color)
 	_m_helmet = _mat(helmet_color, 0.75)
 	_m_top = _m_uniform
 	_m_pants = _m_uniform
@@ -1036,7 +1039,7 @@ func _build() -> void:
 			_m_helmet.albedo_texture = GearCatalog.camo_texture(outfit.camo_of(&"headwear"))
 			_m_helmet.uv1_triplanar = true
 			_m_helmet.uv1_scale = Vector3.ONE * _camo_scale(outfit.camo_of(&"headwear"), 2.5)
-		_m_skin = _mat(GearCatalog.SKINS[outfit.skin], 0.8)
+		_m_skin = _skin_mat(GearCatalog.SKINS[outfit.skin])
 		_m_hair = _mat(GearCatalog.HAIR_COLORS[outfit.hair_color], 0.9)
 	_dress = &"suit" if civilian else (outfit.clothing if outfit else &"uniform")
 	_civil = civilian or (outfit != null and outfit.is_civilian())
@@ -1058,7 +1061,7 @@ func _build() -> void:
 	_bulk = build[0]
 	_height = build[1]
 	if not _guard_look.is_empty():
-		_m_skin = _mat(GearCatalog.SKINS[_guard_look["skin"]], 0.8)
+		_m_skin = _skin_mat(GearCatalog.SKINS[_guard_look["skin"]])
 		_m_hair = _mat(GearCatalog.HAIR_COLORS[_guard_look["hair_color"]], 0.9)
 		_m_helmet = _cloth((uniform_color as Color).darkened(0.1)) if _guard_look["headwear"] == &"helmet" else _mat(_guard_look["headwear_color"], 0.85)
 	_m_dark = _mat(Color(0.05, 0.05, 0.05), 0.4)
@@ -2745,7 +2748,7 @@ func _build_boot(knee: Node3D, ankle: Node3D) -> void:
 	var top := -SHIN_LENGTH + BOOT_SHAFT
 	if _civil:
 		# Bas de pantalon droit sur une chaussure de ville.
-		_tapered(knee, 0.052, 0.06, 0.07, Vector3(0.0, -SHIN_LENGTH + 0.07, 0.0), _m_pants)
+		_tapered(knee, 0.052, 0.06, 0.07, Vector3(0.0, -SHIN_LENGTH + 0.07, 0.0), _muddy(_m_pants))
 	else:
 		# Tige : du coup-de-pied au haut du mollet, col rembourré.
 		_tapered(knee, 0.06, 0.057, BOOT_SHAFT, Vector3(0.0, -SHIN_LENGTH + BOOT_SHAFT * 0.5, 0.004), _m_boot)
@@ -2759,7 +2762,7 @@ func _build_boot(knee: Node3D, ankle: Node3D) -> void:
 			for x: float in [-0.026, 0.026]:
 				_sphere(knee, 0.0065, Vector3(x, y + 0.012, -0.056), _m_weapon)
 		# Pantalon bouffant rentré dans la tige.
-		_tapered(knee, 0.054, 0.068, 0.045, Vector3(0.0, top + 0.012, 0.004), _m_pants)
+		_tapered(knee, 0.054, 0.068, 0.045, Vector3(0.0, top + 0.012, 0.004), _muddy(_m_pants))
 	# Cheville : comble la pliure entre la tige et le pied.
 	_sphere(ankle, 0.058, Vector3(0.0, 0.0, 0.004), _m_boot)
 	# Talon, cou-de-pied incliné vers la pointe, bout arrondi.
@@ -2807,8 +2810,8 @@ func _build_torso() -> void:
 	# hanches plus larges.
 	# Bassin déformé par le squelette : le bas suit les hanches (et les
 	# cuisses), le haut le buste qui se penche ou pivote au-dessus.
-	_skinned(BodyMesh.torso_skinned(_female, -INF, TORSO_SPLIT, _bulk, PELVIS_BLEND), [_torso, _hips], _torso, _m_pants, "Pelvis")
-	_limb(_torso, BodyMesh.torso(_female, TORSO_SPLIT, INF, _bulk), _m_top).name = "Chest"
+	_skinned(BodyMesh.torso_skinned(_female, -INF, TORSO_SPLIT, _bulk, PELVIS_BLEND), [_torso, _hips], _torso, _shaded(_m_pants), "Pelvis")
+	_limb(_torso, BodyMesh.torso(_female, TORSO_SPLIT, INF, _bulk), _shaded(_m_top)).name = "Chest"
 	# Ceinturon (boucle, poche).
 	_limb(_torso, BodyMesh.band(_female, 0.0575, 0.1125, 0.009, _bulk), _m_gear).name = "Belt"
 	_box(_torso, Vector3(0.06, 0.045, 0.02), Vector3(0.0, 0.085, _chest_front(0.085, 0.0) - 0.014), _m_weapon)
@@ -5741,6 +5744,42 @@ func _basis_pointing_down(direction: Vector3) -> Basis:
 
 # --- Primitives -------------------------------------------------------------
 
+## Copie de l'étoffe `material` qui lit les couleurs de sommet du corps
+## (`BodyMesh._shade` : ombre des creux, salissure) ; une par étoffe.
+func _shaded(material: Material) -> Material:
+	var standard := material as StandardMaterial3D
+	if standard == null:
+		return material
+	if not _shaded_cache.has(standard):
+		var copy := standard.duplicate() as StandardMaterial3D
+		copy.vertex_color_use_as_albedo = true
+		_shaded_cache[standard] = copy
+	return _shaded_cache[standard]
+
+
+## Copie de l'étoffe `material` teintée de boue (bas du pantalon), comme la
+## salissure la plus forte de `BodyMesh._shade`.
+func _muddy(material: StandardMaterial3D) -> StandardMaterial3D:
+	var key := "mud"
+	if not _shaded_cache.has(key):
+		var copy := material.duplicate() as StandardMaterial3D
+		# Teinte linéaire (couleur de sommet) ramenée en sRGB (couleur d'albédo).
+		copy.albedo_color = ((material.albedo_color as Color).srgb_to_linear() * Color(0.82, 0.68, 0.47)).linear_to_srgb()
+		_shaded_cache[key] = copy
+	return _shaded_cache[key]
+
+
+## Peau : diffusion sous la surface (mode peau) et reflet plus doux que
+## l'étoffe.
+func _skin_mat(color: Color) -> StandardMaterial3D:
+	var material := _mat(color, 0.62)
+	material.specular = 0.35
+	material.subsurface_scatter_enabled = true
+	material.subsurface_scatter_strength = 0.35
+	material.subsurface_scatter_skin_mode = true
+	return material
+
+
 func _mat(color: Color, roughness: float, metallic: float = 0.0) -> StandardMaterial3D:
 	var material := StandardMaterial3D.new()
 	material.albedo_color = color
@@ -5868,7 +5907,7 @@ func _skinned_limb(kind: StringName, upper: Node3D, lower: Node3D, side: float, 
 	var middle := _pivot(upper, lower.position, "%sMid" % lower.name)
 	_joint_mids.append([middle, lower])
 	var mesh := BodyMesh.skinned_limb(kind, side, joint, upper_scale, lower_scale, flare, JOINT_BLEND, upper_length, lower_length, _limb_tone())
-	return _skinned(mesh, [upper, lower, middle], upper, material, "%sSkin" % upper.name)
+	return _skinned(mesh, [upper, lower, middle], upper, _shaded(material), "%sSkin" % upper.name)
 
 
 ## Maillage déformé par le squelette : l'os n° k de `mesh` suit le pivot

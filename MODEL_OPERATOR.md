@@ -10,7 +10,7 @@ Pistes numérotées pour rendre le corps des opérateurs (et des soldats, VIP et
 
 ## 1. Dans le code actuel
 
-- **1.4 Matériaux** : diffusion sous la peau, rugosité variable (usure, salissure aux genoux et aux coudes), occlusion ambiante dans les creux.
+- **1.4 Rugosité variable** : un matériau standard ne fait pas varier sa rugosité d'un sommet à l'autre ; il faudrait un shader pour l'étoffe du corps (triplanaire, camouflage et relief du tissu à reprendre).
 
 ## 2. Vêtements modélisés
 

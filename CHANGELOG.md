@@ -4071,3 +4071,8 @@
 ## Clavicules et trapèzes
 
 - Clavicules marquées sous la base du cou, creux dessous ; trapèzes plus pleins en haut du dos et sur la pente cou-épaule (point 1.2 de `MODEL_OPERATOR.md`).
+
+## Matériaux des opérateurs
+
+- Peau diffusante (diffusion sous la surface, reflet plus doux).
+- Ombre dans les creux du corps (aisselles, entrejambe, sous le col, arrière du genou, pli du coude) et salissure terreuse aux genoux, aux coudes et en bas du pantalon, calculées dans le maillage (point 1.4 de `MODEL_OPERATOR.md`).

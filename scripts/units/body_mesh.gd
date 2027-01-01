@@ -161,8 +161,13 @@ static var _cache: Dictionary = {}
 
 ## Torse entre `bottom` et `top` (y, repère du bassin) : la partie du
 ## pantalon et celle de la veste.
+## Torse nu de l'étoffe (sans épaisseur) : porte l'ombre des creux en
+## couleur de sommet (`_shade`).
 static func torso(female: bool, bottom: float, top: float, bulk: float = 1.0) -> ArrayMesh:
-	return band(female, bottom, top, 0.0, bulk)
+	var key := "torso_shaded/%s/%s/%s/%s" % [female, bottom, top, bulk]
+	if not _cache.has(key):
+		_cache[key] = _loft(_torso_sections(female, bulk), _torso_bumps(female, bulk), bottom, top, 0.0, Vector2(NAN, 0.0), [], false, [&"torso"])
+	return _cache[key]
 
 
 ## Torse entre `bottom` et `top`, à déformer par un squelette : os 0 le
@@ -171,7 +176,7 @@ static func torso(female: bool, bottom: float, top: float, bulk: float = 1.0) ->
 static func torso_skinned(female: bool, bottom: float, top: float, bulk: float, skin: Vector2) -> ArrayMesh:
 	var key := "torso_skin/%s/%s/%s/%s/%s" % [female, bottom, top, bulk, skin]
 	if not _cache.has(key):
-		_cache[key] = _loft(_torso_sections(female, bulk), _torso_bumps(female, bulk), bottom, top, 0.0, skin)
+		_cache[key] = _loft(_torso_sections(female, bulk), _torso_bumps(female, bulk), bottom, top, 0.0, skin, [], false, [&"torso"])
 	return _cache[key]
 
 
@@ -377,7 +382,7 @@ static func skinned_limb(kind: StringName, side: float, joint: float, upper_scal
 		for bump: Array in part[0]:
 			var y: float = bump[1] * part[1] if bump[1] < 0.0 else bump[1]
 			relief.append([deg_to_rad(bump[0]) * side, y - part[3], deg_to_rad(bump[2]), bump[3] * part[1], bump[4] * part[2] * tone * RELIEF_GAIN])
-	_cache[key] = _loft(sections, [], -INF, INF, 0.0, Vector2(-joint, blend), relief, true)
+	_cache[key] = _loft(sections, [], -INF, INF, 0.0, Vector2(-joint, blend), relief, true, [kind, side, joint])
 	return _cache[key]
 
 
@@ -443,6 +448,49 @@ static func _catmull(p0: float, p1: float, p2: float, p3: float, t: float) -> fl
 
 ## Gonflement total des bosses du côté `facing` en (x, y) ; `weight` : part
 ## de la surface tournée vers ce côté (0 sur les flancs).
+## Teinte multipliée à l'étoffe du corps au sommet d'angle `angle` (0
+## devant, repère du maillage), d'écart `x` à l'axe de la section (de
+## demi-largeur `half`), à la hauteur `y` : ombre des creux (aisselles,
+## entrejambe, pli du coude, arrière du genou, sous le col) et salissure
+## terreuse des genoux et des coudes.
+static func _shade(shade: Array, angle: float, x: float, y: float, half: float) -> Color:
+	var dark := 0.0
+	var dirt := 0.0
+	if shade[0] == &"torso":
+		# Sous les bras (flancs hauts) et entrejambe (bas du bassin).
+		var side := absf(x) / maxf(half, 0.001)
+		dark += 0.5 * smoothstep(0.7, 1.0, side) * _bell(y, 0.43, 0.07)
+		dark += 0.5 * smoothstep(-0.03, -0.1, y) * (1.0 - smoothstep(0.3, 0.9, side))
+		dark += 0.3 * smoothstep(0.56, 0.62, y)
+	else:
+		var side: float = shade[1]
+		var joint: float = -shade[2]
+		var inner := _arc(angle, deg_to_rad(-90.0) * side, 0.9)
+		if shade[0] == &"leg":
+			dark += 0.5 * _arc(angle, PI, 0.9) * _bell(y, joint, 0.07)
+			dark += 0.5 * inner * smoothstep(-0.04, 0.04, y)
+			dirt += _arc(angle, 0.0, 1.1) * _bell(y, joint - 0.01, 0.09)
+			# Boue en bas du pantalon, plus haut devant.
+			dirt += smoothstep(joint - 0.16 + 0.05 * _arc(angle, 0.0, 1.5), joint - 0.28, y)
+		else:
+			dark += 0.45 * _arc(angle, 0.0, 0.8) * _bell(y, joint, 0.06)
+			dark += 0.5 * inner * smoothstep(-0.08, 0.0, y)
+			dirt += 0.8 * _arc(angle, PI, 0.9) * _bell(y, joint, 0.06)
+	var light := 1.0 - minf(dark, 0.55)
+	return Color(light, light, light).lerp(Color(light * 0.82, light * 0.68, light * 0.47), minf(dirt, 1.0))
+
+
+## Cloche de Gauss centrée en `center`, de rayon `radius`.
+static func _bell(value: float, center: float, radius: float) -> float:
+	var d := (value - center) / radius
+	return exp(-d * d)
+
+
+## Proximité angulaire (1 sur `center`, nulle au-delà de `width` radians).
+static func _arc(angle: float, center: float, width: float) -> float:
+	return 1.0 - smoothstep(0.0, width, absf(angle_difference(angle, center)))
+
+
 ## Relief du haut du bras (repère de l'épaule) à l'angle `angle` (degrés,
 ## 90 vers l'extérieur) et à la hauteur `y` : pour poser l'équipement dessus.
 static func upper_arm_relief(angle: float, y: float, length: float, scale: float, tone: float) -> float:
@@ -480,7 +528,9 @@ static func _bumps(bumps: Array, x: float, y: float, facing: float, weight: floa
 ## resserrer en pointe), entre `bottom` et `top`.
 ## `joint_bone` : un os d'aide (2) à la jointure prend la part du milieu
 ## (poids de Bernstein : (1 - s)², 2s(1 - s), s²), pour garder le volume.
-static func _loft(sections: Array, bumps: Array, bottom: float, top: float, grow: float = 0.0, skin: Vector2 = Vector2(NAN, 0.0), relief: Array = [], joint_bone: bool = false) -> ArrayMesh:
+## `shade` : [&"torso"] ou [&"leg" / &"arm", côté, jointure] ; ombre des
+## creux et salissure en couleur de sommet (`_shade`).
+static func _loft(sections: Array, bumps: Array, bottom: float, top: float, grow: float = 0.0, skin: Vector2 = Vector2(NAN, 0.0), relief: Array = [], joint_bone: bool = false, shade: Array = []) -> ArrayMesh:
 	var heights: Array[float] = []
 	for i in sections.size() - 1:
 		var a: float = sections[i][0]
@@ -528,6 +578,8 @@ static func _loft(sections: Array, bumps: Array, bottom: float, top: float, grow
 				var push := _relief(relief, angle, y)
 				x += s * push
 				z -= c * push
+			if not shade.is_empty():
+				tool.set_color(_shade(shade, angle, x - section[5], y, section[1]))
 			tool.add_vertex(Vector3(x, y, z))
 	for i in rows.size() - 1:
 		for j in SEGMENTS:
@@ -544,6 +596,8 @@ static func _loft(sections: Array, bumps: Array, bottom: float, top: float, grow
 		if (end == 0 and y >= heights[0] - 0.0001) or (end > 0 and y <= heights[heights.size() - 1] + 0.0001):
 			continue
 		var section := _grown(_section_at(sections, y), grow)
+		if not shade.is_empty():
+			tool.set_color(Color.WHITE)
 		tool.add_vertex(Vector3(section[5], y, section[6]))
 		for j in SEGMENTS:
 			var a := end * SEGMENTS + j

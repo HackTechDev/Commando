@@ -754,3 +754,9 @@ Voie intermédiaire entre les pièces rigides et un modèle animé dans Blender 
 
 - Clavicules : deux bosses allongées par côté sur le devant du torse, creux dessous et entre elles (plus discrètes chez une femme). Trapèzes : bosses en haut du dos et entre les omoplates, pente cou-épaule un peu élargie dans les sections du torse. Le gilet, le sac et les pièces posées sur le torse lisent ces mêmes sections : aucun ajustement de l'équipement.
 
+## Matériaux des opérateurs
+
+- Peau : diffusion sous la surface en mode peau (force 0,35), rugosité 0,62, reflet réduit (0,35). Le rendu Forward+ le permet ; coût d'un effet d'écran.
+- Ombre des creux et salissure calculées dans le maillage du corps (`BodyMesh._shade`), en couleurs de sommet multipliées à l'étoffe : aisselles, entrejambe, sous le col, arrière du genou, pli du coude, haut de l'intérieur de la cuisse et du bras ; terre aux genoux, à la pointe des coudes et en bas du pantalon. Seules les étoffes des membres, du bassin et de la poitrine lisent ces couleurs (copies `_shaded`) ; les poches et l'équipement gardent le matériau d'origine. Le bourrelet du pantalon sur la botte prend la teinte de boue la plus forte (`_muddy`, convertie en sRGB).
+- Rugosité variable laissée de côté : il faudrait un shader pour l'étoffe du corps.
+

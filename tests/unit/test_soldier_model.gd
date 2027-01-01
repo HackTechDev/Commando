@@ -365,3 +365,19 @@ func test_knee_helper_bone_takes_half_the_bend() -> void:
 	assert_almost_eq(helper.quaternion.get_angle(), 0.6, 0.01, "os d'aide du genou à mi-pliure")
 	assert_almost_eq(helper.position.distance_to(knee.position), 0.0, 0.0001, "os d'aide sur la jointure")
 
+
+func test_body_cloth_carries_crease_shade_and_skin_scatters_light() -> void:
+	var model := SoldierModel.new()
+	model.outfit = OperatorProfile.new()
+	add_child_autofree(model)
+	await wait_frames(2)
+	var leg := model.find_child("LegLSkin", true, false) as MeshInstance3D
+	assert_true((leg.material_override as StandardMaterial3D).vertex_color_use_as_albedo, "l'étoffe du corps lit les couleurs de sommet")
+	var colors: PackedColorArray = leg.mesh.surface_get_arrays(0)[Mesh.ARRAY_COLOR]
+	var darkest := 1.0
+	for c: Color in colors:
+		darkest = minf(darkest, c.r)
+	assert_lt(darkest, 0.7, "creux ombrés (arrière du genou, entrejambe)")
+	var skin := model.get("_m_skin") as StandardMaterial3D
+	assert_true(skin.subsurface_scatter_enabled and skin.subsurface_scatter_skin_mode, "peau diffusante")
+
