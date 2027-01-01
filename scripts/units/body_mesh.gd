@@ -216,7 +216,8 @@ static func neck(top_radius: float, bottom_radius: float, height: float, center:
 			var a1 := i * sides + (j + 1) % sides
 			var b := a + sides
 			var b1 := a1 + sides
-			for index: int in [a, a1, b, a1, b1, b]:
+			# Faces avant dans le sens horaire, vues du dehors.
+			for index: int in [a, b, a1, a1, b, b1]:
 				tool.add_index(index)
 	if facets:
 		tool.deindex()
