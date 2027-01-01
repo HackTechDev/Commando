@@ -4053,7 +4053,7 @@
 ## Squelette de la tête et du cou
 
 - Cou déformé par trois os (`BodyMesh.neck`) : le bas suit le buste, le haut la tête, le milieu un os de cou (`NeckMid`) qui prend la moitié de la rotation de la tête ; le cou se courbe quand la tête tourne ou s'incline, au lieu de pivoter d'un bloc et de sortir du col.
-- La tête (crâne, visage, couvre-chef) a son os ; elle reste un bloc rigide. Le squelette compte 30 os par soldat.
+- La tête (crâne, visage, couvre-chef) a son os ; elle reste un bloc rigide. Le squelette comptait alors 30 os par soldat.
 
 ## Proportions des opérateurs
 
@@ -4063,3 +4063,7 @@
 
 - Cuisse (quadriceps, vaste interne, ischio-jambiers, adducteurs, méplat externe), jambe (rotule, mollet plus saillant à l'intérieur, tibia plat), bras (deltoïde, biceps, triceps) et avant-bras (plus épais côté coude, pointe du coude) sculptés par des reliefs radiaux, plus discrets chez une femme (point 1.2 de `MODEL_OPERATOR.md`).
 - Écussons, panneau de manche, protège-bras et brassard posés par-dessus le deltoïde et le biceps.
+
+## Pliures des genoux et des coudes
+
+- Os d'aide au genou et au coude (moitié de la rotation du bas) : la jambe et le bras pliés gardent leur volume au lieu de se pincer. Le squelette compte 34 os par soldat (point 1.3 de `MODEL_OPERATOR.md`).

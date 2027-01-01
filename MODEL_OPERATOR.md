@@ -5,13 +5,12 @@ Pistes numérotées pour rendre le corps des opérateurs (et des soldats, VIP et
 ## État actuel
 
 - Corps calculé par le code (`BodyMesh`) : sections horizontales en super-ellipse raccordées ; bosses sur le torse (pectoraux, poitrine, omoplates, fessiers), aucune sur les membres.
-- Squelette construit par le code (30 os, `Skeleton3D` sous `_body`) : jambes, bras, bassin, doigts et cou sont déformés ; les os recopient à chaque image la pose des pivots que pilotent les animations procédurales. Poitrine, tête, paume et équipement restent rigides.
+- Squelette construit par le code (34 os, `Skeleton3D` sous `_body`) : jambes, bras, bassin, doigts et cou sont déformés ; les os recopient à chaque image la pose des pivots que pilotent les animations procédurales. Poitrine, tête, paume et équipement restent rigides.
 - L'équipement (gilet, ceinturons, poches) se place d'après la surface calculée du torse (`BodyMesh.torso_front`, `torso_back`).
 
 ## 1. Dans le code actuel
 
 - **1.2 Formes anatomiques du torse** : clavicules et trapèzes plus marqués (les reliefs des membres sont faits).
-- **1.3 Pliures qui gardent leur volume** : os d'aide au genou et au coude (moitié de la rotation, comme le milieu du cou), ou formes correctives (blend shapes) dosées selon l'angle.
 - **1.4 Matériaux** : diffusion sous la peau, rugosité variable (usure, salissure aux genoux et aux coudes), occlusion ambiante dans les creux.
 
 ## 2. Vêtements modélisés

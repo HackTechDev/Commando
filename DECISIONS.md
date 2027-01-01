@@ -745,3 +745,8 @@ Voie intermédiaire entre les pièces rigides et un modèle animé dans Blender 
 - L'équipement posé sur la manche (écusson, panneau de reconnaissance, protège-bras et ses écussons, brassard) est décalé de la saillie à sa hauteur (`_arm_relief`) ; les écussons plats sont inclinés sur la pente du deltoïde.
 - Pas de malléoles : les bottes couvrent la cheville.
 
+## Os d'aide des genoux et des coudes
+
+- Un os d'aide par genou et par coude, posé sur la jointure, prend la moitié de la rotation du segment du bas (interpolation sphérique, recalculée avant la recopie des poses, comme le milieu du cou). Poids autour de la jointure : (1 - s)² pour le haut, 2s(1 - s) pour l'os d'aide, s² pour le bas, fondus sur 8 cm de part et d'autre. À 100° de pliure, le pli garde environ 80 % de son épaisseur au lieu de 60 %.
+- Pas de formes correctives : il faudrait les sculpter pour chaque corpulence et chaque membre.
+

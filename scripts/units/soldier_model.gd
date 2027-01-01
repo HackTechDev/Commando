@@ -489,6 +489,8 @@ const SHIELD_GUARD := 0.8
 const FREE_HAND := Vector3(0.27, 0.08, -0.12)
 
 const HIP_HEIGHT := 0.92
+## Fondu des poids de part et d'autre du genou et du coude (m).
+const JOINT_BLEND := 0.08
 ## Écart des épaules (m, de l'axe à l'articulation) : un peu plus que chez un
 ## adulte moyen (0,19 m), pour une silhouette lisible vue de haut.
 const SHOULDER_HALF_WIDTH := 0.23
@@ -749,6 +751,8 @@ var _head: Node3D
 var _skull: Node3D
 ## Milieu du cou : suit la moitié de la rotation de la tête (`_sync_skin`).
 var _neck_mid: Node3D
+## Os d'aide des genoux et des coudes : [pivot d'aide, pivot du bas].
+var _joint_mids: Array = []
 var _leg_l: Node3D
 var _leg_r: Node3D
 var _knee_l: Node3D
@@ -1004,6 +1008,7 @@ func _rebuild() -> void:
 	_brows.clear()
 	_mouth = null
 	_neck_mid = null
+	_joint_mids.clear()
 	_mouth_inner = null
 	_shield = null
 	_butt_keys.clear()
@@ -5858,8 +5863,12 @@ func _limb_tone() -> float:
 
 
 func _skinned_limb(kind: StringName, upper: Node3D, lower: Node3D, side: float, joint: float, upper_scale: float, lower_scale: float, flare: float, material: Material, upper_length: float = 1.0, lower_length: float = 1.0) -> MeshInstance3D:
-	var mesh := BodyMesh.skinned_limb(kind, side, joint, upper_scale, lower_scale, flare, 0.06, upper_length, lower_length, _limb_tone())
-	return _skinned(mesh, [upper, lower], upper, material, "%sSkin" % upper.name)
+	# Os d'aide à la jointure : moitié de la rotation du bas (`_sync_skin`) ;
+	# le pli garde son volume au lieu de se pincer.
+	var middle := _pivot(upper, lower.position, "%sMid" % lower.name)
+	_joint_mids.append([middle, lower])
+	var mesh := BodyMesh.skinned_limb(kind, side, joint, upper_scale, lower_scale, flare, JOINT_BLEND, upper_length, lower_length, _limb_tone())
+	return _skinned(mesh, [upper, lower, middle], upper, material, "%sSkin" % upper.name)
 
 
 ## Maillage déformé par le squelette : l'os n° k de `mesh` suit le pivot
@@ -5924,6 +5933,8 @@ func _sync_skin() -> void:
 		return
 	if _neck_mid:
 		_neck_mid.quaternion = Quaternion.IDENTITY.slerp(_head.quaternion, 0.5)
+	for pair: Array in _joint_mids:
+		(pair[0] as Node3D).quaternion = Quaternion.IDENTITY.slerp((pair[1] as Node3D).quaternion, 0.5)
 	if _chain.is_empty():
 		_build_chain()
 	var spaces: Array[Transform3D] = []

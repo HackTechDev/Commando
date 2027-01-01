@@ -333,7 +333,8 @@ static func limb(kind: StringName, side: float, scale: float = 1.0, flare: float
 ## jointure : le membre plie en douceur au lieu de se casser.
 ## `upper_length` et `lower_length` étirent les deux parties dans leur
 ## longueur (1 : proportions des sections).
-## `tone` dose les reliefs des muscles (0 : membre lisse).
+## `tone` dose les reliefs des muscles (0 : membre lisse). Os : 0 le haut,
+## 1 le bas, 2 l'os d'aide de la jointure.
 static func skinned_limb(kind: StringName, side: float, joint: float, upper_scale: float, lower_scale: float, flare: float = 0.0, blend: float = 0.06, upper_length: float = 1.0, lower_length: float = 1.0, tone: float = 1.0) -> ArrayMesh:
 	var key := "skin/%s/%s/%s/%s/%s/%s/%s/%s/%s/%s" % [kind, side, joint, upper_scale, lower_scale, flare, blend, upper_length, lower_length, tone]
 	if _cache.has(key):
@@ -362,7 +363,7 @@ static func skinned_limb(kind: StringName, side: float, joint: float, upper_scal
 		for bump: Array in part[0]:
 			var y: float = bump[1] * part[1] if bump[1] < 0.0 else bump[1]
 			relief.append([deg_to_rad(bump[0]) * side, y - part[3], deg_to_rad(bump[2]), bump[3] * part[1], bump[4] * part[2] * tone * RELIEF_GAIN])
-	_cache[key] = _loft(sections, [], -INF, INF, 0.0, Vector2(-joint, blend), relief)
+	_cache[key] = _loft(sections, [], -INF, INF, 0.0, Vector2(-joint, blend), relief, true)
 	return _cache[key]
 
 
@@ -463,7 +464,9 @@ static func _bumps(bumps: Array, x: float, y: float, facing: float, weight: floa
 
 ## Surface fermée par les sections (les premières et dernières doivent se
 ## resserrer en pointe), entre `bottom` et `top`.
-static func _loft(sections: Array, bumps: Array, bottom: float, top: float, grow: float = 0.0, skin: Vector2 = Vector2(NAN, 0.0), relief: Array = []) -> ArrayMesh:
+## `joint_bone` : un os d'aide (2) à la jointure prend la part du milieu
+## (poids de Bernstein : (1 - s)², 2s(1 - s), s²), pour garder le volume.
+static func _loft(sections: Array, bumps: Array, bottom: float, top: float, grow: float = 0.0, skin: Vector2 = Vector2(NAN, 0.0), relief: Array = [], joint_bone: bool = false) -> ArrayMesh:
 	var heights: Array[float] = []
 	for i in sections.size() - 1:
 		var a: float = sections[i][0]
@@ -489,8 +492,12 @@ static func _loft(sections: Array, bumps: Array, bottom: float, top: float, grow
 		var section := _grown(_section_at(sections, y), grow)
 		if skinned:
 			var share := lower_share(y, skin)
-			tool.set_bones(PackedInt32Array([0, 1, 0, 0]))
-			tool.set_weights(PackedFloat32Array([1.0 - share, share, 0.0, 0.0]))
+			if joint_bone:
+				tool.set_bones(PackedInt32Array([0, 1, 2, 0]))
+				tool.set_weights(PackedFloat32Array([(1.0 - share) * (1.0 - share), share * share, 2.0 * share * (1.0 - share), 0.0]))
+			else:
+				tool.set_bones(PackedInt32Array([0, 1, 0, 0]))
+				tool.set_weights(PackedFloat32Array([1.0 - share, share, 0.0, 0.0]))
 		var n: float = section[4]
 		for j in SEGMENTS:
 			var angle := TAU * j / SEGMENTS

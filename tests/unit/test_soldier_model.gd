@@ -305,7 +305,7 @@ func test_turning_in_place_steps() -> void:
 func test_body_is_skinned_and_follows_its_joints() -> void:
 	var skeleton := model.find_child("Skeleton", true, false) as Skeleton3D
 	assert_not_null(skeleton, "squelette des membres")
-	assert_eq(skeleton.get_bone_count(), 30, "hanches, buste, tête et milieu du cou ; hanche et genou, épaule et coude, neuf os par main, des deux côtés")
+	assert_eq(skeleton.get_bone_count(), 34, "hanches, buste, tête et milieu du cou ; hanche, genou, épaule, coude et leurs os d'aide, neuf os par main, des deux côtés")
 	var skins := skeleton.find_children("*Skin", "MeshInstance3D", false, false)
 	assert_eq(skins.size(), 6, "deux jambes, deux bras et deux mains d'un seul tenant")
 	assert_not_null(skeleton.get_node_or_null("Pelvis"), "bassin déformé")
@@ -351,4 +351,17 @@ func test_limb_relief_is_mirrored_and_swells_the_deltoid() -> void:
 	assert_gt(widest.call(right, -0.05), widest.call(smooth, -0.05) + 0.01, "deltoïde saillant")
 	assert_almost_eq(widest.call(left, -0.05), widest.call(right, -0.05), 0.001, "reliefs reflétés")
 	assert_gt(BodyMesh.upper_arm_relief(90.0, -0.05, 1.0, 1.0, 1.0), 0.01, "saillie connue pour poser l'équipement")
+
+
+func test_knee_helper_bone_takes_half_the_bend() -> void:
+	var model := SoldierModel.new()
+	add_child_autofree(model)
+	await wait_frames(2)
+	var knee := model.find_child("LegL", true, false).get_node("Knee") as Node3D
+	var helper := model.find_child("LegL", true, false).get_node("KneeMid") as Node3D
+	model.set_process(false)
+	knee.rotation = Vector3(1.2, 0.0, 0.0)
+	model.call("_sync_skin")
+	assert_almost_eq(helper.quaternion.get_angle(), 0.6, 0.01, "os d'aide du genou à mi-pliure")
+	assert_almost_eq(helper.position.distance_to(knee.position), 0.0, 0.0001, "os d'aide sur la jointure")
 
