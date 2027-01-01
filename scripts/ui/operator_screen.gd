@@ -1009,15 +1009,29 @@ func _option(box: Container, title: String, key: StringName, choices: Dictionary
 	var ids: Array = choices.keys()
 	for id: StringName in ids:
 		option.add_item(choices[id])
+	# Image où la liste déroulante s'est refermée (choix à la souris).
+	var closed_at: Array[int] = [-1]
+	option.get_popup().popup_hide.connect(func() -> void: closed_at[0] = Engine.get_process_frames())
 	option.item_selected.connect(func(index: int) -> void:
 		if _refreshing:
 			return
-		profile().set(key, ids[index])
-		_refresh_controls()
-		_changed(true, "", part))
+		# Choix à la souris : appliqué une fois la liste refermée. La
+		# reconstruction de l'aperçu pendant sa fermeture faisait débrancher
+		# deux fois ses signaux de la fenêtre (« Attempt to disconnect a
+		# nonexistent connection … focus_entered / tree_exited »).
+		if closed_at[0] == Engine.get_process_frames():
+			_apply_option.call_deferred(key, ids[index], part)
+		else:
+			_apply_option(key, ids[index], part))
 	row.add_child(option)
 	box.add_child(row)
 	_option_buttons[key] = [option, ids]
+
+
+func _apply_option(key: StringName, value: StringName, part: StringName) -> void:
+	profile().set(key, value)
+	_refresh_controls()
+	_changed(true, "", part)
 
 
 ## Rangée de pastilles de couleur ; `on_pick` reçoit l'indice choisi.

@@ -4155,3 +4155,7 @@
 
 - Barbe de trois jours refaite : à facettes comme la tête, grain (teinte variable d'une facette à l'autre), bords fondus dans la peau le long des joues, aux favoris et sous la mâchoire ; plus clairsemée en haut des joues, plus dense autour de la bouche et au menton.
 - Nouvelle coupe « Militaire » : tondu ras partout, dessus un peu plus long ; sous un couvre-chef, seul le tondu reste.
+
+## Écran « Opérateurs » : choix des listes appliqué après leur fermeture
+
+- Un choix fait à la souris dans une liste déroulante (morphologie, arme, couvre-chef…) est appliqué à l'image suivante, une fois la liste refermée, comme pour les tenues de la préparation de mission. Vise les erreurs « disconnect … focus_entered / tree_exited » au changement de sexe.

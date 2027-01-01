@@ -848,3 +848,8 @@ Voie intermédiaire entre les pièces rigides et un modèle animé dans Blender 
 
 - Duvet : même grille fine que l'ancienne coque (28 × 48, elle ne laisse pas passer la peau), en ombrage plat ; couleur de sommet par facette (grain, 0,78 à 1) et alpha de sommet (fondu de 14 mm sous la ligne des joues, favoris, sous la mâchoire), matériau en transparence alpha, sans ombre portée.
 - Coupe militaire : `_hair_mesh` en 3,8 mm avec le matériau `_m_buzz` (mi-peau, mi-cheveux) pour le tondu ; dessus en 6,8 mm limité par `crown` (cosinus 0,74, jamais sous la ligne du front). Plus mince, le tondu laissait passer les arêtes du crâne par plaques.
+
+## Listes de l'écran « Opérateurs » différées
+
+- La reconstruction de l'aperçu et du portrait se faisait dans la même image que la fermeture de la liste déroulante ; même remède qu'au menu (`_refresh_briefing.call_deferred`). La liste note l'image de sa fermeture (`popup_hide`) : si `item_selected` arrive dans cette image, `_apply_option` est différé ; sinon (tests, `select` + `item_selected.emit`) il reste immédiat.
+- Non reproduit en sonde (clics simulés sans erreur) : correctif par analogie, à confirmer.
