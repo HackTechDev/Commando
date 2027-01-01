@@ -108,6 +108,37 @@ const SHIN: Array = [
 	[-0.32, 0.01, 0.01, 0.01, 2.0, 0.0, 0.0],
 ]
 
+## Reliefs des membres : angle autour du membre (degrés ; 0 devant, 90 vers
+## l'extérieur, 180 derrière, -90 vers l'intérieur), y du centre (repère des
+## sections), demi-largeur angulaire (degrés), rayon en y, hauteur (m ;
+## négative : méplat). Reflétés d'un côté à l'autre.
+const THIGH_RELIEF: Array = [
+	[20.0, -0.19, 45.0, 0.11, 0.008],
+	[-50.0, -0.36, 30.0, 0.045, 0.008],
+	[180.0, -0.2, 50.0, 0.12, 0.005],
+	[-100.0, -0.08, 35.0, 0.08, 0.004],
+	[95.0, -0.26, 20.0, 0.1, -0.004],
+]
+const SHIN_RELIEF: Array = [
+	[0.0, 0.015, 28.0, 0.028, 0.008],
+	[-150.0, -0.1, 38.0, 0.06, 0.009],
+	[155.0, -0.09, 30.0, 0.05, 0.004],
+	[5.0, -0.16, 22.0, 0.1, -0.004],
+]
+const UPPER_ARM_RELIEF: Array = [
+	[90.0, -0.045, 55.0, 0.06, 0.008],
+	[35.0, -0.03, 35.0, 0.05, 0.005],
+	[0.0, -0.15, 40.0, 0.07, 0.007],
+	[180.0, -0.12, 45.0, 0.08, 0.007],
+]
+const FOREARM_RELIEF: Array = [
+	[60.0, -0.06, 50.0, 0.06, 0.007],
+	[-60.0, -0.075, 45.0, 0.06, 0.004],
+	[180.0, 0.005, 25.0, 0.02, 0.005],
+]
+## Dosage global des reliefs des membres.
+const RELIEF_GAIN := 1.9
+
 const SEGMENTS := 28
 const STEPS := 3
 
@@ -302,8 +333,9 @@ static func limb(kind: StringName, side: float, scale: float = 1.0, flare: float
 ## jointure : le membre plie en douceur au lieu de se casser.
 ## `upper_length` et `lower_length` étirent les deux parties dans leur
 ## longueur (1 : proportions des sections).
-static func skinned_limb(kind: StringName, side: float, joint: float, upper_scale: float, lower_scale: float, flare: float = 0.0, blend: float = 0.06, upper_length: float = 1.0, lower_length: float = 1.0) -> ArrayMesh:
-	var key := "skin/%s/%s/%s/%s/%s/%s/%s/%s/%s" % [kind, side, joint, upper_scale, lower_scale, flare, blend, upper_length, lower_length]
+## `tone` dose les reliefs des muscles (0 : membre lisse).
+static func skinned_limb(kind: StringName, side: float, joint: float, upper_scale: float, lower_scale: float, flare: float = 0.0, blend: float = 0.06, upper_length: float = 1.0, lower_length: float = 1.0, tone: float = 1.0) -> ArrayMesh:
+	var key := "skin/%s/%s/%s/%s/%s/%s/%s/%s/%s/%s" % [kind, side, joint, upper_scale, lower_scale, flare, blend, upper_length, lower_length, tone]
 	if _cache.has(key):
 		return _cache[key]
 	var upper: Array = THIGH if kind == &"leg" else UPPER_ARM
@@ -324,7 +356,13 @@ static func skinned_limb(kind: StringName, side: float, joint: float, upper_scal
 			continue
 		var y: float = row[0] * lower_length if row[0] < 0.0 else row[0]
 		sections.append([y - joint, row[1] * lower_scale, row[2] * lower_scale, row[3] * lower_scale, row[4], row[5] * side, row[6]])
-	_cache[key] = _loft(sections, [], -INF, INF, 0.0, Vector2(-joint, blend))
+	# Reliefs ramenés dans le repère du membre entier, reflétés selon le côté.
+	var relief: Array = []
+	for part: Array in [[THIGH_RELIEF if kind == &"leg" else UPPER_ARM_RELIEF, upper_length, upper_scale, 0.0], [SHIN_RELIEF if kind == &"leg" else FOREARM_RELIEF, lower_length, lower_scale, joint]]:
+		for bump: Array in part[0]:
+			var y: float = bump[1] * part[1] if bump[1] < 0.0 else bump[1]
+			relief.append([deg_to_rad(bump[0]) * side, y - part[3], deg_to_rad(bump[2]), bump[3] * part[1], bump[4] * part[2] * tone * RELIEF_GAIN])
+	_cache[key] = _loft(sections, [], -INF, INF, 0.0, Vector2(-joint, blend), relief)
 	return _cache[key]
 
 
@@ -390,6 +428,26 @@ static func _catmull(p0: float, p1: float, p2: float, p3: float, t: float) -> fl
 
 ## Gonflement total des bosses du côté `facing` en (x, y) ; `weight` : part
 ## de la surface tournée vers ce côté (0 sur les flancs).
+## Relief du haut du bras (repère de l'épaule) à l'angle `angle` (degrés,
+## 90 vers l'extérieur) et à la hauteur `y` : pour poser l'équipement dessus.
+static func upper_arm_relief(angle: float, y: float, length: float, scale: float, tone: float) -> float:
+	var relief: Array = []
+	for bump: Array in UPPER_ARM_RELIEF:
+		var at: float = bump[1] * length if bump[1] < 0.0 else bump[1]
+		relief.append([deg_to_rad(bump[0]), at, deg_to_rad(bump[2]), bump[3] * length, bump[4] * scale * tone * RELIEF_GAIN])
+	return _relief(relief, deg_to_rad(angle), y)
+
+
+## Relief radial d'un membre à l'angle `angle` (0 devant) et à la hauteur `y`.
+static func _relief(relief: Array, angle: float, y: float) -> float:
+	var total := 0.0
+	for bump: Array in relief:
+		var da: float = angle_difference(bump[0], angle) / bump[2]
+		var dy: float = (y - bump[1]) / bump[3]
+		total += bump[4] * exp(-(da * da + dy * dy))
+	return total
+
+
 static func _bumps(bumps: Array, x: float, y: float, facing: float, weight: float) -> float:
 	var total := 0.0
 	for bump: Array in bumps:
@@ -405,7 +463,7 @@ static func _bumps(bumps: Array, x: float, y: float, facing: float, weight: floa
 
 ## Surface fermée par les sections (les premières et dernières doivent se
 ## resserrer en pointe), entre `bottom` et `top`.
-static func _loft(sections: Array, bumps: Array, bottom: float, top: float, grow: float = 0.0, skin: Vector2 = Vector2(NAN, 0.0)) -> ArrayMesh:
+static func _loft(sections: Array, bumps: Array, bottom: float, top: float, grow: float = 0.0, skin: Vector2 = Vector2(NAN, 0.0), relief: Array = []) -> ArrayMesh:
 	var heights: Array[float] = []
 	for i in sections.size() - 1:
 		var a: float = sections[i][0]
@@ -445,6 +503,10 @@ static func _loft(sections: Array, bumps: Array, bottom: float, top: float, grow
 				z = section[6] - section[2] * weight - _bumps(bumps, x - section[5], y, -1.0, sqrt(weight))
 			else:
 				z = section[6] + section[3] * weight + _bumps(bumps, x - section[5], y, 1.0, sqrt(weight))
+			if not relief.is_empty():
+				var push := _relief(relief, angle, y)
+				x += s * push
+				z -= c * push
 			tool.add_vertex(Vector3(x, y, z))
 	for i in rows.size() - 1:
 		for j in SEGMENTS:

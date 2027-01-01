@@ -4058,3 +4058,8 @@
 ## Proportions des opérateurs
 
 - Bras plus long que l'avant-bras (0,31 et 0,27 m), épaules un peu resserrées, main d'adulte (paume et doigts allongés, environ 18 cm) ; objets tenus recentrés dans la main (point 1.1 de `MODEL_OPERATOR.md`).
+
+## Reliefs des membres
+
+- Cuisse (quadriceps, vaste interne, ischio-jambiers, adducteurs, méplat externe), jambe (rotule, mollet plus saillant à l'intérieur, tibia plat), bras (deltoïde, biceps, triceps) et avant-bras (plus épais côté coude, pointe du coude) sculptés par des reliefs radiaux, plus discrets chez une femme (point 1.2 de `MODEL_OPERATOR.md`).
+- Écussons, panneau de manche, protège-bras et brassard posés par-dessus le deltoïde et le biceps.

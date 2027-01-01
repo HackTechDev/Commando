@@ -334,3 +334,21 @@ func test_body_is_skinned_and_follows_its_joints() -> void:
 	var head := model.find_child("Head", true, false) as Node3D
 	var middle := model.find_child("NeckMid", true, false) as Node3D
 	assert_almost_eq(middle.quaternion.get_angle(), head.quaternion.get_angle() * 0.5, 0.01, "milieu du cou à mi-chemin de la tête")
+
+
+func test_limb_relief_is_mirrored_and_swells_the_deltoid() -> void:
+	# Deltoïde : le bras est plus large vers l'extérieur qu'un bras lisse,
+	# et les deux côtés sont symétriques.
+	var widest := func(mesh: ArrayMesh, y: float) -> float:
+		var most := 0.0
+		for v: Vector3 in mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]:
+			if absf(v.y - y) < 0.012:
+				most = maxf(most, absf(v.x))
+		return most
+	var smooth := BodyMesh.skinned_limb(&"arm", 1.0, 0.31, 1.0, 1.0, 0.0, 0.06, 1.0, 1.0, 0.0)
+	var right := BodyMesh.skinned_limb(&"arm", 1.0, 0.31, 1.0, 1.0, 0.0, 0.06, 1.0, 1.0, 1.0)
+	var left := BodyMesh.skinned_limb(&"arm", -1.0, 0.31, 1.0, 1.0, 0.0, 0.06, 1.0, 1.0, 1.0)
+	assert_gt(widest.call(right, -0.05), widest.call(smooth, -0.05) + 0.01, "deltoïde saillant")
+	assert_almost_eq(widest.call(left, -0.05), widest.call(right, -0.05), 0.001, "reliefs reflétés")
+	assert_gt(BodyMesh.upper_arm_relief(90.0, -0.05, 1.0, 1.0, 1.0), 0.01, "saillie connue pour poser l'équipement")
+

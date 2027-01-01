@@ -3452,8 +3452,12 @@ const NAME_TAPE := "NEK-666"
 ## scratch sur le haut du bras, bande nominative noire à lettres claires
 ## `OperatorProfile.name_tape` (bras droit) ou drapeau basse visibilité (bras gauche).
 func _build_recon_sleeve(shoulder: Node3D, side: float, arm: float) -> void:
-	var out := 0.062 * arm
+	# Panneau incliné sur la pente du deltoïde.
+	var top := _arm_relief(-0.035, arm)
+	var bottom := _arm_relief(-0.125, arm)
+	var out := 0.066 * arm + maxf(_arm_relief(-0.08, arm), (top + bottom) * 0.5)
 	var panel := _pivot(shoulder, Vector3(out * side, -0.08, 0.0), "SleevePatches")
+	panel.rotation.z = atan2(top - bottom, 0.09) * side
 	_box(panel, Vector3(0.006, 0.1, 0.075), Vector3.ZERO, _mat(_gear_tone().darkened(0.12), 0.9))
 	if side > 0.0:
 		var tape := _box(panel, Vector3(0.006, 0.032, 0.07), Vector3(0.003 * side, 0.03, 0.0), _mat(Color(0.12, 0.13, 0.1), 0.85))
@@ -3497,11 +3501,12 @@ func _build_recon_pack(back: float) -> void:
 ## droit : bandeau jaune et noir, écusson rond rouge et jaune), écusson
 ## d'équipe au-dessus.
 func _build_mc_arm_guard(shoulder: Node3D, side: float, arm: float) -> void:
-	var guard := _ellipsoid(shoulder, 0.066 * arm, Vector3(1.0, 1.75, 1.08), Vector3(0.01 * side, -0.1, 0.0), _m_gear)
+	var guard := _ellipsoid(shoulder, 0.066 * arm, Vector3(1.0, 1.75, 1.08), Vector3((0.01 + _arm_relief(-0.06, arm)) * side, -0.1, 0.0), _m_gear)
 	guard.name = "ArmGuard"
 	var cuff := _tapered(shoulder, 0.06 * arm, 0.058 * arm, 0.02, Vector3(0.006 * side, -0.205, 0.0), _mat(_gear_tone().darkened(0.35), 0.9))
 	cuff.name = "ArmGuardStrap"
-	var out := 0.071 * arm
+	# Posés sur le protège-bras, décalé comme lui.
+	var out := 0.071 * arm + _arm_relief(-0.06, arm)
 	var panel := _pivot(shoulder, Vector3(out * side, -0.105, 0.0), "ArmPatches")
 	_box(panel, Vector3(0.008, 0.12, 0.08), Vector3.ZERO, _mat(_gear_tone().darkened(0.12), 0.9))
 	_box(panel, Vector3(0.006, 0.026, 0.05), Vector3(0.004 * side, 0.072, 0.0), _m_team)
@@ -5560,13 +5565,18 @@ func _build_arm(side: float) -> void:
 	elif _multicam:
 		_build_mc_arm_guard(shoulder, side, arm)
 	else:
-		_box(shoulder, Vector3(0.012, 0.07, 0.07), Vector3(0.063 * side, -0.085, 0.0), _m_team)
+		# Écusson incliné sur la pente du deltoïde.
+		var top := _arm_relief(-0.05, arm)
+		var bottom := _arm_relief(-0.12, arm)
+		var patch := _box(shoulder, Vector3(0.012, 0.07, 0.07), Vector3((0.067 + maxf(_arm_relief(-0.085, arm), (top + bottom) * 0.5)) * side, -0.085, 0.0), _m_team)
+		patch.rotation.z = atan2(top - bottom, 0.07) * side
 	if outfit and outfit.specialty == &"medic":
 		# Brassard blanc à croix rouge.
-		var band := _tapered(shoulder, 0.0625, 0.061, 0.06, Vector3(0.0, -0.17, 0.0), _m_white)
+		var swell := _arm_relief(-0.17, arm)
+		var band := _tapered(shoulder, 0.0625 + swell, 0.061 + swell, 0.06, Vector3(0.0, -0.17, 0.0), _m_white)
 		band.name = "Armband"
-		_box(band, Vector3(0.006, 0.04, 0.012), Vector3(0.062 * side, 0.0, 0.0), _m_red)
-		_box(band, Vector3(0.006, 0.012, 0.04), Vector3(0.062 * side, 0.0, 0.0), _m_red)
+		_box(band, Vector3(0.006, 0.04, 0.012), Vector3((0.062 + swell) * side, 0.0, 0.0), _m_red)
+		_box(band, Vector3(0.006, 0.012, 0.04), Vector3((0.062 + swell) * side, 0.0, 0.0), _m_red)
 	# Coude, avant-bras, manchette et main gantée (pouce vers l'avant).
 	var elbow := _pivot(shoulder, Vector3(0.0, -UPPER_ARM_LENGTH, 0.0), "Elbow")
 	# Bras, coude et avant-bras d'un seul tenant, déformés par le squelette.
@@ -5833,8 +5843,22 @@ func _update_folds() -> void:
 ## suivent les pivots `upper` (hanche, épaule) et `lower` (genou, coude,
 ## à `joint` m sous `upper` au repos) ; le maillage, dans le repère de
 ## `upper`, plie en douceur à la jointure.
+## Plus forte saillie des muscles autour du bras à la hauteur `y` (repère de
+## l'épaule) : l'équipement posé sur la manche passe par-dessus.
+func _arm_relief(y: float, arm: float) -> float:
+	var most := 0.0
+	for angle: float in [0.0, 35.0, 60.0, 90.0, 120.0, 180.0]:
+		most = maxf(most, BodyMesh.upper_arm_relief(angle, y, UPPER_ARM_LENGTH / ARM_SECTIONS_LENGTH, arm * _limb_bulk(), _limb_tone()))
+	return most
+
+
+## Dosage des reliefs des muscles : plus discrets chez une femme.
+func _limb_tone() -> float:
+	return 0.6 if _female else 1.0
+
+
 func _skinned_limb(kind: StringName, upper: Node3D, lower: Node3D, side: float, joint: float, upper_scale: float, lower_scale: float, flare: float, material: Material, upper_length: float = 1.0, lower_length: float = 1.0) -> MeshInstance3D:
-	var mesh := BodyMesh.skinned_limb(kind, side, joint, upper_scale, lower_scale, flare, 0.06, upper_length, lower_length)
+	var mesh := BodyMesh.skinned_limb(kind, side, joint, upper_scale, lower_scale, flare, 0.06, upper_length, lower_length, _limb_tone())
 	return _skinned(mesh, [upper, lower], upper, material, "%sSkin" % upper.name)
 
 

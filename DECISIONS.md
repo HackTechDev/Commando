@@ -739,3 +739,9 @@ Voie intermédiaire entre les pièces rigides et un modèle animé dans Blender 
 - Épaules à 0,23 m de l'axe (0,245 m avant) : un peu plus large qu'un adulte moyen, pour rester lisible vue de haut.
 - Main d'environ 18 cm : paume de 7,8 cm (5,2 avant), doigts allongés de 40 %, pouce de 24 % ; les objets tenus descendent de la moitié de l'allongement de la paume (`HELD_SHIFT`).
 
+## Reliefs des membres
+
+- Reliefs radiaux (angle autour du membre, hauteur, largeurs, saillie) définis par partie (`THIGH_RELIEF`, `SHIN_RELIEF`, `UPPER_ARM_RELIEF`, `FOREARM_RELIEF`) et reflétés d'un côté à l'autre ; dosés par `RELIEF_GAIN` (1,9 : en dessous, invisibles vue de haut et sous l'uniforme) et par `tone` (0,6 chez une femme).
+- L'équipement posé sur la manche (écusson, panneau de reconnaissance, protège-bras et ses écussons, brassard) est décalé de la saillie à sa hauteur (`_arm_relief`) ; les écussons plats sont inclinés sur la pente du deltoïde.
+- Pas de malléoles : les bottes couvrent la cheville.
+

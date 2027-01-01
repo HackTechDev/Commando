@@ -10,7 +10,7 @@ Pistes numérotées pour rendre le corps des opérateurs (et des soldats, VIP et
 
 ## 1. Dans le code actuel
 
-- **1.2 Formes anatomiques des membres** : bosses asymétriques comme sur le torse : mollet (arrière, intérieur), quadriceps, rotule, tibia plat, malléoles ; deltoïde, biceps, triceps ; avant-bras plus large côté coude ; clavicules et trapèzes plus marqués.
+- **1.2 Formes anatomiques du torse** : clavicules et trapèzes plus marqués (les reliefs des membres sont faits).
 - **1.3 Pliures qui gardent leur volume** : os d'aide au genou et au coude (moitié de la rotation, comme le milieu du cou), ou formes correctives (blend shapes) dosées selon l'angle.
 - **1.4 Matériaux** : diffusion sous la peau, rugosité variable (usure, salissure aux genoux et aux coudes), occlusion ambiante dans les creux.
 
