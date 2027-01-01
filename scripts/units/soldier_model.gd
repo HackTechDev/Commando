@@ -733,6 +733,8 @@ var _torso: Node3D
 var _head: Node3D
 ## Crâne : porte le visage et les couvre-chefs, à l'échelle de `SKULL_SCALE`.
 var _skull: Node3D
+## Milieu du cou : suit la moitié de la rotation de la tête (`_sync_skin`).
+var _neck_mid: Node3D
 var _leg_l: Node3D
 var _leg_r: Node3D
 var _knee_l: Node3D
@@ -987,6 +989,7 @@ func _rebuild() -> void:
 	_lids.clear()
 	_brows.clear()
 	_mouth = null
+	_neck_mid = null
 	_mouth_inner = null
 	_shield = null
 	_butt_keys.clear()
@@ -3827,15 +3830,17 @@ func _build_head() -> void:
 	var masked := _wears(&"balaclava")
 	# Cou : plus épais chez un homme, un peu aplati d'avant en arrière ; il
 	# part sous les trapèzes et rentre sous la mâchoire.
+	# Déformé par le squelette : le bas suit le buste, le haut la tête, le
+	# milieu un os de cou qui prend la moitié de la rotation de la tête
+	# (`_neck_mid`) : le cou se courbe au lieu de pivoter d'un bloc.
 	var neck := 0.86 if _female else 1.0
-	var throat := _tapered(_head, 0.056 * neck, 0.064 * neck, 0.13, Vector3(0.0, 0.03, 0.01), _m_gear if masked else _m_skin)
-	throat.name = "Neck"
-	throat.scale.z = 0.9
+	_neck_mid = _pivot(_torso, _head.position, "NeckMid")
+	_skinned(BodyMesh.neck(0.056 * neck, 0.064 * neck, 0.13, Vector3(0.0, 0.03, 0.01), 0.9), [_head, _neck_mid, _torso], _head, _m_gear if masked else _m_skin, "Neck")
 	_build_head_parts()
 	_skull = _pivot(_head, Vector3.ZERO, "Skull")
 	_skull.scale = SKULL_SCALE
 	for child in _head.get_children():
-		if child != throat and child != _skull:
+		if child != _skull:
 			child.reparent(_skull, false)
 
 
@@ -5879,6 +5884,8 @@ func _body_space(node: Node3D) -> Transform3D:
 func _sync_skin() -> void:
 	if _skeleton == null:
 		return
+	if _neck_mid:
+		_neck_mid.quaternion = Quaternion.IDENTITY.slerp(_head.quaternion, 0.5)
 	if _chain.is_empty():
 		_build_chain()
 	var spaces: Array[Transform3D] = []

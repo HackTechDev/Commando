@@ -305,10 +305,11 @@ func test_turning_in_place_steps() -> void:
 func test_body_is_skinned_and_follows_its_joints() -> void:
 	var skeleton := model.find_child("Skeleton", true, false) as Skeleton3D
 	assert_not_null(skeleton, "squelette des membres")
-	assert_eq(skeleton.get_bone_count(), 28, "hanches et buste ; hanche et genou, épaule et coude, neuf os par main, des deux côtés")
+	assert_eq(skeleton.get_bone_count(), 30, "hanches, buste, tête et milieu du cou ; hanche et genou, épaule et coude, neuf os par main, des deux côtés")
 	var skins := skeleton.find_children("*Skin", "MeshInstance3D", false, false)
 	assert_eq(skins.size(), 6, "deux jambes, deux bras et deux mains d'un seul tenant")
 	assert_not_null(skeleton.get_node_or_null("Pelvis"), "bassin déformé")
+	assert_not_null(skeleton.get_node_or_null("Neck"), "cou déformé")
 	for node in skins:
 		var limb := node as MeshInstance3D
 		assert_not_null(limb.skin, "%s : liaison aux os" % limb.name)
@@ -329,3 +330,7 @@ func test_body_is_skinned_and_follows_its_joints() -> void:
 	assert_gt(tip, -1, "os du bout du doigt")
 	var phalanx_pose := body.global_transform.affine_inverse() * phalanx.global_transform
 	assert_lt(skeleton.get_bone_global_pose(tip).origin.distance_to(phalanx_pose.origin), 0.001, "os à la place de la phalange")
+	# Cou : son milieu prend la moitié de la rotation de la tête.
+	var head := model.find_child("Head", true, false) as Node3D
+	var middle := model.find_child("NeckMid", true, false) as Node3D
+	assert_almost_eq(middle.quaternion.get_angle(), head.quaternion.get_angle() * 0.5, 0.01, "milieu du cou à mi-chemin de la tête")

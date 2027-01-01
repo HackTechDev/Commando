@@ -4049,3 +4049,8 @@
 - Bassin déformé par le squelette (`BodyMesh.torso_skinned`) : le bas suit les hanches et les cuisses, le haut le buste ; quand le buste se penche ou pivote, le bassin ne bascule plus avec lui contre les cuisses.
 - Mains : doigts et pouce en un seul maillage par main (`BodyMesh.hand`), déformé par neuf os (deux phalanges par doigt, le pouce) et fondu dans la paume ; les capsules rigides des doigts disparaissent, les ongles et protections restent portés par les phalanges.
 - Squelette : 28 os par soldat, nommés d'après le chemin de leur pivot (« Hips_LegL_Knee ») ; recopie des poses calculée une fois par pivot dans une chaîne précalculée (environ 13 µs par soldat et par image, moins qu'avant avec 8 os).
+
+## Squelette de la tête et du cou
+
+- Cou déformé par trois os (`BodyMesh.neck`) : le bas suit le buste, le haut la tête, le milieu un os de cou (`NeckMid`) qui prend la moitié de la rotation de la tête ; le cou se courbe quand la tête tourne ou s'incline, au lieu de pivoter d'un bloc et de sortir du col.
+- La tête (crâne, visage, couvre-chef) a son os ; elle reste un bloc rigide. Le squelette compte 30 os par soldat.

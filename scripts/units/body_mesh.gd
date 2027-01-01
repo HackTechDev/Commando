@@ -130,6 +130,44 @@ static func torso_skinned(female: bool, bottom: float, top: float, bulk: float, 
 	return _cache[key]
 
 
+## Cou à déformer par un squelette : tronc de cône de rayons `bottom_radius`
+## (en bas) et `top_radius`, haut de `height`, centré en `center`, aplati
+## d'avant en arrière (`depth`). Os : 0 la tête (le haut), 1 le milieu du
+## cou, 2 le buste (le bas).
+static func neck(top_radius: float, bottom_radius: float, height: float, center: Vector3, depth: float) -> ArrayMesh:
+	var key := "neck/%s/%s/%s/%s/%s" % [top_radius, bottom_radius, height, center, depth]
+	if _cache.has(key):
+		return _cache[key]
+	var tool := SurfaceTool.new()
+	tool.set_skin_weight_count(SurfaceTool.SKIN_4_WEIGHTS)
+	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+	tool.set_smooth_group(0)
+	const SIDES := 20
+	const RINGS := 9
+	for i in RINGS:
+		var t := float(i) / (RINGS - 1)
+		var torso := 1.0 - smoothstep(0.0, 0.45, t)
+		var head := smoothstep(0.55, 1.0, t)
+		var radius := lerpf(bottom_radius, top_radius, t)
+		var y := center.y - height * 0.5 + height * t
+		for j in SIDES:
+			var angle := TAU * j / SIDES
+			tool.set_bones(PackedInt32Array([0, 1, 2, 0]))
+			tool.set_weights(PackedFloat32Array([head, 1.0 - head - torso, torso, 0.0]))
+			tool.add_vertex(Vector3(center.x + sin(angle) * radius, y, center.z + cos(angle) * radius * depth))
+	for i in RINGS - 1:
+		for j in SIDES:
+			var a := i * SIDES + j
+			var a1 := i * SIDES + (j + 1) % SIDES
+			var b := a + SIDES
+			var b1 := a1 + SIDES
+			for index: int in [a, a1, b, a1, b1, b]:
+				tool.add_index(index)
+	tool.generate_normals()
+	_cache[key] = tool.commit()
+	return _cache[key]
+
+
 ## Doigts d'une main, à déformer par un squelette. Chaque doigt :
 ## [base (repère de la main), direction, longueur de la phalange de base,
 ## longueur du bout (0 : doigt d'un seul os, le pouce), rayon à la base,
