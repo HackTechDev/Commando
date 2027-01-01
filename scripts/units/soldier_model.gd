@@ -547,9 +547,9 @@ const ANKLE_MAX := 1.0
 ## bas, un peu vers l'avant).
 const KNEEL_REAR_KNEE := -1.8
 const KNEEL_REAR_FOOT := -1.22
-const IRIS_REST := Vector3(0.036, 0.192, -0.0945)
+const IRIS_REST := Vector3(0.036, 0.192, -0.0895)
 ## Profondeur du centre des yeux : dans l'orbite, sous l'arcade.
-const EYE_DEPTH := -0.09
+const EYE_DEPTH := -0.085
 ## Échelle verticale de la paupière, œil ouvert (1 : fermé).
 const LID_OPEN := 0.08
 ## Paupière ouverte selon la forme des yeux (`GearCatalog.EYES`).
@@ -4195,7 +4195,9 @@ func _build_face() -> void:
 			beard_mesh.name = "Beard"
 			_no_cast_shadow(beard_mesh)
 			# Moustache, entre le nez et la lèvre.
-			_no_cast_shadow(_ellipsoid(_head, 0.022, Vector3(1.7, 0.4, 0.55), Vector3(0.0, 0.131, face_depth(0.0, 0.131, false, _jaw) - 0.004), _m_hair))
+			var moustache := _mesh(_head, _moustache_mesh(_jaw, true), Vector3.ZERO, _m_hair)
+			moustache.name = "Moustache"
+			_no_cast_shadow(moustache)
 
 
 ## Matériau du visage : la peau, ou la peau couverte de peinture de
@@ -4571,6 +4573,81 @@ const FULL_BEARD_THICKNESS := Vector2(0.007, 0.024)
 static var _beard_cache: Dictionary = {}
 
 
+## Barbe fournie à facettes : coque qui épouse la mâchoire (points de
+## `_beard_point`), une colonne sur deux en relief vers le bas (mèches),
+## bord inférieur en pointes sous le menton et la mâchoire. Grille plus
+## lâche que le duvet : l'épaisseur minimale couvre les arêtes de la tête.
+static func _full_beard_mesh(jaw: float) -> ArrayMesh:
+	const ROWS := 12
+	const COLUMNS := 26
+	var bottom := HEAD_CENTER.y - HEAD_RADII.z
+	var grid: Array = []
+	for i in ROWS + 1:
+		var f := float(i) / ROWS
+		var row: Array[Vector3] = []
+		for j in COLUMNS + 1:
+			var phi := lerpf(-BEARD_SPREAD, BEARD_SPREAD, float(j) / COLUMNS)
+			var top := BEARD_TOP + BEARD_SIDEBURN * absf(sin(phi))
+			var point := _beard_point(lerpf(top, bottom, f), phi, true, jaw)
+			var axis := Vector3(HEAD_CENTER.x, point.y, HEAD_CENTER.z)
+			var out := (point - axis).normalized()
+			# Mèches : relief croissant vers le bas, colonnes paires.
+			var relief := (0.0035 if j % 2 == 0 else -0.001) * smoothstep(0.3, 1.0, f)
+			point += out * (relief + 0.0015)
+			if i == ROWS and j % 2 == 0:
+				# Pointes : plus bas et un peu en avant.
+				point += Vector3(0.0, -0.011, 0.0) + out * 0.004
+			row.append(point)
+		grid.append(row)
+	var tool := SurfaceTool.new()
+	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+	tool.set_smooth_group(0xFFFFFFFF)
+	for i in ROWS:
+		for j in COLUMNS:
+			var quad: Array = [grid[i][j], grid[i + 1][j], grid[i + 1][j + 1], grid[i][j + 1]]
+			var center: Vector3 = (quad[0] + quad[1] + quad[2] + quad[3]) / 4.0
+			# Bouche dégagée : les lèvres, posées à la surface de la barbe,
+			# se voient dans l'ouverture ; la moustache en couvre le haut.
+			if center.z < HEAD_CENTER.z and pow(center.x / 0.03, 2.0) + pow((center.y - MOUTH_HEIGHT) / 0.0085, 2.0) < 1.0:
+				continue
+			var outward := center - Vector3(HEAD_CENTER.x, center.y + 0.03, HEAD_CENTER.z)
+			for t: Array in [[quad[0], quad[1], quad[2]], [quad[0], quad[2], quad[3]]]:
+				var a: Vector3 = t[0]
+				var b: Vector3 = t[1]
+				var c: Vector3 = t[2]
+				if (b - a).cross(c - a).length_squared() < 1e-14:
+					continue
+				if (b - a).cross(c - a).dot(outward) > 0.0:
+					var swap := b
+					b = c
+					c = swap
+				tool.add_vertex(a)
+				tool.add_vertex(b)
+				tool.add_vertex(c)
+	tool.generate_normals()
+	return tool.commit()
+
+
+## Moustache à facettes : boudin qui suit la lèvre supérieure sous le nez,
+## plus épais de part et d'autre du philtrum, pointes tombantes aux coins de
+## la bouche ; posée sur la barbe (`full`) ou sur la peau.
+static func _moustache_mesh(jaw_shape: StringName, full: bool) -> ArrayMesh:
+	var key := "moustache/%s/%s" % [jaw_shape, full]
+	var path: Array[Vector3] = []
+	var radii: Array[float] = []
+	const STEPS := 10
+	for k in STEPS + 1:
+		var u := lerpf(-1.0, 1.0, float(k) / STEPS)
+		var x := u * 0.029
+		var y := 0.1325 - 0.012 * pow(absf(u), 2.2)
+		var z := face_depth(x, y, false, jaw_shape) - (0.0105 if full else 0.0025)
+		path.append(Vector3(x, y, z))
+		# Creux au philtrum, plein de chaque côté, pointes fines.
+		var r := 0.0048 * sin(PI * (1.0 - absf(u)) * 0.5 + 0.0001) * (0.85 + 0.15 * sin(absf(u) * PI))
+		radii.append(0.0 if k == 0 or k == STEPS else r)
+	return _tube_mesh(key, path, radii, 6, 0.18)
+
+
 ## Point de la barbe à la hauteur `y` et à l'angle `phi` (0 : devant) autour
 ## de la tête masculine.
 static func _beard_point(y: float, phi: float, full: bool, jaw: float = 0.2) -> Vector3:
@@ -4595,6 +4672,9 @@ static func _beard_mesh(full: bool, jaw_shape: StringName = &"normal") -> ArrayM
 	if _beard_cache.has(variant):
 		return _beard_cache[variant]
 	var jaw := jaw_squeeze(false, jaw_shape)
+	if full:
+		_beard_cache[variant] = _full_beard_mesh(jaw)
+		return _beard_cache[variant]
 	# Grille fine : elle suit les facettes de la tête sans laisser passer la
 	# peau entre ses sommets.
 	var rows := 28

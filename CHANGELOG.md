@@ -4136,3 +4136,9 @@
 
 - Queue de cheval refaite : attache haute à l'arrière du crâne avec un élastique visible, puis une queue à facettes qui s'écarte de la nuque, s'épaissit, retombe dans le dos et s'effile en pointe. Sous un couvre-chef, elle part plus bas, sous le bord.
 - Chignon refait : une mèche enroulée en spirale sur elle-même, en dôme, sur une base tenue par un élastique ; plus gros, il dépasse maintenant aussi sous le casque balistique.
+
+## Barbe, moustache, yeux
+
+- Barbe fournie refaite à facettes : elle épouse la mâchoire, mèches en relief vers le bas et pointes sous le menton ; la bouche est dégagée.
+- Moustache refaite : un boudin à facettes qui suit la lèvre supérieure, plus épais de part et d'autre du philtrum, pointes tombantes aux coins de la bouche.
+- Yeux rentrés de 5 mm dans l'orbite : le globe ne dépasse plus de la tête.

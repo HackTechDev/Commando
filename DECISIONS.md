@@ -827,3 +827,9 @@ Voie intermédiaire entre les pièces rigides et un modèle animé dans Blender 
 
 - `_tube_mesh` : tube à facettes le long d'un chemin, rayon variable, bouts fermés (pointe si rayon nul), repère transporté (pas de torsion) ; une arête sur deux peut être écartée (mèches). Sert à la queue de cheval (8 côtés), à la spirale du chignon (6 côtés, 2,2 tours) et aux élastiques.
 - L'attache de la queue est posée 14 mm au-dessus du crâne, au-delà de l'épaisseur de la chevelure : plus près, l'élastique disparaissait dedans.
+
+## Barbe, moustache, yeux
+
+- `_full_beard_mesh` : 12 × 26 facettes sur les points de `_beard_point`, +1,5 mm de marge, mèches (+3,5 mm sur une colonne sur deux, vers le bas), pointes de 11 mm au bord inférieur. Ouverture elliptique autour de la bouche (3 × 0,85 cm) : les lèvres restent posées à la surface de la barbe. Le duvet (`stubble`) garde sa grille fine et lissée.
+- Moustache : `_tube_mesh` à 6 côtés sur 11 points, 10,5 mm devant la peau sur une barbe.
+- `EYE_DEPTH` -0,09 → -0,085 et iris d'autant : le devant du globe passe de 8 mm à 3 mm devant le fond de l'orbite, en retrait de l'arcade et de la pommette.
