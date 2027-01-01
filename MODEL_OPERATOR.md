@@ -10,7 +10,6 @@ Pistes numérotées pour rendre le corps des opérateurs (et des soldats, VIP et
 
 ## 1. Dans le code actuel
 
-- **1.1 Proportions** : vérifier les longueurs et largeurs sur une planche de référence (face, profil), par exemple l'avant-bras (0,29 m, aussi long que le bras), la main (environ 19 cm), la largeur d'épaules, la taille de la tête (environ 7,5 têtes de haut).
 - **1.2 Formes anatomiques des membres** : bosses asymétriques comme sur le torse : mollet (arrière, intérieur), quadriceps, rotule, tibia plat, malléoles ; deltoïde, biceps, triceps ; avant-bras plus large côté coude ; clavicules et trapèzes plus marqués.
 - **1.3 Pliures qui gardent leur volume** : os d'aide au genou et au coude (moitié de la rotation, comme le milieu du cou), ou formes correctives (blend shapes) dosées selon l'angle.
 - **1.4 Matériaux** : diffusion sous la peau, rugosité variable (usure, salissure aux genoux et aux coudes), occlusion ambiante dans les creux.

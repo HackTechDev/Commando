@@ -4054,3 +4054,7 @@
 
 - Cou déformé par trois os (`BodyMesh.neck`) : le bas suit le buste, le haut la tête, le milieu un os de cou (`NeckMid`) qui prend la moitié de la rotation de la tête ; le cou se courbe quand la tête tourne ou s'incline, au lieu de pivoter d'un bloc et de sortir du col.
 - La tête (crâne, visage, couvre-chef) a son os ; elle reste un bloc rigide. Le squelette compte 30 os par soldat.
+
+## Proportions des opérateurs
+
+- Bras plus long que l'avant-bras (0,31 et 0,27 m), épaules un peu resserrées, main d'adulte (paume et doigts allongés, environ 18 cm) ; objets tenus recentrés dans la main (point 1.1 de `MODEL_OPERATOR.md`).

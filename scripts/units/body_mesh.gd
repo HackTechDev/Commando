@@ -300,8 +300,10 @@ static func limb(kind: StringName, side: float, scale: float = 1.0, flare: float
 ## chaque sommet porte deux os (0 : partie haute, 1 : partie basse), leur
 ## part passant de l'un à l'autre sur `blend` m de part et d'autre de la
 ## jointure : le membre plie en douceur au lieu de se casser.
-static func skinned_limb(kind: StringName, side: float, joint: float, upper_scale: float, lower_scale: float, flare: float = 0.0, blend: float = 0.06) -> ArrayMesh:
-	var key := "skin/%s/%s/%s/%s/%s/%s/%s" % [kind, side, joint, upper_scale, lower_scale, flare, blend]
+## `upper_length` et `lower_length` étirent les deux parties dans leur
+## longueur (1 : proportions des sections).
+static func skinned_limb(kind: StringName, side: float, joint: float, upper_scale: float, lower_scale: float, flare: float = 0.0, blend: float = 0.06, upper_length: float = 1.0, lower_length: float = 1.0) -> ArrayMesh:
+	var key := "skin/%s/%s/%s/%s/%s/%s/%s/%s/%s" % [kind, side, joint, upper_scale, lower_scale, flare, blend, upper_length, lower_length]
 	if _cache.has(key):
 		return _cache[key]
 	var upper: Array = THIGH if kind == &"leg" else UPPER_ARM
@@ -315,11 +317,13 @@ static func skinned_limb(kind: StringName, side: float, joint: float, upper_scal
 		if row[0] < upper_end - 0.0001:
 			continue
 		var lift := clampf(1.0 - (top - row[0]) / 0.2, 0.0, 1.0)
-		sections.append([row[0], row[1] * upper_scale, row[2] * upper_scale, row[3] * upper_scale, row[4], (row[5] + flare * lift) * side, row[6]])
+		var y: float = row[0] * upper_length if row[0] < 0.0 else row[0]
+		sections.append([y, row[1] * upper_scale, row[2] * upper_scale, row[3] * upper_scale, row[4], (row[5] + flare * lift) * side, row[6]])
 	for row: Array in lower:
 		if row[0] > lower_start + 0.0001:
 			continue
-		sections.append([row[0] - joint, row[1] * lower_scale, row[2] * lower_scale, row[3] * lower_scale, row[4], row[5] * side, row[6]])
+		var y: float = row[0] * lower_length if row[0] < 0.0 else row[0]
+		sections.append([y - joint, row[1] * lower_scale, row[2] * lower_scale, row[3] * lower_scale, row[4], row[5] * side, row[6]])
 	_cache[key] = _loft(sections, [], -INF, INF, 0.0, Vector2(-joint, blend))
 	return _cache[key]
 

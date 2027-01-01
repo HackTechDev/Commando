@@ -489,6 +489,16 @@ const SHIELD_GUARD := 0.8
 const FREE_HAND := Vector3(0.27, 0.08, -0.12)
 
 const HIP_HEIGHT := 0.92
+## Écart des épaules (m, de l'axe à l'articulation) : un peu plus que chez un
+## adulte moyen (0,19 m), pour une silhouette lisible vue de haut.
+const SHOULDER_HALF_WIDTH := 0.23
+## Main : de l'articulation du poignet aux jointures, et allongement des
+## doigts (proportions d'une main d'adulte, environ 18 cm).
+const PALM_LENGTH := 0.078
+const FINGER_SCALE := 1.4
+## Décalage des objets tenus vers le creux de la main allongée (leurs
+## positions datent d'une paume de 5,2 cm).
+const HELD_SHIFT := (PALM_LENGTH - 0.052) * 0.5
 ## Échelle du crâne (largeur, hauteur, profondeur) : la tête mesure environ
 ## 17 × 23 × 20 cm, le corps près de 7,8 hauteurs de tête.
 const SKULL_SCALE := Vector3(0.84, 0.91, 0.9)
@@ -517,8 +527,12 @@ const ROPE_HAND_HEIGHT := 1.86
 const ROPE_PULL_LOW := 0.3
 const ROPE_GRIP_SHARE := 0.8
 const THIGH_LENGTH := 0.44
-const UPPER_ARM_LENGTH := 0.29
-const FOREARM_LENGTH := 0.29
+## Bras plus long que l'avant-bras, comme chez un adulte (le total ne
+## change pas : mêmes allonges pour les prises et l'IK). Les sections de
+## `BodyMesh` sont dessinées pour 0,29 m.
+const UPPER_ARM_LENGTH := 0.31
+const FOREARM_LENGTH := 0.27
+const ARM_SECTIONS_LENGTH := 0.29
 const SHIN_LENGTH := 0.40
 ## Hauteur de la tige des rangers, et dessous de la semelle sous la cheville.
 const BOOT_SHAFT := 0.17
@@ -5529,7 +5543,7 @@ func _build_m249(rifle: Node3D) -> float:
 
 
 func _shoulder_position(side: float) -> Vector3:
-	return Vector3(0.245 * side, 0.50, 0.0)
+	return Vector3(SHOULDER_HALF_WIDTH * side, 0.50, 0.0)
 
 
 ## Bras articulé : pivot d'épaule → bras → pivot de coude → avant-bras et main.
@@ -5556,7 +5570,7 @@ func _build_arm(side: float) -> void:
 	# Coude, avant-bras, manchette et main gantée (pouce vers l'avant).
 	var elbow := _pivot(shoulder, Vector3(0.0, -UPPER_ARM_LENGTH, 0.0), "Elbow")
 	# Bras, coude et avant-bras d'un seul tenant, déformés par le squelette.
-	_skinned_limb(&"arm", shoulder, elbow, side, UPPER_ARM_LENGTH, arm * _limb_bulk(), arm * _limb_bulk(), 0.0, _m_top)
+	_skinned_limb(&"arm", shoulder, elbow, side, UPPER_ARM_LENGTH, arm * _limb_bulk(), arm * _limb_bulk(), 0.0, _m_top, UPPER_ARM_LENGTH / ARM_SECTIONS_LENGTH, FOREARM_LENGTH / ARM_SECTIONS_LENGTH)
 	# Plis de la manche au creux du coude.
 	_add_folds(FoldKind.ELBOW, elbow, [
 		[shoulder, Vector3(0.0, -UPPER_ARM_LENGTH + 0.04, -0.03 * arm), 0.042 * arm, 0.0],
@@ -5575,22 +5589,22 @@ func _build_arm(side: float) -> void:
 	_arm_joints.append(elbow)
 	if side < 0.0:
 		# Chargeur tenu en main pendant le rechargement.
-		var held := _box(elbow, Vector3(0.03, 0.06, 0.17), Vector3(0.0, -FOREARM_LENGTH - 0.05, -0.04), _m_weapon)
+		var held := _box(elbow, Vector3(0.03, 0.06, 0.17), Vector3(0.0, -FOREARM_LENGTH - HELD_SHIFT - 0.05, -0.04), _m_weapon)
 		held.visible = false
 		_hand_mag = held
 	if side > 0.0:
 		# Couteau de combat dans la main droite, sorti seulement pour frapper.
-		_knife = _pivot(elbow, Vector3(0.0, -FOREARM_LENGTH - 0.03, 0.0), "Knife")
+		_knife = _pivot(elbow, Vector3(0.0, -FOREARM_LENGTH - HELD_SHIFT - 0.03, 0.0), "Knife")
 		_box(_knife, Vector3(0.028, 0.09, 0.032), Vector3.ZERO, _m_gear)
 		_box(_knife, Vector3(0.012, 0.19, 0.03), Vector3(0.0, -0.13, 0.0), _m_steel)
 		_knife.visible = false
 		# Grenade tenue pendant le lancer.
-		_hand_grenade = _pivot(elbow, Vector3(0.0, -FOREARM_LENGTH - 0.04, -0.02), "HandGrenade")
+		_hand_grenade = _pivot(elbow, Vector3(0.0, -FOREARM_LENGTH - HELD_SHIFT - 0.04, -0.02), "HandGrenade")
 		_sphere(_hand_grenade, 0.036, Vector3.ZERO, _m_grenade)
 		_box(_hand_grenade, Vector3(0.012, 0.05, 0.02), Vector3(0.03, 0.02, 0.0), _m_steel)
 		_hand_grenade.visible = false
 		# Fumigène : boîte cylindrique grise à bande blanche.
-		_hand_smoke = _pivot(elbow, Vector3(0.0, -FOREARM_LENGTH - 0.04, -0.02), "HandSmoke")
+		_hand_smoke = _pivot(elbow, Vector3(0.0, -FOREARM_LENGTH - HELD_SHIFT - 0.04, -0.02), "HandSmoke")
 		var can := _tapered(_hand_smoke, 0.03, 0.03, 0.13, Vector3.ZERO, _m_smoke)
 		can.rotation.x = PI / 2.0
 		var band := _tapered(_hand_smoke, 0.031, 0.031, 0.025, Vector3(0.0, 0.0, -0.035), _m_smoke_band)
@@ -5598,12 +5612,12 @@ func _build_arm(side: float) -> void:
 		_hand_smoke.visible = false
 		# Hachette : manche qui prolonge le poing, fer à son extrémité, tranchant
 		# vers l'avant.
-		_hatchet = _pivot(elbow, Vector3(0.0, -FOREARM_LENGTH - 0.04, 0.0), "Hatchet")
+		_hatchet = _pivot(elbow, Vector3(0.0, -FOREARM_LENGTH - HELD_SHIFT - 0.04, 0.0), "Hatchet")
 		_box(_hatchet, Vector3(0.026, 0.36, 0.03), Vector3(0.0, -0.1, 0.0), _m_wood)
 		_box(_hatchet, Vector3(0.016, 0.06, 0.12), Vector3(0.0, -0.25, -0.035), _m_steel)
 		_box(_hatchet, Vector3(0.008, 0.085, 0.02), Vector3(0.0, -0.25, -0.1), _m_steel)
 		_hatchet.visible = false
-		_hand_pebble = _pivot(elbow, Vector3(0.0, -FOREARM_LENGTH - 0.04, -0.02), "HandPebble")
+		_hand_pebble = _pivot(elbow, Vector3(0.0, -FOREARM_LENGTH - HELD_SHIFT - 0.04, -0.02), "HandPebble")
 		_sphere(_hand_pebble, 0.028, Vector3.ZERO, _m_pebble)
 		_hand_pebble.visible = false
 
@@ -5617,7 +5631,7 @@ func _build_hand(elbow: Node3D, side: float) -> void:
 	# gantée : plus épaisse.
 	var bare := _civil
 	var thin := 0.82 if bare else 1.0
-	_ellipsoid(elbow, 0.036, Vector3(0.62 * (0.85 if bare else 1.0), 1.05, 1.0 if not bare else 0.94), Vector3(0.0, wrist - 0.022, 0.0), _m_glove).name = "Hand"
+	_ellipsoid(elbow, 0.036, Vector3(0.62 * (0.85 if bare else 1.0), 0.6 + PALM_LENGTH / 0.06, 1.0 if not bare else 0.94), Vector3(0.0, wrist - PALM_LENGTH * 0.45, 0.0), _m_glove).name = "Hand"
 	var nail := _mat((_m_skin.albedo_color as Color).lightened(0.25).lerp(Color(0.85, 0.62, 0.6), 0.3), 0.35) if bare else null
 	var joints: Array[Node3D] = []
 	# Doigts et pouce : un seul maillage déformé par le squelette
@@ -5625,11 +5639,11 @@ func _build_hand(elbow: Node3D, side: float) -> void:
 	var digits: Array = []
 	for i in 4:
 		var z := -0.024 + 0.016 * i
-		var length := 0.03 - 0.004 * absf(i - 1.4)
+		var length := (0.03 - 0.004 * absf(i - 1.4)) * FINGER_SCALE
 		if bare:
 			# Doigts nus plus longs que gantés, l'auriculaire nettement plus court.
 			length *= 1.08 if i < 3 else 0.92
-		var knuckle := _pivot(elbow, Vector3(0.0, wrist - 0.052, z), "Finger%d" % i)
+		var knuckle := _pivot(elbow, Vector3(0.0, wrist - PALM_LENGTH, z), "Finger%d" % i)
 		var middle := _pivot(knuckle, Vector3(0.0, -length, 0.0), "Phalanx")
 		digits.append([knuckle.position, Vector3.DOWN, length, length * 0.9, 0.0085 * thin, 0.0078 * thin])
 		if bare:
@@ -5638,12 +5652,12 @@ func _build_hand(elbow: Node3D, side: float) -> void:
 			# Jointure saillante sur le dos de la main.
 			_sphere(knuckle, 0.0075, Vector3(0.0035 * side, 0.002, 0.0), _m_glove)
 		joints.append_array([knuckle, middle])
-	var thumb := _pivot(elbow, Vector3(-0.008 * side, wrist - 0.018, -0.026), "Thumb")
+	var thumb := _pivot(elbow, Vector3(-0.008 * side, wrist - PALM_LENGTH * 0.4, -0.026), "Thumb")
 	if bare:
 		_ellipsoid(thumb, 0.006, Vector3(0.4, 1.2, 1.0), Vector3(0.0065 * side, -0.036, -0.002), nail).name = "Nail"
 	thumb.rotation.x = 0.55
 	var thumb_radius := 0.0105 * (0.86 if bare else 1.0)
-	digits.append([thumb.position + thumb.basis * Vector3(0.0, 0.005, 0.0), thumb.basis * Vector3.DOWN, 0.047, 0.0, thumb_radius, thumb_radius * 0.9])
+	digits.append([thumb.position + thumb.basis * Vector3(0.0, 0.005, 0.0), thumb.basis * Vector3.DOWN, 0.047 * (1.0 + (FINGER_SCALE - 1.0) * 0.6), 0.0, thumb_radius, thumb_radius * 0.9])
 	joints.append(thumb)
 	_fingers.append(joints)
 	# Os : 0 la main (coude), puis phalange de base et bout de chaque doigt,
@@ -5655,12 +5669,12 @@ func _build_hand(elbow: Node3D, side: float) -> void:
 		# Gant renforcé : coque sur les jointures, protections des doigts,
 		# paume plus sombre.
 		var shell := _mat((_m_glove.albedo_color as Color).darkened(0.25), 0.6)
-		_box(elbow, Vector3(0.012, 0.024, 0.066), Vector3(0.017 * side, wrist - 0.05, -0.002), shell).name = "KnuckleGuard"
-		_box(elbow, Vector3(0.01, 0.03, 0.05), Vector3(0.016 * side, wrist - 0.022, 0.0), shell)
+		_box(elbow, Vector3(0.012, 0.024, 0.066), Vector3(0.017 * side, wrist - PALM_LENGTH + 0.002, -0.002), shell).name = "KnuckleGuard"
+		_box(elbow, Vector3(0.01, 0.03 + PALM_LENGTH - 0.052, 0.05), Vector3(0.016 * side, wrist - PALM_LENGTH * 0.45, 0.0), shell)
 		for j in 4:
 			var knuckle := joints[j * 2] as Node3D
 			_box(knuckle, Vector3(0.007, 0.014, 0.012), Vector3(0.007 * side, -0.016, 0.0), shell)
-		_ellipsoid(elbow, 0.033, Vector3(0.3, 0.9, 0.95), Vector3(-0.015 * side, wrist - 0.024, 0.0), shell)
+		_ellipsoid(elbow, 0.033, Vector3(0.3, 0.5 + PALM_LENGTH / 0.06, 0.95), Vector3(-0.015 * side, wrist - PALM_LENGTH * 0.45, 0.0), shell)
 
 
 ## Doigts : 0 = main ouverte, 1 = poing serré (sur une arme, un objet).
@@ -5819,8 +5833,8 @@ func _update_folds() -> void:
 ## suivent les pivots `upper` (hanche, épaule) et `lower` (genou, coude,
 ## à `joint` m sous `upper` au repos) ; le maillage, dans le repère de
 ## `upper`, plie en douceur à la jointure.
-func _skinned_limb(kind: StringName, upper: Node3D, lower: Node3D, side: float, joint: float, upper_scale: float, lower_scale: float, flare: float, material: Material) -> MeshInstance3D:
-	var mesh := BodyMesh.skinned_limb(kind, side, joint, upper_scale, lower_scale, flare)
+func _skinned_limb(kind: StringName, upper: Node3D, lower: Node3D, side: float, joint: float, upper_scale: float, lower_scale: float, flare: float, material: Material, upper_length: float = 1.0, lower_length: float = 1.0) -> MeshInstance3D:
+	var mesh := BodyMesh.skinned_limb(kind, side, joint, upper_scale, lower_scale, flare, 0.06, upper_length, lower_length)
 	return _skinned(mesh, [upper, lower], upper, material, "%sSkin" % upper.name)
 
 
