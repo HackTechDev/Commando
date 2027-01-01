@@ -27,6 +27,14 @@ extends Node3D
 ## un engin du joueur, elles tirent aussi, et ses lance-missiles de toit
 ## lancent un missile toutes les `MISSILE_PAUSE` s (`missiles` en tout).
 ##
+## Débarquement : à l'alerte (il repère quelqu'un, ou l'alarme est donnée
+## ailleurs), s'il a des soldats à bord (`troops`) et des plages
+## (`beaches` : chaque repère au milieu de l'engin échoué, son -Z vers la
+## terre), il rejoint le large de la plus proche, fonce dessus, s'échoue,
+## se dégonfle, abaisse sa rampe et ses soldats descendent un à un, en
+## alerte vers l'endroit de l'alerte. Puis il relève sa rampe, recule vers
+## le large et reprend sa ronde. Une seule fois.
+##
 ## Placer le nœud au niveau de la mer ; le tracé dans l'eau, assez loin des
 ## rives pour sa taille (74 × 33 m).
 ##
@@ -104,6 +112,20 @@ const MISSILE_MIN := 20.0
 const MISSILE_RANGE := 105.0
 const MISSILE_RADIUS := 5.0
 const MISSILE_DAMAGE := 250.0
+## Débarquement : distance du large d'une plage (m), vitesse de la course
+## finale (m/s), gonflage et rampe (s), écart entre deux soldats (s),
+## attente rampe abaissée après le dernier (s), marche arrière (m/s), pied
+## de la rampe (m au-delà du bout).
+const BEACH_OFFING := 70.0
+const RUN_IN_SPEED := 4.0
+const LIFT_TIME := 2.5
+const RAMP_TIME := 2.5
+const DISEMBARK_STAGGER := 0.7
+const UNLOAD_WAIT := 6.0
+const BACK_SPEED := 2.5
+const EXIT_AHEAD := 1.5
+const ENEMY_SCENE := "res://scenes/enemies/enemy.tscn"
+enum Landing { NONE, OFFING, RUN_IN, UNLOADING, BACKING }
 const UNDER_FIRE := "L'aéroglisseur ennemi ouvre le feu"
 const MISSILE_WARNING := "Missile !"
 
@@ -119,6 +141,9 @@ const MISSILE_WARNING := "Missile !"
 @export var armed: bool = true
 ## Missiles des lance-missiles de toit.
 @export var missiles: int = 4
+## Soldats à bord, débarqués à l'alerte ; plages où il peut s'échouer.
+@export var troops: int = 6
+@export var beaches: Array[Node3D] = []
 
 var model: HovercraftModel
 ## Point du tracé visé, sens de parcours (va-et-vient), halte restante (s).
@@ -146,6 +171,14 @@ var _lamp: SpotLight3D
 var guns: Array[Gun] = []
 var _missile_left: float = 0.0
 var _warned: bool = false
+## Débarquement : étape, plage choisie (monde), temps de l'étape (s),
+## soldats déjà à terre, point de l'alerte (vers lequel ils courent).
+var landing: Landing = Landing.NONE
+var _beach := Transform3D()
+var _stage_time: float = 0.0
+var delivered: int = 0
+var _alarm_at := Vector3.INF
+var _soldiers: Array[Enemy] = []
 
 
 ## Arme de bord : son pivot (bouche vers -Z), ses réglages, sa rafale.
@@ -229,13 +262,19 @@ func _ready() -> void:
 	_set_lift(1.0)
 	leg = _nearest_point()
 	_plan_route.call_deferred()
+	GameState.alert_level_changed.connect(_on_alert_level)
 
 
 func _physics_process(delta: float) -> void:
 	if Engine.is_editor_hint():
 		return
 	_watch(delta)
-	if hold_left > 0.0:
+	if landing != Landing.NONE:
+		hold_left = maxf(hold_left - delta, 0.0)
+		if hold_left <= 0.0:
+			target = null
+		_land(delta)
+	elif hold_left > 0.0:
 		hold_left -= delta
 		_hold(delta)
 		if hold_left <= 0.0:
@@ -536,6 +575,7 @@ func spot(thing: Node3D) -> void:
 	target = thing
 	_route = PackedVector3Array()
 	Searchlight.raise_alarm(get_tree(), thing.global_position, alert_radius)
+	call_landing(thing.global_position)
 	if not fresh:
 		return
 	for unit in _people_of(thing):
@@ -564,6 +604,174 @@ func _hold(delta: float) -> void:
 	if to.length() > 1.0:
 		var turn := (-global_basis.z).signed_angle_to(to.normalized(), Vector3.UP)
 		rotation.y += clampf(turn, -TURN_RATE * delta, TURN_RATE * delta)
+
+
+# --- Débarquement ---------------------------------------------------------------
+
+func _on_alert_level(level: GameState.AlertLevel) -> void:
+	if level == GameState.AlertLevel.ALARM:
+		call_landing(Vector3.INF)
+
+
+## Alerte : il part débarquer ses soldats sur la plage la plus proche
+## (une fois) ; `at` : où l'alerte a été donnée (INF : inconnu).
+func call_landing(at: Vector3) -> void:
+	if at != Vector3.INF:
+		_alarm_at = at
+	if landing != Landing.NONE or troops <= delivered or not is_inside_tree():
+		return
+	var beach := nearest_beach()
+	if beach == null:
+		return
+	_beach = Transform3D(beach.global_basis.orthonormalized(), beach.global_position)
+	landing = Landing.OFFING
+	halt_left = 0.0
+	_route = CraftRoute.find(global_position, offing(), ROUTE_STEP, fits)
+	if _route.size() < 2:
+		_route = PackedVector3Array([global_position, offing()])
+	_route_index = 1
+
+
+## Plage la plus proche (ou null).
+func nearest_beach() -> Node3D:
+	var best: Node3D = null
+	for beach in beaches:
+		if beach == null:
+			continue
+		if best == null or _flat(beach.global_position).distance_to(_flat(global_position)) < _flat(best.global_position).distance_to(_flat(global_position)):
+			best = beach
+	return best
+
+
+## Large de la plage choisie (monde, au niveau de l'engin).
+func offing() -> Vector3:
+	var point := _beach.origin + _beach.basis.z.normalized() * BEACH_OFFING
+	return Vector3(point.x, global_position.y, point.z)
+
+
+## Pied de la rampe abaissée (monde), où sortent les soldats.
+func exit_point() -> Vector3:
+	var foot := to_global(HovercraftModel.at(HovercraftModel.RAMP_TIP + EXIT_AHEAD, 0.0, 0.0))
+	return Vector3(foot.x, _beach.origin.y, foot.z)
+
+
+func _land(delta: float) -> void:
+	match landing:
+		Landing.OFFING:
+			# Au large de la plage, par la route, puis face à la terre.
+			if _route_index < _route.size():
+				var to := _flat(_route[_route_index]) - _flat(global_position)
+				if to.length() <= (ARRIVE if _route_index == _route.size() - 1 else BEND_REACH):
+					_route_index += 1
+					return
+				_steer(to, speed, delta)
+				return
+			var facing := (-global_basis.z).signed_angle_to(-_beach.basis.z.normalized(), Vector3.UP)
+			current_speed = move_toward(current_speed, 0.0, BRAKE * delta)
+			_advance(delta)
+			rotation.y += clampf(facing, -TURN_RATE * delta, TURN_RATE * delta)
+			if absf(facing) < 0.05 and current_speed < 0.3:
+				landing = Landing.RUN_IN
+		Landing.RUN_IN:
+			var to := _flat(_beach.origin) - _flat(global_position)
+			var remaining := to.length()
+			if remaining < 1.0 or to.dot(-global_basis.z) <= 0.0:
+				current_speed = 0.0
+				landing = Landing.UNLOADING
+				_stage_time = 0.0
+				model.throttle = 0.0
+				return
+			var goal := minf(RUN_IN_SPEED, sqrt(2.0 * BRAKE * BRAKE_MARGIN * remaining) + 0.3)
+			current_speed = move_toward(current_speed, goal, (ACCEL if goal > current_speed else BRAKE) * delta)
+			_advance(delta)
+			model.throttle = clampf(current_speed / speed, 0.25, 1.0)
+		Landing.UNLOADING:
+			_unload(delta)
+		Landing.BACKING:
+			var back := _flat(offing()) - _flat(global_position)
+			if back.length() < ARRIVE or back.dot(global_basis.z) <= 0.0:
+				landing = Landing.NONE
+				current_speed = 0.0
+				leg = _nearest_point()
+				_plan_route()
+				return
+			current_speed = move_toward(current_speed, -BACK_SPEED, ACCEL * delta)
+			_advance(delta)
+			model.throttle = 0.6
+
+
+## Échoué : il se dégonfle, abaisse sa rampe, débarque ses soldats un à un,
+## attend, relève sa rampe et se regonfle.
+func _unload(delta: float) -> void:
+	_stage_time += delta
+	var t := _stage_time
+	if t < LIFT_TIME:
+		_set_lift(1.0 - t / LIFT_TIME)
+		return
+	_set_lift(0.0)
+	model.running = false
+	_spray.emitting = false
+	var down_at := LIFT_TIME
+	var out_at := down_at + RAMP_TIME
+	if t < out_at:
+		model.ramp_angle = lerpf(HovercraftModel.RAMP_UP, 0.0, (t - down_at) / RAMP_TIME)
+		return
+	model.ramp_angle = 0.0
+	# Un soldat toutes les DISEMBARK_STAGGER s.
+	var due := mini(troops, int((t - out_at) / DISEMBARK_STAGGER) + 1)
+	while delivered < due:
+		_disembark(delivered)
+		delivered += 1
+	var up_at := out_at + DISEMBARK_STAGGER * maxi(troops - 1, 0) + UNLOAD_WAIT
+	if t < up_at:
+		return
+	model.running = true
+	_spray.emitting = true
+	if t < up_at + RAMP_TIME:
+		model.ramp_angle = lerpf(0.0, HovercraftModel.RAMP_UP, (t - up_at) / RAMP_TIME)
+		return
+	model.ramp_angle = HovercraftModel.RAMP_UP
+	if t < up_at + RAMP_TIME + LIFT_TIME:
+		_set_lift((t - up_at - RAMP_TIME) / LIFT_TIME)
+		return
+	_set_lift(1.0)
+	landing = Landing.BACKING
+
+
+## Le soldat `index` descend la rampe, en alerte vers le point de l'alerte.
+func _disembark(index: int, immediate: bool = false) -> Enemy:
+	var enemy := (load(ENEMY_SCENE) as PackedScene).instantiate() as Enemy
+	enemy.name = soldier_name(index)
+	get_parent().add_child(enemy)
+	var side := _beach.basis.x.normalized() * (float(index % 3) - 1.0) * 0.8
+	var foot := exit_point() if not immediate else _beach.origin - _beach.basis.z.normalized() * (HovercraftModel.RAMP_TIP + EXIT_AHEAD + 2.0 + index * 1.2)
+	enemy.global_position = Vector3(foot.x, _beach.origin.y, foot.z) + side
+	var goal := _alarm_at if _alarm_at != Vector3.INF else _beach.origin - _beach.basis.z.normalized() * (HovercraftModel.RAMP_TIP + 30.0)
+	enemy.look_at(Vector3(goal.x, enemy.global_position.y, goal.z) + Vector3(0.001, 0, 0))
+	if immediate:
+		enemy.hear_alarm(goal)
+	else:
+		enemy.hear_alarm.call_deferred(goal)
+	_soldiers.append(enemy)
+	return enemy
+
+
+## Nom du soldat `index` : le même d'un chargement à l'autre, pour que la
+## sauvegarde rapide lui rende son état.
+func soldier_name(index: int) -> String:
+	return "%sSoldier%d" % [name, index + 1]
+
+
+## Vers `to` (à plat) à `top` m/s au plus, en pivotant si l'écart est grand.
+func _steer(to: Vector3, top: float, delta: float) -> void:
+	var turn := (-global_basis.z).signed_angle_to(to.normalized(), Vector3.UP)
+	var goal := 0.0
+	if absf(turn) <= PIVOT_ANGLE:
+		goal = top * lerpf(1.0, 0.4, absf(turn) / PIVOT_ANGLE)
+	current_speed = move_toward(current_speed, goal, (ACCEL if goal > current_speed else BRAKE) * delta)
+	rotation.y += clampf(turn, -TURN_RATE * delta, TURN_RATE * delta)
+	_advance(delta)
+	model.throttle = clampf(maxf(goal, current_speed) / maxf(speed, 0.1), 0.25, 1.0)
 
 
 # --- Armement -------------------------------------------------------------------
@@ -694,8 +902,14 @@ func blast(_at: Vector3, _radius: float) -> void:
 # --- Sauvegarde -----------------------------------------------------------------
 
 func save_state() -> Dictionary:
-	return {"leg": leg, "direction": direction, "halt": halt_left, "speed": current_speed, "sweep": _sweep_time, "missiles": missiles,
+	var data := {"leg": leg, "direction": direction, "halt": halt_left, "speed": current_speed, "sweep": _sweep_time, "missiles": missiles,
+		"landing": landing, "stage": _stage_time, "delivered": delivered,
 		"at": [global_position.x, global_position.z, rotation.y]}
+	if landing != Landing.NONE:
+		data["beach"] = [_beach.origin.x, _beach.origin.y, _beach.origin.z, _beach.basis.get_euler().y]
+	if _alarm_at != Vector3.INF:
+		data["alarm"] = [_alarm_at.x, _alarm_at.y, _alarm_at.z]
+	return data
 
 
 func load_state(data: Dictionary) -> void:
@@ -714,5 +928,30 @@ func load_state(data: Dictionary) -> void:
 	if at.size() == 3:
 		global_position = Vector3(at[0], global_position.y, at[1])
 		rotation.y = at[2]
-	if halt_left <= 0.0:
+	# Débarquement : soldats déjà à terre recréés (la sauvegarde leur rend
+	# ensuite leur état), étape reprise.
+	for soldier in _soldiers:
+		if is_instance_valid(soldier):
+			soldier.queue_free()
+	_soldiers.clear()
+	var alarm: Array = data.get("alarm", [])
+	_alarm_at = Vector3(alarm[0], alarm[1], alarm[2]) if alarm.size() == 3 else Vector3.INF
+	var beach: Array = data.get("beach", [])
+	if beach.size() == 4:
+		_beach = Transform3D(Basis(Vector3.UP, beach[3]), Vector3(beach[0], beach[1], beach[2]))
+	delivered = data.get("delivered", 0)
+	for index in delivered:
+		_disembark(index, true)
+	landing = int(data.get("landing", Landing.NONE)) as Landing
+	_stage_time = data.get("stage", 0.0)
+	_route = PackedVector3Array()
+	if landing == Landing.OFFING:
+		_route = PackedVector3Array([global_position, offing()])
+		_route_index = 1
+	elif landing == Landing.UNLOADING:
+		# Reprise au début de la descente : dégonflé, rampe abaissée.
+		_stage_time = maxf(_stage_time, LIFT_TIME + RAMP_TIME)
+		_set_lift(0.0)
+		model.ramp_angle = 0.0
+	if landing == Landing.NONE and halt_left <= 0.0:
 		_plan_route()

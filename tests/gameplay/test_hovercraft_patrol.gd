@@ -183,3 +183,34 @@ func test_missiles_against_the_player_craft() -> void:
 	assert_gt(frame, -1, "missile lancé")
 	await frames(300)
 	assert_lt(hovercraft.structure, hovercraft.max_structure(), "l'engin du joueur encaisse")
+
+
+func test_alert_sends_it_to_the_nearest_beach_to_land_its_troops() -> void:
+	await load_level(MAP)
+	var patrol := _patrol()
+	for unit_name: String in ["Alpha", "Bravo", "Charlie"]:
+		_send_away(node("Units/" + unit_name) as Commando)
+	assert_eq(patrol.nearest_beach(), node("BeachWest"), "plage la plus proche")
+	patrol.call_landing(Vector3(-60, 0, -40))
+	assert_eq(patrol.landing, HovercraftPatrol.Landing.OFFING)
+	Engine.time_scale = 4.0
+	var frame := await frames_until(func() -> bool: return patrol.delivered >= patrol.troops, 6000)
+	Engine.time_scale = 1.0
+	assert_gt(frame, -1, "soldats débarqués")
+	assert_almost_eq(patrol.model.ramp_angle, 0.0, 0.01, "rampe abaissée")
+	assert_almost_eq(patrol.model.lift, 0.0, 0.01, "échoué, dégonflé")
+	var soldier := get_tree().current_scene.find_child(patrol.soldier_name(0), true, false) as Enemy
+	assert_not_null(soldier)
+	assert_lt(soldier.global_position.z, 0.0, "à terre, au pied de la rampe")
+
+
+func test_landing_happens_once() -> void:
+	await load_level(MAP)
+	var patrol := _patrol()
+	patrol.delivered = patrol.troops
+	patrol.call_landing(Vector3.ZERO)
+	assert_eq(patrol.landing, HovercraftPatrol.Landing.NONE, "plus personne à bord")
+	patrol.delivered = 0
+	patrol.beaches.clear()
+	patrol.call_landing(Vector3.ZERO)
+	assert_eq(patrol.landing, HovercraftPatrol.Landing.NONE, "sans plage, il reste en mer")

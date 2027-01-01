@@ -4224,3 +4224,9 @@
 
 - Tant qu'il tient quelqu'un (`armed`), ses deux tourelles (70 m, vers l'avant et les flancs) et ses mitrailleuses de rambarde (45 m, chacune son bord) visent 1,5 s puis tirent par rafales, s'il reste à découvert : un nageur qui plonge (sans bulles) ou s'éloigne leur échappe. Chance de toucher réduite par la distance et le couvert (`Cover`) ; un nageur repéré à 45 m tient une dizaine de secondes.
 - Sur un engin du joueur, elles tirent aussi (le pont et les passerelles d'un aéroglisseur, pas la jupe), et ses lance-missiles de toit lancent un missile toutes les 10 s, de 20 à 105 m (`missiles`, 4 par défaut ; explosion de 5 m). Messages « L'aéroglisseur ennemi ouvre le feu » et « Missile ! » sur les opérateurs visés. Missiles restants dans la sauvegarde rapide.
+
+## Aéroglisseur ennemi en patrouille : débarquement à l'alerte (12.11 d)
+
+- À l'alerte (il repère quelqu'un, ou l'alarme générale est donnée), s'il a des soldats à bord (`troops`, 6 par défaut) et des plages (`beaches` : repères au milieu de l'engin échoué, -Z vers la terre), il rejoint le large de la plus proche (70 m), se met face à la terre, fonce dessus, s'échoue, se dégonfle et abaisse sa rampe ; ses soldats descendent un à un, en alerte vers l'endroit de l'alerte. Puis il relève sa rampe, se regonfle, recule vers le large et reprend sa ronde. Une seule fois ; il tire toujours sur ce qu'il tient pendant la manœuvre.
+- Sauvegarde rapide : étape, plage, soldats déjà à terre (recréés sous le même nom, la sauvegarde leur rend leur état).
+- Carte d'essai : deux plages (ouest et est) pour la patrouille.

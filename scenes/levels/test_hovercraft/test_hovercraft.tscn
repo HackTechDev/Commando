@@ -137,10 +137,17 @@ length = 48.0
 [node name="PatrolRoute" type="Path3D" parent="."]
 curve = SubResource("patrol_curve")
 
-[node name="HovercraftPatrol" type="Node3D" parent="." node_paths=PackedStringArray("patrol_path")]
+[node name="BeachWest" type="Marker3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -65, 0, 25)
+
+[node name="BeachEast" type="Marker3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 65, 0, 25)
+
+[node name="HovercraftPatrol" type="Node3D" parent="." node_paths=PackedStringArray("patrol_path", "beaches")]
 transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, -40, 0, 112)
 script = ExtResource("hover_patrol")
 patrol_path = NodePath("../PatrolRoute")
+beaches = [NodePath("../BeachWest"), NodePath("../BeachEast")]
 
 [node name="Units" type="Node3D" parent="."]
 
