@@ -890,3 +890,7 @@ Voie intermédiaire entre les pièces rigides et un modèle animé dans Blender 
 ## Genouillères en low poly
 
 - Nappe autour de l'axe du genou (`_knee_pad_mesh`, comme les coques de l'armure) : bords rentrés dans la jambe, épaisseur 1,1 cm au bord, 2,2 cm au milieu ; section qui s'affine sous le genou (haut du tibia). Le coussin a un dos contre la jambe : genou plié, il s'en écarte et doit rester plein. Coque en matériau coyote (noir sur le treillis), sangle de la couleur des bordures.
+
+## Rangers en low poly
+
+- `_boot_mesh` : loft de sections (`BOOT_SECTIONS` : z, demi-largeur, hauteur du dessus) ; profil octogonal pour le pied, six points chanfreinés pour la semelle (5 mm plus large, 6 mm plus longue aux bouts), pare-pierres sur les sections devant z = -8,5 cm. Pièces fermées (dessous compris) : genou plié ou couché, on voit le pied sous tous les angles. Tige et col inchangés (troncs de cône à facettes).

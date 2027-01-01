@@ -4193,3 +4193,7 @@
 ## Genouillères en low poly
 
 - Genouillères refaites : coussin de toile à facettes qui épouse le genou, bombé au milieu, coins abattus ; coque rigide à facettes avec une arête en croix ; sangle sous le genou.
+
+## Rangers en low poly
+
+- Rangers refaites : pied d'une pièce à facettes (section octogonale du talon à la pointe, cou-de-pied incliné), semelle chanfreinée qui en suit le contour, pare-pierres en caoutchouc sur le bout, barrettes de laçage posées sur le dessus, crochets de la tige en petits blocs. Chaussures civiles sur le même pied, sans pare-pierres.

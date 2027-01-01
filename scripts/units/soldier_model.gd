@@ -2848,6 +2848,95 @@ static func _knee_pad_mesh(cap: bool) -> ArrayMesh:
 	return mesh
 
 
+## Pied de la ranger, du talon (+Z) à la pointe (-Z) : [z, demi-largeur,
+## hauteur du dessus] ; le dessous repose sur la semelle.
+const BOOT_SECTIONS: Array[Vector3] = [
+	Vector3(0.088, 0.036, 0.02), Vector3(0.07, 0.048, 0.045), Vector3(0.035, 0.055, 0.055),
+	Vector3(-0.01, 0.056, 0.045), Vector3(-0.05, 0.056, 0.02), Vector3(-0.09, 0.055, -0.005),
+	Vector3(-0.13, 0.052, -0.022), Vector3(-0.162, 0.044, -0.032), Vector3(-0.184, 0.026, -0.038),
+]
+
+static var _boot_cache: Dictionary = {}
+
+
+## Hauteur du dessus du pied de la ranger à `z` (entre deux sections).
+static func _boot_top(z: float) -> float:
+	for k in BOOT_SECTIONS.size() - 1:
+		var a := BOOT_SECTIONS[k]
+		var b := BOOT_SECTIONS[k + 1]
+		if z <= a.x and z >= b.x:
+			return lerpf(a.z, b.z, (a.x - z) / (a.x - b.x))
+	return BOOT_SECTIONS[BOOT_SECTIONS.size() - 1].z
+
+
+## Pièce `part` de la ranger, semelle de `sole` m : `upper` (tige basse
+## octogonale, à facettes), `sole` (semelle chanfreinée qui suit le
+## contour, un peu plus large) ou `toe` (pare-pierres sur le bout).
+static func _boot_mesh(part: StringName, sole: float) -> ArrayMesh:
+	var key := "%s/%s" % [part, sole]
+	if _boot_cache.has(key):
+		return _boot_cache[key]
+	var floor_y := BOOT_SOLE + sole
+	var rings: Array[PackedVector3Array] = []
+	var closed := false
+	for k in BOOT_SECTIONS.size():
+		var section := BOOT_SECTIONS[k]
+		var z := section.x
+		var hw := section.y
+		var ring := PackedVector3Array()
+		match part:
+			&"upper":
+				var b := floor_y - 0.002
+				var h := section.z - b
+				for p: Vector2 in [Vector2(hw * 0.92, b), Vector2(hw, b + 0.3 * h), Vector2(hw * 0.8, b + 0.75 * h), Vector2(hw * 0.35, section.z)]:
+					ring.append(Vector3(p.x, p.y, z))
+				closed = true
+			&"sole":
+				# Bout et talon un peu plus longs que le pied.
+				z += 0.006 if k == 0 else (-0.006 if k == BOOT_SECTIONS.size() - 1 else 0.0)
+				var w := hw + 0.005
+				for p: Vector2 in [Vector2(w - 0.006, BOOT_SOLE), Vector2(w, BOOT_SOLE + 0.006), Vector2(w, floor_y)]:
+					ring.append(Vector3(p.x, p.y, z))
+				closed = true
+			&"toe":
+				if z > -0.085:
+					continue
+				var h := section.z - floor_y
+				var w := hw + 0.003
+				for p: Vector2 in [Vector2(w * 0.92, floor_y - 0.001), Vector2(w, floor_y + minf(0.3 * h, 0.02)), Vector2(hw * 0.86 + 0.003, floor_y + 0.03)]:
+					ring.append(Vector3(p.x, p.y, z))
+				ring.append(Vector3(0.0, floor_y + 0.03, z))
+		# Moitié gauche en miroir (profil parcouru d'un bord à l'autre).
+		var full := PackedVector3Array()
+		for i in ring.size():
+			full.append(ring[i])
+		for i in range(ring.size() - 1, -1, -1):
+			if ring[i].x > 0.0001:
+				full.append(Vector3(-ring[i].x, ring[i].y, ring[i].z))
+		rings.append(full)
+	var tool := LowPoly._begin()
+	var count := rings[0].size()
+	var segments := count if closed else count - 1
+	for r in rings.size() - 1:
+		for i in segments:
+			var j := (i + 1) % count
+			var axis := Vector3(0.0, BOOT_SOLE + sole * 0.5 if part == &"sole" else floor_y + 0.01, (rings[r][i].z + rings[r + 1][i].z) * 0.5)
+			LowPoly._quad(tool, rings[r][i], rings[r][j], rings[r + 1][j], rings[r + 1][i], axis)
+	# Bouts : éventails fermés (talon, pointe).
+	for r: int in ([0, rings.size() - 1] if part != &"toe" else [rings.size() - 1]):
+		var ring := rings[r]
+		var center := Vector3.ZERO
+		for p in ring:
+			center += p
+		center /= ring.size()
+		var facing := Vector3(0.0, 0.0, 1.0 if r == 0 else -1.0)
+		for i in segments:
+			LowPoly._tri(tool, center, ring[i], ring[(i + 1) % count], facing)
+	var mesh := LowPoly._commit(tool)
+	_boot_cache[key] = mesh
+	return mesh
+
+
 ## Ranger (chaussure basse pour un civil). La tige est portée par la jambe
 ## (`knee`) : elle suit le tibia quelle que soit la flexion de la cheville ;
 ## le pied (`ankle`, pointe vers -Z, semelle à y = -0.08) : talon arrondi,
@@ -2868,32 +2957,21 @@ func _build_boot(knee: Node3D, ankle: Node3D) -> void:
 			for slant: float in [-0.55, 0.55]:
 				_box(knee, Vector3(0.05, 0.006, 0.005), Vector3(0.0, y, -0.064), _m_weapon).rotation.z = slant
 			for x: float in [-0.026, 0.026]:
-				_sphere(knee, 0.0065, Vector3(x, y + 0.012, -0.056), _m_weapon)
+				_box(knee, Vector3(0.008, 0.008, 0.01), Vector3(x, y + 0.012, -0.056), _m_weapon)
 		# Pantalon bouffant rentré dans la tige.
 		_tapered(knee, 0.054, 0.068, 0.045, Vector3(0.0, top + 0.012, 0.004), _muddy(_m_pants))
 	# Cheville : comble la pliure entre la tige et le pied.
 	_sphere(ankle, 0.058, Vector3(0.0, 0.0, 0.004), _m_boot)
-	# Talon, cou-de-pied incliné vers la pointe, bout arrondi.
-	_ellipsoid(ankle, 0.055, Vector3(0.96, 0.95, 0.95), Vector3(0.0, -0.028, 0.036), _m_boot)
-	var instep := _capsule(ankle, 0.05, 0.19, Vector3(0.0, -0.03, -0.06), _m_boot)
-	instep.rotation.x = PI / 2.0 - 0.32
-	instep.scale = Vector3(1.0, 1.0, 0.85)
-	_ellipsoid(ankle, 0.051, Vector3(1.0, 0.72, 1.25), Vector3(0.0, -0.045, -0.128), _m_boot)
-	if not _civil:
-		# Bout renforcé (pare-pierres) et laçage du cou-de-pied.
-		_ellipsoid(ankle, 0.052, Vector3(1.02, 0.42, 1.18), Vector3(0.0, -0.058, -0.134), _m_sole)
-		for i in 2:
-			var z := -0.04 - i * 0.032
-			var lace := _box(ankle, Vector3(0.042, 0.005, 0.006), Vector3(0.0, 0.006 - i * 0.012, z - 0.012), _m_weapon)
-			lace.rotation = Vector3(-0.32, 0.5 if i % 2 == 0 else -0.5, 0.0)
-	# Semelle : plus large au talon, bout arrondi, crans dessous.
+	# Pied à facettes (`_boot_mesh`) : talon, cou-de-pied incliné, bout
+	# arrondi ; semelle qui en suit le contour ; pare-pierres en caoutchouc.
 	var sole := (0.03 if _dress == &"casual" else 0.024) if _civil else 0.03
-	var sole_y := BOOT_SOLE + sole * 0.5
-	_box(ankle, Vector3(0.106, sole, 0.17), Vector3(0.0, sole_y, -0.045), _m_sole)
-	_cylinder(ankle, 0.053, sole, Vector3(0.0, sole_y, -0.13), _m_sole)
-	# Talon : arrondi derrière, un peu plus épais.
-	var heel := sole + 0.008
-	_cylinder(ankle, 0.05, heel, Vector3(0.0, BOOT_SOLE + heel * 0.5, 0.04), _m_sole)
+	_mesh(ankle, _boot_mesh(&"upper", sole), Vector3.ZERO, _m_boot).name = "BootUpper"
+	_mesh(ankle, _boot_mesh(&"sole", sole), Vector3.ZERO, _m_sole).name = "BootSole"
+	if not _civil:
+		_mesh(ankle, _boot_mesh(&"toe", sole), Vector3.ZERO, _m_sole)
+		# Laçage du cou-de-pied : barrettes posées sur le dessus du pied.
+		for z: float in [-0.025, -0.05, -0.075]:
+			_box(ankle, Vector3(0.034, 0.004, 0.006), Vector3(0.0, _boot_top(z) + 0.001, z), _m_weapon)
 	if not _civil:
 		# Crans sous la semelle (visibles quand le pied se dresse).
 		for i in 6:
