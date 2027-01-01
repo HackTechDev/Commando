@@ -124,8 +124,7 @@ Tous les points prévus sont faits, ainsi que l'apnée à bulles et le canot arm
 
 Le grand aéroglisseur de débarquement (`Hovercraft`, `HovercraftModel`) a sa carte d'essai et sa mission (« Tête de pont »). Tous les points prévus sont faits (voir `CHANGELOG.md`). Pistes restantes :
 
-- **12.11 Aéroglisseur ennemi en patrouille côtière** : `HovercraftPatrol` fait sa ronde en mer (fait : 12.11 a) ; il ne voit ni ne tire encore.
-  - **b)** veille : projecteur la nuit, repérage d'un nageur en surface, d'un canot ou de l'aéroglisseur du joueur, alerte donnée à la côte (même règle que `BoatPatrol` et `Searchlight`) ;
+- **12.11 Aéroglisseur ennemi en patrouille côtière** : `HovercraftPatrol` fait sa ronde en mer et veille (faits : 12.11 a, b) ; il ne tire pas encore.
   - **c)** armement : tourelle et postes de rambarde qui tirent sur ce qu'il a repéré, missiles contre l'engin du joueur ;
   - **d)** débarquement à l'alerte : il vient s'échouer sur la plage la plus proche et met ses soldats à terre (le trajet de renfort existe déjà) ;
   - **e)** le neutraliser : dégâts localisés déjà en place côté joueur (jupe, hélices, incendie) à reporter sur lui ; charge posée sous la jupe par un plongeur ; l'aborder et le capturer à l'arrêt ;

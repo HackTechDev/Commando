@@ -10,6 +10,17 @@ extends Node3D
 ## Un obstacle qui surgit devant lui (un autre engin) : il cherche une autre
 ## route, ou attend que le passage se libère.
 ##
+## Veille (même règle que `BoatPatrol` de jour, que `Searchlight` de
+## nuit) : de jour, l'équipage voit devant lui (`SIGHT`, `HALF_ANGLE`) ; la
+## nuit, seulement dans la tache de son projecteur, qui balaie la mer
+## devant l'étrave. Tout près de la coque (`NEAR`), il voit de jour comme de
+## nuit. Il repère en `DETECT_TIME` s (de nuit, le temps du projecteur
+## fixe) un opérateur à découvert
+## (`Searchlight.exposed` : un nageur en surface, pas en plongée) ou un
+## engin du joueur sur l'eau (canot, vedette, aéroglisseur) : il s'arrête,
+## se tourne vers lui, le tient sous son projecteur `HOLD_TIME` s et donne
+## l'alerte à la côte (gardes à moins de `alert_radius` m).
+##
 ## Placer le nœud au niveau de la mer ; le tracé dans l'eau, assez loin des
 ## rives pour sa taille (74 × 33 m).
 ##
@@ -40,6 +51,23 @@ const LOOK_INTERVAL := 0.8
 const RETRY_TIME := 3.0
 ## Jupe : hauteur gagnée gonflée (m).
 const LIFT_HEIGHT := 0.6
+## Veille : vue de jour (m, depuis le milieu ; demi-angle en degrés devant
+## l'étrave), rayon tout autour de la coque (m), temps pour repérer (s),
+## temps passé à tenir ce qu'il a repéré (s).
+const SIGHT := 75.0
+const HALF_ANGLE := 45.0
+const NEAR := 8.0
+const DETECT_TIME := 1.5
+const HOLD_TIME := 12.0
+## Projecteur : position (repère de l'engin), distance de la tache à la
+## lanterne, rayon de la tache (m), arc balayé (degrés) et durée d'un aller
+## et retour (s).
+const LAMP := Vector3(10.0, HovercraftModel.DECK + HovercraftModel.BRIDGE_HEIGHT + 0.9, -15.0)
+const SPOT_REACH := 45.0
+const SPOT_RADIUS := 10.0
+const SWEEP := 70.0
+const SWEEP_PERIOD := 24.0
+const SPOTTED := "Repéré par l'aéroglisseur ennemi"
 
 @export var patrol_path: Path3D
 ## Vitesse de croisière (m/s).
@@ -47,6 +75,8 @@ const LIFT_HEIGHT := 0.6
 ## Halte à chaque point du tracé (s ; 0 : aucune).
 @export var halt_time: float = 6.0
 @export var hull_number: String = "317"
+## Rayon (m) dans lequel les gardes sont alertés quand il repère quelqu'un.
+@export var alert_radius: float = 150.0
 
 var model: HovercraftModel
 ## Point du tracé visé, sens de parcours (va-et-vient), halte restante (s).
@@ -63,6 +93,14 @@ var _look_left: float = 0.0
 var _retry_left: float = 0.0
 var _hull: VehiclePart
 var _spray: CPUParticles3D
+## Veille : temps passé en vue par cible (opérateur ou engin), ce qu'il
+## tient sous son projecteur et pour combien de temps (s).
+var _seen: Dictionary = {}
+var target: Node3D
+var hold_left: float = 0.0
+var _sweep_time: float = 0.0
+var _lamp_pivot: Node3D
+var _lamp: SpotLight3D
 
 
 func _enter_tree() -> void:
@@ -94,6 +132,7 @@ func _ready() -> void:
 	_hull.add_box(EnemyLandingCraft.hull_box())
 	_spray = EnemyLandingCraft.make_spray()
 	add_child(_spray)
+	_build_lamp()
 	model.running = true
 	_set_lift(1.0)
 	leg = _nearest_point()
@@ -103,7 +142,16 @@ func _ready() -> void:
 func _physics_process(delta: float) -> void:
 	if Engine.is_editor_hint():
 		return
-	_patrol(delta)
+	_watch(delta)
+	if hold_left > 0.0:
+		hold_left -= delta
+		_hold(delta)
+		if hold_left <= 0.0:
+			target = null
+			_plan_route()
+	else:
+		_patrol(delta)
+	_aim_lamp(delta)
 
 
 # --- Ronde ----------------------------------------------------------------------
@@ -259,6 +307,172 @@ func _set_lift(value: float) -> void:
 	global_position.y = _sea_y + value * LIFT_HEIGHT
 
 
+# --- Veille ---------------------------------------------------------------------
+
+## Lanterne sur le toit de la passerelle tribord, sur son pivot.
+func _build_lamp() -> void:
+	_lamp_pivot = Node3D.new()
+	_lamp_pivot.name = "LampPivot"
+	_lamp_pivot.position = LAMP
+	add_child(_lamp_pivot)
+	var steel := StandardMaterial3D.new()
+	steel.albedo_color = Color(0.25, 0.26, 0.27)
+	steel.roughness = 0.5
+	var foot := MeshInstance3D.new()
+	var post := CylinderMesh.new()
+	post.top_radius = 0.12
+	post.bottom_radius = 0.18
+	post.height = 0.9
+	post.radial_segments = 8
+	foot.mesh = post
+	foot.material_override = steel
+	foot.position = LAMP + Vector3.DOWN * 0.45
+	add_child(foot)
+	var can := MeshInstance3D.new()
+	can.name = "Lantern"
+	var body := CylinderMesh.new()
+	body.top_radius = 0.4
+	body.bottom_radius = 0.45
+	body.height = 0.8
+	body.radial_segments = 10
+	can.mesh = body
+	can.material_override = steel
+	can.rotation.x = PI * 0.5
+	_lamp_pivot.add_child(can)
+	_lamp = SpotLight3D.new()
+	_lamp.name = "Beam"
+	_lamp.light_color = Color(1.0, 0.96, 0.85)
+	_lamp.light_energy = 12.0
+	_lamp.spot_attenuation = 0.3
+	_lamp.shadow_enabled = false
+	_lamp.position = Vector3(0, 0, -0.45)
+	_lamp_pivot.add_child(_lamp)
+
+
+## Vrai la nuit : le projecteur est allumé.
+func lamp_on() -> bool:
+	return LevelRoot.is_night(self)
+
+
+## Centre de la tache du projecteur, sur la mer : sur ce qu'il tient, ou
+## balayant devant l'étrave.
+func spot_point() -> Vector3:
+	if hold_left > 0.0 and is_instance_valid(target):
+		return Vector3(target.global_position.x, _sea_y, target.global_position.z)
+	var angle := deg_to_rad(SWEEP * 0.5) * sin(_sweep_time * TAU / SWEEP_PERIOD)
+	var lamp := to_global(LAMP)
+	var ahead := (-global_basis.z).rotated(Vector3.UP, angle)
+	return Vector3(lamp.x, _sea_y, lamp.z) + ahead * SPOT_REACH
+
+
+func _aim_lamp(delta: float) -> void:
+	_sweep_time += delta
+	var lit := lamp_on()
+	_lamp.visible = lit
+	var spot := spot_point()
+	var from := _lamp_pivot.global_position
+	if from.distance_to(spot) > 1.0:
+		_lamp_pivot.look_at(spot, Vector3.UP)
+	_lamp.spot_range = from.distance_to(spot) + 8.0
+	_lamp.spot_angle = rad_to_deg(atan(SPOT_RADIUS / maxf(from.distance_to(spot), 1.0))) + 2.0
+
+
+## Distance (m) de `point` (monde) au bord de la coque, à plat.
+func hull_gap(point: Vector3) -> float:
+	var local := to_local(point)
+	var box := EnemyLandingCraft.hull_box()
+	return Vector2(maxf(absf(local.x) - box.end.x, 0.0), maxf(maxf(box.position.z - local.z, local.z - box.end.z), 0.0)).length()
+
+
+## Vrai si l'équipage voit `point` (monde), à `size` m près (rayon d'un
+## engin) : tout près de la coque ; de jour devant lui ; la nuit, dans la
+## tache du projecteur.
+func watches(point: Vector3, size: float = 0.0) -> bool:
+	if hull_gap(point) <= NEAR + size:
+		return true
+	if lamp_on():
+		var spot := spot_point()
+		return Vector2(point.x - spot.x, point.z - spot.z).length() <= SPOT_RADIUS + size
+	var to := Vector3(point.x - global_position.x, 0.0, point.z - global_position.z)
+	if to.length() > SIGHT + size:
+		return false
+	return (-global_basis.z).angle_to(to) <= deg_to_rad(HALF_ANGLE)
+
+
+## Ce qu'il peut repérer : opérateurs à découvert, engins du joueur sur
+## l'eau ; avec leur rayon (m).
+func _watch_targets() -> Dictionary:
+	var found: Dictionary = {}
+	for node in get_tree().get_nodes_in_group(&"commandos"):
+		var unit := node as Commando
+		if unit and Searchlight.exposed(unit):
+			found[unit] = 0.0
+	for node in get_tree().get_nodes_in_group(Sabre.GROUP):
+		var vehicle := node as Sabre
+		if vehicle == null or vehicle.is_wrecked:
+			continue
+		if Water.at(get_tree(), Vector3(vehicle.global_position.x, _sea_y, vehicle.global_position.z)) == null:
+			continue
+		var extent: Vector2 = vehicle.half_extent() if vehicle.has_method(&"half_extent") else Vector2(2.0, 3.0)
+		found[vehicle] = minf(extent.x, extent.y)
+	return found
+
+
+func _watch(delta: float) -> void:
+	var found := _watch_targets()
+	for thing: Node3D in _seen.keys():
+		if not is_instance_valid(thing) or not found.has(thing):
+			_seen.erase(thing)
+	for thing: Node3D in found:
+		var held: float = _seen.get(thing, 0.0)
+		if watches(thing.global_position, found[thing]):
+			held += delta
+			if held >= (Searchlight.DETECT_TIME if lamp_on() else DETECT_TIME):
+				held = 0.0
+				spot(thing)
+		else:
+			held = maxf(held - delta, 0.0)
+		_seen[thing] = held
+
+
+## Repère `thing` : il s'arrête, le tient sous son projecteur et donne
+## l'alerte à la côte.
+func spot(thing: Node3D) -> void:
+	var fresh := hold_left <= 0.0 or target != thing
+	hold_left = HOLD_TIME
+	target = thing
+	_route = PackedVector3Array()
+	Searchlight.raise_alarm(get_tree(), thing.global_position, alert_radius)
+	if not fresh:
+		return
+	for unit in _people_of(thing):
+		unit.flash_message(SPOTTED)
+
+
+## Opérateurs concernés : lui-même, ou ceux à bord de l'engin.
+func _people_of(thing: Node3D) -> Array[Commando]:
+	var people: Array[Commando] = []
+	if thing is Commando:
+		people.append(thing as Commando)
+	else:
+		for node in get_tree().get_nodes_in_group(&"commandos"):
+			var unit := node as Commando
+			if unit and unit.riding == thing:
+				people.append(unit)
+	return people
+
+
+## Il tient ce qu'il a repéré : arrêté, tourné vers lui.
+func _hold(delta: float) -> void:
+	_coast(delta)
+	if not is_instance_valid(target):
+		return
+	var to := _flat(target.global_position) - _flat(global_position)
+	if to.length() > 1.0:
+		var turn := (-global_basis.z).signed_angle_to(to.normalized(), Vector3.UP)
+		rotation.y += clampf(turn, -TURN_RATE * delta, TURN_RATE * delta)
+
+
 # --- Dégâts ---------------------------------------------------------------------
 
 ## Balle : la coque l'arrête (dégâts localisés : 12.11 e).
@@ -274,7 +488,7 @@ func blast(_at: Vector3, _radius: float) -> void:
 # --- Sauvegarde -----------------------------------------------------------------
 
 func save_state() -> Dictionary:
-	return {"leg": leg, "direction": direction, "halt": halt_left, "speed": current_speed,
+	return {"leg": leg, "direction": direction, "halt": halt_left, "speed": current_speed, "sweep": _sweep_time,
 		"at": [global_position.x, global_position.z, rotation.y]}
 
 
@@ -283,6 +497,12 @@ func load_state(data: Dictionary) -> void:
 	direction = data.get("direction", direction)
 	halt_left = data.get("halt", 0.0)
 	current_speed = data.get("speed", 0.0)
+	_sweep_time = data.get("sweep", 0.0)
+	# Ce qu'il tenait n'est pas gardé : il reprend sa ronde et le repérera
+	# de nouveau.
+	hold_left = 0.0
+	target = null
+	_seen.clear()
 	var at: Array = data.get("at", [])
 	if at.size() == 3:
 		global_position = Vector3(at[0], global_position.y, at[1])

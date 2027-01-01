@@ -64,3 +64,75 @@ func test_patrol_state_is_saved() -> void:
 	assert_eq(patrol.leg, 2)
 	assert_eq(patrol.direction, -1)
 	assert_almost_eq(patrol.global_position.x, float(data["at"][0]), 0.01)
+
+
+## Opérateur loin de la mer, sur la plage.
+func _send_away(unit: Commando) -> void:
+	unit.global_position = Vector3(-150, 0, -150)
+
+
+func _stop(patrol: HovercraftPatrol) -> void:
+	patrol.speed = 0.0
+	patrol.halt_time = 0.0
+	patrol.current_speed = 0.0
+
+
+func test_day_watch_spots_a_swimmer_ahead_and_alerts_the_coast() -> void:
+	await load_level(MAP)
+	var patrol := _patrol()
+	_stop(patrol)
+	var alpha := node("Units/Alpha") as Commando
+	var guard := (load("res://scenes/enemies/enemy.tscn") as PackedScene).instantiate() as Enemy
+	get_tree().current_scene.add_child(guard)
+	guard.global_position = Vector3(0, 0, 10)
+	for unit_name: String in ["Bravo", "Charlie"]:
+		_send_away(node("Units/" + unit_name) as Commando)
+	alpha.global_position = patrol.global_position - patrol.global_basis.z * 60.0
+	alpha.global_position.y = 0.0
+	await frames(10)
+	assert_true(alpha.is_swimming())
+	assert_false(patrol.lamp_on(), "de jour, projecteur éteint")
+	assert_true(patrol.watches(alpha.global_position), "devant lui, à portée")
+	var frame := await frames_until(func() -> bool: return patrol.target == alpha, 240)
+	assert_gt(frame, -1, "nageur repéré")
+	assert_gt(patrol.hold_left, 0.0, "il le tient")
+	assert_ne(guard.state, Enemy.State.PATROL, "garde de la côte alerté")
+
+
+func test_day_watch_misses_what_is_behind() -> void:
+	await load_level(MAP)
+	var patrol := _patrol()
+	_stop(patrol)
+	var alpha := node("Units/Alpha") as Commando
+	alpha.global_position = patrol.global_position + patrol.global_basis.z * 70.0
+	alpha.global_position.y = 0.0
+	await frames(10)
+	assert_false(patrol.watches(alpha.global_position), "derrière lui, loin de la coque")
+	assert_true(patrol.watches(patrol.global_position + patrol.global_basis.x * (HovercraftModel.HALF_BEAM + 3.0)), "tout près du flanc")
+
+
+func test_night_watch_sees_only_in_the_spot() -> void:
+	await load_level(MAP)
+	var patrol := _patrol()
+	(get_tree().current_scene as LevelRoot).night = true
+	_stop(patrol)
+	assert_true(patrol.lamp_on(), "la nuit, projecteur allumé")
+	var ahead := patrol.global_position - patrol.global_basis.z * 60.0
+	var spot := patrol.spot_point()
+	assert_true(patrol.watches(spot), "dans la tache")
+	assert_false(patrol.watches(spot + patrol.global_basis.x * (HovercraftPatrol.SPOT_RADIUS + 12.0)), "à côté de la tache, rien")
+	assert_false(patrol.watches(ahead + patrol.global_basis.x * 30.0), "devant mais dans le noir")
+
+
+func test_player_craft_on_the_water_is_spotted() -> void:
+	await load_level(MAP)
+	var patrol := _patrol()
+	_stop(patrol)
+	var hovercraft := node("NavigationRegion3D/Hovercraft") as Hovercraft
+	for unit_name: String in ["Alpha", "Bravo", "Charlie"]:
+		_send_away(node("Units/" + unit_name) as Commando)
+	hovercraft.global_position = patrol.global_position - patrol.global_basis.z * 80.0
+	await frames(2)
+	assert_not_null(Water.at(get_tree(), hovercraft.global_position))
+	var frame := await frames_until(func() -> bool: return patrol.target == hovercraft, 240)
+	assert_gt(frame, -1, "aéroglisseur du joueur repéré")

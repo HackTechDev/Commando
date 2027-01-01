@@ -4214,3 +4214,8 @@
 - `HovercraftPatrol` : aéroglisseur ennemi (livrée sable, numéro de coque `hull_number`) qui rejoint l'un après l'autre les points de son tracé `patrol_path`, en boucle (tracé fermé) ou en va-et-vient, avec une halte de `halt_time` s à chacun. Il reste sur l'eau et contourne ce qui barre la ligne droite (`CraftRoute`, rayon 19 m) ; un engin qui surgit devant lui : autre route, ou il attend. Inertie : il accélère et freine lentement, freine de loin avant une halte, pivote sur place avant un virage serré. Jupe gonflée, embruns, rampe relevée. Sa position est dans la sauvegarde rapide.
 - Carte d'essai de l'aéroglisseur : une patrouille en va-et-vient au large.
 - `EnemyLandingCraft.hull_box` et `make_spray` partagés avec la patrouille.
+
+## Aéroglisseur ennemi en patrouille : veille (12.11 b)
+
+- De jour, l'équipage voit devant l'étrave (75 m, 45° de part et d'autre) ; la nuit, seulement dans la tache de son projecteur (toit de la passerelle tribord), qui balaie la mer devant lui (70° en 24 s, tache de 10 m à 45 m) ; tout près de la coque (8 m), de jour comme de nuit.
+- Il repère un opérateur à découvert (`Searchlight.exposed` : nageur en surface, plongeur qui laisse des bulles, pas celui au recycleur) ou un engin du joueur sur l'eau (canot, vedette, aéroglisseur) en 1,5 s (de nuit 0,8 s, comme le projecteur fixe). Il s'arrête, se tourne vers lui, le tient sous son projecteur 12 s et donne l'alerte à la côte (gardes à moins de `alert_radius`, 150 m). Le message « Repéré par l'aéroglisseur ennemi » s'affiche sur l'opérateur, ou sur ceux à bord de l'engin.
