@@ -750,3 +750,7 @@ Voie intermédiaire entre les pièces rigides et un modèle animé dans Blender 
 - Un os d'aide par genou et par coude, posé sur la jointure, prend la moitié de la rotation du segment du bas (interpolation sphérique, recalculée avant la recopie des poses, comme le milieu du cou). Poids autour de la jointure : (1 - s)² pour le haut, 2s(1 - s) pour l'os d'aide, s² pour le bas, fondus sur 8 cm de part et d'autre. À 100° de pliure, le pli garde environ 80 % de son épaisseur au lieu de 60 %.
 - Pas de formes correctives : il faudrait les sculpter pour chaque corpulence et chaque membre.
 
+## Clavicules et trapèzes
+
+- Clavicules : deux bosses allongées par côté sur le devant du torse, creux dessous et entre elles (plus discrètes chez une femme). Trapèzes : bosses en haut du dos et entre les omoplates, pente cou-épaule un peu élargie dans les sections du torse. Le gilet, le sac et les pièces posées sur le torse lisent ces mêmes sections : aucun ajustement de l'équipement.
+

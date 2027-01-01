@@ -10,7 +10,6 @@ Pistes numérotées pour rendre le corps des opérateurs (et des soldats, VIP et
 
 ## 1. Dans le code actuel
 
-- **1.2 Formes anatomiques du torse** : clavicules et trapèzes plus marqués (les reliefs des membres sont faits).
 - **1.4 Matériaux** : diffusion sous la peau, rugosité variable (usure, salissure aux genoux et aux coudes), occlusion ambiante dans les creux.
 
 ## 2. Vêtements modélisés

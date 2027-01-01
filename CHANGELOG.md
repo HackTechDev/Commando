@@ -4067,3 +4067,7 @@
 ## Pliures des genoux et des coudes
 
 - Os d'aide au genou et au coude (moitié de la rotation du bas) : la jambe et le bras pliés gardent leur volume au lieu de se pincer. Le squelette compte 34 os par soldat (point 1.3 de `MODEL_OPERATOR.md`).
+
+## Clavicules et trapèzes
+
+- Clavicules marquées sous la base du cou, creux dessous ; trapèzes plus pleins en haut du dos et sur la pente cou-épaule (point 1.2 de `MODEL_OPERATOR.md`).
