@@ -873,3 +873,7 @@ Voie intermédiaire entre les pièces rigides et un modèle animé dans Blender 
 
 - `LowPoly.block(size, bevel, taper)` : bloc chanfreiné (6 faces, 12 biseaux, 8 coins), haut resserré de `taper`. `_padded` l'utilise avec un biseau de 22 % de la plus petite dimension (2 à 14 mm) ; sous 12 mm d'épaisseur (écussons, sangles, rabats fins), simple boîte.
 - Gilet porte-plaques, harnais de reconnaissance, harnais des ennemis, sacs et ceinturon de reconnaissance passent par `_padded`. Plaques : 6 colonnes au lieu de 12, ombrage plat partout (les tranches étaient lissées).
+
+## Armes en low poly
+
+- `_part` : `LowPoly.block` avec un biseau de 20 % de la plus petite dimension (1,5 à 8 mm) ; sous 1 cm (dents de rail, verres, fentes, pontets), simple boîte. `_tube` et `_barrel` : cylindres à six pans. Tailles et placements inchangés : les prises en main et les animations restent valables.

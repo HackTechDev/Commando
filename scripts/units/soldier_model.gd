@@ -3754,15 +3754,15 @@ func _build_sidearm(leg: Node3D) -> void:
 		return
 	if _sidearm_built:
 		# Arme en main : holster vide.
-		_box(holster, Vector3(0.05, 0.20, 0.12), Vector3(0.115, -0.20, 0.0), _m_gear)
+		_part(holster, Vector3(0.05, 0.20, 0.12), Vector3(0.115, -0.20, 0.0), _m_gear)
 		return
 	if kind == &"machine_pistol":
-		_box(holster, Vector3(0.06, 0.24, 0.13), Vector3(0.12, -0.21, 0.0), _m_gear)
-		_box(holster, Vector3(0.04, 0.09, 0.13), Vector3(0.125, -0.06, 0.02), _m_weapon)
-		_box(holster, Vector3(0.025, 0.07, 0.03), Vector3(0.125, -0.02, 0.05), _m_weapon)
+		_part(holster, Vector3(0.06, 0.24, 0.13), Vector3(0.12, -0.21, 0.0), _m_gear)
+		_part(holster, Vector3(0.04, 0.09, 0.13), Vector3(0.125, -0.06, 0.02), _m_weapon)
+		_part(holster, Vector3(0.025, 0.07, 0.03), Vector3(0.125, -0.02, 0.05), _m_weapon)
 		return
-	_box(holster, Vector3(0.05, 0.20, 0.12), Vector3(0.115, -0.20, 0.0), _m_gear)
-	_box(holster, Vector3(0.035, 0.07, 0.10), Vector3(0.12, -0.07, 0.02), _m_weapon)
+	_part(holster, Vector3(0.05, 0.20, 0.12), Vector3(0.115, -0.20, 0.0), _m_gear)
+	_part(holster, Vector3(0.035, 0.07, 0.10), Vector3(0.12, -0.07, 0.02), _m_weapon)
 
 
 ## Vrai si l'opérateur porte l'accessoire `accessory` (toujours, sans profil).
@@ -5703,7 +5703,7 @@ static func weapon_prop(kind: StringName) -> Node3D:
 ## les mains. Renvoie la position (z) de la bouche du canon.
 func _build_weapon(rifle: Node3D, kind: StringName) -> float:
 	rifle.name = "Rifle"
-	var grip := _box(rifle, Vector3(0.035, 0.10, 0.045), Vector3(0.0, -0.045, 0.04), _m_weapon)
+	var grip := _part(rifle, Vector3(0.035, 0.10, 0.045), Vector3(0.0, -0.045, 0.04), _m_weapon)
 	grip.rotation.x = deg_to_rad(18.0)
 	match kind:
 		&"hk45":
@@ -5711,63 +5711,63 @@ func _build_weapon(rifle: Node3D, kind: StringName) -> float:
 		&"pistol", &"machine_pistol":
 			# Tenue à deux mains : la poignée sert de repère, comme pour les fusils.
 			var long := kind == &"machine_pistol"
-			_box(rifle, Vector3(0.032, 0.05, 0.2 if long else 0.17), Vector3(0.0, 0.03, -0.05), _m_weapon)
-			_rifle_mag = _box(rifle, Vector3(0.024, 0.2 if long else 0.08, 0.035), Vector3(0.0, -0.08 if long else -0.05, 0.04), _m_weapon)
+			_part(rifle, Vector3(0.032, 0.05, 0.2 if long else 0.17), Vector3(0.0, 0.03, -0.05), _m_weapon)
+			_rifle_mag = _part(rifle, Vector3(0.024, 0.2 if long else 0.08, 0.035), Vector3(0.0, -0.08 if long else -0.05, 0.04), _m_weapon)
 			_rifle_mag.rotation.x = deg_to_rad(18.0)
 			if long:
 				return -0.17
-			var can := _cylinder(rifle, 0.017, 0.14, Vector3(0.0, 0.035, -0.21), _m_weapon)
+			var can := _tube(rifle, 0.017, 0.14, Vector3(0.0, 0.035, -0.21), _m_weapon)
 			can.rotation.x = PI / 2.0
 			return -0.28
 		&"smg":
-			_box(rifle, Vector3(0.045, 0.085, 0.26), Vector3(0.0, 0.04, -0.04), _m_weapon)
+			_part(rifle, Vector3(0.045, 0.085, 0.26), Vector3(0.0, 0.04, -0.04), _m_weapon)
 			for side: float in [-1.0, 1.0]:
-				_box(rifle, Vector3(0.012, 0.012, 0.18), Vector3(0.015 * side, 0.05, 0.16), _m_weapon)
-			_box(rifle, Vector3(0.045, 0.08, 0.02), Vector3(0.0, 0.03, 0.25), _m_gear)
-			_rifle_mag = _box(rifle, Vector3(0.028, 0.15, 0.045), Vector3(0.0, -0.07, -0.12), _m_weapon)
+				_part(rifle, Vector3(0.012, 0.012, 0.18), Vector3(0.015 * side, 0.05, 0.16), _m_weapon)
+			_part(rifle, Vector3(0.045, 0.08, 0.02), Vector3(0.0, 0.03, 0.25), _m_gear)
+			_rifle_mag = _part(rifle, Vector3(0.028, 0.15, 0.045), Vector3(0.0, -0.07, -0.12), _m_weapon)
 			_rifle_mag.rotation.x = -0.25
 			# Silencieux intégré, qui sert de garde-main.
-			var body := _cylinder(rifle, 0.027, 0.34, Vector3(0.0, 0.045, -0.33), _m_weapon)
+			var body := _tube(rifle, 0.027, 0.34, Vector3(0.0, 0.045, -0.33), _m_weapon)
 			body.rotation.x = PI / 2.0
-			_box(rifle, Vector3(0.035, 0.04, 0.06), Vector3(0.0, 0.11, -0.04), _m_weapon)
-			_box(rifle, Vector3(0.025, 0.025, 0.005), Vector3(0.0, 0.112, -0.072), _m_lens)
+			_part(rifle, Vector3(0.035, 0.04, 0.06), Vector3(0.0, 0.11, -0.04), _m_weapon)
+			_part(rifle, Vector3(0.025, 0.025, 0.005), Vector3(0.0, 0.112, -0.072), _m_lens)
 			return -0.52
 		&"dmr":
-			_box(rifle, Vector3(0.048, 0.085, 0.32), Vector3(0.0, 0.04, -0.05), _m_weapon)
-			_box(rifle, Vector3(0.045, 0.09, 0.24), Vector3(0.0, 0.03, 0.2), _m_weapon)
-			_box(rifle, Vector3(0.04, 0.03, 0.12), Vector3(0.0, 0.085, 0.17), _m_weapon)
-			_box(rifle, Vector3(0.05, 0.11, 0.03), Vector3(0.0, 0.02, 0.33), _m_gear)
-			_rifle_mag = _box(rifle, Vector3(0.03, 0.1, 0.065), Vector3(0.0, -0.055, -0.09), _m_weapon)
+			_part(rifle, Vector3(0.048, 0.085, 0.32), Vector3(0.0, 0.04, -0.05), _m_weapon)
+			_part(rifle, Vector3(0.045, 0.09, 0.24), Vector3(0.0, 0.03, 0.2), _m_weapon)
+			_part(rifle, Vector3(0.04, 0.03, 0.12), Vector3(0.0, 0.085, 0.17), _m_weapon)
+			_part(rifle, Vector3(0.05, 0.11, 0.03), Vector3(0.0, 0.02, 0.33), _m_gear)
+			_rifle_mag = _part(rifle, Vector3(0.03, 0.1, 0.065), Vector3(0.0, -0.055, -0.09), _m_weapon)
 			_rifle_mag.rotation.x = deg_to_rad(-8.0)
-			_box(rifle, Vector3(0.052, 0.065, 0.42), Vector3(0.0, 0.045, -0.41), _m_gear)
-			var barrel := _cylinder(rifle, 0.011, 0.24, Vector3(0.0, 0.045, -0.74), _m_weapon)
+			_part(rifle, Vector3(0.052, 0.065, 0.42), Vector3(0.0, 0.045, -0.41), _m_gear)
+			var barrel := _tube(rifle, 0.011, 0.24, Vector3(0.0, 0.045, -0.74), _m_weapon)
 			barrel.rotation.x = PI / 2.0
-			var brake := _cylinder(rifle, 0.017, 0.06, Vector3(0.0, 0.045, -0.86), _m_weapon)
+			var brake := _tube(rifle, 0.017, 0.06, Vector3(0.0, 0.045, -0.86), _m_weapon)
 			brake.rotation.x = PI / 2.0
 			# Lunette et ses colliers.
-			var scope := _cylinder(rifle, 0.024, 0.26, Vector3(0.0, 0.13, -0.07), _m_weapon)
+			var scope := _tube(rifle, 0.024, 0.26, Vector3(0.0, 0.13, -0.07), _m_weapon)
 			scope.name = "Scope"
 			scope.rotation.x = PI / 2.0
-			var bell := _cylinder(rifle, 0.032, 0.05, Vector3(0.0, 0.13, -0.21), _m_weapon)
+			var bell := _tube(rifle, 0.032, 0.05, Vector3(0.0, 0.13, -0.21), _m_weapon)
 			bell.rotation.x = PI / 2.0
-			var lens := _cylinder(rifle, 0.027, 0.005, Vector3(0.0, 0.13, -0.237), _m_lens)
+			var lens := _tube(rifle, 0.027, 0.005, Vector3(0.0, 0.13, -0.237), _m_lens)
 			lens.rotation.x = PI / 2.0
 			for z: float in [-0.13, 0.0]:
-				_box(rifle, Vector3(0.03, 0.05, 0.02), Vector3(0.0, 0.095, z), _m_weapon)
+				_part(rifle, Vector3(0.03, 0.05, 0.02), Vector3(0.0, 0.095, z), _m_weapon)
 			# Bipied replié.
 			for side: float in [-1.0, 1.0]:
-				_box(rifle, Vector3(0.01, 0.01, 0.18), Vector3(0.016 * side, 0.0, -0.5), _m_weapon)
+				_part(rifle, Vector3(0.01, 0.01, 0.18), Vector3(0.016 * side, 0.0, -0.5), _m_weapon)
 			return -0.89
 		&"shotgun":
-			_box(rifle, Vector3(0.05, 0.09, 0.26), Vector3(0.0, 0.04, -0.03), _m_weapon)
-			_box(rifle, Vector3(0.04, 0.08, 0.22), Vector3(0.0, 0.03, 0.19), _m_weapon)
-			_box(rifle, Vector3(0.05, 0.11, 0.03), Vector3(0.0, 0.02, 0.31), _m_gear)
-			_rifle_mag = _box(rifle, Vector3(0.035, 0.13, 0.07), Vector3(0.0, -0.07, -0.08), _m_weapon)
-			var barrel := _cylinder(rifle, 0.018, 0.45, Vector3(0.0, 0.06, -0.38), _m_weapon)
+			_part(rifle, Vector3(0.05, 0.09, 0.26), Vector3(0.0, 0.04, -0.03), _m_weapon)
+			_part(rifle, Vector3(0.04, 0.08, 0.22), Vector3(0.0, 0.03, 0.19), _m_weapon)
+			_part(rifle, Vector3(0.05, 0.11, 0.03), Vector3(0.0, 0.02, 0.31), _m_gear)
+			_rifle_mag = _part(rifle, Vector3(0.035, 0.13, 0.07), Vector3(0.0, -0.07, -0.08), _m_weapon)
+			var barrel := _tube(rifle, 0.018, 0.45, Vector3(0.0, 0.06, -0.38), _m_weapon)
 			barrel.rotation.x = PI / 2.0
-			_box(rifle, Vector3(0.055, 0.06, 0.18), Vector3(0.0, 0.025, -0.34), _m_gear)
-			_box(rifle, Vector3(0.012, 0.02, 0.012), Vector3(0.0, 0.085, -0.58), _m_weapon)
-			_box(rifle, Vector3(0.03, 0.025, 0.015), Vector3(0.0, 0.1, 0.0), _m_weapon)
+			_part(rifle, Vector3(0.055, 0.06, 0.18), Vector3(0.0, 0.025, -0.34), _m_gear)
+			_part(rifle, Vector3(0.012, 0.02, 0.012), Vector3(0.0, 0.085, -0.58), _m_weapon)
+			_part(rifle, Vector3(0.03, 0.025, 0.015), Vector3(0.0, 0.1, 0.0), _m_weapon)
 			return -0.61
 	match kind:
 		&"pump_shotgun":
@@ -5788,40 +5788,40 @@ func _build_weapon(rifle: Node3D, kind: StringName) -> float:
 		# Fusil d'assaut des ennemis : crosse et garde-main en bois, chargeur
 		# courbe, frein de bouche, sans optique.
 		var wood := _mat(Color(0.36, 0.2, 0.1), 0.7)
-		_box(rifle, Vector3(0.045, 0.075, 0.3), Vector3(0.0, 0.04, -0.05), _m_weapon)
-		var stock := _box(rifle, Vector3(0.038, 0.08, 0.24), Vector3(0.0, 0.0, 0.2), wood)
+		_part(rifle, Vector3(0.045, 0.075, 0.3), Vector3(0.0, 0.04, -0.05), _m_weapon)
+		var stock := _part(rifle, Vector3(0.038, 0.08, 0.24), Vector3(0.0, 0.0, 0.2), wood)
 		stock.rotation.x = deg_to_rad(-6.0)
-		_box(rifle, Vector3(0.05, 0.065, 0.24), Vector3(0.0, 0.035, -0.33), wood)
+		_part(rifle, Vector3(0.05, 0.065, 0.24), Vector3(0.0, 0.035, -0.33), wood)
 		var curved := _pivot(rifle, Vector3(0.0, -0.01, -0.09), "Magazine")
 		for i in 3:
-			var piece := _box(curved, Vector3(0.028, 0.065, 0.055), Vector3(0.0, -0.03 - 0.055 * i, -0.012 * i * i), _m_weapon)
+			var piece := _part(curved, Vector3(0.028, 0.065, 0.055), Vector3(0.0, -0.03 - 0.055 * i, -0.012 * i * i), _m_weapon)
 			piece.rotation.x = -0.2 * i
 		_rifle_mag = curved
-		var gas := _cylinder(rifle, 0.012, 0.22, Vector3(0.0, 0.075, -0.36), _m_weapon)
+		var gas := _tube(rifle, 0.012, 0.22, Vector3(0.0, 0.075, -0.36), _m_weapon)
 		gas.rotation.x = PI / 2.0
-		var muzzle := _cylinder(rifle, 0.012, 0.22, Vector3(0.0, 0.04, -0.56), _m_weapon)
+		var muzzle := _tube(rifle, 0.012, 0.22, Vector3(0.0, 0.04, -0.56), _m_weapon)
 		muzzle.rotation.x = PI / 2.0
-		var brake := _cylinder(rifle, 0.017, 0.05, Vector3(0.0, 0.04, -0.68), _m_weapon)
+		var brake := _tube(rifle, 0.017, 0.05, Vector3(0.0, 0.04, -0.68), _m_weapon)
 		brake.rotation.x = PI / 2.0
-		_box(rifle, Vector3(0.01, 0.04, 0.012), Vector3(0.0, 0.07, -0.64), _m_weapon)
+		_part(rifle, Vector3(0.01, 0.04, 0.012), Vector3(0.0, 0.07, -0.64), _m_weapon)
 		return -0.71
 	# Carabine à silencieux.
-	_box(rifle, Vector3(0.045, 0.08, 0.30), Vector3(0.0, 0.04, -0.05), _m_weapon)      # boîtier
-	_box(rifle, Vector3(0.04, 0.065, 0.20), Vector3(0.0, 0.035, 0.19), _m_weapon)     # crosse
-	_box(rifle, Vector3(0.045, 0.10, 0.03), Vector3(0.0, 0.02, 0.30), _m_gear)        # plaque de couche
-	var mag := _box(rifle, Vector3(0.03, 0.17, 0.06), Vector3(0.0, -0.08, -0.09), _m_weapon)
+	_part(rifle, Vector3(0.045, 0.08, 0.30), Vector3(0.0, 0.04, -0.05), _m_weapon)      # boîtier
+	_part(rifle, Vector3(0.04, 0.065, 0.20), Vector3(0.0, 0.035, 0.19), _m_weapon)     # crosse
+	_part(rifle, Vector3(0.045, 0.10, 0.03), Vector3(0.0, 0.02, 0.30), _m_gear)        # plaque de couche
+	var mag := _part(rifle, Vector3(0.03, 0.17, 0.06), Vector3(0.0, -0.08, -0.09), _m_weapon)
 	mag.rotation.x = deg_to_rad(-12.0)
 	_rifle_mag = mag
-	_box(rifle, Vector3(0.05, 0.06, 0.27), Vector3(0.0, 0.045, -0.335), _m_gear)      # garde-main
-	_box(rifle, Vector3(0.025, 0.07, 0.035), Vector3(0.0, -0.01, -0.36), _m_weapon)   # poignée avant
-	var barrel := _cylinder(rifle, 0.012, 0.12, Vector3(0.0, 0.045, -0.52), _m_weapon)
+	_part(rifle, Vector3(0.05, 0.06, 0.27), Vector3(0.0, 0.045, -0.335), _m_gear)      # garde-main
+	_part(rifle, Vector3(0.025, 0.07, 0.035), Vector3(0.0, -0.01, -0.36), _m_weapon)   # poignée avant
+	var barrel := _tube(rifle, 0.012, 0.12, Vector3(0.0, 0.045, -0.52), _m_weapon)
 	barrel.rotation.x = PI / 2.0
-	var suppressor := _cylinder(rifle, 0.023, 0.19, Vector3(0.0, 0.045, -0.65), _m_weapon)
+	var suppressor := _tube(rifle, 0.023, 0.19, Vector3(0.0, 0.045, -0.65), _m_weapon)
 	suppressor.rotation.x = PI / 2.0
 	# Viseur point rouge et lampe.
-	_box(rifle, Vector3(0.04, 0.05, 0.08), Vector3(0.0, 0.115, -0.05), _m_weapon)
-	_box(rifle, Vector3(0.03, 0.03, 0.005), Vector3(0.0, 0.118, -0.092), _m_lens)
-	_box(rifle, Vector3(0.03, 0.03, 0.09), Vector3(0.042, 0.05, -0.40), _m_weapon)
+	_part(rifle, Vector3(0.04, 0.05, 0.08), Vector3(0.0, 0.115, -0.05), _m_weapon)
+	_part(rifle, Vector3(0.03, 0.03, 0.005), Vector3(0.0, 0.118, -0.092), _m_lens)
+	_part(rifle, Vector3(0.03, 0.03, 0.09), Vector3(0.042, 0.05, -0.40), _m_weapon)
 	return -0.77
 
 
@@ -5835,24 +5835,24 @@ func _build_launcher(rifle: Node3D, primary: StringName) -> void:
 	var launcher := _pivot(rifle, Vector3(0.0, -0.035, -0.37), "Launcher")
 	_barrel(launcher, 0.024, 0.25, Vector3.ZERO, _m_weapon)
 	_barrel(launcher, 0.017, 0.006, Vector3(0.0, 0.0, -0.126), _m_lens)
-	_box(launcher, Vector3(0.05, 0.05, 0.1), Vector3(0.0, 0.005, 0.15), _m_weapon)
-	_box(launcher, Vector3(0.012, 0.035, 0.05), Vector3(0.0, -0.035, 0.17), _m_weapon)
+	_part(launcher, Vector3(0.05, 0.05, 0.1), Vector3(0.0, 0.005, 0.15), _m_weapon)
+	_part(launcher, Vector3(0.012, 0.035, 0.05), Vector3(0.0, -0.035, 0.17), _m_weapon)
 	# Rail de fixation sous le garde-main.
-	_box(launcher, Vector3(0.03, 0.02, 0.2), Vector3(0.0, 0.03, 0.02), _m_gear)
+	_part(launcher, Vector3(0.03, 0.02, 0.2), Vector3(0.0, 0.03, 0.02), _m_gear)
 
 
 ## HK45 : pistolet .45 plus massif, long silencieux, lampe tactique sous le
 ## canon (`_lamp`, allumée par `lamp_on`).
 func _build_hk45(rifle: Node3D) -> float:
-	_box(rifle, Vector3(0.036, 0.055, 0.19), Vector3(0.0, 0.03, -0.06), _m_weapon)
-	_rifle_mag = _box(rifle, Vector3(0.026, 0.09, 0.038), Vector3(0.0, -0.055, 0.04), _m_weapon)
+	_part(rifle, Vector3(0.036, 0.055, 0.19), Vector3(0.0, 0.03, -0.06), _m_weapon)
+	_rifle_mag = _part(rifle, Vector3(0.026, 0.09, 0.038), Vector3(0.0, -0.055, 0.04), _m_weapon)
 	_rifle_mag.rotation.x = deg_to_rad(18.0)
 	# Pontet.
-	_box(rifle, Vector3(0.01, 0.012, 0.05), Vector3(0.0, -0.025, -0.01), _m_weapon)
+	_part(rifle, Vector3(0.01, 0.012, 0.05), Vector3(0.0, -0.025, -0.01), _m_weapon)
 	_barrel(rifle, 0.02, 0.17, Vector3(0.0, 0.035, -0.24), _m_weapon)
 	# Lampe : corps, verre, et la lumière elle-même.
-	_box(rifle, Vector3(0.032, 0.03, 0.07), Vector3(0.0, -0.012, -0.12), _m_weapon)
-	_box(rifle, Vector3(0.026, 0.024, 0.004), Vector3(0.0, -0.012, -0.157), _m_lens)
+	_part(rifle, Vector3(0.032, 0.03, 0.07), Vector3(0.0, -0.012, -0.12), _m_weapon)
+	_part(rifle, Vector3(0.026, 0.024, 0.004), Vector3(0.0, -0.012, -0.157), _m_lens)
 	_lamp = SpotLight3D.new()
 	_lamp.name = "Lamp"
 	_lamp.position = Vector3(0.0, -0.012, -0.16)
@@ -5875,20 +5875,36 @@ func _build_thermal_scope(rifle: Node3D, primary: StringName) -> void:
 		return
 	var front := primary in [&"dmr", &"hecate", &"hk417", &"mgl"]
 	var scope := _pivot(rifle, Vector3(0.0, 0.135, -0.33 if front else -0.08), "ThermalScope")
-	_box(scope, Vector3(0.055, 0.06, 0.13), Vector3.ZERO, _m_weapon)
+	_part(scope, Vector3(0.055, 0.06, 0.13), Vector3.ZERO, _m_weapon)
 	_barrel(scope, 0.03, 0.04, Vector3(0.0, 0.0, -0.085), _m_weapon)
 	_barrel(scope, 0.026, 0.005, Vector3(0.0, 0.0, -0.106), _m_lens)
 	if not front:
 		_barrel(scope, 0.018, 0.04, Vector3(0.0, 0.005, 0.085), _m_gear)
 	# Pied de fixation sur le rail.
-	_box(scope, Vector3(0.035, 0.03, 0.06), Vector3(0.0, -0.04, 0.0), _m_weapon)
+	_part(scope, Vector3(0.035, 0.03, 0.06), Vector3(0.0, -0.04, 0.0), _m_weapon)
 
 
-## Cylindre couché le long du canon (axe Z de l'arme).
+## Cylindre couché le long du canon (axe Z de l'arme), à six pans.
 func _barrel(rifle: Node3D, radius: float, length: float, at: Vector3, material: Material) -> MeshInstance3D:
-	var tube := _cylinder(rifle, radius, length, at, material)
+	var tube := _tube(rifle, radius, length, at, material)
 	tube.rotation.x = PI / 2.0
 	return tube
+
+
+## Tube d'arme (canon, silencieux, lunette) : cylindre à six pans, facture
+## low poly.
+func _tube(parent: Node3D, radius: float, height: float, at: Vector3, material: Material) -> MeshInstance3D:
+	return _mesh(parent, LowPoly.frustum(radius, radius, height, 6), at, material)
+
+
+## Pièce d'arme (carcasse, crosse, chargeur, garde-main) : bloc aux arêtes
+## finement chanfreinées ; trop mince (dents de rail, verres, fentes),
+## une simple boîte.
+func _part(parent: Node3D, size: Vector3, at: Vector3, material: Material) -> MeshInstance3D:
+	var thinnest := minf(size.x, minf(size.y, size.z))
+	if thinnest < 0.01:
+		return _box(parent, size, at, material)
+	return _mesh(parent, LowPoly.block(size, clampf(thinnest * 0.2, 0.0015, 0.008)), at, material)
 
 
 ## Fusil à pompe : crosse et garde-main noirs, long canon, magasin tubulaire
@@ -5896,28 +5912,28 @@ func _barrel(rifle: Node3D, radius: float, length: float, at: Vector3, material:
 ## chaque tir.
 func _build_pump_shotgun(rifle: Node3D) -> float:
 	var furniture := _mat(Color(0.12, 0.12, 0.11), 0.85)
-	_box(rifle, Vector3(0.048, 0.085, 0.22), Vector3(0.0, 0.045, -0.06), _m_weapon)
-	var stock := _box(rifle, Vector3(0.04, 0.085, 0.26), Vector3(0.0, 0.015, 0.18), furniture)
+	_part(rifle, Vector3(0.048, 0.085, 0.22), Vector3(0.0, 0.045, -0.06), _m_weapon)
+	var stock := _part(rifle, Vector3(0.04, 0.085, 0.26), Vector3(0.0, 0.015, 0.18), furniture)
 	stock.rotation.x = deg_to_rad(-7.0)
-	_box(rifle, Vector3(0.045, 0.1, 0.03), Vector3(0.0, 0.0, 0.32), _m_gear)
+	_part(rifle, Vector3(0.045, 0.1, 0.03), Vector3(0.0, 0.0, 0.32), _m_gear)
 	# Pontet et fenêtre d'éjection.
-	_box(rifle, Vector3(0.012, 0.03, 0.07), Vector3(0.0, -0.01, 0.0), _m_weapon)
-	_box(rifle, Vector3(0.002, 0.025, 0.06), Vector3(0.025, 0.06, -0.08), _m_lens)
+	_part(rifle, Vector3(0.012, 0.03, 0.07), Vector3(0.0, -0.01, 0.0), _m_weapon)
+	_part(rifle, Vector3(0.002, 0.025, 0.06), Vector3(0.025, 0.06, -0.08), _m_lens)
 	_barrel(rifle, 0.016, 0.56, Vector3(0.0, 0.065, -0.45), _m_weapon)
 	var tube := _barrel(rifle, 0.014, 0.44, Vector3(0.0, 0.028, -0.39), _m_weapon)
 	tube.name = "TubeMagazine"
-	_box(rifle, Vector3(0.03, 0.05, 0.02), Vector3(0.0, 0.045, -0.62), _m_weapon)
+	_part(rifle, Vector3(0.03, 0.05, 0.02), Vector3(0.0, 0.045, -0.62), _m_weapon)
 	# Guidon.
-	_box(rifle, Vector3(0.006, 0.014, 0.006), Vector3(0.0, 0.086, -0.71), _m_lens)
+	_part(rifle, Vector3(0.006, 0.014, 0.006), Vector3(0.0, 0.086, -0.71), _m_lens)
 	# Garde-main mobile, sur le magasin, sous la main gauche.
 	_pump = _pivot(rifle, Vector3(0.0, 0.03, LEFT_GRIP.z), "Pump")
 	_pump_rest = _pump.position
-	var grip := _box(_pump, Vector3(0.05, 0.05, 0.17), Vector3.ZERO, furniture)
+	var grip := _part(_pump, Vector3(0.05, 0.05, 0.17), Vector3.ZERO, furniture)
 	grip.name = "PumpGrip"
 	for i in 4:
-		_box(_pump, Vector3(0.052, 0.006, 0.012), Vector3(0.0, -0.012, -0.06 + 0.04 * i), _m_weapon)
+		_part(_pump, Vector3(0.052, 0.006, 0.012), Vector3(0.0, -0.012, -0.06 + 0.04 * i), _m_weapon)
 	# Porte de chargement sous le boîtier : c'est là que glissent les cartouches.
-	_rifle_mag = _box(rifle, Vector3(0.026, 0.012, 0.07), Vector3(0.0, 0.0, -0.08), _m_weapon)
+	_rifle_mag = _part(rifle, Vector3(0.026, 0.012, 0.07), Vector3(0.0, 0.0, -0.08), _m_weapon)
 	_tube_fed = true
 	return -0.73
 
@@ -5943,20 +5959,20 @@ func is_pumping() -> bool:
 ## FAMAS : bullpup, chargeur derrière la poignée, longue poignée de
 ## transport sur le dessus, bipied replié, canon court.
 func _build_famas(rifle: Node3D) -> float:
-	_box(rifle, Vector3(0.05, 0.09, 0.62), Vector3(0.0, 0.035, -0.02), _m_weapon)
-	_box(rifle, Vector3(0.052, 0.12, 0.05), Vector3(0.0, 0.02, 0.3), _m_gear)
-	_box(rifle, Vector3(0.046, 0.06, 0.12), Vector3(0.0, -0.03, 0.24), _m_weapon)
-	_box(rifle, Vector3(0.048, 0.03, 0.26), Vector3(0.0, -0.025, -0.2), _m_weapon)
+	_part(rifle, Vector3(0.05, 0.09, 0.62), Vector3(0.0, 0.035, -0.02), _m_weapon)
+	_part(rifle, Vector3(0.052, 0.12, 0.05), Vector3(0.0, 0.02, 0.3), _m_gear)
+	_part(rifle, Vector3(0.046, 0.06, 0.12), Vector3(0.0, -0.03, 0.24), _m_weapon)
+	_part(rifle, Vector3(0.048, 0.03, 0.26), Vector3(0.0, -0.025, -0.2), _m_weapon)
 	# Poignée de transport : deux montants et la barre.
-	_box(rifle, Vector3(0.02, 0.02, 0.44), Vector3(0.0, 0.135, -0.06), _m_weapon)
-	_box(rifle, Vector3(0.02, 0.06, 0.03), Vector3(0.0, 0.1, -0.27), _m_weapon)
-	_box(rifle, Vector3(0.02, 0.06, 0.03), Vector3(0.0, 0.1, 0.14), _m_weapon)
-	_rifle_mag = _box(rifle, Vector3(0.026, 0.14, 0.05), Vector3(0.0, -0.06, 0.13), _m_weapon)
+	_part(rifle, Vector3(0.02, 0.02, 0.44), Vector3(0.0, 0.135, -0.06), _m_weapon)
+	_part(rifle, Vector3(0.02, 0.06, 0.03), Vector3(0.0, 0.1, -0.27), _m_weapon)
+	_part(rifle, Vector3(0.02, 0.06, 0.03), Vector3(0.0, 0.1, 0.14), _m_weapon)
+	_rifle_mag = _part(rifle, Vector3(0.026, 0.14, 0.05), Vector3(0.0, -0.06, 0.13), _m_weapon)
 	_rifle_mag.rotation.x = deg_to_rad(-6.0)
 	_barrel(rifle, 0.011, 0.16, Vector3(0.0, 0.045, -0.41), _m_weapon)
 	_barrel(rifle, 0.016, 0.05, Vector3(0.0, 0.045, -0.5), _m_weapon)
 	for side: float in [-1.0, 1.0]:
-		var leg := _box(rifle, Vector3(0.008, 0.008, 0.2), Vector3(0.03 * side, 0.03, -0.3), _m_weapon)
+		var leg := _part(rifle, Vector3(0.008, 0.008, 0.2), Vector3(0.03 * side, 0.03, -0.3), _m_weapon)
 		leg.rotation.y = 0.05 * side
 	return -0.53
 
@@ -5967,24 +5983,24 @@ func _build_famas(rifle: Node3D) -> float:
 func _build_scar(rifle: Node3D, heavy: bool) -> float:
 	var tan := _mat(Color(0.55, 0.47, 0.33), 0.75)
 	var front := -0.44 if heavy else -0.4
-	_box(rifle, Vector3(0.05, 0.07, 0.62 + (0.04 if heavy else 0.0)), Vector3(0.0, 0.055, -0.13 - (0.02 if heavy else 0.0)), tan)
-	_box(rifle, Vector3(0.024, 0.012, 0.56), Vector3(0.0, 0.096, -0.12), _m_weapon)
-	_box(rifle, Vector3(0.044, 0.05, 0.16), Vector3(0.0, 0.0, -0.06), _m_weapon)
-	_box(rifle, Vector3(0.04, 0.05, 0.2), Vector3(0.0, 0.0, front + 0.12), tan)
+	_part(rifle, Vector3(0.05, 0.07, 0.62 + (0.04 if heavy else 0.0)), Vector3(0.0, 0.055, -0.13 - (0.02 if heavy else 0.0)), tan)
+	_part(rifle, Vector3(0.024, 0.012, 0.56), Vector3(0.0, 0.096, -0.12), _m_weapon)
+	_part(rifle, Vector3(0.044, 0.05, 0.16), Vector3(0.0, 0.0, -0.06), _m_weapon)
+	_part(rifle, Vector3(0.04, 0.05, 0.2), Vector3(0.0, 0.0, front + 0.12), tan)
 	# Crosse : armature, appui-joue et plaque de couche.
-	_box(rifle, Vector3(0.036, 0.04, 0.24), Vector3(0.0, 0.04, 0.17), tan)
-	_box(rifle, Vector3(0.036, 0.035, 0.1), Vector3(0.0, 0.08, 0.22), tan)
-	_box(rifle, Vector3(0.04, 0.11, 0.03), Vector3(0.0, 0.03, 0.3), _m_weapon)
+	_part(rifle, Vector3(0.036, 0.04, 0.24), Vector3(0.0, 0.04, 0.17), tan)
+	_part(rifle, Vector3(0.036, 0.035, 0.1), Vector3(0.0, 0.08, 0.22), tan)
+	_part(rifle, Vector3(0.04, 0.11, 0.03), Vector3(0.0, 0.03, 0.3), _m_weapon)
 	if heavy:
-		_rifle_mag = _box(rifle, Vector3(0.032, 0.13, 0.075), Vector3(0.0, -0.08, -0.08), _m_weapon)
+		_rifle_mag = _part(rifle, Vector3(0.032, 0.13, 0.075), Vector3(0.0, -0.08, -0.08), _m_weapon)
 		_rifle_mag.rotation.x = deg_to_rad(-4.0)
 	else:
-		_rifle_mag = _box(rifle, Vector3(0.028, 0.15, 0.06), Vector3(0.0, -0.08, -0.08), _m_weapon)
+		_rifle_mag = _part(rifle, Vector3(0.028, 0.15, 0.06), Vector3(0.0, -0.08, -0.08), _m_weapon)
 		_rifle_mag.rotation.x = deg_to_rad(-14.0)
-	_box(rifle, Vector3(0.025, 0.07, 0.035), Vector3(0.0, -0.05, front + 0.06), _m_weapon)
+	_part(rifle, Vector3(0.025, 0.07, 0.035), Vector3(0.0, -0.05, front + 0.06), _m_weapon)
 	# Viseur holographique.
-	_box(rifle, Vector3(0.04, 0.045, 0.07), Vector3(0.0, 0.124, -0.05), _m_weapon)
-	_box(rifle, Vector3(0.032, 0.03, 0.005), Vector3(0.0, 0.128, -0.087), _m_lens)
+	_part(rifle, Vector3(0.04, 0.045, 0.07), Vector3(0.0, 0.124, -0.05), _m_weapon)
+	_part(rifle, Vector3(0.032, 0.03, 0.005), Vector3(0.0, 0.128, -0.087), _m_lens)
 	_barrel(rifle, 0.012, 0.08, Vector3(0.0, 0.05, front - 0.04), _m_weapon)
 	var length := 0.2 if heavy else 0.17
 	_barrel(rifle, 0.024 if heavy else 0.021, length, Vector3(0.0, 0.05, front - 0.08 - length * 0.5), _m_weapon)
@@ -6018,7 +6034,7 @@ func _build_mgl(rifle: Node3D) -> float:
 	var mid := func(x0: float, x1: float, y0: float, y1: float) -> Vector3:
 		return at.call((x0 + x1) * 0.5, (y0 + y1) * 0.5)
 	var block := func(material: Material, width: float, x0: float, x1: float, y0: float, y1: float) -> MeshInstance3D:
-		return _box(rifle, span.call(width, x0, x1, y0, y1), mid.call(x0, x1, y0, y1), material)
+		return _part(rifle, span.call(width, x0, x1, y0, y1), mid.call(x0, x1, y0, y1), material)
 	var tube := func(material: Material, radius: float, x0: float, x1: float, y: float) -> MeshInstance3D:
 		return _barrel(rifle, radius, (x1 - x0) * K, at.call((x0 + x1) * 0.5, y), material)
 
@@ -6073,7 +6089,7 @@ func _build_mgl(rifle: Node3D) -> float:
 	block.call(dark, 0.05, 330.0, 420.0, -24.0, -15.0)
 	tube.call(dark, 0.022, 300.0, 318.0, 10.0)
 	tube.call(bore, 0.017, 298.0, 301.0, 10.0)
-	var knob := _cylinder(rifle, 0.012, 0.016, at.call(380.0, 15.0) + Vector3(0.036, 0.0, 0.0), dark)
+	var knob := _tube(rifle, 0.012, 0.016, at.call(380.0, 15.0) + Vector3(0.036, 0.0, 0.0), dark)
 	knob.rotation.z = PI / 2.0
 	# Fil de verrouillage sous le barillet.
 	block.call(_m_weapon, 0.008, 300.0, 470.0, 270.0, 275.0)
@@ -6111,73 +6127,73 @@ func _build_mgl(rifle: Node3D) -> float:
 ## chargeur de 7 et levier de culasse à droite.
 func _build_hecate(rifle: Node3D) -> float:
 	# Boîtier et culasse.
-	_box(rifle, Vector3(0.052, 0.085, 0.38), Vector3(0.0, 0.04, -0.06), _m_weapon)
-	var bolt := _cylinder(rifle, 0.009, 0.06, Vector3(0.045, 0.06, 0.06), _m_weapon)
+	_part(rifle, Vector3(0.052, 0.085, 0.38), Vector3(0.0, 0.04, -0.06), _m_weapon)
+	var bolt := _tube(rifle, 0.009, 0.06, Vector3(0.045, 0.06, 0.06), _m_weapon)
 	bolt.rotation.z = PI / 2.0
 	_sphere(rifle, 0.014, Vector3(0.078, 0.055, 0.06), _m_weapon)
 	# Crosse squelette : busc, barre basse, plaque de couche, monopode.
-	_box(rifle, Vector3(0.04, 0.035, 0.3), Vector3(0.0, 0.075, 0.27), _m_gear)
-	var lower := _box(rifle, Vector3(0.032, 0.03, 0.28), Vector3(0.0, -0.025, 0.26), _m_weapon)
+	_part(rifle, Vector3(0.04, 0.035, 0.3), Vector3(0.0, 0.075, 0.27), _m_gear)
+	var lower := _part(rifle, Vector3(0.032, 0.03, 0.28), Vector3(0.0, -0.025, 0.26), _m_weapon)
 	lower.rotation.x = deg_to_rad(-6.0)
-	_box(rifle, Vector3(0.03, 0.12, 0.03), Vector3(0.0, 0.025, 0.14), _m_weapon)
-	_box(rifle, Vector3(0.055, 0.14, 0.035), Vector3(0.0, 0.03, 0.42), _m_gear)
-	var monopod := _cylinder(rifle, 0.008, 0.09, Vector3(0.0, -0.07, 0.36), _m_weapon)
+	_part(rifle, Vector3(0.03, 0.12, 0.03), Vector3(0.0, 0.025, 0.14), _m_weapon)
+	_part(rifle, Vector3(0.055, 0.14, 0.035), Vector3(0.0, 0.03, 0.42), _m_gear)
+	var monopod := _tube(rifle, 0.008, 0.09, Vector3(0.0, -0.07, 0.36), _m_weapon)
 	monopod.name = "Monopod"
 	# Chargeur de 7 (cartouches de 12,7 mm : large et profond).
-	_rifle_mag = _box(rifle, Vector3(0.04, 0.1, 0.1), Vector3(0.0, -0.055, -0.1), _m_weapon)
+	_rifle_mag = _part(rifle, Vector3(0.04, 0.1, 0.1), Vector3(0.0, -0.055, -0.1), _m_weapon)
 	# Garde-main à rails, canon, frein de bouche à deux chambres.
-	_box(rifle, Vector3(0.058, 0.065, 0.36), Vector3(0.0, 0.045, -0.43), _m_gear)
+	_part(rifle, Vector3(0.058, 0.065, 0.36), Vector3(0.0, 0.045, -0.43), _m_gear)
 	for side: float in [-1.0, 1.0]:
-		_box(rifle, Vector3(0.006, 0.012, 0.3), Vector3(0.031 * side, 0.045, -0.43), _m_weapon)
-	var barrel := _cylinder(rifle, 0.017, 0.5, Vector3(0.0, 0.045, -0.85), _m_weapon)
+		_part(rifle, Vector3(0.006, 0.012, 0.3), Vector3(0.031 * side, 0.045, -0.43), _m_weapon)
+	var barrel := _tube(rifle, 0.017, 0.5, Vector3(0.0, 0.045, -0.85), _m_weapon)
 	barrel.rotation.x = PI / 2.0
-	_box(rifle, Vector3(0.054, 0.05, 0.12), Vector3(0.0, 0.045, -1.15), _m_weapon).name = "MuzzleBrake"
+	_part(rifle, Vector3(0.054, 0.05, 0.12), Vector3(0.0, 0.045, -1.15), _m_weapon).name = "MuzzleBrake"
 	for z: float in [-1.12, -1.18]:
-		_box(rifle, Vector3(0.058, 0.032, 0.022), Vector3(0.0, 0.045, z), _m_dark)
+		_part(rifle, Vector3(0.058, 0.032, 0.022), Vector3(0.0, 0.045, z), _m_dark)
 	# Lunette : corps, objectif, oculaire, tourelles, colliers.
-	var scope := _cylinder(rifle, 0.027, 0.32, Vector3(0.0, 0.145, -0.08), _m_weapon)
+	var scope := _tube(rifle, 0.027, 0.32, Vector3(0.0, 0.145, -0.08), _m_weapon)
 	scope.name = "Scope"
 	scope.rotation.x = PI / 2.0
-	var bell := _cylinder(rifle, 0.04, 0.08, Vector3(0.0, 0.145, -0.27), _m_weapon)
+	var bell := _tube(rifle, 0.04, 0.08, Vector3(0.0, 0.145, -0.27), _m_weapon)
 	bell.rotation.x = PI / 2.0
-	var lens := _cylinder(rifle, 0.034, 0.005, Vector3(0.0, 0.145, -0.312), _m_lens)
+	var lens := _tube(rifle, 0.034, 0.005, Vector3(0.0, 0.145, -0.312), _m_lens)
 	lens.rotation.x = PI / 2.0
-	var eyepiece := _cylinder(rifle, 0.032, 0.06, Vector3(0.0, 0.145, 0.1), _m_weapon)
+	var eyepiece := _tube(rifle, 0.032, 0.06, Vector3(0.0, 0.145, 0.1), _m_weapon)
 	eyepiece.rotation.x = PI / 2.0
-	_cylinder(rifle, 0.016, 0.03, Vector3(0.0, 0.18, -0.08), _m_weapon)
-	var windage := _cylinder(rifle, 0.016, 0.03, Vector3(0.035, 0.145, -0.08), _m_weapon)
+	_tube(rifle, 0.016, 0.03, Vector3(0.0, 0.18, -0.08), _m_weapon)
+	var windage := _tube(rifle, 0.016, 0.03, Vector3(0.035, 0.145, -0.08), _m_weapon)
 	windage.rotation.z = PI / 2.0
 	for z: float in [-0.17, 0.02]:
-		_box(rifle, Vector3(0.034, 0.06, 0.022), Vector3(0.0, 0.1, z), _m_weapon)
+		_part(rifle, Vector3(0.034, 0.06, 0.022), Vector3(0.0, 0.1, z), _m_weapon)
 	# Poignée de transport, devant la lunette.
-	_box(rifle, Vector3(0.016, 0.012, 0.1), Vector3(0.0, 0.135, -0.36), _m_weapon)
+	_part(rifle, Vector3(0.016, 0.012, 0.1), Vector3(0.0, 0.135, -0.36), _m_weapon)
 	for z: float in [-0.4, -0.32]:
-		_box(rifle, Vector3(0.016, 0.06, 0.012), Vector3(0.0, 0.1, z), _m_weapon)
+		_part(rifle, Vector3(0.016, 0.06, 0.012), Vector3(0.0, 0.1, z), _m_weapon)
 	# Bipied replié sous le garde-main.
-	_box(rifle, Vector3(0.05, 0.025, 0.04), Vector3(0.0, 0.0, -0.6), _m_weapon)
+	_part(rifle, Vector3(0.05, 0.025, 0.04), Vector3(0.0, 0.0, -0.6), _m_weapon)
 	for side: float in [-1.0, 1.0]:
-		_box(rifle, Vector3(0.012, 0.012, 0.3), Vector3(0.018 * side, -0.005, -0.44), _m_weapon)
+		_part(rifle, Vector3(0.012, 0.012, 0.3), Vector3(0.018 * side, -0.005, -0.44), _m_weapon)
 	return -1.21
 
 
 ## HK417 : grand AR en 7,62 mm, chargeur droit, garde-main long à rails,
 ## lunette à faible grossissement, silencieux, crosse réglable.
 func _build_hk417(rifle: Node3D) -> float:
-	_box(rifle, Vector3(0.05, 0.085, 0.3), Vector3(0.0, 0.04, -0.05), _m_weapon)
-	_box(rifle, Vector3(0.042, 0.07, 0.22), Vector3(0.0, 0.035, 0.2), _m_weapon)
-	_box(rifle, Vector3(0.04, 0.035, 0.12), Vector3(0.0, 0.085, 0.2), _m_weapon)
-	_box(rifle, Vector3(0.046, 0.1, 0.03), Vector3(0.0, 0.02, 0.31), _m_gear)
-	_rifle_mag = _box(rifle, Vector3(0.032, 0.13, 0.07), Vector3(0.0, -0.075, -0.09), _m_weapon)
+	_part(rifle, Vector3(0.05, 0.085, 0.3), Vector3(0.0, 0.04, -0.05), _m_weapon)
+	_part(rifle, Vector3(0.042, 0.07, 0.22), Vector3(0.0, 0.035, 0.2), _m_weapon)
+	_part(rifle, Vector3(0.04, 0.035, 0.12), Vector3(0.0, 0.085, 0.2), _m_weapon)
+	_part(rifle, Vector3(0.046, 0.1, 0.03), Vector3(0.0, 0.02, 0.31), _m_gear)
+	_rifle_mag = _part(rifle, Vector3(0.032, 0.13, 0.07), Vector3(0.0, -0.075, -0.09), _m_weapon)
 	_rifle_mag.rotation.x = deg_to_rad(-6.0)
-	_box(rifle, Vector3(0.056, 0.066, 0.38), Vector3(0.0, 0.045, -0.39), _m_gear)
-	_box(rifle, Vector3(0.022, 0.012, 0.64), Vector3(0.0, 0.085, -0.27), _m_weapon)
-	_box(rifle, Vector3(0.025, 0.07, 0.035), Vector3(0.0, -0.01, -0.38), _m_weapon)
+	_part(rifle, Vector3(0.056, 0.066, 0.38), Vector3(0.0, 0.045, -0.39), _m_gear)
+	_part(rifle, Vector3(0.022, 0.012, 0.64), Vector3(0.0, 0.085, -0.27), _m_weapon)
+	_part(rifle, Vector3(0.025, 0.07, 0.035), Vector3(0.0, -0.01, -0.38), _m_weapon)
 	var scope := _barrel(rifle, 0.02, 0.2, Vector3(0.0, 0.125, -0.07), _m_weapon)
 	scope.name = "Scope"
 	_barrel(rifle, 0.027, 0.04, Vector3(0.0, 0.125, -0.18), _m_weapon)
 	_barrel(rifle, 0.022, 0.004, Vector3(0.0, 0.125, -0.2), _m_lens)
 	for z: float in [-0.12, -0.02]:
-		_box(rifle, Vector3(0.028, 0.04, 0.02), Vector3(0.0, 0.1, z), _m_weapon)
+		_part(rifle, Vector3(0.028, 0.04, 0.02), Vector3(0.0, 0.1, z), _m_weapon)
 	_barrel(rifle, 0.012, 0.08, Vector3(0.0, 0.045, -0.62), _m_weapon)
 	_barrel(rifle, 0.024, 0.2, Vector3(0.0, 0.045, -0.76), _m_weapon)
 	return -0.86
@@ -6187,25 +6203,25 @@ func _build_hk417(rifle: Node3D) -> float:
 ## flanc gauche, poignée de transport, cache-canon ajouré, bipied replié,
 ## crosse squelette.
 func _build_m249(rifle: Node3D) -> float:
-	_box(rifle, Vector3(0.06, 0.1, 0.36), Vector3(0.0, 0.04, -0.06), _m_weapon)
-	_box(rifle, Vector3(0.064, 0.025, 0.2), Vector3(0.0, 0.1, -0.08), _m_weapon)
+	_part(rifle, Vector3(0.06, 0.1, 0.36), Vector3(0.0, 0.04, -0.06), _m_weapon)
+	_part(rifle, Vector3(0.064, 0.025, 0.2), Vector3(0.0, 0.1, -0.08), _m_weapon)
 	# Crosse squelette.
-	_box(rifle, Vector3(0.04, 0.025, 0.26), Vector3(0.0, 0.07, 0.24), _m_weapon)
-	_box(rifle, Vector3(0.04, 0.025, 0.26), Vector3(0.0, -0.01, 0.24), _m_weapon)
-	_box(rifle, Vector3(0.045, 0.12, 0.03), Vector3(0.0, 0.03, 0.37), _m_gear)
+	_part(rifle, Vector3(0.04, 0.025, 0.26), Vector3(0.0, 0.07, 0.24), _m_weapon)
+	_part(rifle, Vector3(0.04, 0.025, 0.26), Vector3(0.0, -0.01, 0.24), _m_weapon)
+	_part(rifle, Vector3(0.045, 0.12, 0.03), Vector3(0.0, 0.03, 0.37), _m_gear)
 	# Boîte de bande et bande engagée dans le boîtier.
-	_rifle_mag = _box(rifle, Vector3(0.07, 0.11, 0.1), Vector3(-0.035, -0.07, -0.1), _m_gear)
-	_box(rifle, Vector3(0.04, 0.02, 0.05), Vector3(-0.04, 0.0, -0.1), _m_steel)
+	_rifle_mag = _part(rifle, Vector3(0.07, 0.11, 0.1), Vector3(-0.035, -0.07, -0.1), _m_gear)
+	_part(rifle, Vector3(0.04, 0.02, 0.05), Vector3(-0.04, 0.0, -0.1), _m_steel)
 	# Garde-main, cache-canon, canon et poignée de transport.
-	_box(rifle, Vector3(0.058, 0.055, 0.16), Vector3(0.0, 0.0, -0.32), _m_weapon)
+	_part(rifle, Vector3(0.058, 0.055, 0.16), Vector3(0.0, 0.0, -0.32), _m_weapon)
 	_barrel(rifle, 0.016, 0.42, Vector3(0.0, 0.05, -0.48), _m_weapon)
-	_box(rifle, Vector3(0.04, 0.03, 0.22), Vector3(0.0, 0.08, -0.38), _m_gear)
-	_box(rifle, Vector3(0.03, 0.03, 0.03), Vector3(0.0, 0.105, -0.25), _m_weapon)
-	var handle := _box(rifle, Vector3(0.016, 0.022, 0.12), Vector3(0.0, 0.125, -0.3), _m_weapon)
+	_part(rifle, Vector3(0.04, 0.03, 0.22), Vector3(0.0, 0.08, -0.38), _m_gear)
+	_part(rifle, Vector3(0.03, 0.03, 0.03), Vector3(0.0, 0.105, -0.25), _m_weapon)
+	var handle := _part(rifle, Vector3(0.016, 0.022, 0.12), Vector3(0.0, 0.125, -0.3), _m_weapon)
 	handle.rotation.x = -0.25
 	_barrel(rifle, 0.021, 0.05, Vector3(0.0, 0.05, -0.71), _m_weapon)
 	for side: float in [-1.0, 1.0]:
-		var leg := _box(rifle, Vector3(0.01, 0.01, 0.26), Vector3(0.022 * side, 0.02, -0.5), _m_weapon)
+		var leg := _part(rifle, Vector3(0.01, 0.01, 0.26), Vector3(0.022 * side, 0.02, -0.5), _m_weapon)
 		leg.rotation.y = 0.04 * side
 	return -0.74
 

@@ -4178,3 +4178,7 @@
 
 - Porte-chargeurs, poches, panneaux de harnais et sacs aux arêtes chanfreinées (toile rembourrée) au lieu de boîtes à angles vifs ; plaques du gilet à facettes franches.
 - Sac d'assaut redessiné : corps resserré en haut, rabat, poche avant gonflée, poches latérales, sangles de compression, poignée.
+
+## Armes en low poly
+
+- Pièces des armes (carcasses, crosses, chargeurs, garde-mains, poignées, lunettes, holsters) aux arêtes finement chanfreinées ; canons, silencieux, lunettes et tubes à six pans. Pour toutes les armes, y compris l'arme de poing, le lance-grenades sous le canon, la lunette thermique et le fusil des ennemis.
