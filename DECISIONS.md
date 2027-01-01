@@ -853,3 +853,7 @@ Voie intermédiaire entre les pièces rigides et un modèle animé dans Blender 
 
 - La reconstruction de l'aperçu et du portrait se faisait dans la même image que la fermeture de la liste déroulante ; même remède qu'au menu (`_refresh_briefing.call_deferred`). La liste note l'image de sa fermeture (`popup_hide`) : si `item_selected` arrive dans cette image, `_apply_option` est différé ; sinon (tests, `select` + `item_selected.emit`) il reste immédiat.
 - Non reproduit en sonde (clics simulés sans erreur) : correctif par analogie, à confirmer.
+
+## Coupe militaire à l'iroquoise
+
+- `_hair_mesh` : `crown` remplacé par `strip`, demi-largeur de la bande sur la sphère unité (0,3) ; chaque colonne s'arrête où |x| = sin θ·|sin φ| dépasse la bande, jamais sous la ligne du front ni plus bas que cos θ = -0,15 derrière. Épaisseur 7,5 mm.

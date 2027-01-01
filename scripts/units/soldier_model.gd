@@ -4180,11 +4180,12 @@ func _build_face() -> void:
 	# Sous un couvre-chef, elle reste plaquée (elle ne le traverse pas).
 	if style == &"military":
 		# Coupe militaire : tondu ras partout (duvet couleur cheveux sur la
-		# peau), dessus un peu plus long, à plat.
+		# peau), une bande plus longue sur le dessus, à l'iroquoise.
 		var buzz := _mesh(_head, _hair_mesh(_female, _jaw, 0.0038), Vector3.ZERO, _m_buzz)
 		buzz.name = "Hair"
 		if not covered:
-			_mesh(_head, _hair_mesh(_female, _jaw, 0.0068, 0.74), Vector3.ZERO, _m_hair).name = "HairTop"
+			# Bande du dessus, du front à l'arrière du crâne.
+			_mesh(_head, _hair_mesh(_female, _jaw, 0.0075, 0.3), Vector3.ZERO, _m_hair).name = "HairTop"
 	elif style != &"shaved":
 		var thickness: float = HAIR_THICKNESS.get(style, 0.007)
 		if covered:
@@ -4927,10 +4928,11 @@ static var _hair_cache: Dictionary = {}
 ## centimètres.
 ## Ligne d'implantation : front, tempes dégarnies, pattes devant les
 ## oreilles chez un homme, nuque.
-## `crown` (cosinus, 0 : aucun) : chevelure limitée au dessus du crâne (coupe
-## militaire), sans descendre sous la ligne d'implantation au front.
-static func _hair_mesh(female: bool, jaw_shape: StringName, thickness: float, crown: float = 0.0) -> ArrayMesh:
-	var variant := "%s/%s/%s/%s/facets" % [female, jaw_shape, thickness, crown]
+## `strip` (demi-largeur sur la sphère unité, 0 : aucune) : chevelure limitée
+## à une bande du front à l'arrière du crâne (coupe militaire, à
+## l'iroquoise), sans descendre sous la ligne d'implantation au front.
+static func _hair_mesh(female: bool, jaw_shape: StringName, thickness: float, strip: float = 0.0) -> ArrayMesh:
+	var variant := "%s/%s/%s/%s/facets" % [female, jaw_shape, thickness, strip]
 	if _hair_cache.has(variant):
 		return _hair_cache[variant]
 	var jaw := jaw_squeeze(female, jaw_shape)
@@ -4943,8 +4945,12 @@ static func _hair_mesh(female: bool, jaw_shape: StringName, thickness: float, cr
 		var ridge := j % 2 == 0
 		# Pointe de mèche : les colonnes en relief descendent un peu plus bas.
 		var line := acos(clampf(_hairline(absf(wrapf(phi, -PI, PI)), female), -0.98, 0.98))
-		if crown > 0.0:
-			line = minf(line, acos(crown))
+		if strip > 0.0:
+			# Dans la bande : |x| = sin(θ)·|sin(φ)| < strip ; derrière, elle
+			# s'arrête un peu sous le sommet de l'arrière du crâne.
+			var across := absf(sin(phi))
+			var limit := asin(clampf(strip / across, 0.0, 1.0)) if across > strip else PI
+			line = minf(line, minf(limit, acos(-0.15)))
 		var edge := line + (0.07 if ridge else -0.02)
 		var column: Array[Vector3] = []
 		var column_normals: Array[Vector3] = []

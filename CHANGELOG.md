@@ -4159,3 +4159,7 @@
 ## Écran « Opérateurs » : choix des listes appliqué après leur fermeture
 
 - Un choix fait à la souris dans une liste déroulante (morphologie, arme, couvre-chef…) est appliqué à l'image suivante, une fois la liste refermée, comme pour les tenues de la préparation de mission. Vise les erreurs « disconnect … focus_entered / tree_exited » au changement de sexe.
+
+## Coupe militaire à l'iroquoise
+
+- Le dessus de la coupe militaire n'est plus un rond : c'est une bande du front à l'arrière du crâne, côtés tondus.
