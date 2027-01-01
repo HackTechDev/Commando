@@ -4099,3 +4099,9 @@
 - Joues : devant des joues en deux plans droits (de la pommette au creux, du creux à la mâchoire), sans reflets en bandes.
 - Yeux : globe et iris à facettes, enfoncés dans l'orbite, plus petits, avec une ligne de cils ; paupières animées inchangées.
 - Oreilles : pavillon low poly d'un seul tenant, avec ourlet en relief, sillon, anthélix, conque et lobe.
+
+## Cou raccordé à la tête
+
+- Racine du nez sans pincement entre les yeux (glabelle au niveau de l'arcade).
+- Cou plus épais d'avant en arrière, incliné vers l'avant, qui remplit le dessous de la mâchoire et rentre haut sous le crâne : plus de vide entre le haut du cou et la tête.
+

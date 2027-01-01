@@ -790,3 +790,8 @@ Voie intermédiaire entre les pièces rigides et un modèle animé dans Blender 
 - Joues : colonnes 2 et 3 de la tête low poly en ligne droite par morceaux (nœud au creux, y 0,133) ; le renflement des joues de femme suit les mêmes plans.
 - Yeux : globe (`_facet_ball`, 10 × 6) centré à `EYE_DEPTH` (-0,09), dans l'orbite sous l'arcade ; iris à facettes aplati ; cils en trait sombre au bord haut, derrière la paupière qui les couvre en se fermant. Les nœuds `Iris` et `Eyelid` et leur animation ne changent pas.
 - Oreilles : `_ear_mesh`, pavillon construit à partir d'un contour (`EAR_OUTLINE`) en anneaux (ourlet, tranche, dos ; sillon, anthélix, conque), décollé en haut et derrière, plaqué à l'avant ; ombrage plat.
+
+## Cou
+
+- `BodyMesh.neck` prend une inclinaison (`lean`, décalage en z du haut par rapport au bas) : -0,03 m, le haut du cou plus en avant que sa base. Cou de 0,15 m centré à y 0,04 (il rentre jusqu'à y 0,115 sous le crâne), rayons 0,058 / 0,064, profondeur 1,12 : il remplit le dessous de la mâchoire, qui laissait un creux de profil.
+

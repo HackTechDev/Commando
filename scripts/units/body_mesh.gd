@@ -189,8 +189,8 @@ static func torso_skinned(female: bool, bottom: float, top: float, bulk: float, 
 ## (en bas) et `top_radius`, haut de `height`, centré en `center`, aplati
 ## d'avant en arrière (`depth`). Os : 0 la tête (le haut), 1 le milieu du
 ## cou, 2 le buste (le bas).
-static func neck(top_radius: float, bottom_radius: float, height: float, center: Vector3, depth: float) -> ArrayMesh:
-	var key := "neck/%s/%s/%s/%s/%s" % [top_radius, bottom_radius, height, center, depth] + _style()
+static func neck(top_radius: float, bottom_radius: float, height: float, center: Vector3, depth: float, lean: float = 0.0) -> ArrayMesh:
+	var key := "neck/%s/%s/%s/%s/%s/%s" % [top_radius, bottom_radius, height, center, depth, lean] + _style()
 	if _cache.has(key):
 		return _cache[key]
 	var tool := SurfaceTool.new()
@@ -209,7 +209,7 @@ static func neck(top_radius: float, bottom_radius: float, height: float, center:
 			var angle := TAU * j / sides
 			tool.set_bones(PackedInt32Array([0, 1, 2, 0]))
 			tool.set_weights(PackedFloat32Array([head, 1.0 - head - torso, torso, 0.0]))
-			tool.add_vertex(Vector3(center.x + sin(angle) * radius, y, center.z + cos(angle) * radius * depth))
+			tool.add_vertex(Vector3(center.x + sin(angle) * radius, y, center.z + lean * (t - 0.5) + cos(angle) * radius * depth))
 	for i in rings - 1:
 		for j in sides:
 			var a := i * sides + j

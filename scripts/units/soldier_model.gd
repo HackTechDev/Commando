@@ -3860,14 +3860,15 @@ static func fabric_normal_map() -> Texture2D:
 func _build_head() -> void:
 	_head = _pivot(_torso, Vector3(0.0, 0.57, 0.0), "Head")
 	var masked := _wears(&"balaclava")
-	# Cou : plus épais chez un homme, un peu aplati d'avant en arrière ; il
-	# part sous les trapèzes et rentre sous la mâchoire.
+	# Cou : plus épais chez un homme, incliné vers l'avant de sa base à la
+	# tête ; il part sous les trapèzes, remplit le dessous de la mâchoire et
+	# rentre haut sous le crâne.
 	# Déformé par le squelette : le bas suit le buste, le haut la tête, le
 	# milieu un os de cou qui prend la moitié de la rotation de la tête
 	# (`_neck_mid`) : le cou se courbe au lieu de pivoter d'un bloc.
 	var neck := 0.86 if _female else 1.0
 	_neck_mid = _pivot(_torso, _head.position, "NeckMid")
-	_skinned(BodyMesh.neck(0.056 * neck, 0.064 * neck, 0.13, Vector3(0.0, 0.03, 0.01), 0.9), [_head, _neck_mid, _torso], _head, _m_gear if masked else _m_skin, "Neck")
+	_skinned(BodyMesh.neck(0.058 * neck, 0.064 * neck, 0.15, Vector3(0.0, 0.04, 0.0), 1.12, -0.03), [_head, _neck_mid, _torso], _head, _m_gear if masked else _m_skin, "Neck")
 	_build_head_parts()
 	_skull = _pivot(_head, Vector3.ZERO, "Skull")
 	_skull.scale = SKULL_SCALE
