@@ -3955,6 +3955,14 @@ func _build_guard_helmet() -> void:
 		_strap(Vector3(0.135 * side, 0.17, 0.02), Vector3(0.07 * side, 0.06, -0.06), 0.012, 0.004, _m_dark)
 
 
+## `node` et ses descendants ne projettent plus d'ombre.
+func _no_cast_shadow(node: Node) -> void:
+	if node is GeometryInstance3D:
+		(node as GeometryInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	for child in node.get_children():
+		_no_cast_shadow(child)
+
+
 ## Oreille low poly à facettes : pavillon d'un seul tenant, ourlet (hélix)
 ## en relief, conque creusée, lobe ; tournée un peu vers l'avant et décollée
 ## en arrière.
@@ -4100,6 +4108,7 @@ static func _facet_ball(segments: int, rings: int) -> ArrayMesh:
 
 ## Visage découvert : tête, yeux, sourcils, nez, cheveux et barbe d'`outfit`.
 func _build_face() -> void:
+	var before := _head.get_children()
 	_head_shape(_m_face).name = "Face"
 	for side: float in [-1.0, 1.0]:
 		_build_ear(side)
@@ -4136,6 +4145,14 @@ func _build_face() -> void:
 	_upper_lip.name = "UpperLip"
 	_lower_lip = _mesh(_mouth, _lip_mesh(_female, _jaw, rise, false), Vector3.ZERO, _m_lip)
 	_lower_lip.name = "LowerLip"
+	# Petits détails du visage (oreilles, yeux, paupières, cils, sourcils,
+	# nez, bouche, marques) : sans ombre portée. À la distance du jeu, la
+	# carte d'ombres ne résout pas leurs ombres de quelques millimètres sur la
+	# peau, qui scintillaient au moindre mouvement de la tête.
+	for child in _head.get_children():
+		if child in before or child.name == &"Face":
+			continue
+		_no_cast_shadow(child)
 	var style: StringName = _guard_look.get("hair_style", &"short") if outfit == null else outfit.hair_style
 	# Sous un couvre-chef, seuls l'arrière du crâne et la queue de cheval
 	# dépassent.
@@ -4171,11 +4188,16 @@ func _build_face() -> void:
 				curls.name = "Hair"
 	match beard:
 		&"stubble":
-			_mesh(_head, _beard_mesh(false, _jaw), Vector3.ZERO, _m_stubble).name = "Beard"
+			var stubble := _mesh(_head, _beard_mesh(false, _jaw), Vector3.ZERO, _m_stubble)
+			stubble.name = "Beard"
+			# Couche collée à la peau : sans ombre portée (scintillement).
+			_no_cast_shadow(stubble)
 		&"full":
-			_mesh(_head, _beard_mesh(true, _jaw), Vector3.ZERO, _m_hair).name = "Beard"
+			var beard_mesh := _mesh(_head, _beard_mesh(true, _jaw), Vector3.ZERO, _m_hair)
+			beard_mesh.name = "Beard"
+			_no_cast_shadow(beard_mesh)
 			# Moustache, entre le nez et la lèvre.
-			_ellipsoid(_head, 0.022, Vector3(1.7, 0.4, 0.55), Vector3(0.0, 0.131, face_depth(0.0, 0.131, false, _jaw) - 0.004), _m_hair)
+			_no_cast_shadow(_ellipsoid(_head, 0.022, Vector3(1.7, 0.4, 0.55), Vector3(0.0, 0.131, face_depth(0.0, 0.131, false, _jaw) - 0.004), _m_hair))
 
 
 ## Matériau du visage : la peau, ou la peau couverte de peinture de
@@ -4688,8 +4710,11 @@ func _build_eyes() -> void:
 	for side: float in [-1.0, 1.0]:
 		# Globe à facettes, enfoncé dans l'orbite : seul son devant dépasse,
 		# en amande (hauteur selon la forme des yeux).
-		var white := _mesh(_head, _facet_ball(10, 6), Vector3(spacing * side, 0.192, EYE_DEPTH), _m_eye)
-		white.scale = Vector3(0.0125, 0.0125 * form["height"], 0.006)
+		# Globe profond : ses bords plongent franchement sous la peau. Aplati,
+		# il la croisait presque à plat en bas de l'œil, et cette limite
+		# sautait de plusieurs pixels au moindre mouvement (scintillement).
+		var white := _mesh(_head, _facet_ball(10, 6), Vector3(spacing * side, 0.192, EYE_DEPTH + 0.0035), _m_eye)
+		white.scale = Vector3(0.0125, 0.0125 * form["height"], 0.0095)
 		var iris := _pivot(_head, IRIS_REST * Vector3(side, 1.0, 1.0), "Iris")
 		_mesh(iris, _facet_ball(8, 4), Vector3.ZERO, _m_iris).scale = Vector3(0.0055, 0.0055, 0.0028)
 		_irises.append(iris)
