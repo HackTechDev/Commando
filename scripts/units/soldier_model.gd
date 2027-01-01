@@ -2822,8 +2822,11 @@ func _build_torso() -> void:
 	_box(_torso, Vector3(0.06, 0.045, 0.02), Vector3(0.0, 0.085, _chest_front(0.085, 0.0) - 0.014), _m_weapon)
 	if not _civil:
 		_box(_torso, Vector3(0.07, 0.09, 0.06), Vector3(-0.2, 0.05, 0.0), _m_gear)
-	# Col de la veste.
-	_tapered(_torso, 0.068 * (0.88 if _female else 1.0), 0.078 * (0.9 if _female else 1.0), 0.04, Vector3(0.0, 0.575, 0.006), _m_top)
+	# Col de la veste : ovale comme le cou, qu'il entoure avec un peu de
+	# jeu (sinon leurs facettes se croisent en dents de scie).
+	var collar := _tapered(_torso, 0.063 * (0.88 if _female else 1.0), 0.075 * (0.9 if _female else 1.0), 0.04, Vector3(0.0, 0.575, 0.004), _m_top)
+	collar.name = "Collar"
+	collar.scale.z = 1.15
 	var front := -0.12
 	if _wears(&"vest") and not _guard_look.is_empty():
 		front = -0.16

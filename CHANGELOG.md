@@ -4106,4 +4106,4 @@
 - Cou plus épais d'avant en arrière, incliné vers l'avant, qui remplit le dessous de la mâchoire et rentre haut sous le crâne : plus de vide entre le haut du cou et la tête.
 - Faces du cou remises à l'endroit : on voyait sa paroi intérieure (cou trop clair, effet de face cachée).
 - Racine du nez enfoncée sous la peau et haut du nez élargi : plus de lamelles entre les yeux.
-
+- Col de la veste élargi et ovale : il entoure le cou épaissi, plus de dents de scie à sa base.

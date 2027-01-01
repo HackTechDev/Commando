@@ -796,4 +796,4 @@ Voie intermédiaire entre les pièces rigides et un modèle animé dans Blender 
 - `BodyMesh.neck` prend une inclinaison (`lean`, décalage en z du haut par rapport au bas) : -0,03 m, le haut du cou plus en avant que sa base. Cou de 0,15 m centré à y 0,04 (il rentre jusqu'à y 0,115 sous le crâne), rayons 0,058 / 0,064, profondeur 1,12 : il remplit le dessous de la mâchoire, qui laissait un creux de profil.
 - Les faces du cou étaient retournées depuis l'origine (ordre des indices) : rétabli, faces avant dans le sens horaire vues du dehors.
 - Nez : racine à 4 mm sous la peau, ancrages à 8 à 12 mm, pont à ±11,5 mm : ses faces sortent de la peau sous un angle franc. Posées à fleur, elles la croisaient en biais et découpaient des lamelles qui changeaient selon l'angle de vue.
-
+- Col de la veste (`Collar`) : rayons 0,063 / 0,075, aplati à 1,15 en profondeur comme le cou, qu'il entoure avec environ 1 cm de jeu ; trop serré, leurs facettes se croisaient en dents de scie.
