@@ -1,21 +1,21 @@
 #!/usr/bin/env bash
 # Lance le jeu.
 #
-#   ./play.sh                 depuis les sources : générique, puis menu
-#   ./play.sh --menu          le menu directement, sans générique
-#   ./play.sh sandbox         une carte par son nom (dossier de scenes/levels)
-#   ./play.sh res://scenes/levels/harbor/harbor.tscn   une scène par son chemin
-#   ./play.sh --export        le dernier binaire Linux exporté (build/linux)
-#   ./play.sh --list          les cartes disponibles
+#   ./tools/play.sh                 depuis les sources : générique, puis menu
+#   ./tools/play.sh --menu          le menu directement, sans générique
+#   ./tools/play.sh sandbox         une carte par son nom (dossier de scenes/levels)
+#   ./tools/play.sh res://scenes/levels/harbor/harbor.tscn   une scène par son chemin
+#   ./tools/play.sh --export        le dernier binaire Linux exporté (build/linux)
+#   ./tools/play.sh --list          les cartes disponibles
 #
-# Arguments après « -- » transmis à Godot (ex. : ./play.sh sandbox -- --fullscreen).
+# Arguments après « -- » transmis à Godot (ex. : ./tools/play.sh sandbox -- --fullscreen).
 # Variable GODOT : exécutable de Godot (sinon `godot` du PATH, sinon Godot 4.8
 # dans ~/JEUX/GODOT).
 set -euo pipefail
-cd "$(dirname "$0")"
+cd "$(dirname "$0")/.."
 
 usage() {
-	sed -n '2,13p' "$0" | sed 's/^# \{0,1\}//'
+	sed -n '2,13p' "tools/play.sh" | sed 's/^# \{0,1\}//'
 }
 
 godot_bin() {
@@ -64,7 +64,7 @@ if $export_mode; then
 	fi
 	binary=$(ls -t build/linux/Commando-*.x86_64 2>/dev/null | head -1 || true)
 	if [[ -z "$binary" ]]; then
-		echo "Aucun binaire dans build/linux : lancer d'abord ./export_linux.sh." >&2
+		echo "Aucun binaire dans build/linux : lancer d'abord ./tools/export_linux.sh." >&2
 		exit 1
 	fi
 	echo "Lancement de $binary"

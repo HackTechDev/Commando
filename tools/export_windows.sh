@@ -1,20 +1,22 @@
 #!/usr/bin/env bash
-# Exporte le jeu en exécutable Linux x86_64 dans
-# build/linux/Commando-<commit>-<AAMMJJ>.x86_64 : identifiant court du commit
+# Exporte le jeu en exécutable Windows x86_64 dans
+# build/windows/Commando-<commit>-<AAMMJJ>.exe : identifiant court du commit
 # exporté (suivi de « -modif » si le dossier de travail a des changements non
 # commités) et date de l'export. L'archive porte les mêmes repères.
 #
 # Usage :
-#   ./export_linux.sh             exporte
-#   ./export_linux.sh --debug     exporte en mode débogage
-#   ./export_linux.sh --check     exporte puis lance le jeu sans affichage 10 s pour repérer les erreurs de script
-#   ./export_linux.sh --run       exporte puis lance le jeu
-#   ./export_linux.sh --archive   exporte puis range l'exécutable dans build/Commando-linux-<commit>-<AAMMJJ>.tar.gz (sans les ressources UFO:AI)
-#   ./export_linux.sh --no-site   exporte sans toucher au site web
+#   ./tools/export_windows.sh             exporte
+#   ./tools/export_windows.sh --debug     exporte en mode débogage (avec la console : Commando-….console.exe)
+#   ./tools/export_windows.sh --archive   exporte puis range le dossier dans build/Commando-windows-<commit>-<AAMMJJ>.zip (sans les ressources UFO:AI)
+#   ./tools/export_windows.sh --run       exporte puis lance le jeu avec Wine (s'il est installé)
 #
-# Si le site web existe (COMMANDO_WEBSITE, sinon ../Commando_website), chaque
-# export d'un commit propre, hors débogage, fait aussi l'archive et met le
-# site à jour (update_website.sh).
+# Les textures et cartes UFO:AI ne sont pas dans l'exécutable : sous Windows,
+# placer le dossier CommandoAsset à côté du dossier du jeu (comme
+# build/CommandoAsset à côté de build/windows), ou indiquer leurs chemins par
+# les variables COMMANDO_TEXTURES et COMMANDO_MAPS.
+#
+# L'icône et les informations de version du fichier .exe ne sont pas posées
+# (il faudrait rcedit) : le jeu marche sans.
 #
 # L'exécutable Godot est pris dans la variable GODOT, sinon dans le PATH
 # (godot, godot4), sinon à l'emplacement par défaut ci-dessous.
@@ -22,33 +24,26 @@
 set -euo pipefail
 
 DEFAULT_GODOT="$HOME/JEUX/GODOT/Godot_v4.8-stable_linux.x86_64"
-PRESET="Linux"
-PROJECT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-OUT_DIR="$PROJECT_DIR/build/linux"
+PRESET="Windows"
+PROJECT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+OUT_DIR="$PROJECT_DIR/build/windows"
 # Version : identifiant court du commit ; date de l'export : AAMMJJ.
 commit="$(git -C "$PROJECT_DIR" describe --always --dirty=-modif 2>/dev/null || echo inconnu)"
 stamp="$commit-$(date +%y%m%d)"
-NAME="Commando-$stamp.x86_64"
-ARCHIVE="Commando-linux-$stamp.tar.gz"
+NAME="Commando-$stamp.exe"
+ARCHIVE="Commando-windows-$stamp.zip"
 BINARY="$OUT_DIR/$NAME"
-# Textures et cartes UFO:AI : le jeu les cherche dans ../CommandoAsset à côté
-# de son dossier, donc build/CommandoAsset.
 ASSETS="$PROJECT_DIR/../CommandoAsset"
 ASSETS_LINK="$PROJECT_DIR/build/CommandoAsset"
 
 mode="--export-release"
-check=false
 run=false
 archive=false
-site=true
 
 while [[ $# -gt 0 ]]; do
 	case "$1" in
 		--debug)
 			mode="--export-debug"
-			;;
-		--check)
-			check=true
 			;;
 		--run)
 			run=true
@@ -56,11 +51,8 @@ while [[ $# -gt 0 ]]; do
 		--archive)
 			archive=true
 			;;
-		--no-site)
-			site=false
-			;;
 		-h|--help)
-			sed -n '2,20p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'
+			sed -n '2,23p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'
 			exit 0
 			;;
 		*)
@@ -88,10 +80,10 @@ fi
 # « 4.8.stable.official.6b1d9928d » -> « 4.8.stable »
 version="$("$godot" --version | cut -d. -f1-4 | sed 's/\.official$//')"
 templates="${XDG_DATA_HOME:-$HOME/.local/share}/godot/export_templates/$version"
-template="linux_release.x86_64"
-[[ "$mode" == "--export-debug" ]] && template="linux_debug.x86_64"
+template="windows_release_x86_64.exe"
+[[ "$mode" == "--export-debug" ]] && template="windows_debug_x86_64.exe"
 if [[ ! -f "$templates/$template" ]]; then
-	echo "Modèle d'export Linux absent : $templates/$template" >&2
+	echo "Modèle d'export Windows absent : $templates/$template" >&2
 	echo "Installez-le depuis l'éditeur (Éditeur > Gérer les modèles d'export)," >&2
 	echo "ou tirez-le du paquet Godot_v${version%.stable}-stable_export_templates.tpz :" >&2
 	echo "  unzip -j <paquet>.tpz templates/$template -d $templates" >&2
@@ -121,8 +113,7 @@ if grep -qE "^(ERROR|SCRIPT ERROR)" "$log"; then
 	echo "Export terminé, mais Godot a signalé des erreurs :" >&2
 	grep -E -A1 "^(ERROR|SCRIPT ERROR)" "$log" >&2
 fi
-chmod +x "$BINARY"
-echo "Export réussi : $(du -sh "$BINARY" | cut -f1) dans build/linux/"
+echo "Export réussi : $(du -sh "$OUT_DIR" | cut -f1) dans build/windows/"
 
 # --- Ressources UFO:AI -----------------------------------------------------------
 if [[ -d "$ASSETS" ]]; then
@@ -135,56 +126,26 @@ else
 	echo "(ou indiquez-les par COMMANDO_TEXTURES et COMMANDO_MAPS)." >&2
 fi
 
-# --- Vérification ---------------------------------------------------------------
-# Le jeu exporté refuse parfois un script que l'éditeur accepte : on le lance
-# sans affichage le temps de compiler les scripts et d'ouvrir le générique.
-if $check; then
-	echo "Vérification : lancement sans affichage…"
-	run_log="$(mktemp)"
-	timeout 120 "$BINARY" --headless --quit-after 600 >"$run_log" 2>&1 || true
-	# Ressources encore tenues quand on coupe le jeu (« … at exit ») : sans
-	# conséquence, ce ne sont pas des erreurs du jeu.
-	sed -i -E '/^ERROR: .* at exit/d' "$run_log"
-	if grep -qE "^(ERROR|SCRIPT ERROR)" "$run_log"; then
-		grep -E -A1 "^(ERROR|SCRIPT ERROR)" "$run_log" >&2
-		rm -f "$run_log"
-		echo "Le jeu exporté signale des erreurs." >&2
-		exit 1
-	fi
-	rm -f "$run_log"
-	echo "Vérification réussie : aucune erreur au lancement."
-fi
-
-# --- Site web : seulement un commit propre, en version finale ---------------------
-SITE="${COMMANDO_WEBSITE:-$PROJECT_DIR/../Commando_website}"
-if $site && [[ -f "$SITE/index.html" ]]; then
-	if [[ "$mode" == "--export-debug" ]]; then
-		echo "Site web non mis à jour : export de débogage."
-		site=false
-	elif [[ "$commit" == *-modif || "$commit" == "inconnu" ]]; then
-		echo "Site web non mis à jour : changements non commités ($commit)."
-		site=false
-	else
-		archive=true
-	fi
-else
-	site=false
-fi
-
 # --- Archive ----------------------------------------------------------------------
 if $archive; then
-	tarball="$PROJECT_DIR/build/$ARCHIVE"
-	tar -czf "$tarball" -C "$PROJECT_DIR/build" linux
-	echo "Archive : build/$ARCHIVE ($(du -sh "$tarball" | cut -f1)), sans les ressources UFO:AI."
-fi
-if $site; then
-	"$PROJECT_DIR/update_website.sh" "$PROJECT_DIR/build/$ARCHIVE"
+	if ! command -v zip >/dev/null; then
+		echo "zip introuvable : archive non faite." >&2
+		exit 1
+	fi
+	zipfile="$PROJECT_DIR/build/$ARCHIVE"
+	rm -f "$zipfile"
+	(cd "$PROJECT_DIR/build" && zip -qr "$zipfile" windows)
+	echo "Archive : build/$ARCHIVE ($(du -sh "$zipfile" | cut -f1)), sans les ressources UFO:AI."
 fi
 
 # --- Lancement ----------------------------------------------------------------------
 if $run; then
+	if ! command -v wine >/dev/null; then
+		echo "Wine introuvable : copiez build/windows/ sur une machine Windows." >&2
+		exit 1
+	fi
 	cd "$OUT_DIR"
-	exec "$BINARY"
+	exec wine "$BINARY"
 else
-	echo "Pour jouer : ./build/linux/$NAME   (ou : ./export_linux.sh --run)"
+	echo "Pour jouer sous Windows : copier build/windows/ (et CommandoAsset à côté), lancer $NAME"
 fi

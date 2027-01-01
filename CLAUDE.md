@@ -40,9 +40,9 @@ Chaque modèle de `assets/models/` a un `README.md` qui explique comment le rég
 ## Vérifications
 
 ```sh
-./run_tests.sh                           # toute la suite GUT (environ 6 min)
-./run_tests.sh -gselect=test_vip.gd      # un seul fichier
-./run_tests.sh -gunit_test_name=push     # tests dont le nom contient « push »
+./tools/run_tests.sh                           # toute la suite GUT (environ 6 min)
+./tools/run_tests.sh -gselect=test_vip.gd      # un seul fichier
+./tools/run_tests.sh -gunit_test_name=push     # tests dont le nom contient « push »
 ```
 
 Les tests de jeu héritent de `tests/helpers/level_test.gd` (`load_level`, `node`, `frames`, `frames_until`, `park`, `hide_from_enemies`).

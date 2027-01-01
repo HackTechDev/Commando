@@ -2,9 +2,9 @@
 # Exporte le jeu en HTML (Web) dans build/web/.
 #
 # Usage :
-#   ./export_web.sh                 exporte
-#   ./export_web.sh --serve [port]  exporte puis sert le résultat en local (port 8000 par défaut)
-#   ./export_web.sh --debug         exporte en mode débogage
+#   ./tools/export_web.sh                 exporte
+#   ./tools/export_web.sh --serve [port]  exporte puis sert le résultat en local (port 8000 par défaut)
+#   ./tools/export_web.sh --debug         exporte en mode débogage
 #
 # L'exécutable Godot est pris dans la variable GODOT, sinon dans le PATH
 # (godot, godot4), sinon à l'emplacement par défaut ci-dessous.
@@ -13,7 +13,7 @@ set -euo pipefail
 
 DEFAULT_GODOT="$HOME/JEUX/GODOT/Godot_v4.8-stable_linux.x86_64"
 PRESET="Web"
-PROJECT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+PROJECT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 OUT_DIR="$PROJECT_DIR/build/web"
 
 serve=false
@@ -101,5 +101,5 @@ if $serve; then
 	cd "$OUT_DIR"
 	exec python3 -m http.server "$port" --bind 127.0.0.1
 else
-	echo "Pour tester : ./export_web.sh --serve   (ou : cd build/web && python3 -m http.server 8000)"
+	echo "Pour tester : ./tools/export_web.sh --serve   (ou : cd build/web && python3 -m http.server 8000)"
 fi

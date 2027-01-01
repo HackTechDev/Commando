@@ -4241,3 +4241,7 @@
 ## Script de lancement
 
 - `play.sh` : lance le jeu depuis les sources (générique, `--menu`, une carte par son nom, `--list`) ou le dernier binaire exporté (`--export`) ; options après `--` transmises à Godot.
+
+## Scripts rangés dans tools/
+
+- `play.sh`, `run_tests.sh`, `export_linux.sh`, `export_windows.sh`, `export_web.sh`, `update_website.sh` et `build_website.sh` passent de la racine du projet à `tools/` (ex. : `./tools/play.sh`, `./tools/run_tests.sh`). Ils se lancent de n'importe quel dossier.

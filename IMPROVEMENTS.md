@@ -4,7 +4,7 @@ Pistes classées par priorité. Chaque point a un numéro (section.point, puis u
 
 ## 1. À faire en premier (fondations)
 
-- **1.1 Tests, suite** : GUT est installé avec plus de 300 tests en 60 fichiers (`./run_tests.sh`). Reste à :
+- **1.1 Tests, suite** : GUT est installé avec plus de 300 tests en 60 fichiers (`./tools/run_tests.sh`). Reste à :
   - **a)** accélérer les tests de jeu (environ 6 min aujourd'hui), par exemple en accélérant le temps du moteur ;
   - **b)** les lancer automatiquement avant chaque commit (crochet Git) ou en intégration continue ;
   - **c)** couvrir ce qui manque encore : HUD et contrôles à la souris, sélection, caméra, transitions de posture debout/accroupi, patrouille et poursuite des ennemis, réveil puis lutte, chargement d'autres cartes UFO:AI ;

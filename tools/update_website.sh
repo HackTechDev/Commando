@@ -7,8 +7,8 @@
 # suivie.
 #
 # Usage :
-#   ./update_website.sh                    prend l'archive la plus récente de build/
-#   ./update_website.sh <archive.tar.gz>   prend cette archive
+#   ./tools/update_website.sh                    prend l'archive la plus récente de build/
+#   ./tools/update_website.sh <archive.tar.gz>   prend cette archive
 #
 # Le site est cherché dans la variable COMMANDO_WEBSITE, sinon dans
 # ../Commando_website à côté du projet. `export_linux.sh` appelle ce script
@@ -16,7 +16,7 @@
 
 set -euo pipefail
 
-PROJECT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+PROJECT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 SITE="${COMMANDO_WEBSITE:-$PROJECT_DIR/../Commando_website}"
 MONTHS=(janvier février mars avril mai juin juillet août septembre octobre novembre décembre)
 
@@ -30,7 +30,7 @@ if [[ -z "$archive" ]]; then
 	archive="$(ls -t "$PROJECT_DIR"/build/Commando-linux-*.tar.gz 2>/dev/null | head -n 1 || true)"
 fi
 if [[ -z "$archive" || ! -f "$archive" ]]; then
-	echo "Archive introuvable : lancez d'abord ./export_linux.sh --archive" >&2
+	echo "Archive introuvable : lancez d'abord ./tools/export_linux.sh --archive" >&2
 	exit 1
 fi
 page="$SITE/index.html"

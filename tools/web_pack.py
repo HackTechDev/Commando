@@ -19,7 +19,7 @@ pour emporter `web_assets/*`. Sur le Web, `AssetPaths` lit alors
 Usage :
     tools/web_pack.py                          # training_a, training_b, fighter_crash
     tools/web_pack.py --maps dam harbour mine  # autres cartes
-    tools/web_pack.py --export                 # puis lance ./export_web.sh
+    tools/web_pack.py --export                 # puis lance ./tools/export_web.sh
     tools/web_pack.py --clean                  # retire le paquet du projet
 
 Les textures UFO:AI ont des licences mélangées (voir assets/TEXTURES.md) :
@@ -192,7 +192,7 @@ def main() -> int:
                         help="cartes à emporter, sans extension (par défaut : %(default)s)")
     parser.add_argument("--maps-dir", type=Path, help="dossier des cartes (défaut : COMMANDO_MAPS ou ../CommandoAsset/maps)")
     parser.add_argument("--textures-dir", type=Path, help="dossier des textures (défaut : COMMANDO_TEXTURES ou ../CommandoAsset/textures)")
-    parser.add_argument("--export", action="store_true", help="lance ./export_web.sh une fois le paquet prêt")
+    parser.add_argument("--export", action="store_true", help="lance ./tools/export_web.sh une fois le paquet prêt")
     parser.add_argument("--clean", action="store_true", help="retire le paquet du projet et s'arrête")
     args = parser.parse_args()
     if args.clean:
@@ -205,7 +205,7 @@ def main() -> int:
     maps = [name.removesuffix(".map") for name in args.maps]
     code = build(maps, maps_dir, textures_dir)
     if code == 0 and args.export:
-        return subprocess.call([str(PROJECT / "export_web.sh")])
+        return subprocess.call([str(PROJECT / "tools" / "export_web.sh")])
     return code
 
 

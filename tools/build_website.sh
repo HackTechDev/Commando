@@ -5,9 +5,9 @@
 # changent pas.
 #
 # Usage :
-#   ./build_website.sh                 exporte et met le site à jour
-#   ./build_website.sh --no-export     reprend l'archive la plus récente de build/
-#   ./build_website.sh --serve [port]  sert ensuite le site en local (port 8000 par défaut)
+#   ./tools/build_website.sh                 exporte et met le site à jour
+#   ./tools/build_website.sh --no-export     reprend l'archive la plus récente de build/
+#   ./tools/build_website.sh --serve [port]  sert ensuite le site en local (port 8000 par défaut)
 #
 # L'export demande un dossier de travail sans changement non commité : le site
 # annonce le commit dont vient le jeu. Si le site est un dépôt git, la mise à
@@ -18,7 +18,7 @@
 
 set -euo pipefail
 
-PROJECT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+PROJECT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 SITE="${COMMANDO_WEBSITE:-$PROJECT_DIR/../Commando_website}"
 
 export_game=true
@@ -69,9 +69,9 @@ if $export_game; then
 	fi
 	# Met lui-même le site à jour (update_website.sh), sauf si le jeu exporté
 	# signale des erreurs au lancement.
-	"$PROJECT_DIR/export_linux.sh" --check
+	"$PROJECT_DIR/tools/export_linux.sh" --check
 else
-	"$PROJECT_DIR/update_website.sh"
+	"$PROJECT_DIR/tools/update_website.sh"
 fi
 
 # --- Contrôle du site ----------------------------------------------------------------

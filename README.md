@@ -14,14 +14,14 @@ Voir `CAHIER_DES_CHARGES.md` pour la vision, l'architecture et les jalons.
 
 ## Lancement
 
-Le script `play.sh` lance le jeu avec Godot 4.8 (variable `GODOT` pour un autre exécutable) :
+Le script `tools/play.sh` lance le jeu avec Godot 4.8 (variable `GODOT` pour un autre exécutable) :
 
 ```sh
-./play.sh                 # générique, puis menu
-./play.sh --menu          # le menu directement
-./play.sh sandbox         # une carte par son nom (./play.sh --list pour la liste)
-./play.sh --export        # le dernier binaire exporté (build/linux)
-./play.sh sandbox -- --fullscreen   # options après « -- » transmises à Godot
+./tools/play.sh                 # générique, puis menu
+./tools/play.sh --menu          # le menu directement
+./tools/play.sh sandbox         # une carte par son nom (./tools/play.sh --list pour la liste)
+./tools/play.sh --export        # le dernier binaire exporté (build/linux)
+./tools/play.sh sandbox -- --fullscreen   # options après « -- » transmises à Godot
 ```
 
 Avec Godot directement :
@@ -91,20 +91,20 @@ Il faut les modèles d'export Linux de Godot 4.8
 tirés du paquet `Godot_v4.8-stable_export_templates.tpz`), puis :
 
 ```sh
-./export_linux.sh             # exporte dans build/linux/Commando-<commit>-<AAMMJJ>.x86_64
-./export_linux.sh --check     # puis lance le jeu sans affichage pour repérer les erreurs de script
-./export_linux.sh --run       # puis lance le jeu
-./export_linux.sh --archive   # puis range l'exécutable dans build/Commando-linux-<commit>-<AAMMJJ>.tar.gz
-./export_linux.sh --debug     # export en mode débogage
-./export_linux.sh --no-site   # export sans toucher au site web
-./update_website.sh           # met le site web à jour avec la dernière archive de build/
-./build_website.sh            # tout d'un coup : export, essai de lancement, mise à jour et contrôle du site
-./build_website.sh --no-export --serve   # reprend la dernière archive, puis sert le site sur http://localhost:8000
+./tools/export_linux.sh             # exporte dans build/linux/Commando-<commit>-<AAMMJJ>.x86_64
+./tools/export_linux.sh --check     # puis lance le jeu sans affichage pour repérer les erreurs de script
+./tools/export_linux.sh --run       # puis lance le jeu
+./tools/export_linux.sh --archive   # puis range l'exécutable dans build/Commando-linux-<commit>-<AAMMJJ>.tar.gz
+./tools/export_linux.sh --debug     # export en mode débogage
+./tools/export_linux.sh --no-site   # export sans toucher au site web
+./tools/update_website.sh           # met le site web à jour avec la dernière archive de build/
+./tools/build_website.sh            # tout d'un coup : export, essai de lancement, mise à jour et contrôle du site
+./tools/build_website.sh --no-export --serve   # reprend la dernière archive, puis sert le site sur http://localhost:8000
 ```
 
 Si le site web du jeu existe (`../Commando_website`, ou le dossier donné par
 `COMMANDO_WEBSITE`), chaque export d'un commit propre, hors débogage, fait
-aussi l'archive et met le site à jour (`update_website.sh`) : archive et
+aussi l'archive et met le site à jour (`tools/update_website.sh`) : archive et
 empreinte dans `downloads/`, nom des fichiers, version, date et taille dans
 `index.html`. Si le site est un dépôt git, ces deux fichiers y sont commités
 (rien n'est poussé). Un export avec des changements non commités n'y touche pas.
@@ -129,10 +129,10 @@ Il faut les modèles d'export Windows de Godot 4.8
 (`~/.local/share/godot/export_templates/4.8.stable/windows_release_x86_64.exe`), puis :
 
 ```sh
-./export_windows.sh             # exporte dans build/windows/Commando-<commit>-<AAMMJJ>.exe
-./export_windows.sh --archive   # puis range le dossier dans build/Commando-windows-<commit>-<AAMMJJ>.zip
-./export_windows.sh --debug     # export en mode débogage (avec un lanceur console)
-./export_windows.sh --run       # puis lance le jeu avec Wine, s'il est installé
+./tools/export_windows.sh             # exporte dans build/windows/Commando-<commit>-<AAMMJJ>.exe
+./tools/export_windows.sh --archive   # puis range le dossier dans build/Commando-windows-<commit>-<AAMMJJ>.zip
+./tools/export_windows.sh --debug     # export en mode débogage (avec un lanceur console)
+./tools/export_windows.sh --run       # puis lance le jeu avec Wine, s'il est installé
 ```
 
 Le préréglage « Windows » produit un seul fichier `.exe` (paquet embarqué),
@@ -149,9 +149,9 @@ le dossier `CommandoAsset` à côté du dossier du jeu (`windows\` et
 ## Export Web (HTML)
 
 ```sh
-./export_web.sh            # exporte dans build/web/
-./export_web.sh --serve    # exporte puis sert le jeu sur http://localhost:8000
-./export_web.sh --debug    # export en mode débogage
+./tools/export_web.sh            # exporte dans build/web/
+./tools/export_web.sh --serve    # exporte puis sert le jeu sur http://localhost:8000
+./tools/export_web.sh --debug    # export en mode débogage
 ```
 
 Le script cherche Godot dans la variable `GODOT`, puis dans le PATH, puis à son emplacement par défaut.
@@ -167,7 +167,7 @@ Le dossier `build/` n'est pas versionné. La page doit être servie en HTTP : l'
 ```sh
 tools/web_pack.py                          # training_a, training_b, fighter_crash et leurs textures
 tools/web_pack.py --maps dam harbour mine  # d'autres cartes
-tools/web_pack.py --export                 # prépare le paquet puis lance ./export_web.sh
+tools/web_pack.py --export                 # prépare le paquet puis lance ./tools/export_web.sh
 tools/web_pack.py --clean                  # retire le paquet
 ```
 
@@ -367,10 +367,10 @@ Coque du Mantis : régénérée depuis la maquette STL par `tools/mantis_mesh.py
 Les tests utilisent [GUT](https://github.com/bitwes/Gut) 9.7.1 (licence MIT), installé dans `addons/gut`.
 
 ```sh
-./run_tests.sh                                   # toute la suite (environ 6 min)
-./run_tests.sh -gdir=res://tests/unit            # tests unitaires seuls (quelques secondes)
-./run_tests.sh -gselect=test_crate.gd            # un fichier
-./run_tests.sh -gselect=test_crate.gd -gunit_test_name=push   # un test
+./tools/run_tests.sh                                   # toute la suite (environ 6 min)
+./tools/run_tests.sh -gdir=res://tests/unit            # tests unitaires seuls (quelques secondes)
+./tools/run_tests.sh -gselect=test_crate.gd            # un fichier
+./tools/run_tests.sh -gselect=test_crate.gd -gunit_test_name=push   # un test
 ```
 
 Le script renvoie un code non nul si un test échoue. Dans l'éditeur, le panneau « GUT » (en bas) lance les mêmes tests.

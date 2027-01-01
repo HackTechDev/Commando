@@ -1,8 +1,8 @@
 #!/usr/bin/env sh
 # Lance les tests GUT sans affichage. Arguments supplémentaires transmis à GUT,
-# par exemple : ./run_tests.sh -gselect=test_crate.gd  ou  -gunit_test_name=push
+# par exemple : ./tools/run_tests.sh -gselect=test_crate.gd  ou  -gunit_test_name=push
 set -e
-cd "$(dirname "$0")"
+cd "$(dirname "$0")/.."
 GODOT_BIN="${GODOT:-}"
 if [ -z "$GODOT_BIN" ]; then
 	if command -v godot >/dev/null 2>&1; then
