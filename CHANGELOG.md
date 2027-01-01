@@ -4189,3 +4189,7 @@
 - Elle remplace le gilet, le protège-cou et la protection d'entrejambe dessinés en code ; poches, chargeurs, écussons et ceinturon restent. Gilet et col sur le torse, protections du bassin sur les hanches, ajustés à la carrure (femme comprise).
 - Le rabat d'entrejambe pivote vers l'avant quand une cuisse se lève (coups de pied, genou, accroupi).
 - Trois nouvelles cases dans « Accessoires » : col balistique, protection pelvienne, protection d'entrejambe (le gilet garde la sienne). Purement visuelles : ni poids, ni protection, ni effet en jeu.
+
+## Genouillères en low poly
+
+- Genouillères refaites : coussin de toile à facettes qui épouse le genou, bombé au milieu, coins abattus ; coque rigide à facettes avec une arête en croix ; sangle sous le genou.

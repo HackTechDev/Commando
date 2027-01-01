@@ -2730,9 +2730,7 @@ func _build_legs() -> void:
 		# (le bas du pantalon bouffe sur la botte).
 		_skinned_limb(&"leg", leg, knee, side, THIGH_LENGTH, (1.04 if _female else 1.0) * _limb_bulk(), (0.96 if _female else 1.0) * _limb_bulk(), 0.014 if _female else 0.0, _m_pants)
 		if _wears(&"knee_pads"):
-			var pad := _ellipsoid(knee, 0.072, Vector3(1.0, 1.15, 0.55), Vector3(0.0, -0.02, -0.05), _m_gear)
-			pad.name = "KneePad"
-			_tapered(knee, 0.066, 0.066, 0.016, Vector3(0.0, -0.07, 0.0), _m_weapon)
+			_build_knee_pad(knee)
 		var ankle := _pivot(knee, Vector3(0.0, -SHIN_LENGTH, 0.0), "Ankle")
 		_build_boot(knee, ankle)
 		# Plis : derrière le genou (des deux côtés de la pliure) et à l'aine.
@@ -2755,6 +2753,99 @@ func _build_legs() -> void:
 			_knee_r = knee
 			_ankle_r = ankle
 			_build_sidearm(leg)
+
+
+## Genouillère low poly : coussin de toile qui épouse le genou, bords
+## chanfreinés ; coque rigide à facettes, arête au milieu ; sangle sous le
+## genou, derrière le mollet.
+func _build_knee_pad(knee: Node3D) -> void:
+	var pad := _mesh(knee, _knee_pad_mesh(false), Vector3.ZERO, _m_gear)
+	pad.name = "KneePad"
+	_mesh(pad, _knee_pad_mesh(true), Vector3.ZERO, _m_coyote).name = "KneeCap"
+	var strap := _mat(_gear_tone().darkened(0.35), 0.9)
+	_mesh(knee, LowPoly.frustum(0.061, 0.059, 0.016, 8), Vector3(0.0, -0.092, 0.0), strap)
+
+
+## Section de la jambe sous la genouillère (ellipse autour de l'axe du genou).
+const KNEE_RADII := Vector2(0.056, 0.058)
+## Coussin : angles autour du genou (degrés, 0 devant), hauteurs, épaisseur.
+const KNEE_PAD_ANGLES: Array[float] = [-72.0, -60.0, -38.0, -13.0, 13.0, 38.0, 60.0, 72.0]
+const KNEE_PAD_HEIGHTS: Array[float] = [-0.1, -0.088, -0.058, -0.02, 0.018, 0.046, 0.058]
+## Épaisseur du coussin au bord et en plus au milieu (bombé).
+const KNEE_PAD_THICKNESS := 0.011
+const KNEE_PAD_BULGE := 0.011
+## Coque rigide, posée sur le coussin.
+const KNEE_CAP_ANGLES: Array[float] = [-42.0, -35.0, -17.0, 0.0, 17.0, 35.0, 42.0]
+const KNEE_CAP_HEIGHTS: Array[float] = [-0.076, -0.067, -0.042, -0.02, 0.003, 0.026, 0.035]
+const KNEE_CAP_THICKNESS := 0.01
+
+
+static var _knee_pad_cache: Dictionary = {}
+
+
+## Épaisseur du coussin à l'angle `angle` (degrés) et à la hauteur `y` :
+## bombé au milieu du genou.
+static func _knee_pad_grow(angle: float, y: float) -> float:
+	var across := cos(deg_to_rad(angle))
+	var along := clampf(1.0 - absf(y + 0.02) / 0.08, 0.0, 1.0)
+	return KNEE_PAD_THICKNESS + KNEE_PAD_BULGE * across * along
+
+
+## Coussin (`cap` faux) ou coque (`cap` vrai) de la genouillère : nappe
+## autour du genou, rangées et colonnes du bord rentrées dans l'appui
+## (jambe ou coussin), les autres à l'épaisseur : facettes et chanfreins.
+static func _knee_pad_mesh(cap: bool) -> ArrayMesh:
+	var key := "knee_pad/%s" % cap
+	if _knee_pad_cache.has(key):
+		return _knee_pad_cache[key]
+	var angles: Array[float] = KNEE_CAP_ANGLES if cap else KNEE_PAD_ANGLES
+	var heights: Array[float] = KNEE_CAP_HEIGHTS if cap else KNEE_PAD_HEIGHTS
+	var last_i := angles.size() - 1
+	var last_j := heights.size() - 1
+	var points: Array = []
+	var backs: Array = []
+	for i in angles.size():
+		var column: Array[Vector3] = []
+		var back: Array[Vector3] = []
+		var a := deg_to_rad(angles[i])
+		for j in heights.size():
+			var y := heights[j]
+			var edge := i == 0 or i == last_i or j == 0 or j == last_j
+			if (i == 0 or i == last_i) and (j == 0 or j == last_j):
+				# Coins abattus : contour arrondi.
+				y = lerpf(y, heights[1 if j == 0 else last_j - 1], 0.6)
+			var grow := _knee_pad_grow(angles[i], y) if cap else -0.002
+			if not edge:
+				grow = _knee_pad_grow(angles[i], y)
+				if cap:
+					grow += KNEE_CAP_THICKNESS
+					if angles[i] == 0.0 or heights[j] == -0.02:
+						grow += 0.005  # arête de la coque
+			# La jambe s'affine sous le genou (haut du tibia).
+			var radii := KNEE_RADII * (1.0 - 0.18 * clampf((-0.03 - y) / 0.07, 0.0, 1.0))
+			column.append(Vector3(sin(a) * (radii.x + grow), y, -0.004 - cos(a) * (radii.y + grow)))
+			back.append(Vector3(sin(a) * (radii.x - 0.002), y, -0.004 - cos(a) * (radii.y - 0.002)))
+		points.append(column)
+		backs.append(back)
+	var tool := LowPoly._begin()
+	for i in angles.size() - 1:
+		for j in heights.size() - 1:
+			var c00: Vector3 = points[i][j]
+			var c10: Vector3 = points[i + 1][j]
+			var c11: Vector3 = points[i + 1][j + 1]
+			var c01: Vector3 = points[i][j + 1]
+			var axis := Vector3(0.0, (c00.y + c11.y) * 0.5, -0.004)
+			LowPoly._quad(tool, c00, c10, c11, c01, axis)
+			if not cap:
+				# Dos du coussin, contre la jambe : il reste plein quand le
+				# genou plié l'écarte de la jambe.
+				var b00: Vector3 = backs[i][j]
+				var b11: Vector3 = backs[i + 1][j + 1]
+				var middle := (b00 + b11) * 0.5
+				LowPoly._quad(tool, b00, backs[i + 1][j], b11, backs[i][j + 1], middle * 2.0 - axis)
+	var mesh := LowPoly._commit(tool)
+	_knee_pad_cache[key] = mesh
+	return mesh
 
 
 ## Ranger (chaussure basse pour un civil). La tige est portée par la jambe

@@ -886,3 +886,7 @@ Voie intermédiaire entre les pièces rigides et un modèle animé dans Blender 
 - Rabat d'entrejambe : rotation par script à sa charnière, d'après l'élévation de la cuisse la plus levée (vers l'avant, ou la moitié de l'élévation sur le côté) : 0,3 × l'angle, plus 1,2 × ce qui dépasse 0,6 rad, au plus 1,9 rad. Il suit la cuisse à l'accroupi sans la traverser.
 - Panneaux de hanche coupés en biais vers l'avant (bas à -2 cm devant, -9 cm sur le côté) : la cuisse qui se lève passe dessous.
 - Seulement sur la tenue Multicam d'assaut (pas la reconnaissance). Les trois interrupteurs n'ont pas de poids : l'armure ne change ni les animations, ni les zones touchées, ni le jeu.
+
+## Genouillères en low poly
+
+- Nappe autour de l'axe du genou (`_knee_pad_mesh`, comme les coques de l'armure) : bords rentrés dans la jambe, épaisseur 1,1 cm au bord, 2,2 cm au milieu ; section qui s'affine sous le genou (haut du tibia). Le coussin a un dos contre la jambe : genou plié, il s'en écarte et doit rester plein. Coque en matériau coyote (noir sur le treillis), sangle de la couleur des bordures.
