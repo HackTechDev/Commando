@@ -381,7 +381,7 @@ func test_body_cloth_carries_crease_shade_and_skin_scatters_light() -> void:
 		darkest = minf(darkest, c.r)
 	assert_lt(darkest, 0.7, "creux ombrés (arrière du genou, entrejambe)")
 	var skin := model.get("_m_skin") as StandardMaterial3D
-	assert_true(skin.subsurface_scatter_enabled and skin.subsurface_scatter_skin_mode, "peau diffusante")
+	assert_true(skin.subsurf_scatter_enabled and skin.subsurf_scatter_skin_mode, "peau diffusante")
 
 
 func test_low_poly_head_drives_the_face_surface() -> void:

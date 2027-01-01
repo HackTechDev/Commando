@@ -5970,10 +5970,10 @@ func _muddy(material: StandardMaterial3D) -> StandardMaterial3D:
 ## l'étoffe.
 func _skin_mat(color: Color) -> StandardMaterial3D:
 	var material := _mat(color, 0.62)
-	material.specular = 0.35
-	material.subsurface_scatter_enabled = true
-	material.subsurface_scatter_strength = 0.35
-	material.subsurface_scatter_skin_mode = true
+	material.metallic_specular = 0.35
+	material.subsurf_scatter_enabled = true
+	material.subsurf_scatter_strength = 0.35
+	material.subsurf_scatter_skin_mode = true
 	return material
 
 
