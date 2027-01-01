@@ -13,7 +13,7 @@ const DEFAULTS: Array[Dictionary] = [
 	# Opérateurs qu'on ajoute à l'équipe (`OperatorRoster.add_operator`).
 	{"callsign": "Delta", "name_tape": "NEK-669", "name": "Thomas Kerjean", "skin": 0, "hair_style": &"short", "hair_color": 2, "beard": &"none"},
 	{"callsign": "Echo", "name_tape": "NEK-670", "name": "Léa Fontaine", "body": &"female", "skin": 1, "hair_style": &"ponytail", "hair_color": 1, "beard": &"none"},
-	{"callsign": "Foxtrot", "name_tape": "NEK-671", "name": "Samuel Okafor", "skin": 4, "hair_style": &"afro", "hair_color": 0, "beard": &"stubble"},
+	{"callsign": "Foxtrot", "name_tape": "NEK-671", "name": "Samuel Okafor", "skin": 4, "hair_style": &"short", "hair_color": 0, "beard": &"stubble"},
 	{"callsign": "Golf", "name_tape": "NEK-672", "name": "Hugo Varenne", "skin": 2, "hair_style": &"shaved", "hair_color": 1, "beard": &"full"},
 ]
 

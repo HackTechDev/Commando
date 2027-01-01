@@ -807,3 +807,9 @@ Voie intermédiaire entre les pièces rigides et un modèle animé dans Blender 
 - `_hair_mesh` : 32 colonnes × 7 rangées, ombrage plat ; une colonne sur deux en relief (+45 % d'épaisseur, -15 % entre deux mèches), relief nul au sommet (épi) ; les colonnes en relief descendent un peu plus bas (pointes de mèches). Rangées resserrées vers le bord, où le crâne s'incurve le plus.
 - Épaisseur minimale 2,5 mm au bord et marge de 1,5 mm partout : les grandes facettes de la chevelure ne passent pas sous les arêtes du crâne low poly (la peau perçait).
 - Autres coiffures en ellipsoïdes à facettes (`_facet_ellipsoid`) ; crête en lames plates.
+
+## Sourcils, cheveux longs, coupes retirées
+
+- Sourcil (`_brow_mesh`) : bande 6 × 2 facettes posée sur `face_depth`, pivot en son milieu pour garder les animations (froncement, haussement) ; bombée de 2 mm au centre.
+- Cheveux longs (`_long_hair_mesh`) : coque fermée de 18 colonnes, de la tempe à l'autre par l'arrière. Sous la partie la plus large du crâne, la coque ne rentre plus vers la nuque : elle tombe à la verticale (c'est ce qui donnait des mèches collées au cou). Sous un casque, elle part sous le bord.
+- Coupes Afro, Crête et Undercut retirées du catalogue (jugées peu réussies) ; `from_dict` ignore déjà les valeurs inconnues, aucune migration n'est nécessaire.

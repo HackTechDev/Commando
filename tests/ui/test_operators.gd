@@ -39,7 +39,7 @@ func _custom() -> OperatorProfile:
 	profile.secondary = &"none"
 	profile.grenades = 3
 	profile.medkit = 1
-	profile.hair_style = &"mohawk"
+	profile.hair_style = &"bun"
 	profile.body = &"female"
 	profile.shield = 1
 	return profile

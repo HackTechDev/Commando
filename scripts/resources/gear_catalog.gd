@@ -146,9 +146,6 @@ const HAIR_STYLES: Dictionary = {
 	&"ponytail": "Queue de cheval",
 	&"bun": "Chignon",
 	&"long": "Cheveux longs",
-	&"mohawk": "Crête",
-	&"afro": "Afro",
-	&"undercut": "Undercut (côtés rasés)",
 }
 
 const HAIR_COLORS: Array[Color] = [

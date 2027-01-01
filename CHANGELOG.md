@@ -4116,3 +4116,9 @@
 
 - Chevelure low poly : mèches en relief du sommet vers le bord, terminées en pointes sur le front, les tempes et la nuque.
 - Queue de cheval effilée en deux mèches, chignon en mèches enroulées, cheveux longs, afro en grappes de boucles, crête en lames : tous à facettes.
+
+## Sourcils, cheveux longs, coupes retirées
+
+- Sourcils à facettes : ils suivent l'arcade, épais côté nez, arqués, effilés en pointe vers la tempe ; plus fins et plus arqués chez une femme.
+- Cheveux longs refaits : un rideau qui épouse l'arrière du crâne puis tombe droit jusqu'aux épaules, plus long au milieu du dos, terminé par des pointes de mèches ; deux mèches encadrent le visage, frange de côté tête nue.
+- Coupes Afro, Crête et Undercut retirées. Un profil enregistré avec l'une d'elles reprend la coupe par défaut de l'opérateur ; Foxtrot passe en cheveux courts.
