@@ -159,7 +159,7 @@ const STEPS := 3
 ## low poly (`LowPolyHead`), ombrage plat. Faux : ancien corps lisse.
 static var facets := true
 ## Taille visée d'une facette (m) : celle de la tête.
-const FACET_SIZE := 0.036
+const FACET_SIZE := 0.05
 
 static var _cache: Dictionary = {}
 

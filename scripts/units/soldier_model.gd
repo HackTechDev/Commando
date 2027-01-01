@@ -2445,11 +2445,7 @@ func set_launcher(carried: bool) -> void:
 	_cylinder(tube, 0.05, 0.06, Vector3(0.0, -0.46, 0.0), _m_weapon)
 	_box(tube, Vector3(0.03, 0.1, 0.04), Vector3(0.0, -0.08, -0.06), _m_weapon)
 	var head := MeshInstance3D.new()
-	var cone := CylinderMesh.new()
-	cone.top_radius = 0.0
-	cone.bottom_radius = 0.075
-	cone.height = 0.2
-	head.mesh = cone
+	head.mesh = LowPoly.frustum(0.0, 0.075, 0.2, 8)
 	head.material_override = olive
 	head.position = Vector3(0.0, 0.57, 0.0)
 	tube.add_child(head)
@@ -3065,10 +3061,7 @@ func _build_grapnel() -> void:
 	var back := 0.14 if _wears(&"vest") else 0.11
 	var coil := MeshInstance3D.new()
 	coil.name = "Coil"
-	var torus := TorusMesh.new()
-	torus.inner_radius = 0.075
-	torus.outer_radius = 0.125
-	coil.mesh = torus
+	coil.mesh = LowPoly.torus(0.075, 0.125, 14, 6)
 	coil.material_override = _mat(Color(0.55, 0.47, 0.3), 1.0)
 	coil.position = Vector3(-0.2, 0.12, back)
 	coil.rotation = Vector3(0.0, 0.0, PI / 2.0)
@@ -3314,11 +3307,7 @@ func _build_mc_protection(front: float) -> void:
 	var collar := _tapered(kit, 0.082, 0.14, 0.11, Vector3(0.0, 0.595, 0.008), _m_gear)
 	collar.name = "NeckGuard"
 	collar.scale.z = 1.05
-	var roll := TorusMesh.new()
-	roll.inner_radius = 0.066
-	roll.outer_radius = 0.096
-	roll.rings = 24
-	roll.ring_segments = 10
+	var roll := LowPoly.torus(0.066, 0.096, 14, 6)
 	_mesh(kit, roll, Vector3(0.0, 0.648, 0.008), _m_gear).scale = Vector3(1.0, 0.85, 1.08)
 	var bib := _ellipsoid(kit, 0.1, Vector3(1.05, 0.62, 0.32), Vector3(0.0, 0.535, front + 0.035), _m_gear)
 	bib.name = "ThroatGuard"
@@ -3392,11 +3381,7 @@ func _build_shemagh(kit: Node3D) -> void:
 	# Deux tours fins serrés autour du cou (le second, plus bas, à mailles
 	# noires), pan mince plaqué sur le haut de la poitrine.
 	for k in 2:
-		var roll := TorusMesh.new()
-		roll.inner_radius = 0.068 + 0.004 * k
-		roll.outer_radius = 0.08 + 0.004 * k
-		roll.rings = 20
-		roll.ring_segments = 8
+		var roll := LowPoly.torus(0.068 + 0.004 * k, 0.08 + 0.004 * k, 14, 5)
 		_mesh(scarf, roll, Vector3(0.0, 0.6 - 0.018 * k, 0.004), olive if k == 0 else dark).scale = Vector3(1.05, 0.7, 1.1)
 	var drape := _ellipsoid(scarf, 0.065, Vector3(1.0, 0.85, 0.1), Vector3(0.015, 0.54, _chest_front(0.54, 0.0) - 0.002), olive)
 	drape.name = "ShemaghDrape"
@@ -3458,11 +3443,7 @@ func _build_recon_kit(kit: Node3D, edge: StandardMaterial3D) -> void:
 	var dump := _pivot(kit, Vector3(-0.18, 0.02, BodyMesh.torso_back(0.08, -0.14, _female, _bulk) - 0.02), "DumpPouch")
 	dump.rotation.y = 0.9
 	_ellipsoid(dump, 0.075, Vector3(1.1, 1.5, 0.75), Vector3(0.0, -0.06, 0.0), _m_gear)
-	var rim := TorusMesh.new()
-	rim.inner_radius = 0.06
-	rim.outer_radius = 0.075
-	rim.rings = 16
-	rim.ring_segments = 6
+	var rim := LowPoly.torus(0.06, 0.075, 12, 5)
 	_mesh(dump, rim, Vector3(0.0, 0.03, 0.0), edge).scale = Vector3(1.1, 1.0, 0.75)
 	var medic := _pivot(kit, Vector3(0.17, 0.06, BodyMesh.torso_back(0.08, 0.14, _female, _bulk) - 0.01), "MedicPouch")
 	medic.rotation.y = -0.8
@@ -3951,10 +3932,7 @@ func _build_dive_mask() -> void:
 
 
 func _build_guard_helmet() -> void:
-	var dome := SphereMesh.new()
-	dome.radius = 0.142
-	dome.height = 0.142
-	dome.is_hemisphere = true
+	var dome := LowPoly.dome(0.142, 0.142, 14, 4)
 	var helmet := _mesh(_head, dome, Vector3(0.0, 0.18, 0.008), _m_helmet)
 	helmet.name = "Helmet"
 	helmet.scale = Vector3(1.0, 1.02, 1.1)
@@ -5299,10 +5277,7 @@ func _look_yaw(limit: float) -> float:
 
 ## Casquette, chapeau de brousse ou bonnet, dans la couleur du couvre-chef.
 func _build_soft_headwear(kind: StringName) -> void:
-	var dome := SphereMesh.new()
-	dome.radius = 0.121
-	dome.height = 0.121
-	dome.is_hemisphere = true
+	var dome := LowPoly.dome(0.121, 0.121, 14, 4)
 	var hat := _mesh(_head, dome, Vector3(0.0, 0.2, 0.005), _m_helmet)
 	hat.name = "Headwear"
 	match kind:
@@ -5493,8 +5468,8 @@ func _show_nvg() -> void:
 const HELMET_CENTER := Vector3(0.0, 0.19, 0.005)
 const HELMET_RADII := Vector3(0.145, 0.148, 0.158)
 const HELMET_INNER := 0.9
-const HELMET_RINGS := 14
-const HELMET_SEGMENTS := 56
+const HELMET_RINGS := 6
+const HELMET_SEGMENTS := 20
 
 static var _helmet_cache: ArrayMesh
 
@@ -5560,7 +5535,8 @@ static func _helmet_mesh() -> ArrayMesh:
 
 
 ## Quadrilatère (deux triangles) dont les faces avant regardent du côté des
-## normales données (Godot : faces avant dans le sens horaire).
+## normales données (Godot : faces avant dans le sens horaire). Ombrage
+## plat : chaque triangle prend sa propre normale (style low poly).
 static func _add_quad(tool: SurfaceTool, points: Array[Vector3], normals: Array[Vector3]) -> void:
 	for triangle: Array in [[0, 1, 2], [0, 2, 3]]:
 		var a := points[triangle[0]]
@@ -5569,8 +5545,9 @@ static func _add_quad(tool: SurfaceTool, points: Array[Vector3], normals: Array[
 			continue
 		var reference := normals[triangle[0]] + normals[triangle[1]] + normals[triangle[2]]
 		var order: Array = triangle if face.dot(reference) < 0.0 else [triangle[0], triangle[2], triangle[1]]
+		var flat := face.normalized() * (1.0 if face.dot(reference) > 0.0 else -1.0)
 		for k: int in order:
-			tool.set_normal(normals[k])
+			tool.set_normal(flat)
 			tool.add_vertex(points[k])
 
 
@@ -6482,33 +6459,18 @@ func _box(parent: Node3D, size: Vector3, at: Vector3, material: Material) -> Mes
 	return _mesh(parent, mesh, at, material)
 
 
+## Sphère à facettes (style low poly des vêtements et de l'équipement).
 func _sphere(parent: Node3D, radius: float, at: Vector3, material: Material) -> MeshInstance3D:
-	var mesh := SphereMesh.new()
-	mesh.radius = radius
-	mesh.height = radius * 2.0
-	mesh.radial_segments = 16
-	mesh.rings = 8
-	return _mesh(parent, mesh, at, material)
+	return _mesh(parent, LowPoly.ball(radius, 10, 6), at, material)
 
 
 ## Tronc de cône (membres, buste) : rayons du haut et du bas.
 func _tapered(parent: Node3D, top: float, bottom: float, height: float, at: Vector3, material: Material) -> MeshInstance3D:
-	var mesh := CylinderMesh.new()
-	mesh.top_radius = top
-	mesh.bottom_radius = bottom
-	mesh.height = height
-	mesh.radial_segments = 20
-	mesh.rings = 1
-	return _mesh(parent, mesh, at, material)
+	return _mesh(parent, LowPoly.frustum(top, bottom, height, 10), at, material)
 
 
 func _capsule(parent: Node3D, radius: float, height: float, at: Vector3, material: Material) -> MeshInstance3D:
-	var mesh := CapsuleMesh.new()
-	mesh.radius = radius
-	mesh.height = height
-	mesh.radial_segments = 16
-	mesh.rings = 6
-	return _mesh(parent, mesh, at, material)
+	return _mesh(parent, LowPoly.capsule(radius, height, 8, 2), at, material)
 
 
 ## Sphère déformée (`proportions` : facteurs par axe).
@@ -6688,9 +6650,4 @@ func _ellipsoid(parent: Node3D, radius: float, proportions: Vector3, at: Vector3
 
 
 func _cylinder(parent: Node3D, radius: float, height: float, at: Vector3, material: Material) -> MeshInstance3D:
-	var mesh := CylinderMesh.new()
-	mesh.top_radius = radius
-	mesh.bottom_radius = radius
-	mesh.height = height
-	mesh.radial_segments = 12
-	return _mesh(parent, mesh, at, material)
+	return _mesh(parent, LowPoly.frustum(radius, radius, height, 8), at, material)

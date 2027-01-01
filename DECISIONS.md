@@ -861,3 +861,10 @@ Voie intermédiaire entre les pièces rigides et un modèle animé dans Blender 
 ## Sourcils féminins
 
 - `_brow_mesh` (femme) : 8 colonnes, x 0,018 → 0,058, base y 0,2055 ; arc linéaire jusqu'à 65 % (6,5 mm) puis descente ; épaisseur 5,2 → 6,8 mm sur le premier tiers, puis effilée à 1,1 mm. Sourcils masculins inchangés.
+
+## Équipement en low poly
+
+- Nouvelle classe `LowPoly` : `ball`, `frustum`, `dome`, `torus`, `capsule`, à facettes et en cache, au même volume et à la même origine que les primitives Godot qu'elles remplacent ; les placements existants restent valables.
+- `_sphere` (donc `_ellipsoid`) : 10 × 6 ; `_tapered` : 10 côtés ; `_cylinder` : 8 côtés ; `_capsule` : 8 côtés ; anneaux 12 à 14 × 5 à 6 ; dômes 14 × 4. Les boîtes (près de 300 pièces, surtout les armes) étaient déjà à facettes.
+- Casque balistique : `_add_quad` pose la normale de chaque triangle (ombrage plat) ; les accessoires posés par `_shell_frame` sur l'ellipsoïde exact ne s'écartent pas de plus de 2 mm des facettes.
+- `BodyMesh.FACET_SIZE` 0,036 → 0,05 m : vérifié debout, accroupi et couché.

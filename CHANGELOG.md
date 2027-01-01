@@ -4167,3 +4167,9 @@
 ## Sourcils féminins
 
 - Sourcils des femmes refaits : tête assez pleine côté nez, montée droite jusqu'à une pointe d'arc aux deux tiers, queue fine qui redescend ; un peu plus près de l'œil. Fini le fil en arc-en-ciel.
+
+## Vêtements, accessoires et armes en low poly (première passe)
+
+- Toutes les formes arrondies de l'équipement sont à facettes, en ombrage plat : genouillères, casques, casquettes, chapeaux de brousse, bonnets, casques antibruit, poches, corde du grappin, protège-cou, canons et lunettes des armes, lance-roquettes.
+- Casque balistique à facettes (20 × 6 au lieu de 56 × 14, ombrage plat).
+- Vêtements : facettes plus grandes (5 cm au lieu de 3,6 cm), plus lisibles en low poly.
