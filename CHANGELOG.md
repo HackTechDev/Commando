@@ -4146,3 +4146,7 @@
 ## Cou affiné
 
 - Cou plus fin (environ 12 % de rayon en moins, un peu moins profond) ; le col de la veste est resserré d'autant pour rester près du cou.
+
+## Infobulles dessinées par le jeu
+
+- Les infobulles sont dessinées dans un calque de l'interface (autoload `Tooltips`) ; les infobulles natives de Godot sont désactivées. Fin des erreurs « Attempt to disconnect a nonexistent connection… focus_entered / tree_exited » et « Signal … is already connected ».

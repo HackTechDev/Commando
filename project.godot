@@ -23,6 +23,7 @@ GameState="*res://scripts/autoload/game_state.gd"
 SelectionManager="*res://scripts/autoload/selection_manager.gd"
 Sfx="*res://scripts/autoload/sfx.gd"
 Settings="*res://scripts/autoload/settings.gd"
+Tooltips="*res://scripts/autoload/tooltips.gd"
 
 [commando]
 
@@ -44,6 +45,10 @@ enabled=PackedStringArray("res://addons/build_info/plugin.cfg", "res://addons/gu
 [filesystem]
 
 import/blender/enabled=false
+
+[gui]
+
+timers/tooltip_delay_sec=100000.0
 
 [input]
 

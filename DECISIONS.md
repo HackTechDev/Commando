@@ -837,3 +837,9 @@ Voie intermédiaire entre les pièces rigides et un modèle animé dans Blender 
 ## Cou affiné
 
 - `BodyMesh.neck` : rayons 0,058/0,064 → 0,05/0,057, profondeur 1,12 → 1,1 (×0,86 chez une femme). Col de la veste 0,063/0,075 → 0,057/0,071, avec le même jeu autour du cou.
+
+## Infobulles sans fenêtre
+
+- Une infobulle native est une fenêtre surgissante embarquée : ouverte au moment où une autre fenêtre prend le focus, se ferme ou que la scène change, Godot débranche ou rebranche deux fois ses signaux sur la fenêtre principale. Retirer les infobulles une à une ne suffisait pas.
+- `gui/timers/tooltip_delay_sec` = 100 000 s (natives jamais affichées) ; l'autoload `Tooltips` (calque 128, actif en pause) lit `Control.get_tooltip` du contrôle survolé, l'affiche après 0,5 s avec les styles `TooltipPanel`/`TooltipLabel` du thème, la cache au clic ou à la frappe, et la garde dans l'écran. Les `tooltip_text` existants restent inchangés.
+- Limite : seuls les contrôles de la fenêtre principale ont une infobulle (pas ceux d'une fenêtre de dialogue).
