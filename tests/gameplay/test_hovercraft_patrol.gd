@@ -136,3 +136,50 @@ func test_player_craft_on_the_water_is_spotted() -> void:
 	assert_not_null(Water.at(get_tree(), hovercraft.global_position))
 	var frame := await frames_until(func() -> bool: return patrol.target == hovercraft, 240)
 	assert_gt(frame, -1, "aéroglisseur du joueur repéré")
+
+
+func test_guns_fire_on_a_spotted_swimmer() -> void:
+	await load_level(MAP)
+	var patrol := _patrol()
+	_stop(patrol)
+	var alpha := node("Units/Alpha") as Commando
+	for unit_name: String in ["Bravo", "Charlie"]:
+		_send_away(node("Units/" + unit_name) as Commando)
+	alpha.global_position = patrol.global_position - patrol.global_basis.z * 45.0
+	alpha.global_position.y = 0.0
+	var frame := await frames_until(func() -> bool: return alpha.health.health < alpha.health.max_health, 900)
+	assert_gt(frame, -1, "touché par les tourelles")
+	var fired := 0
+	for gun in patrol.guns:
+		fired += gun.rounds_fired
+	assert_gt(fired, 0)
+	assert_true(patrol.gun_covers(patrol.guns[0], alpha.global_position), "tourelle : vers l'avant")
+	assert_false(patrol.gun_covers(patrol.guns[3], alpha.global_position), "mitrailleuse bâbord : son bord seulement")
+
+
+func test_unarmed_patrol_holds_fire() -> void:
+	await load_level(MAP)
+	var patrol := _patrol()
+	_stop(patrol)
+	patrol.armed = false
+	var alpha := node("Units/Alpha") as Commando
+	alpha.global_position = patrol.global_position - patrol.global_basis.z * 45.0
+	alpha.global_position.y = 0.0
+	await frames(600)
+	assert_eq(patrol.target, alpha, "repéré quand même")
+	assert_eq(alpha.health.health, alpha.health.max_health, "pas un coup")
+
+
+func test_missiles_against_the_player_craft() -> void:
+	await load_level(MAP)
+	var patrol := _patrol()
+	_stop(patrol)
+	var hovercraft := node("NavigationRegion3D/Hovercraft") as Hovercraft
+	for unit_name: String in ["Alpha", "Bravo", "Charlie"]:
+		_send_away(node("Units/" + unit_name) as Commando)
+	hovercraft.global_position = patrol.global_position - patrol.global_basis.z * 90.0
+	var missiles := patrol.missiles
+	var frame := await frames_until(func() -> bool: return patrol.missiles < missiles, 600)
+	assert_gt(frame, -1, "missile lancé")
+	await frames(300)
+	assert_lt(hovercraft.structure, hovercraft.max_structure(), "l'engin du joueur encaisse")

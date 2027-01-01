@@ -21,6 +21,12 @@ extends Node3D
 ## se tourne vers lui, le tient sous son projecteur `HOLD_TIME` s et donne
 ## l'alerte à la côte (gardes à moins de `alert_radius` m).
 ##
+## Armement : tant qu'il tient quelqu'un, ses deux tourelles (vers
+## l'avant et les flancs) et ses mitrailleuses de rambarde (chacune son
+## bord) tirent par rafales sur lui, s'il est à découvert et à portée ; sur
+## un engin du joueur, elles tirent aussi, et ses lance-missiles de toit
+## lancent un missile toutes les `MISSILE_PAUSE` s (`missiles` en tout).
+##
 ## Placer le nœud au niveau de la mer ; le tracé dans l'eau, assez loin des
 ## rives pour sa taille (74 × 33 m).
 ##
@@ -68,6 +74,38 @@ const SPOT_RADIUS := 10.0
 const SWEEP := 70.0
 const SWEEP_PERIOD := 24.0
 const SPOTTED := "Repéré par l'aéroglisseur ennemi"
+## Tourelles : portée (m), dégâts d'un obus, rafale (coups, intervalle,
+## pause en s), chance de toucher (près, à portée max), champ (rad de part
+## et d'autre de l'avant).
+const CANNON_RANGE := 70.0
+const CANNON_DAMAGE := 20.0
+const CANNON_BURST := 4
+const CANNON_INTERVAL := 0.16
+const CANNON_PAUSE := 1.8
+const CANNON_HIT := Vector2(0.3, 0.08)
+const CANNON_ARC := 2.4
+## Mitrailleuses de rambarde.
+const RAIL_RANGE := 45.0
+const RAIL_DAMAGE := 14.0
+const RAIL_BURST := 5
+const RAIL_INTERVAL := 0.1
+const RAIL_PAUSE := 1.4
+const RAIL_HIT := Vector2(0.5, 0.18)
+## Visée avant la première rafale (s), bruit d'une rafale (m), vitesse de
+## retour des armes au repos (par s).
+const AIM_TIME := 1.5
+const GUN_NOISE := 70.0
+const GUN_REST := 1.5
+## Missiles contre un engin : visée (s), pause entre deux (s), portée
+## (plus courte, plus longue ; m), charge.
+const MISSILE_AIM := 3.0
+const MISSILE_PAUSE := 10.0
+const MISSILE_MIN := 20.0
+const MISSILE_RANGE := 105.0
+const MISSILE_RADIUS := 5.0
+const MISSILE_DAMAGE := 250.0
+const UNDER_FIRE := "L'aéroglisseur ennemi ouvre le feu"
+const MISSILE_WARNING := "Missile !"
 
 @export var patrol_path: Path3D
 ## Vitesse de croisière (m/s).
@@ -77,6 +115,10 @@ const SPOTTED := "Repéré par l'aéroglisseur ennemi"
 @export var hull_number: String = "317"
 ## Rayon (m) dans lequel les gardes sont alertés quand il repère quelqu'un.
 @export var alert_radius: float = 150.0
+## Armé : tourelles, mitrailleuses et missiles tirent sur ce qu'il repère.
+@export var armed: bool = true
+## Missiles des lance-missiles de toit.
+@export var missiles: int = 4
 
 var model: HovercraftModel
 ## Point du tracé visé, sens de parcours (va-et-vient), halte restante (s).
@@ -101,6 +143,54 @@ var hold_left: float = 0.0
 var _sweep_time: float = 0.0
 var _lamp_pivot: Node3D
 var _lamp: SpotLight3D
+var guns: Array[Gun] = []
+var _missile_left: float = 0.0
+var _warned: bool = false
+
+
+## Arme de bord : son pivot (bouche vers -Z), ses réglages, sa rafale.
+class Gun:
+	var pivot: Node3D
+	var muzzle: Vector3
+	## 0 : tourelle (avant et flancs) ; 1 tribord, -1 bâbord : rambarde.
+	var side: float = 0.0
+	var reach: float
+	var damage: float
+	var burst: int
+	var interval: float
+	var pause: float
+	var hit: Vector2
+	var aim_left: float = AIM_TIME
+	var rounds_left: int = 0
+	var cooldown: float = 0.0
+	var rounds_fired: int = 0
+
+	func _init(gun_pivot: Node3D, at: Vector3, gun_side: float) -> void:
+		pivot = gun_pivot
+		muzzle = at
+		side = gun_side
+		if side == 0.0:
+			reach = CANNON_RANGE
+			damage = CANNON_DAMAGE
+			burst = CANNON_BURST
+			interval = CANNON_INTERVAL
+			pause = CANNON_PAUSE
+			hit = CANNON_HIT
+		else:
+			reach = RAIL_RANGE
+			damage = RAIL_DAMAGE
+			burst = RAIL_BURST
+			interval = RAIL_INTERVAL
+			pause = RAIL_PAUSE
+			hit = RAIL_HIT
+
+	func reset() -> void:
+		aim_left = AIM_TIME
+		rounds_left = 0
+		cooldown = 0.0
+
+	func mouth() -> Vector3:
+		return pivot.to_global(muzzle)
 
 
 func _enter_tree() -> void:
@@ -133,6 +223,8 @@ func _ready() -> void:
 	_spray = EnemyLandingCraft.make_spray()
 	add_child(_spray)
 	_build_lamp()
+	guns = [Gun.new(model.gun_pivot, HovercraftModel.MUZZLE, 0.0), Gun.new(model.port_gun_pivot, HovercraftModel.MUZZLE, 0.0),
+		Gun.new(model.rail_gun_pivots[0], HovercraftModel.RAIL_MUZZLE, 1.0), Gun.new(model.rail_gun_pivots[1], HovercraftModel.RAIL_MUZZLE, -1.0)]
 	model.running = true
 	_set_lift(1.0)
 	leg = _nearest_point()
@@ -152,6 +244,7 @@ func _physics_process(delta: float) -> void:
 	else:
 		_patrol(delta)
 	_aim_lamp(delta)
+	_fight(delta)
 
 
 # --- Ronde ----------------------------------------------------------------------
@@ -473,6 +566,119 @@ func _hold(delta: float) -> void:
 		rotation.y += clampf(turn, -TURN_RATE * delta, TURN_RATE * delta)
 
 
+# --- Armement -------------------------------------------------------------------
+
+## Vrai si `gun` peut tirer sur `point` (monde) : portée et champ.
+func gun_covers(gun: Gun, point: Vector3) -> bool:
+	var from := gun.pivot.global_position
+	if Vector2(point.x - from.x, point.z - from.z).length() > gun.reach:
+		return false
+	var local := to_local(point)
+	if gun.side == 0.0:
+		return absf(Vector2(local.x, local.z).angle_to(Vector2(0, -1))) <= CANNON_ARC
+	local.y = 0.0
+	return local.length() > HovercraftModel.HALF_BEAM and local.normalized().x * gun.side > 0.35
+
+
+## Vrai si ce qu'il tient vaut qu'on tire : opérateur vivant à découvert,
+## engin intact.
+func _target_open() -> bool:
+	if not is_instance_valid(target):
+		return false
+	if target is Commando:
+		return Searchlight.exposed(target as Commando)
+	if target is Sabre:
+		return not (target as Sabre).is_wrecked
+	return false
+
+
+## Point visé sur la cible.
+func _aim_point() -> Vector3:
+	if target is Commando:
+		return target.global_position + Vector3.UP * (0.2 if (target as Commando).is_swimming() else 1.0)
+	# Aéroglisseur : le pont et ses passerelles, pas la jupe.
+	if target is Hovercraft:
+		return target.global_position + Vector3.UP * (HovercraftModel.DECK + 1.5)
+	return target.global_position + Vector3.UP * 2.5
+
+
+func _fight(delta: float) -> void:
+	var engaged := armed and hold_left > 0.0 and _target_open()
+	if not engaged:
+		_warned = false
+		_missile_left = MISSILE_AIM
+		for gun in guns:
+			gun.reset()
+			gun.pivot.rotation = gun.pivot.rotation.lerp(Vector3.ZERO, minf(1.0, GUN_REST * delta))
+		return
+	if not _warned:
+		_warned = true
+		for unit in _people_of(target):
+			unit.flash_message(UNDER_FIRE)
+	var aim := _aim_point()
+	for gun in guns:
+		gun.cooldown = maxf(gun.cooldown - delta, 0.0)
+		if not gun_covers(gun, aim):
+			gun.reset()
+			gun.pivot.rotation = gun.pivot.rotation.lerp(Vector3.ZERO, minf(1.0, GUN_REST * delta))
+			continue
+		gun.pivot.look_at(aim, Vector3.UP)
+		gun.aim_left -= delta
+		if gun.aim_left > 0.0 or gun.cooldown > 0.0:
+			continue
+		if gun.rounds_left <= 0:
+			gun.rounds_left = gun.burst
+			EventBus.noise_emitted.emit(gun.pivot.global_position, GUN_NOISE, &"gunshot")
+		gun.rounds_left -= 1
+		gun.cooldown = gun.interval if gun.rounds_left > 0 else gun.pause
+		_fire_round(gun, aim)
+	if target is Sabre and missiles > 0:
+		_missile_left -= delta
+		var distance := Vector2(target.global_position.x - global_position.x, target.global_position.z - global_position.z).length()
+		if _missile_left <= 0.0 and distance >= MISSILE_MIN and distance <= MISSILE_RANGE:
+			_launch_missile(aim)
+
+
+func _scene() -> Node3D:
+	var scene := get_tree().current_scene as Node3D
+	return scene if scene else get_parent() as Node3D
+
+
+func _fire_round(gun: Gun, aim: Vector3) -> void:
+	var from := gun.mouth()
+	var distance := from.distance_to(aim)
+	var chance := lerpf(gun.hit.x, gun.hit.y, clampf(distance / gun.reach, 0.0, 1.0))
+	var rng := GameRng.of(self)
+	var end := aim + Vector3(rng.randf_range(-1, 1), rng.randf_range(0.0, 0.6), rng.randf_range(-1, 1)) * (1.2 if gun.side == 0.0 else 0.8)
+	gun.rounds_fired += 1
+	if target is Commando:
+		var unit := target as Commando
+		var ignored: Array[RID] = [unit.get_rid(), _hull.get_rid()]
+		chance *= Cover.measure(get_world_3d(), from, unit.global_position, VisionComponent.seen_posture(unit), ignored).hit_factor()
+		if rng.randf() < chance:
+			end = aim
+			ShotImpact.hit(_scene(), unit, aim, from, gun.damage, false)
+			unit.health.take_damage(gun.damage)
+	elif rng.randf() < chance:
+		end = aim
+		target.call(&"take_shot", gun.damage, aim, from)
+	Tracer.spawn(_scene(), from, end, Color(1.0, 0.55, 0.3))
+	Sfx.play_at(&"shot", from, 2.0 if gun.side == 0.0 else 0.0)
+
+
+func _launch_missile(aim: Vector3) -> void:
+	var tubes := model.launchers
+	if tubes.is_empty():
+		return
+	var from := to_global(tubes[missiles % tubes.size()])
+	missiles -= 1
+	_missile_left = MISSILE_PAUSE
+	for unit in _people_of(target):
+		unit.flash_message(MISSILE_WARNING)
+	Rocket.launch(_scene(), from, aim, [_hull.get_rid()], MISSILE_RADIUS, MISSILE_DAMAGE, false)
+	EventBus.noise_emitted.emit(global_position, GUN_NOISE, &"gunshot")
+
+
 # --- Dégâts ---------------------------------------------------------------------
 
 ## Balle : la coque l'arrête (dégâts localisés : 12.11 e).
@@ -488,7 +694,7 @@ func blast(_at: Vector3, _radius: float) -> void:
 # --- Sauvegarde -----------------------------------------------------------------
 
 func save_state() -> Dictionary:
-	return {"leg": leg, "direction": direction, "halt": halt_left, "speed": current_speed, "sweep": _sweep_time,
+	return {"leg": leg, "direction": direction, "halt": halt_left, "speed": current_speed, "sweep": _sweep_time, "missiles": missiles,
 		"at": [global_position.x, global_position.z, rotation.y]}
 
 
@@ -498,6 +704,7 @@ func load_state(data: Dictionary) -> void:
 	halt_left = data.get("halt", 0.0)
 	current_speed = data.get("speed", 0.0)
 	_sweep_time = data.get("sweep", 0.0)
+	missiles = data.get("missiles", missiles)
 	# Ce qu'il tenait n'est pas gardé : il reprend sa ronde et le repérera
 	# de nouveau.
 	hold_left = 0.0

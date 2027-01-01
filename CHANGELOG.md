@@ -4219,3 +4219,8 @@
 
 - De jour, l'équipage voit devant l'étrave (75 m, 45° de part et d'autre) ; la nuit, seulement dans la tache de son projecteur (toit de la passerelle tribord), qui balaie la mer devant lui (70° en 24 s, tache de 10 m à 45 m) ; tout près de la coque (8 m), de jour comme de nuit.
 - Il repère un opérateur à découvert (`Searchlight.exposed` : nageur en surface, plongeur qui laisse des bulles, pas celui au recycleur) ou un engin du joueur sur l'eau (canot, vedette, aéroglisseur) en 1,5 s (de nuit 0,8 s, comme le projecteur fixe). Il s'arrête, se tourne vers lui, le tient sous son projecteur 12 s et donne l'alerte à la côte (gardes à moins de `alert_radius`, 150 m). Le message « Repéré par l'aéroglisseur ennemi » s'affiche sur l'opérateur, ou sur ceux à bord de l'engin.
+
+## Aéroglisseur ennemi en patrouille : armement (12.11 c)
+
+- Tant qu'il tient quelqu'un (`armed`), ses deux tourelles (70 m, vers l'avant et les flancs) et ses mitrailleuses de rambarde (45 m, chacune son bord) visent 1,5 s puis tirent par rafales, s'il reste à découvert : un nageur qui plonge (sans bulles) ou s'éloigne leur échappe. Chance de toucher réduite par la distance et le couvert (`Cover`) ; un nageur repéré à 45 m tient une dizaine de secondes.
+- Sur un engin du joueur, elles tirent aussi (le pont et les passerelles d'un aéroglisseur, pas la jupe), et ses lance-missiles de toit lancent un missile toutes les 10 s, de 20 à 105 m (`missiles`, 4 par défaut ; explosion de 5 m). Messages « L'aéroglisseur ennemi ouvre le feu » et « Missile ! » sur les opérateurs visés. Missiles restants dans la sauvegarde rapide.
