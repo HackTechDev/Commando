@@ -4111,3 +4111,8 @@
 - Scintillement sous les yeux : globe de l'œil plus profond, dont les bords plongent sous la peau ; les petits détails du visage (yeux, paupières, cils, sourcils, nez, oreilles, lèvres, barbe) ne projettent plus d'ombre.
 - Nez refait : arête régulière, pointe, ailes évasées avec leur sillon, columelle et dessous des narines ; bosse de l'aquilin sur le haut de l'arête.
 - Matériau de peau aux noms de Godot 4 : spéculaire et diffusion sous la peau enfin appliqués, plus d'avertissements.
+
+## Cheveux à facettes
+
+- Chevelure low poly : mèches en relief du sommet vers le bord, terminées en pointes sur le front, les tempes et la nuque.
+- Queue de cheval effilée en deux mèches, chignon en mèches enroulées, cheveux longs, afro en grappes de boucles, crête en lames : tous à facettes.

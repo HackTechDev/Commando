@@ -3955,6 +3955,13 @@ func _build_guard_helmet() -> void:
 		_strap(Vector3(0.135 * side, 0.17, 0.02), Vector3(0.07 * side, 0.06, -0.06), 0.012, 0.004, _m_dark)
 
 
+## Ellipsoïde à facettes (cheveux) : comme `_ellipsoid`, ombrage plat.
+func _facet_ellipsoid(parent: Node3D, radius: float, proportions: Vector3, at: Vector3, material: Material, segments: int = 8, rings: int = 5) -> MeshInstance3D:
+	var piece := _mesh(parent, _facet_ball(segments, rings), at, material)
+	piece.scale = proportions * radius
+	return piece
+
+
 ## `node` et ses descendants ne projettent plus d'ombre.
 func _no_cast_shadow(node: Node) -> void:
 	if node is GeometryInstance3D:
@@ -4168,9 +4175,12 @@ func _build_face() -> void:
 		hair.name = "Hair"
 	match style:
 		&"ponytail":
-			var tail := _capsule(_head, 0.024, 0.15, Vector3(0.0, 0.15, 0.135), _m_hair)
+			# Queue effilée à facettes, en deux mèches, tenue par un élastique.
+			var tail := _pivot(_head, Vector3(0.0, 0.195, 0.12), "Ponytail")
 			tail.rotation.x = 0.45
-			_sphere(_head, 0.018, Vector3(0.0, 0.195, 0.12), _m_gear)
+			_facet_ellipsoid(tail, 1.0, Vector3(0.026, 0.07, 0.024), Vector3(0.0, -0.055, 0.004), _m_hair, 7, 4)
+			_facet_ellipsoid(tail, 1.0, Vector3(0.018, 0.06, 0.017), Vector3(0.002, -0.12, 0.008), _m_hair, 6, 4).rotation.z = 0.08
+			_facet_ellipsoid(tail, 1.0, Vector3(0.019, 0.013, 0.019), Vector3.ZERO, _m_gear, 8, 3)
 		&"bun":
 			_build_bun(covered)
 		&"long":
@@ -4182,10 +4192,19 @@ func _build_face() -> void:
 			# Volume de boucles autour du crâne ; sous un couvre-chef, il
 			# déborde sur la nuque et les tempes.
 			if covered:
-				_ellipsoid(_head, 0.12, Vector3(1.05, 0.55, 0.85), Vector3(0.0, 0.17, 0.05), _m_hair)
+				_facet_ellipsoid(_head, 0.12, Vector3(1.05, 0.55, 0.85), Vector3(0.0, 0.17, 0.05), _m_hair, 10, 6)
 			else:
-				var curls := _ellipsoid(_head, 0.15, Vector3(1.0, 0.85, 0.95), Vector3(0.0, 0.27, 0.03), _m_hair)
+				var curls := _facet_ellipsoid(_head, 0.15, Vector3(1.0, 0.85, 0.95), Vector3(0.0, 0.27, 0.03), _m_hair, 12, 7)
 				curls.name = "Hair"
+				# Grappes de boucles en relief sur le volume.
+				for k in 14:
+					var a := TAU * k / 7.0 + (0.4 if k >= 7 else 0.0)
+					var up := 0.55 if k >= 7 else 0.05
+					var d := Vector3(sin(a) * cos(up), sin(up), -cos(a) * cos(up))
+					var at := Vector3(0.0, 0.27, 0.03) + Vector3(d.x * 0.15, d.y * 0.1275, d.z * 0.1425) * 0.9
+					if d.z < -0.5 and up < 0.3:
+						continue
+					_facet_ellipsoid(_head, 0.034, Vector3(1.0, 0.8, 1.0), at, _m_hair, 6, 4)
 	match beard:
 		&"stubble":
 			var stubble := _mesh(_head, _beard_mesh(false, _jaw), Vector3.ZERO, _m_stubble)
@@ -4259,8 +4278,11 @@ func _build_crest() -> void:
 		var d := Vector3(0.0, cos(angle), -sin(angle))
 		var normal := Vector3(0.0, d.y / HEAD_RADII.y, d.z / HEAD_RADII.w).normalized()
 		var height := 0.045 * (1.0 - 0.55 * absf(f * 2.0 - 0.7))
-		var tuft := _box(crest, Vector3(0.026, height, 0.034), _head_point(d, _female, jaw) + normal * height * 0.4, _m_hair)
+		# Mèche en pic à facettes.
+		var tuft := _mesh(crest, _facet_ball(4, 3), _head_point(d, _female, jaw) + normal * height * 0.4, _m_hair)
 		tuft.basis = Basis(Vector3.RIGHT, normal, Vector3.RIGHT.cross(normal)).orthonormalized()
+		# Lame plate et haute, pointe vers le haut.
+		tuft.scale = Vector3(0.008, height * 0.95, 0.024)
 
 
 ## Chignon : boule
@@ -4269,16 +4291,12 @@ func _build_crest() -> void:
 func _build_bun(covered: bool) -> void:
 	var bun := _pivot(_head, Vector3(0.0, 0.165, 0.112) if covered else Vector3(0.0, 0.232, 0.108), "Bun")
 	bun.rotation.x = 0.35 if covered else -0.55
-	_ellipsoid(bun, 0.04, Vector3(1.0, 0.9, 0.85), Vector3(0.0, 0.0, 0.03), _m_hair)
-	# Torsade : anneau de cheveux autour du cœur, légèrement de biais.
-	var twist := TorusMesh.new()
-	twist.inner_radius = 0.016
-	twist.outer_radius = 0.046
-	twist.rings = 20
-	twist.ring_segments = 10
-	var wrap := _mesh(bun, twist, Vector3(0.0, 0.0, 0.022), _m_hair)
-	wrap.rotation = Vector3(PI / 2.0, 0.0, 0.3)
-	wrap.scale = Vector3(1.0, 0.75, 1.0)
+	_facet_ellipsoid(bun, 0.04, Vector3(1.0, 0.9, 0.85), Vector3(0.0, 0.0, 0.03), _m_hair, 9, 5)
+	# Torsade : mèches enroulées autour du cœur, à facettes.
+	for k in 6:
+		var a := TAU * k / 6.0
+		var coil := _facet_ellipsoid(bun, 0.022, Vector3(1.0, 0.75, 1.5), Vector3(cos(a) * 0.03, sin(a) * 0.026, 0.022), _m_hair, 6, 4)
+		coil.rotation.z = a + PI / 2.0
 	var band := TorusMesh.new()
 	band.inner_radius = 0.026
 	band.outer_radius = 0.034
@@ -4298,15 +4316,15 @@ func _build_long_hair(covered: bool) -> void:
 		var u := float(i) / float(count - 1) * 2.0 - 1.0
 		var angle := u * 1.25
 		var length := 4.3 - 0.9 * absf(u)
-		var lock := _ellipsoid(root, 0.034, Vector3(0.95, length, 0.55), Vector3(sin(angle) * 0.088, 0.205 - 0.034 * length, 0.036 + cos(angle) * 0.072), _m_hair)
+		var lock := _facet_ellipsoid(root, 0.034, Vector3(0.95, length, 0.55), Vector3(sin(angle) * 0.088, 0.205 - 0.034 * length, 0.036 + cos(angle) * 0.072), _m_hair, 6, 6)
 		lock.rotation = Vector3(-0.12 - 0.08 * (1.0 - absf(u)), angle, -u * 0.08)
 	# Mèches qui encadrent le visage, derrière les joues.
 	for side: float in [-1.0, 1.0]:
-		var frame := _ellipsoid(root, 0.03, Vector3(0.7, 3.4, 1.1), Vector3(0.094 * side, 0.135, 0.0), _m_hair)
+		var frame := _facet_ellipsoid(root, 0.03, Vector3(0.7, 3.4, 1.1), Vector3(0.094 * side, 0.135, 0.0), _m_hair, 6, 5)
 		frame.rotation = Vector3(0.05, 0.0, 0.06 * side)
 	if not covered:
 		# Frange de côté, plaquée sur le haut du front.
-		var fringe := _ellipsoid(root, 0.05, Vector3(1.05, 0.4, 0.26), Vector3(0.014, 0.252, face_depth(0.014, 0.252, _female, _jaw) + 0.007), _m_hair)
+		var fringe := _facet_ellipsoid(root, 0.05, Vector3(1.05, 0.4, 0.26), Vector3(0.014, 0.252, face_depth(0.014, 0.252, _female, _jaw) + 0.007), _m_hair, 7, 4)
 		fringe.name = "Fringe"
 		fringe.rotation = Vector3(-0.6, 0.0, 0.2)
 
@@ -4553,36 +4571,75 @@ static func _head_point(d: Vector3, female: bool, jaw: float) -> Vector3:
 static var _hair_cache: Dictionary = {}
 
 
-## Chevelure : la surface du crâne décollée de `thickness`, du sommet à la
-## ligne d'implantation ; chaque colonne s'arrête exactement sur cette ligne
-## (bord net) et s'amincit sur ses derniers centimètres.
+## Chevelure low poly à facettes : la surface du crâne décollée de
+## `thickness`, du sommet à la ligne d'implantation. Mèches en relief du
+## sommet vers le bord (une colonne sur deux plus épaisse), qui se terminent
+## en pointes sur la ligne d'implantation ; le bord s'amincit sur ses derniers
+## centimètres.
 ## `cut` : « full » (front, tempes dégarnies, pattes devant les oreilles
 ## chez un homme, nuque), « top » (dessus seul : côtés rasés).
 static func _hair_mesh(female: bool, jaw_shape: StringName, thickness: float, cut: StringName) -> ArrayMesh:
-	var variant := "%s/%s/%s/%s" % [female, jaw_shape, thickness, cut]
+	var variant := "%s/%s/%s/%s/facets" % [female, jaw_shape, thickness, cut]
 	if _hair_cache.has(variant):
 		return _hair_cache[variant]
 	var jaw := jaw_squeeze(female, jaw_shape)
-	var rows := 24
-	var columns := 96
+	const ROWS := 7
+	const COLUMNS := 32
+	var grid: Array = []
+	var normals: Array = []
+	for j in COLUMNS:
+		var phi := TAU * j / COLUMNS
+		var ridge := j % 2 == 0
+		# Pointe de mèche : les colonnes en relief descendent un peu plus bas.
+		var edge := acos(clampf(_hairline(absf(wrapf(phi, -PI, PI)), female, cut), -0.98, 0.98)) + (0.07 if ridge else -0.02)
+		var column: Array[Vector3] = []
+		var column_normals: Array[Vector3] = []
+		for i in ROWS + 1:
+			var f := float(i) / ROWS
+			# Rangées plus serrées vers le bord, où le crâne s'incurve le plus.
+			var theta := edge * sin(f * PI * 0.5)
+			# Mèches peignées : elles tournent un peu autour du crâne en
+			# descendant.
+			var turn := phi + 0.12 * f * sin(phi * 2.0)
+			var d := Vector3(sin(theta) * sin(turn), cos(theta), -sin(theta) * cos(turn))
+			var normal := Vector3(d.x / HEAD_RADII.x, d.y / HEAD_RADII.y, d.z / HEAD_RADII.w).normalized()
+			var fade := smoothstep(0.0, 0.16, edge - theta)
+			# Relief des mèches : nul au sommet (épi), plein à mi-hauteur.
+			var lock := (0.45 if ridge else -0.15) * smoothstep(0.0, 0.35, f)
+			# Marge : les arêtes du crâne low poly dépassent un peu de la
+			# surface lissée lue par `_head_point`.
+			var depth := thickness * (1.0 + lock) + 0.0015
+			# Épaisseur minimale au bord : les grandes facettes droites de la
+			# chevelure ne passent pas sous les sommets du crâne.
+			column.append(_head_point(d, female, jaw) + normal * lerpf(0.0025, depth, fade))
+			column_normals.append(normal)
+		grid.append(column)
+		normals.append(column_normals)
 	var tool := SurfaceTool.new()
 	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
-	for j in columns:
-		var phi := TAU * j / columns
-		var edge := acos(clampf(_hairline(absf(wrapf(phi, -PI, PI)), female, cut), -0.98, 0.98))
-		for i in rows + 1:
-			var theta := edge * i / rows
-			var d := Vector3(sin(theta) * sin(phi), cos(theta), -sin(theta) * cos(phi))
-			var normal := Vector3(d.x / HEAD_RADII.x, d.y / HEAD_RADII.y, d.z / HEAD_RADII.w).normalized()
-			var fade := smoothstep(0.0, 0.2, edge - theta)
-			tool.add_vertex(_head_point(d, female, jaw) + normal * lerpf(0.0008, thickness, fade))
-	for j in columns:
-		var next := (j + 1) % columns
-		for i in rows:
-			var a := j * (rows + 1) + i
-			var b := next * (rows + 1) + i
-			for index: int in [a, a + 1, b, b, a + 1, b + 1]:
-				tool.add_index(index)
+	tool.set_smooth_group(0xFFFFFFFF)
+	for j in COLUMNS:
+		var next := (j + 1) % COLUMNS
+		var a_col: Array = grid[j]
+		var b_col: Array = grid[next]
+		for i in ROWS:
+			var quad: Array = [a_col[i], a_col[i + 1], b_col[i + 1], b_col[i]]
+			# Dehors : la normale du crâne sous la face.
+			var outward: Vector3 = normals[j][i] + normals[j][i + 1] + normals[next][i] + normals[next][i + 1]
+			for t: Array in [[quad[0], quad[1], quad[2]], [quad[0], quad[2], quad[3]]]:
+				var a: Vector3 = t[0]
+				var b: Vector3 = t[1]
+				var c: Vector3 = t[2]
+				if (b - a).cross(c - a).length_squared() < 1e-12:
+					continue
+				# Faces avant dans le sens horaire, vues du dehors.
+				if (b - a).cross(c - a).dot(outward) > 0.0:
+					var swap := b
+					b = c
+					c = swap
+				tool.add_vertex(a)
+				tool.add_vertex(b)
+				tool.add_vertex(c)
 	tool.generate_normals()
 	_hair_cache[variant] = tool.commit()
 	return _hair_cache[variant]

@@ -801,3 +801,9 @@ Voie intermédiaire entre les pièces rigides et un modèle animé dans Blender 
 - Petits détails du visage sans ombre portée (`_no_cast_shadow`) : yeux, paupières, cils, sourcils, nez, oreilles, bouche, marques, barbe et moustache. À la distance du jeu, la carte d'ombres ne résout pas leurs ombres de quelques millimètres, qui scintillaient. La tête, les cheveux et l'équipement projettent toujours leur ombre.
 - Globe de l'œil profond (9,5 mm, centre reculé de 3,5 mm, même avancée) : aplati, il croisait la peau presque à plat en bas de l'œil et la limite sautait de plusieurs pixels au moindre mouvement.
 - Nez (`_nose_mesh`) : côté gauche décrit point par point (arête, bord du dos, lobule, aile et son sillon, dessous de la narine), reflété à droite. Les points avancent devant la peau de l'axe du visage, pour un dos droit quelle que soit la facette dessous ; le contour repose sur la peau à son propre endroit, enfoncé de 1,5 mm, et la racine de 3 mm. Faces orientées à l'opposé de l'axe du nez, derrière la peau. Formes (`GearCatalog.NOSES`) : largeur, avancée, bosse (haut de l'arête), bout tombant.
+
+## Cheveux à facettes
+
+- `_hair_mesh` : 32 colonnes × 7 rangées, ombrage plat ; une colonne sur deux en relief (+45 % d'épaisseur, -15 % entre deux mèches), relief nul au sommet (épi) ; les colonnes en relief descendent un peu plus bas (pointes de mèches). Rangées resserrées vers le bord, où le crâne s'incurve le plus.
+- Épaisseur minimale 2,5 mm au bord et marge de 1,5 mm partout : les grandes facettes de la chevelure ne passent pas sous les arêtes du crâne low poly (la peau perçait).
+- Autres coiffures en ellipsoïdes à facettes (`_facet_ellipsoid`) ; crête en lames plates.
