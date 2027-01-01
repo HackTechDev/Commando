@@ -23,7 +23,7 @@
 
 set -euo pipefail
 
-DEFAULT_GODOT="$HOME/JEUX/GODOT/Godot_v4.7.2-stable_linux.x86_64"
+DEFAULT_GODOT="$HOME/JEUX/GODOT/Godot_v4.8-stable_linux.x86_64"
 PRESET="Windows"
 PROJECT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 OUT_DIR="$PROJECT_DIR/build/windows"
@@ -77,7 +77,7 @@ if [[ -z "$godot" || ! -x "$godot" ]]; then
 fi
 
 # --- Vérification des modèles d'export ---------------------------------------
-# « 4.7.2.stable.official.ed1daf0bf » -> « 4.7.2.stable »
+# « 4.8.stable.official.6b1d9928d » -> « 4.8.stable »
 version="$("$godot" --version | cut -d. -f1-4 | sed 's/\.official$//')"
 templates="${XDG_DATA_HOME:-$HOME/.local/share}/godot/export_templates/$version"
 template="windows_release_x86_64.exe"

@@ -5,7 +5,7 @@
 set -e
 cd "$(dirname "$0")/../.."
 seq=$1
-G=${GODOT:-$HOME/JEUX/GODOT/Godot_v4.7.2-stable_linux.x86_64}
+G=${GODOT:-$HOME/JEUX/GODOT/Godot_v4.8-stable_linux.x86_64}
 FPS=30
 out=build/trailer
 mkdir -p $out

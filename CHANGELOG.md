@@ -4203,3 +4203,8 @@
 - `Dropdown` remplace `OptionButton` et `ColorButton` remplace `ColorPickerButton` dans le jeu (écran « Opérateurs », menu principal, carte des opérations). Leur liste ou leur sélecteur s'ouvre dans un `OverlayPanel` : un calque de l'interface, placé sous le contrôle (au-dessus si la place manque), fermé au clic à côté, à Échap ou quand le contrôle disparaît.
 - Corrige les erreurs « Attempt to disconnect a nonexistent connection … focus_entered / tree_exited » et « Signal … is already connected » écrites à chaque choix dans une liste (changement de sexe d'un opérateur, etc.) par le jeu exporté en version finale.
 - Menus contextuels (clic droit) des champs de texte de l'écran « Opérateurs » désactivés, pour la même raison.
+
+## Passage à Godot 4.8
+
+- Scripts d'export, de tests (`run_tests.sh`), de vérification de l'éditeur (`tools/editor_check`), de la bande-annonce et documentation pointent vers `Godot_v4.8-stable_linux.x86_64` ; `project.godot` déclare la version 4.8.
+- Les modèles d'export 4.8 doivent être installés (Éditeur > Gérer les modèles d'export) avant `./export_linux.sh`, `export_windows.sh` et `export_web.sh`.

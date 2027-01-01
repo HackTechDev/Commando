@@ -1,6 +1,6 @@
 # Commando
 
-Jeu d'infiltration tactique en temps réel, vue 3D isométrique (Godot 4.7, GDScript typé).
+Jeu d'infiltration tactique en temps réel, vue 3D isométrique (Godot 4.8, GDScript typé).
 Voir `CAHIER_DES_CHARGES.md` pour la vision, l'architecture et les jalons.
 
 ## Captures d'écran
@@ -57,7 +57,7 @@ godot --headless --path . --quit-after 60   # vérification sans affichage
 godot --path . scenes/levels/sandbox/sandbox.tscn -- --seed=42   # rejoue les mêmes tirages (graine affichée au lancement de chaque mission)
 ```
 
-(`godot` = exécutable Godot 4.7.x.) Dans l'éditeur, F5 ouvre le menu ; F6 lance directement la scène ouverte. Le bouton « Menu » du HUD ramène au choix de la carte. Pour débuter : le niveau « Didacticiel », en tête du menu, enseigne les commandes en sept ateliers ; une petite fenêtre explique chacun quand un opérateur y entre (× pour la masquer, « ? Astuce » pour la rouvrir). « Didacticiel : ordres simultanés » (onglet « Test ») enseigne, sur un terrain sans ennemis, la préparation et l'exécution d'ordres simultanés, leurs enchaînements, les gestes préparés et le signal entre opérateurs, en cinq ateliers. Pour une carte d'essai, la préparation propose l'heure de l'essai (heure de la carte, jour, crépuscule ou nuit) : la lumière, la nuit et la vue des gardes la suivent. Pour proposer un nouveau niveau dans le menu : un dossier `scenes/levels/<nom>/` avec la scène `<nom>.tscn` et ses informations `mission.tres` (`MissionInfo` : titre, description, camouflage conseillé, objectifs, place dans le menu), modifiables dans l'inspecteur.
+(`godot` = exécutable Godot 4.8.) Dans l'éditeur, F5 ouvre le menu ; F6 lance directement la scène ouverte. Le bouton « Menu » du HUD ramène au choix de la carte. Pour débuter : le niveau « Didacticiel », en tête du menu, enseigne les commandes en sept ateliers ; une petite fenêtre explique chacun quand un opérateur y entre (× pour la masquer, « ? Astuce » pour la rouvrir). « Didacticiel : ordres simultanés » (onglet « Test ») enseigne, sur un terrain sans ennemis, la préparation et l'exécution d'ordres simultanés, leurs enchaînements, les gestes préparés et le signal entre opérateurs, en cinq ateliers. Pour une carte d'essai, la préparation propose l'heure de l'essai (heure de la carte, jour, crépuscule ou nuit) : la lumière, la nuit et la vue des gardes la suivent. Pour proposer un nouveau niveau dans le menu : un dossier `scenes/levels/<nom>/` avec la scène `<nom>.tscn` et ses informations `mission.tres` (`MissionInfo` : titre, description, camouflage conseillé, objectifs, place dans le menu), modifiables dans l'inspecteur.
 
 Les textures et les cartes ne sont pas dans le dépôt : elles sont lues au chargement de chaque niveau dans `../CommandoAsset/textures` et `../CommandoAsset/maps` (réglages de projet `commando/assets/texture_dir` et `commando/assets/map_dir`, ou variables d'environnement `COMMANDO_TEXTURES` et `COMMANDO_MAPS`). Voir `assets/TEXTURES.md`.
 
@@ -74,9 +74,9 @@ Pour le faire décoller : un opérateur sur le cercle bleu, à gauche du nez (un
 
 ## Export Linux (exécutable)
 
-Il faut les modèles d'export Linux de Godot 4.7.2
-(`~/.local/share/godot/export_templates/4.7.2.stable/linux_release.x86_64`,
-tirés du paquet `Godot_v4.7.2-stable_export_templates.tpz`), puis :
+Il faut les modèles d'export Linux de Godot 4.8
+(`~/.local/share/godot/export_templates/4.8.stable/linux_release.x86_64`,
+tirés du paquet `Godot_v4.8-stable_export_templates.tpz`), puis :
 
 ```sh
 ./export_linux.sh             # exporte dans build/linux/Commando-<commit>-<AAMMJJ>.x86_64
@@ -113,8 +113,8 @@ n'apparaissent pas ; un pavé gris remplace le Serenity.
 
 ## Export Windows
 
-Il faut les modèles d'export Windows de Godot 4.7.2
-(`~/.local/share/godot/export_templates/4.7.2.stable/windows_release_x86_64.exe`), puis :
+Il faut les modèles d'export Windows de Godot 4.8
+(`~/.local/share/godot/export_templates/4.8.stable/windows_release_x86_64.exe`), puis :
 
 ```sh
 ./export_windows.sh             # exporte dans build/windows/Commando-<commit>-<AAMMJJ>.exe
@@ -150,7 +150,7 @@ Le script cherche Godot dans la variable `GODOT`, puis dans le PATH, puis à son
 - La mention « avec modifications locales » signale un arbre de travail modifié.
 - En développement, ces informations sont lues dans git au lancement. À l'export, le greffon `addons/build_info` les joint au jeu (`build_info.json`), car le jeu exporté ne peut pas lancer git.
 
-Le dossier `build/` n'est pas versionné. La page doit être servie en HTTP : l'ouvrir directement depuis le disque (`file://`) ne fonctionne pas. Les modèles d'export Web de Godot 4.7.2 doivent être installés. Le jeu Web n'a pas accès au disque : sans paquet, il tourne sans les textures ni les cartes externes (sandbox sans textures). Pour les emporter :
+Le dossier `build/` n'est pas versionné. La page doit être servie en HTTP : l'ouvrir directement depuis le disque (`file://`) ne fonctionne pas. Les modèles d'export Web de Godot 4.8 doivent être installés. Le jeu Web n'a pas accès au disque : sans paquet, il tourne sans les textures ni les cartes externes (sandbox sans textures). Pour les emporter :
 
 ```sh
 tools/web_pack.py                          # training_a, training_b, fighter_crash et leurs textures

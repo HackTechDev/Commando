@@ -24,7 +24,7 @@ Univers : fictif, **militaire contemporain**. Le joueur dirige des opérateurs d
 
 | Élément | Choix |
 |---|---|
-| Moteur | **Godot 4.7** (ne pas utiliser d'API dépréciées de Godot 3.x / 4.0-4.2) |
+| Moteur | **Godot 4.8** (ne pas utiliser d'API dépréciées de Godot 3.x / 4.0-4.2) |
 | Langage | **GDScript typé statiquement** (`var x: int`, fonctions typées, `class_name`) |
 | Rendu | Forward+ (fallback Compatibility testé) |
 | Caméra | `Camera3D` en projection **orthographique**, angle isométrique (≈ -35° pitch / 45° yaw) |

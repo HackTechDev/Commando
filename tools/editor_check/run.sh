@@ -11,7 +11,7 @@
 set -e
 SRC=$(cd "$(dirname "$0")/../.." && pwd)
 DST=${CAPTURE_COPY:-/tmp/claude-1000/commando_editor_copy}
-G=$HOME/JEUX/GODOT/Godot_v4.7.2-stable_linux.x86_64
+G=$HOME/JEUX/GODOT/Godot_v4.8-stable_linux.x86_64
 mkdir -p "$DST"
 # Textures et cartes UFO:AI, cherchées à côté du projet.
 ln -sfn "$(cd "$SRC/.." && pwd)/CommandoAsset" "$(dirname "$DST")/CommandoAsset"

@@ -1,6 +1,6 @@
 # CLAUDE.md
 
-Jeu d'infiltration tactique en temps réel, vue 3D isométrique, Godot 4.7.2, GDScript typé.
+Jeu d'infiltration tactique en temps réel, vue 3D isométrique, Godot 4.8, GDScript typé.
 
 ## À lire
 
@@ -21,7 +21,7 @@ Jeu d'infiltration tactique en temps réel, vue 3D isométrique, Godot 4.7.2, GD
 L'exécutable n'est pas dans le PATH :
 
 ```sh
-G=$HOME/JEUX/GODOT/Godot_v4.7.2-stable_linux.x86_64
+G=$HOME/JEUX/GODOT/Godot_v4.8-stable_linux.x86_64
 $G --headless --path . --import          # après tout nouveau `class_name`
 $G --headless --path . --quit-after 60   # vérification sans affichage
 ```

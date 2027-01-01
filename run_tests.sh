@@ -8,7 +8,7 @@ if [ -z "$GODOT_BIN" ]; then
 	if command -v godot >/dev/null 2>&1; then
 		GODOT_BIN=godot
 	else
-		GODOT_BIN="$HOME/JEUX/GODOT/Godot_v4.7.2-stable_linux.x86_64"
+		GODOT_BIN="$HOME/JEUX/GODOT/Godot_v4.8-stable_linux.x86_64"
 	fi
 fi
 # Import préalable : les nouvelles classes (`class_name`) doivent être connues.

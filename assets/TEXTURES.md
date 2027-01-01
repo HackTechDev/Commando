@@ -51,7 +51,7 @@ ne sont pas connus : le dépôt ne dit pas où le télécharger. Rangez-le dans
 
 ```sh
 B=$HOME/GRAPH3D/blender-5.2.1-linux-x64/blender             # Blender 5.2
-G=$HOME/JEUX/GODOT/Godot_v4.7.2-stable_linux.x86_64         # Godot 4.7.2
+G=$HOME/JEUX/GODOT/Godot_v4.8-stable_linux.x86_64         # Godot 4.8
 D=../CommandoAsset/vehicles/serenity
 
 # 1. Blender -> glTF : l'affichage, puis la collision (environ une minute chacun)

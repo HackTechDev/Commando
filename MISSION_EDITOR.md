@@ -12,7 +12,7 @@ Exemple suivi : « Raid sur le dépôt ». De nuit, l'équipe s'infiltre dans un
 
 ### 1. Préparer l'éditeur
 
-1. Ouvrez le projet dans Godot 4.7. Le greffon est déjà activé (Projet > Paramètres du projet > Greffons : « Éditeur de mission »).
+1. Ouvrez le projet dans Godot 4.8. Le greffon est déjà activé (Projet > Paramètres du projet > Greffons : « Éditeur de mission »).
 2. Pour voir les textures des cartes UFO:AI et des bâtiments, le dossier `../CommandoAsset` doit exister à côté du projet (voir `assets/TEXTURES.md`). Sans lui, tout fonctionne, mais les murs et le sol restent unis.
 3. Ouvrez une scène de mission, par exemple `scenes/levels/sandbox/sandbox.tscn` (Terrain d'essai). Dans le panneau de droite, à côté de « Inspecteur », apparaît l'onglet **Mission**. S'il est caché, utilisez les flèches au bout de la rangée d'onglets.
 4. Passez sur la vue **3D** (en haut de l'éditeur). Les décors, les gardes, les opérateurs et les véhicules s'y affichent comme en jeu.

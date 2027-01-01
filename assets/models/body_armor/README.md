@@ -12,7 +12,7 @@ après un changement du buste (`BodyMesh`) ou des plaques du gilet
 (`SoldierModel.PLATE_*`, recopiés en tête du script Godot) :
 
 ```sh
-G=$HOME/JEUX/GODOT/Godot_v4.7.2-stable_linux.x86_64
+G=$HOME/JEUX/GODOT/Godot_v4.8-stable_linux.x86_64
 B=$HOME/GRAPH3D/blender-5.2.1-linux-x64/blender
 $G --headless --path . --script tools/godot/body_armor_fit.gd   # cotes du buste → tools/blender/body_armor_fit.json
 $B -b --python tools/blender/body_armor.py                      # modèle → body_armor.glb
