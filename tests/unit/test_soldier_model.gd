@@ -302,12 +302,13 @@ func test_turning_in_place_steps() -> void:
 	assert_almost_eq(model._leg_l.rotation.x, rest[0], 0.05, "pied reposé")
 
 
-func test_limbs_are_skinned_and_follow_their_joints() -> void:
+func test_body_is_skinned_and_follows_its_joints() -> void:
 	var skeleton := model.find_child("Skeleton", true, false) as Skeleton3D
 	assert_not_null(skeleton, "squelette des membres")
-	assert_eq(skeleton.get_bone_count(), 8, "hanche et genou, épaule et coude, des deux côtés")
+	assert_eq(skeleton.get_bone_count(), 28, "hanches et buste ; hanche et genou, épaule et coude, neuf os par main, des deux côtés")
 	var skins := skeleton.find_children("*Skin", "MeshInstance3D", false, false)
-	assert_eq(skins.size(), 4, "deux jambes et deux bras d'un seul tenant")
+	assert_eq(skins.size(), 6, "deux jambes, deux bras et deux mains d'un seul tenant")
+	assert_not_null(skeleton.get_node_or_null("Pelvis"), "bassin déformé")
 	for node in skins:
 		var limb := node as MeshInstance3D
 		assert_not_null(limb.skin, "%s : liaison aux os" % limb.name)
@@ -316,9 +317,15 @@ func test_limbs_are_skinned_and_follow_their_joints() -> void:
 	_run(1.0)
 	# Chaque os reprend la pose de son pivot, dans le repère du corps.
 	var knee := model.find_child("LegL", true, false).get_node("Knee") as Node3D
-	var bone := skeleton.find_bone("LegL1")
+	var bone := skeleton.find_bone("Hips_LegL_Knee")
 	var body := skeleton.get_parent() as Node3D
 	var expected := body.global_transform.affine_inverse() * knee.global_transform
 	var pose := skeleton.get_bone_global_pose(bone)
 	assert_lt(pose.origin.distance_to(expected.origin), 0.001, "os du genou à la place du genou")
 	assert_gt(absf(knee.rotation.x), 0.3, "genou plié accroupi")
+	# Doigts : l'os du bout suit la phalange, qui se ferme sur l'arme.
+	var phalanx := model.find_child("ShoulderR", true, false).find_child("Finger1", true, false).get_node("Phalanx") as Node3D
+	var tip := skeleton.find_bone(String(body.get_path_to(phalanx)).replace("/", "_"))
+	assert_gt(tip, -1, "os du bout du doigt")
+	var phalanx_pose := body.global_transform.affine_inverse() * phalanx.global_transform
+	assert_lt(skeleton.get_bone_global_pose(tip).origin.distance_to(phalanx_pose.origin), 0.001, "os à la place de la phalange")

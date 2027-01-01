@@ -120,6 +120,82 @@ static func torso(female: bool, bottom: float, top: float, bulk: float = 1.0) ->
 	return band(female, bottom, top, 0.0, bulk)
 
 
+## Torse entre `bottom` et `top`, à déformer par un squelette : os 0 le
+## buste, os 1 les hanches ; la part des hanches passe de 1 à 0 autour de
+## `skin.x`, sur `skin.y` m de part et d'autre.
+static func torso_skinned(female: bool, bottom: float, top: float, bulk: float, skin: Vector2) -> ArrayMesh:
+	var key := "torso_skin/%s/%s/%s/%s/%s" % [female, bottom, top, bulk, skin]
+	if not _cache.has(key):
+		_cache[key] = _loft(_torso_sections(female, bulk), _torso_bumps(female, bulk), bottom, top, 0.0, skin)
+	return _cache[key]
+
+
+## Doigts d'une main, à déformer par un squelette. Chaque doigt :
+## [base (repère de la main), direction, longueur de la phalange de base,
+## longueur du bout (0 : doigt d'un seul os, le pouce), rayon à la base,
+## rayon au bout]. Os : 0 la main ; puis, doigt après doigt, la phalange de
+## base et le bout (un seul pour un doigt d'un seul os), dans l'ordre.
+## Tube arrondi aux deux bouts ; la base se fond dans la main, chaque
+## jointure entre ses deux phalanges.
+static func hand(digits: Array) -> ArrayMesh:
+	var key := "hand/%s" % [digits]
+	if _cache.has(key):
+		return _cache[key]
+	var tool := SurfaceTool.new()
+	tool.set_skin_weight_count(SurfaceTool.SKIN_4_WEIGHTS)
+	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+	tool.set_smooth_group(0)
+	const SIDES := 8
+	const BLEND := 0.006
+	var bone := 1
+	var offset := 0
+	for digit: Array in digits:
+		var base: Vector3 = digit[0]
+		var axis: Vector3 = (digit[1] as Vector3).normalized()
+		var first: float = digit[2]
+		var second: float = digit[3]
+		var r0: float = digit[4]
+		var r1: float = digit[5]
+		var length := first + second
+		var side := axis.cross(Vector3.FORWARD if absf(axis.z) < 0.9 else Vector3.RIGHT).normalized()
+		var other := axis.cross(side)
+		var lower := bone + 1 if second > 0.0 else bone
+		# Anneaux : bout arrondi à la base (dans la paume), corps, bout arrondi.
+		var rings: Array[Vector2] = []
+		for k in 3:
+			var a := PI * 0.5 * (1.0 - float(k) / 3.0)
+			rings.append(Vector2(-r0 * sin(a), r0 * cos(a)))
+		for k in 7:
+			var t := float(k) / 6.0
+			rings.append(Vector2(length * t, lerpf(r0, r1, t)))
+		for k in range(1, 4):
+			var a := PI * 0.5 * float(k) / 3.0
+			rings.append(Vector2(length + r1 * sin(a), maxf(r1 * cos(a), 0.0005)))
+		for ring in rings:
+			var d := ring.x
+			var hand_share := smoothstep(BLEND, -BLEND, d)
+			var tip_share := smoothstep(first - BLEND, first + BLEND, d) if second > 0.0 else 0.0
+			var weights := PackedFloat32Array([hand_share, (1.0 - hand_share) * (1.0 - tip_share), (1.0 - hand_share) * tip_share, 0.0])
+			for j in SIDES:
+				var angle := TAU * j / SIDES
+				tool.set_bones(PackedInt32Array([0, bone, lower, 0]))
+				tool.set_weights(weights)
+				tool.add_vertex(base + axis * d + (side * cos(angle) + other * sin(angle)) * ring.y)
+		for i in rings.size() - 1:
+			for j in SIDES:
+				var a := offset + i * SIDES + j
+				var a1 := offset + i * SIDES + (j + 1) % SIDES
+				var b := a + SIDES
+				var b1 := a1 + SIDES
+				for index: int in [a, b, a1, a1, b, b1]:
+					tool.add_index(index)
+		offset += rings.size() * SIDES
+		bone = lower + 1
+	tool.generate_normals()
+	_cache[key] = tool.commit()
+	return _cache[key]
+
+
 ## Bande qui entoure le torse entre `bottom` et `top`, décollée de `grow`
 ## (m) : ceinturon, sangle ventrale du gilet, bas d'un blouson.
 ## `bulk` : corpulence (1 : moyenne ; plus : plus large et plus épais, avec

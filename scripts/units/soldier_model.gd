@@ -495,6 +495,10 @@ const SKULL_SCALE := Vector3(0.84, 0.91, 0.9)
 ## Hauteur (repère du bassin) où le haut rejoint le pantalon, sous le
 ## ceinturon.
 const TORSO_SPLIT := 0.085
+## Bassin : jointure entre les os des hanches et du buste, à la hauteur de
+## l'articulation des hanches, et fondu de part et d'autre (m). Sous le
+## ceinturon, le bassin suit entièrement le buste.
+const PELVIS_BLEND := Vector2(-0.02, 0.07)
 ## Assis : hauteur du bassin (assise d'un siège du Viper à 0,48 m) et recul
 ## du bassin derrière les pieds (m).
 const SEAT_HIPS := 0.52
@@ -839,6 +843,11 @@ var _arm_joints: Array[Node3D] = []
 ## suivent ses os, dans l'ordre des os.
 var _skeleton: Skeleton3D
 var _skin_pivots: Array[Node3D] = []
+## Pivots dans l'ordre du calcul de leurs repères (`_build_chain`), indice
+## de leur parent (-1 : enfant du corps) et place de chaque os.
+var _chain: Array[Node3D] = []
+var _chain_parents := PackedInt32Array()
+var _bone_slots := PackedInt32Array()
 ## Plis du tissu au creux des articulations (`_update_folds`) : {"kind",
 ## "joint", "ridges"}.
 var _folds: Array[Dictionary] = []
@@ -969,6 +978,7 @@ func _rebuild() -> void:
 	_arm_joints.clear()
 	_skeleton = null
 	_skin_pivots.clear()
+	_chain.clear()
 	_swim_parts.clear()
 	_folds.clear()
 	_arm_poses.clear()
@@ -2773,7 +2783,9 @@ func _build_torso() -> void:
 	# ceinturon, puis taille, côtes, pectoraux ou poitrine, omoplates,
 	# trapèzes jusqu'au cou. Femme : épaules et taille plus étroites,
 	# hanches plus larges.
-	_limb(_torso, BodyMesh.torso(_female, -INF, TORSO_SPLIT, _bulk), _m_pants).name = "Pelvis"
+	# Bassin déformé par le squelette : le bas suit les hanches (et les
+	# cuisses), le haut le buste qui se penche ou pivote au-dessus.
+	_skinned(BodyMesh.torso_skinned(_female, -INF, TORSO_SPLIT, _bulk, PELVIS_BLEND), [_torso, _hips], _torso, _m_pants, "Pelvis")
 	_limb(_torso, BodyMesh.torso(_female, TORSO_SPLIT, INF, _bulk), _m_top).name = "Chest"
 	# Ceinturon (boucle, poche).
 	_limb(_torso, BodyMesh.band(_female, 0.0575, 0.1125, 0.009, _bulk), _m_gear).name = "Belt"
@@ -5603,6 +5615,9 @@ func _build_hand(elbow: Node3D, side: float) -> void:
 	_ellipsoid(elbow, 0.036, Vector3(0.62 * (0.85 if bare else 1.0), 1.05, 1.0 if not bare else 0.94), Vector3(0.0, wrist - 0.022, 0.0), _m_glove).name = "Hand"
 	var nail := _mat((_m_skin.albedo_color as Color).lightened(0.25).lerp(Color(0.85, 0.62, 0.6), 0.3), 0.35) if bare else null
 	var joints: Array[Node3D] = []
+	# Doigts et pouce : un seul maillage déformé par le squelette
+	# (`BodyMesh.hand`), un os par phalange.
+	var digits: Array = []
 	for i in 4:
 		var z := -0.024 + 0.016 * i
 		var length := 0.03 - 0.004 * absf(i - 1.4)
@@ -5610,9 +5625,8 @@ func _build_hand(elbow: Node3D, side: float) -> void:
 			# Doigts nus plus longs que gantés, l'auriculaire nettement plus court.
 			length *= 1.08 if i < 3 else 0.92
 		var knuckle := _pivot(elbow, Vector3(0.0, wrist - 0.052, z), "Finger%d" % i)
-		_capsule(knuckle, 0.0085 * thin, length + 0.012, Vector3(0.0, -length * 0.5, 0.0), _m_glove)
 		var middle := _pivot(knuckle, Vector3(0.0, -length, 0.0), "Phalanx")
-		_capsule(middle, 0.0078 * thin, length, Vector3(0.0, -length * 0.4, 0.0), _m_glove)
+		digits.append([knuckle.position, Vector3.DOWN, length, length * 0.9, 0.0085 * thin, 0.0078 * thin])
 		if bare:
 			# Ongle sur le dos du bout du doigt (côté extérieur de la main).
 			_ellipsoid(middle, 0.0052, Vector3(0.35, 1.25, 1.0), Vector3(0.0058 * side, -length * 0.72, 0.0), nail).name = "Nail"
@@ -5620,12 +5634,18 @@ func _build_hand(elbow: Node3D, side: float) -> void:
 			_sphere(knuckle, 0.0075, Vector3(0.0035 * side, 0.002, 0.0), _m_glove)
 		joints.append_array([knuckle, middle])
 	var thumb := _pivot(elbow, Vector3(-0.008 * side, wrist - 0.018, -0.026), "Thumb")
-	_capsule(thumb, 0.0105 * (0.86 if bare else 1.0), 0.05, Vector3(0.0, -0.02, 0.0), _m_glove)
 	if bare:
 		_ellipsoid(thumb, 0.006, Vector3(0.4, 1.2, 1.0), Vector3(0.0065 * side, -0.036, -0.002), nail).name = "Nail"
 	thumb.rotation.x = 0.55
+	var thumb_radius := 0.0105 * (0.86 if bare else 1.0)
+	digits.append([thumb.position + thumb.basis * Vector3(0.0, 0.005, 0.0), thumb.basis * Vector3.DOWN, 0.047, 0.0, thumb_radius, thumb_radius * 0.9])
 	joints.append(thumb)
 	_fingers.append(joints)
+	# Os : 0 la main (coude), puis phalange de base et bout de chaque doigt,
+	# enfin le pouce (d'un seul os).
+	var bones: Array = [elbow]
+	bones.append_array(joints)
+	_skinned(BodyMesh.hand(digits), bones, elbow, _m_glove, "HandLSkin" if side < 0.0 else "HandRSkin")
 	if _multicam:
 		# Gant renforcé : coque sur les jointures, protections des doigts,
 		# paume plus sombre.
@@ -5795,27 +5815,51 @@ func _update_folds() -> void:
 ## à `joint` m sous `upper` au repos) ; le maillage, dans le repère de
 ## `upper`, plie en douceur à la jointure.
 func _skinned_limb(kind: StringName, upper: Node3D, lower: Node3D, side: float, joint: float, upper_scale: float, lower_scale: float, flare: float, material: Material) -> MeshInstance3D:
+	var mesh := BodyMesh.skinned_limb(kind, side, joint, upper_scale, lower_scale, flare)
+	return _skinned(mesh, [upper, lower], upper, material, "%sSkin" % upper.name)
+
+
+## Maillage déformé par le squelette : l'os n° k de `mesh` suit le pivot
+## `pivots[k]` ; les sommets sont dans le repère du pivot `space`, pris dans
+## sa pose au moment de la construction.
+func _skinned(mesh: ArrayMesh, pivots: Array, space: Node3D, material: Material, node_name: String) -> MeshInstance3D:
 	if _skeleton == null:
 		_skeleton = Skeleton3D.new()
 		_skeleton.name = "Skeleton"
 		_body.add_child(_skeleton)
 	var skin := Skin.new()
-	for k in 2:
-		var pivot := upper if k == 0 else lower
-		var bone := _skeleton.add_bone("%s%d" % [upper.name, k])
-		_skeleton.set_bone_rest(bone, _body_space(pivot))
-		_skin_pivots.append(pivot)
-		# Liaison : du repère du maillage (celui de `upper`) à celui de l'os.
-		skin.add_named_bind(_skeleton.get_bone_name(bone), Transform3D.IDENTITY if k == 0 else Transform3D(Basis(), Vector3(0.0, joint, 0.0)))
+	var space_pose := _body_space(space)
+	for pivot: Node3D in pivots:
+		var bone := _bone_of(pivot)
+		# Liaison : du repère du maillage à celui de l'os, au repos.
+		skin.add_named_bind(_skeleton.get_bone_name(bone), _skeleton.get_bone_rest(bone).affine_inverse() * space_pose)
 	var instance := MeshInstance3D.new()
-	instance.name = "%sSkin" % upper.name
-	instance.mesh = BodyMesh.skinned_limb(kind, side, joint, upper_scale, lower_scale, flare)
+	instance.name = node_name
+	instance.mesh = mesh
 	instance.skin = skin
 	instance.material_override = material
 	_skeleton.add_child(instance)
 	instance.skeleton = NodePath("..")
 	_sync_skin()
 	return instance
+
+
+## Os du squelette qui suit `pivot` (créé au besoin, nommé d'après son
+## chemin depuis le corps : « Hips_LegL_Knee »).
+func _bone_of(pivot: Node3D) -> int:
+	var index := _skin_pivots.find(pivot)
+	if index >= 0:
+		return index
+	var names: Array[String] = []
+	var node: Node = pivot
+	while node != null and node != _body:
+		names.push_front(String(node.name))
+		node = node.get_parent()
+	var bone := _skeleton.add_bone("_".join(names))
+	_chain.clear()
+	_skeleton.set_bone_rest(bone, _body_space(pivot))
+	_skin_pivots.append(pivot)
+	return bone
 
 
 ## Repère du pivot `node` dans celui du corps (`_body`, sans échelle).
@@ -5828,15 +5872,43 @@ func _body_space(node: Node3D) -> Transform3D:
 	return result
 
 
-## Les os du squelette reprennent la pose des pivots qu'ils suivent.
+## Les os du squelette reprennent la pose des pivots qu'ils suivent. Les
+## repères sont calculés une fois par pivot, chacun à partir de celui de son
+## parent, dans l'ordre de `_chain` (parents d'abord, pivots intermédiaires
+## sans os compris).
 func _sync_skin() -> void:
 	if _skeleton == null:
 		return
-	for bone in _skin_pivots.size():
-		var pose := _body_space(_skin_pivots[bone])
-		_skeleton.set_bone_pose_position(bone, pose.origin)
-		_skeleton.set_bone_pose_rotation(bone, pose.basis.get_rotation_quaternion())
-		_skeleton.set_bone_pose_scale(bone, pose.basis.get_scale())
+	if _chain.is_empty():
+		_build_chain()
+	var spaces: Array[Transform3D] = []
+	spaces.resize(_chain.size())
+	for i in _chain.size():
+		var parent := _chain_parents[i]
+		spaces[i] = _chain[i].transform if parent < 0 else spaces[parent] * _chain[i].transform
+	for bone in _bone_slots.size():
+		_skeleton.set_bone_pose(bone, spaces[_bone_slots[bone]])
+
+
+## Ordre de calcul des repères : chaque pivot des os et ses ancêtres jusqu'au
+## corps, un parent avant ses enfants.
+func _build_chain() -> void:
+	_chain.clear()
+	var parents: Array[int] = []
+	var slots: Array[int] = []
+	for pivot in _skin_pivots:
+		var line: Array[Node3D] = []
+		var node: Node = pivot
+		while node != null and node != _body:
+			line.push_front(node as Node3D)
+			node = node.get_parent()
+		for k in line.size():
+			if not _chain.has(line[k]):
+				_chain.append(line[k])
+				parents.append(-1 if k == 0 else _chain.find(line[k - 1]))
+		slots.append(_chain.find(pivot))
+	_chain_parents = PackedInt32Array(parents)
+	_bone_slots = PackedInt32Array(slots)
 
 
 func _limb(parent: Node3D, mesh: ArrayMesh, material: Material) -> MeshInstance3D:

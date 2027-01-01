@@ -4043,3 +4043,9 @@
 - `SoldierModel` : jambes (cuisse, genou, mollet) et bras (bras, coude, avant-bras) sont chacun un seul maillage déformé par un `Skeleton3D` construit par le code, au lieu de deux pièces rigides et d'une boule d'articulation : genoux et coudes plient en douceur. Les huit os suivent à chaque image les pivots existants (hanches, genoux, épaules, coudes), que les animations procédurales continuent de piloter ; l'équipement reste porté par les pivots.
 - `BodyMesh.skinned_limb` : sections des deux parties raccordées sous la jointure, deux os par sommet, fondu de part et d'autre de la jointure.
 - Test `test_limbs_are_skinned_and_follow_their_joints`.
+
+## Squelette du torse et des mains
+
+- Bassin déformé par le squelette (`BodyMesh.torso_skinned`) : le bas suit les hanches et les cuisses, le haut le buste ; quand le buste se penche ou pivote, le bassin ne bascule plus avec lui contre les cuisses.
+- Mains : doigts et pouce en un seul maillage par main (`BodyMesh.hand`), déformé par neuf os (deux phalanges par doigt, le pouce) et fondu dans la paume ; les capsules rigides des doigts disparaissent, les ongles et protections restent portés par les phalanges.
+- Squelette : 28 os par soldat, nommés d'après le chemin de leur pivot (« Hips_LegL_Knee ») ; recopie des poses calculée une fois par pivot dans une chaîne précalculée (environ 13 µs par soldat et par image, moins qu'avant avec 8 os).
