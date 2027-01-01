@@ -9,6 +9,7 @@ Jeu d'infiltration tactique en temps réel, vue 3D isométrique, Godot 4.7.2, GD
 - `CINEMATIC.md` : améliorations numérotées du générique (même usage que `IMPROVEMENTS.md`).
 - `CAMPAIGN.md` : plan numéroté de la campagne en branches (même usage que `IMPROVEMENTS.md`).
 - `OFFSHORE.md` : améliorations numérotées du complexe en mer et de la piste d'atterrissage (même usage que `IMPROVEMENTS.md`).
+- `MODEL_OPERATOR.md` : pistes numérotées pour le modèle des opérateurs (même usage que `IMPROVEMENTS.md`) ; le corps sculpté (point 3) est laissé de côté.
 - `DECISIONS.md` : choix de conception, à compléter à chaque règle tranchée.
 - `CHANGELOG.md` : une section par fonctionnalité livrée.
 - `README.md` : lancement, contrôles (à tenir à jour avec l'InputMap), tests.
