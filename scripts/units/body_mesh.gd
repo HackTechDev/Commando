@@ -155,6 +155,11 @@ const RELIEF_GAIN := 1.9
 
 const SEGMENTS := 28
 const STEPS := 3
+## Corps à facettes (prototype) : côtés et rangées à la taille des facettes
+## de la tête low poly (`LowPolyHead`), ombrage plat.
+static var facets := false
+## Taille visée d'une facette (m) : celle de la tête.
+const FACET_SIZE := 0.036
 
 static var _cache: Dictionary = {}
 
@@ -164,7 +169,7 @@ static var _cache: Dictionary = {}
 ## Torse nu de l'étoffe (sans épaisseur) : porte l'ombre des creux en
 ## couleur de sommet (`_shade`).
 static func torso(female: bool, bottom: float, top: float, bulk: float = 1.0) -> ArrayMesh:
-	var key := "torso_shaded/%s/%s/%s/%s" % [female, bottom, top, bulk]
+	var key := "torso_shaded/%s/%s/%s/%s" % [female, bottom, top, bulk] + _style()
 	if not _cache.has(key):
 		_cache[key] = _loft(_torso_sections(female, bulk), _torso_bumps(female, bulk), bottom, top, 0.0, Vector2(NAN, 0.0), [], false, [&"torso"])
 	return _cache[key]
@@ -174,7 +179,7 @@ static func torso(female: bool, bottom: float, top: float, bulk: float = 1.0) ->
 ## buste, os 1 les hanches ; la part des hanches passe de 1 à 0 autour de
 ## `skin.x`, sur `skin.y` m de part et d'autre.
 static func torso_skinned(female: bool, bottom: float, top: float, bulk: float, skin: Vector2) -> ArrayMesh:
-	var key := "torso_skin/%s/%s/%s/%s/%s" % [female, bottom, top, bulk, skin]
+	var key := "torso_skin/%s/%s/%s/%s/%s" % [female, bottom, top, bulk, skin] + _style()
 	if not _cache.has(key):
 		_cache[key] = _loft(_torso_sections(female, bulk), _torso_bumps(female, bulk), bottom, top, 0.0, skin, [], false, [&"torso"])
 	return _cache[key]
@@ -185,34 +190,36 @@ static func torso_skinned(female: bool, bottom: float, top: float, bulk: float, 
 ## d'avant en arrière (`depth`). Os : 0 la tête (le haut), 1 le milieu du
 ## cou, 2 le buste (le bas).
 static func neck(top_radius: float, bottom_radius: float, height: float, center: Vector3, depth: float) -> ArrayMesh:
-	var key := "neck/%s/%s/%s/%s/%s" % [top_radius, bottom_radius, height, center, depth]
+	var key := "neck/%s/%s/%s/%s/%s" % [top_radius, bottom_radius, height, center, depth] + _style()
 	if _cache.has(key):
 		return _cache[key]
 	var tool := SurfaceTool.new()
 	tool.set_skin_weight_count(SurfaceTool.SKIN_4_WEIGHTS)
 	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
-	tool.set_smooth_group(0)
-	const SIDES := 20
-	const RINGS := 9
-	for i in RINGS:
-		var t := float(i) / (RINGS - 1)
+	tool.set_smooth_group(0xFFFFFFFF if facets else 0)
+	var sides := 12 if facets else 20
+	var rings := 5 if facets else 9
+	for i in rings:
+		var t := float(i) / (rings - 1)
 		var torso := 1.0 - smoothstep(0.0, 0.45, t)
 		var head := smoothstep(0.55, 1.0, t)
 		var radius := lerpf(bottom_radius, top_radius, t)
 		var y := center.y - height * 0.5 + height * t
-		for j in SIDES:
-			var angle := TAU * j / SIDES
+		for j in sides:
+			var angle := TAU * j / sides
 			tool.set_bones(PackedInt32Array([0, 1, 2, 0]))
 			tool.set_weights(PackedFloat32Array([head, 1.0 - head - torso, torso, 0.0]))
 			tool.add_vertex(Vector3(center.x + sin(angle) * radius, y, center.z + cos(angle) * radius * depth))
-	for i in RINGS - 1:
-		for j in SIDES:
-			var a := i * SIDES + j
-			var a1 := i * SIDES + (j + 1) % SIDES
-			var b := a + SIDES
-			var b1 := a1 + SIDES
+	for i in rings - 1:
+		for j in sides:
+			var a := i * sides + j
+			var a1 := i * sides + (j + 1) % sides
+			var b := a + sides
+			var b1 := a1 + sides
 			for index: int in [a, a1, b, a1, b1, b]:
 				tool.add_index(index)
+	if facets:
+		tool.deindex()
 	tool.generate_normals()
 	_cache[key] = tool.commit()
 	return _cache[key]
@@ -226,14 +233,14 @@ static func neck(top_radius: float, bottom_radius: float, height: float, center:
 ## Tube arrondi aux deux bouts ; la base se fond dans la main, chaque
 ## jointure entre ses deux phalanges.
 static func hand(digits: Array) -> ArrayMesh:
-	var key := "hand/%s" % [digits]
+	var key := "hand/%s" % [digits] + _style()
 	if _cache.has(key):
 		return _cache[key]
 	var tool := SurfaceTool.new()
 	tool.set_skin_weight_count(SurfaceTool.SKIN_4_WEIGHTS)
 	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
-	tool.set_smooth_group(0)
-	const SIDES := 8
+	tool.set_smooth_group(0xFFFFFFFF if facets else 0)
+	var sides := 6 if facets else 8
 	const BLEND := 0.006
 	var bone := 1
 	var offset := 0
@@ -264,21 +271,23 @@ static func hand(digits: Array) -> ArrayMesh:
 			var hand_share := smoothstep(BLEND, -BLEND, d)
 			var tip_share := smoothstep(first - BLEND, first + BLEND, d) if second > 0.0 else 0.0
 			var weights := PackedFloat32Array([hand_share, (1.0 - hand_share) * (1.0 - tip_share), (1.0 - hand_share) * tip_share, 0.0])
-			for j in SIDES:
-				var angle := TAU * j / SIDES
+			for j in sides:
+				var angle := TAU * j / sides
 				tool.set_bones(PackedInt32Array([0, bone, lower, 0]))
 				tool.set_weights(weights)
 				tool.add_vertex(base + axis * d + (side * cos(angle) + other * sin(angle)) * ring.y)
 		for i in rings.size() - 1:
-			for j in SIDES:
-				var a := offset + i * SIDES + j
-				var a1 := offset + i * SIDES + (j + 1) % SIDES
-				var b := a + SIDES
-				var b1 := a1 + SIDES
+			for j in sides:
+				var a := offset + i * sides + j
+				var a1 := offset + i * sides + (j + 1) % sides
+				var b := a + sides
+				var b1 := a1 + sides
 				for index: int in [a, b, a1, a1, b, b1]:
 					tool.add_index(index)
-		offset += rings.size() * SIDES
+		offset += rings.size() * sides
 		bone = lower + 1
+	if facets:
+		tool.deindex()
 	tool.generate_normals()
 	_cache[key] = tool.commit()
 	return _cache[key]
@@ -289,7 +298,7 @@ static func hand(digits: Array) -> ArrayMesh:
 ## `bulk` : corpulence (1 : moyenne ; plus : plus large et plus épais, avec
 ## du ventre au-delà de 1,05).
 static func band(female: bool, bottom: float, top: float, grow: float, bulk: float = 1.0) -> ArrayMesh:
-	var key := "torso/%s/%s/%s/%s/%s" % [female, bottom, top, grow, bulk]
+	var key := "torso/%s/%s/%s/%s/%s" % [female, bottom, top, grow, bulk] + _style()
 	if not _cache.has(key):
 		_cache[key] = _loft(_torso_sections(female, bulk), _torso_bumps(female, bulk), bottom, top, grow)
 	return _cache[key]
@@ -330,7 +339,7 @@ static func _torso_bumps(female: bool, bulk: float) -> Array:
 ## (ou affine) la section ; `flare` déporte le haut vers l'extérieur
 ## (hanches féminines) ; `side` : -1 gauche, 1 droite.
 static func limb(kind: StringName, side: float, scale: float = 1.0, flare: float = 0.0) -> ArrayMesh:
-	var key := "%s/%s/%s/%s" % [kind, side, scale, flare]
+	var key := "%s/%s/%s/%s" % [kind, side, scale, flare] + _style()
 	if _cache.has(key):
 		return _cache[key]
 	var source: Array = {&"upper_arm": UPPER_ARM, &"forearm": FOREARM, &"thigh": THIGH, &"shin": SHIN}[kind]
@@ -355,7 +364,7 @@ static func limb(kind: StringName, side: float, scale: float = 1.0, flare: float
 ## `tone` dose les reliefs des muscles (0 : membre lisse). Os : 0 le haut,
 ## 1 le bas, 2 l'os d'aide de la jointure.
 static func skinned_limb(kind: StringName, side: float, joint: float, upper_scale: float, lower_scale: float, flare: float = 0.0, blend: float = 0.06, upper_length: float = 1.0, lower_length: float = 1.0, tone: float = 1.0) -> ArrayMesh:
-	var key := "skin/%s/%s/%s/%s/%s/%s/%s/%s/%s/%s" % [kind, side, joint, upper_scale, lower_scale, flare, blend, upper_length, lower_length, tone]
+	var key := "skin/%s/%s/%s/%s/%s/%s/%s/%s/%s/%s" % [kind, side, joint, upper_scale, lower_scale, flare, blend, upper_length, lower_length, tone] + _style()
 	if _cache.has(key):
 		return _cache[key]
 	var upper: Array = THIGH if kind == &"leg" else UPPER_ARM
@@ -491,6 +500,23 @@ static func _arc(angle: float, center: float, width: float) -> float:
 	return 1.0 - smoothstep(0.0, width, absf(angle_difference(angle, center)))
 
 
+## Suffixe des clés du cache : le style (lisse ou à facettes).
+static func _style() -> String:
+	return "/facets" if facets else ""
+
+
+## Côtés d'un tronçon : fixe (lisse), ou selon sa plus grande circonférence
+## (à facettes), pour des facettes de la taille de celles de la tête.
+static func _segments(sections: Array) -> int:
+	if not facets:
+		return SEGMENTS
+	var most := 0.0
+	for section: Array in sections:
+		var half_depth: float = (section[2] + section[3]) * 0.5
+		most = maxf(most, TAU * sqrt((section[1] * section[1] + half_depth * half_depth) * 0.5))
+	return clampi(roundi(most / FACET_SIZE), 8, 28)
+
+
 ## Relief du haut du bras (repère de l'épaule) à l'angle `angle` (degrés,
 ## 90 vers l'extérieur) et à la hauteur `y` : pour poser l'équipement dessus.
 static func upper_arm_relief(angle: float, y: float, length: float, scale: float, tone: float) -> float:
@@ -532,11 +558,15 @@ static func _bumps(bumps: Array, x: float, y: float, facing: float, weight: floa
 ## creux et salissure en couleur de sommet (`_shade`).
 static func _loft(sections: Array, bumps: Array, bottom: float, top: float, grow: float = 0.0, skin: Vector2 = Vector2(NAN, 0.0), relief: Array = [], joint_bone: bool = false, shade: Array = []) -> ArrayMesh:
 	var heights: Array[float] = []
+	var segments := _segments(sections)
 	for i in sections.size() - 1:
 		var a: float = sections[i][0]
 		var b: float = sections[i + 1][0]
-		for s in STEPS:
-			heights.append(lerpf(a, b, float(s) / STEPS))
+		# À facettes : rangées sur les sections (posées sur les repères du
+		# corps), subdivisées au pas des facettes de la tête.
+		var steps := STEPS if not facets else maxi(1, ceili(absf(a - b) / FACET_SIZE))
+		for s in steps:
+			heights.append(lerpf(a, b, float(s) / steps))
 	heights.append(sections[sections.size() - 1][0])
 	var rows: Array[float] = []
 	for y in heights:
@@ -551,7 +581,7 @@ static func _loft(sections: Array, bumps: Array, bottom: float, top: float, grow
 	if skinned:
 		tool.set_skin_weight_count(SurfaceTool.SKIN_4_WEIGHTS)
 	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
-	tool.set_smooth_group(0)
+	tool.set_smooth_group(0xFFFFFFFF if facets else 0)
 	for y in rows:
 		var section := _grown(_section_at(sections, y), grow)
 		if skinned:
@@ -563,8 +593,8 @@ static func _loft(sections: Array, bumps: Array, bottom: float, top: float, grow
 				tool.set_bones(PackedInt32Array([0, 1, 0, 0]))
 				tool.set_weights(PackedFloat32Array([1.0 - share, share, 0.0, 0.0]))
 		var n: float = section[4]
-		for j in SEGMENTS:
-			var angle := TAU * j / SEGMENTS
+		for j in segments:
+			var angle := TAU * j / segments
 			var s := sin(angle)
 			var c := cos(angle)
 			var x: float = section[5] + section[1] * signf(s) * pow(absf(s), 2.0 / n)
@@ -582,15 +612,15 @@ static func _loft(sections: Array, bumps: Array, bottom: float, top: float, grow
 				tool.set_color(_shade(shade, angle, x - section[5], y, section[1]))
 			tool.add_vertex(Vector3(x, y, z))
 	for i in rows.size() - 1:
-		for j in SEGMENTS:
-			var a := i * SEGMENTS + j
-			var a1 := i * SEGMENTS + (j + 1) % SEGMENTS
-			var b := a + SEGMENTS
-			var b1 := a1 + SEGMENTS
+		for j in segments:
+			var a := i * segments + j
+			var a1 := i * segments + (j + 1) % segments
+			var b := a + segments
+			var b1 := a1 + segments
 			for index: int in [a, b, a1, a1, b, b1]:
 				tool.add_index(index)
 	# Bouchons plats aux bouts coupés (torse partagé entre deux étoffes).
-	var center := rows.size() * SEGMENTS
+	var center := rows.size() * segments
 	for end: int in [0, rows.size() - 1]:
 		var y: float = rows[end]
 		if (end == 0 and y >= heights[0] - 0.0001) or (end > 0 and y <= heights[heights.size() - 1] + 0.0001):
@@ -599,11 +629,13 @@ static func _loft(sections: Array, bumps: Array, bottom: float, top: float, grow
 		if not shade.is_empty():
 			tool.set_color(Color.WHITE)
 		tool.add_vertex(Vector3(section[5], y, section[6]))
-		for j in SEGMENTS:
-			var a := end * SEGMENTS + j
-			var a1 := end * SEGMENTS + (j + 1) % SEGMENTS
+		for j in segments:
+			var a := end * segments + j
+			var a1 := end * segments + (j + 1) % segments
 			for index: int in ([center, a, a1] if end == 0 else [center, a1, a]):
 				tool.add_index(index)
 		center += 1
+	if facets:
+		tool.deindex()
 	tool.generate_normals()
 	return tool.commit()
