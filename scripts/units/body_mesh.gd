@@ -155,9 +155,9 @@ const RELIEF_GAIN := 1.9
 
 const SEGMENTS := 28
 const STEPS := 3
-## Corps à facettes (prototype) : côtés et rangées à la taille des facettes
-## de la tête low poly (`LowPolyHead`), ombrage plat.
-static var facets := false
+## Corps à facettes : côtés et rangées à la taille des facettes de la tête
+## low poly (`LowPolyHead`), ombrage plat. Faux : ancien corps lisse.
+static var facets := true
 ## Taille visée d'une facette (m) : celle de la tête.
 const FACET_SIZE := 0.036
 

@@ -4084,3 +4084,7 @@
 ## Bouche refaite
 
 - Lèvres à facettes, séparées, qui épousent la courbure du visage (coins rentrés vers les joues) ; la lèvre inférieure descend pour ouvrir, sur les dents du haut et l'intérieur sombre (dents serrées de douleur, bouche ouverte au cri).
+
+## Corps à facettes
+
+- Torse, membres, cou et doigts à facettes, à la taille de celles de la tête low poly, rangées sur les repères du corps ; le corps passe de 12 800 à 5 900 triangles.
