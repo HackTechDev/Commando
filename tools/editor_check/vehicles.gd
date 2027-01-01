@@ -7,7 +7,7 @@ extends RefCounted
 
 const Palette := preload("res://addons/mission_editor/palette.gd")
 const SKIP: Array[String] = ["extraction", "pad"]
-const ENEMIES: Array[String] = ["technical", "enemy_viper", "enemy_viper_olive", "aircraft", "drone"]
+const ENEMIES: Array[String] = ["technical", "enemy_viper", "enemy_viper_olive", "aircraft", "drone", "boat_patrol", "hovercraft_patrol", "supply_helicopter"]
 
 
 static func run(tree: SceneTree, _out: String) -> void:

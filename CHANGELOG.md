@@ -4230,3 +4230,10 @@
 - À l'alerte (il repère quelqu'un, ou l'alarme générale est donnée), s'il a des soldats à bord (`troops`, 6 par défaut) et des plages (`beaches` : repères au milieu de l'engin échoué, -Z vers la terre), il rejoint le large de la plus proche (70 m), se met face à la terre, fonce dessus, s'échoue, se dégonfle et abaisse sa rampe ; ses soldats descendent un à un, en alerte vers l'endroit de l'alerte. Puis il relève sa rampe, se regonfle, recule vers le large et reprend sa ronde. Une seule fois ; il tire toujours sur ce qu'il tient pendant la manœuvre.
 - Sauvegarde rapide : étape, plage, soldats déjà à terre (recréés sous le même nom, la sauvegarde leur rend leur état).
 - Carte d'essai : deux plages (ouest et est) pour la patrouille.
+
+## Tous les véhicules dans la palette de l'éditeur de mission
+
+- Nouvelles entrées : vedette ennemie en ronde (`BoatPatrol`) et aéroglisseur ennemi en patrouille (`HovercraftPatrol`), tracés point par point avec leur chemin sous `PatrolPaths` ; hélicoptère de ravitaillement (`SupplyHelicopter`) ; renforts en Osprey, DAP, Mantis ou aéroglisseur ennemi ; vedette de liaison (`ShuttleBoat`, escales tracées point par point), canot de sauvetage, pétrolier, navire-base Requin.
+- L'hélicoptère de ravitaillement est montré dans l'éditeur (DAP ennemi posé, rampe fermée, non enregistré).
+- Repères de l'éditeur : le trajet de la vedette et de l'aéroglisseur ennemis s'affiche (demi-tour au bout) ; la vérification signale s'ils n'ont pas de trajet.
+- Scénario `tools/editor_check/vehicles.gd` : 29 véhicules posés et construits, aucun échec.

@@ -190,11 +190,11 @@ static func _check_enemies(root: Node, report: Array[Dictionary]) -> void:
 	for node in root.find_children("*", "", true, true):
 		if node is Reinforcements:
 			continue
-		if not (node is Enemy or node is Technical or node is EnemyAircraft or node is SurveillanceDrone):
+		if not (node is Enemy or node is Technical or node is EnemyAircraft or node is SurveillanceDrone or node is BoatPatrol or node is HovercraftPatrol):
 			continue
 		var value: Variant = node.get("patrol_path")
 		if value == null or (value is NodePath and (value as NodePath).is_empty()):
-			if node is Technical or node is EnemyAircraft or node is SurveillanceDrone:
+			if not node is Enemy:
 				report.append(_item("error", "%s n'a pas de trajet (patrol_path)." % node.name, [node]))
 			continue
 		var path := value as Path3D if value is Path3D else node.get_node_or_null(value as NodePath) as Path3D

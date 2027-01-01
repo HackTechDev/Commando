@@ -1,3 +1,4 @@
+@tool
 class_name SupplyHelicopter
 extends Node3D
 ## Hélicoptère de ravitaillement : à heure fixe (`arrive_after` s de
@@ -57,6 +58,9 @@ var _told_board: bool = false
 
 
 func _ready() -> void:
+	if Engine.is_editor_hint():
+		_build_preview()
+		return
 	add_to_group(QuickSave.GROUP)
 	EventBus.alarm_raised.connect(_on_alarm)
 	if start_landed:
@@ -65,6 +69,17 @@ func _ready() -> void:
 		phase = Phase.INBOUND
 		# Vol avancé jusqu'à la pose.
 		_dispatch.call_deferred(2.0 * EnemyTransport.APPROACH_DISTANCE / EnemyTransport.APPROACH_SPEED + EnemyTransport.DESCENT_TIME)
+
+
+## Aperçu dans l'éditeur : le DAP ennemi posé au point du nœud, rampe
+## fermée (jamais enregistré : sans propriétaire).
+func _build_preview() -> void:
+	var preview := DapModel.new()
+	preview.name = "Preview"
+	preview.livery = TiltrotorModel.Livery.ENEMY
+	preview.tail_number = ""
+	add_child(preview)
+	preview.set_ramp_closed(true)
 
 
 ## Heure d'arrivée à l'horloge de la mission (texte « 14 h 05 »), ou vide.
@@ -77,6 +92,8 @@ func arrival_text() -> String:
 
 
 func _physics_process(delta: float) -> void:
+	if Engine.is_editor_hint():
+		return
 	match phase:
 		Phase.WAITING:
 			_elapsed += delta

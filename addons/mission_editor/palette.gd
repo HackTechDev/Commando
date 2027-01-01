@@ -40,6 +40,9 @@ const ZONE_MIN := 2.0
 ## Plus petit côté d'un plateau ou d'une pièce (m).
 const PLAN_MIN := 2.0
 
+## Renforts amenés par un appareil : valeur de `Reinforcements.aircraft`.
+const REINFORCEMENT_CARRIERS := {"reinforcements_osprey": 1, "reinforcements_dap": 2, "reinforcements_mantis": Reinforcements.MANTIS, "reinforcements_hovercraft": Reinforcements.HOVERCRAFT}
+
 const ENEMY_SCENE := "res://scenes/enemies/enemy.tscn"
 const COMMANDO_SCENE := "res://scenes/units/commando.tscn"
 const VIP_SCENE := "res://scenes/units/vip.tscn"
@@ -92,8 +95,15 @@ static func entries() -> Array[Dictionary]:
 		{"id": "enemy_viper_olive", "label": "Viper ennemi (olive)", "category": "Ennemis", "parent": "Enemies", "tool": "route"},
 		{"id": "aircraft", "label": "Avion ennemi", "category": "Ennemis", "parent": "Enemies", "tool": "route"},
 		{"id": "drone", "label": "Drone de surveillance", "category": "Ennemis", "parent": "Enemies", "tool": "route"},
+		{"id": "boat_patrol", "label": "Vedette ennemie en ronde", "category": "Ennemis", "parent": "Enemies", "tool": "route"},
+		{"id": "hovercraft_patrol", "label": "Aéroglisseur ennemi en patrouille", "category": "Ennemis", "parent": "Enemies", "tool": "route"},
+		{"id": "supply_helicopter", "label": "Hélicoptère de ravitaillement (DAP ennemi)", "category": "Ennemis", "parent": "NavigationRegion3D", "tool": "point"},
 		{"id": "reinforcements", "label": "Renforts", "category": "Événements", "parent": "Enemies", "tool": "point"},
 		{"id": "arrival", "label": "Pick-up qui arrive", "category": "Événements", "parent": "Enemies", "tool": "point"},
+		{"id": "reinforcements_osprey", "label": "Renforts en Osprey ennemi", "category": "Événements", "parent": "Enemies", "tool": "point"},
+		{"id": "reinforcements_dap", "label": "Renforts en DAP ennemi", "category": "Événements", "parent": "Enemies", "tool": "point"},
+		{"id": "reinforcements_mantis", "label": "Renforts en Mantis ennemi", "category": "Événements", "parent": "Enemies", "tool": "point"},
+		{"id": "reinforcements_hovercraft", "label": "Renforts en aéroglisseur ennemi", "category": "Événements", "parent": "Enemies", "tool": "point"},
 		{"ground": true, "id": "trigger_zone", "label": "Zone de déclenchement", "category": "Événements", "parent": "Triggers", "tool": "line", "rect": true},
 		{"ground": true, "id": "guest", "label": "Invité", "category": "Civils", "parent": "NavigationRegion3D", "tool": "point"},
 		{"ground": true, "id": "passerby", "label": "Passant", "category": "Civils", "parent": "Decor", "tool": "route"},
@@ -119,6 +129,10 @@ static func entries() -> Array[Dictionary]:
 		{"id": "viper_olive", "label": "Viper olive (blindé à coupole)", "category": "Extraction et véhicules", "parent": "NavigationRegion3D", "tool": "point"},
 		{"id": "patrol_boat", "label": "Vedette (sur l'eau)", "category": "Extraction et véhicules", "parent": "NavigationRegion3D", "tool": "point"},
 		{"id": "hovercraft", "label": "Aéroglisseur (LCAC)", "category": "Extraction et véhicules", "parent": "NavigationRegion3D", "tool": "point"},
+		{"id": "shuttle_boat", "label": "Vedette de liaison (navette entre escales)", "category": "Extraction et véhicules", "parent": "NavigationRegion3D", "tool": "route"},
+		{"id": "lifeboat", "label": "Canot de sauvetage (bossoirs)", "category": "Extraction et véhicules", "parent": "NavigationRegion3D", "tool": "point"},
+		{"id": "tanker", "label": "Pétrolier (140 m, en mer)", "category": "Extraction et véhicules", "parent": "NavigationRegion3D", "tool": "point"},
+		{"id": "requin", "label": "Navire-base Requin (185 m, en mer)", "category": "Extraction et véhicules", "parent": "NavigationRegion3D", "tool": "point"},
 		{"ground": true, "id": "pad", "label": "Aire de poser", "category": "Extraction et véhicules", "parent": "Decor", "tool": "point"},
 	]
 
@@ -280,11 +294,16 @@ static func make(id: String, at: Vector3, facing: float, to: Vector3, scene_root
 			nodes.append(loop)
 			nodes.append(drone)
 			return nodes
-		"reinforcements":
+		"reinforcements", "reinforcements_osprey", "reinforcements_dap", "reinforcements_mantis", "reinforcements_hovercraft":
 			var reinforcements := _scripted("Node3D", "res://scripts/levels/reinforcements.gd", "Reinforcements")
 			var target := _reinforcement_target(scene_root)
 			if target:
 				reinforcements.set("target", NodePath("../../NavigationRegion3D/%s" % target.name))
+			# Appareil qui les amène (`Reinforcements.aircraft`) : pas de pick-up.
+			var carrier: int = REINFORCEMENT_CARRIERS.get(id, 0)
+			if carrier != 0:
+				reinforcements.set("aircraft", carrier)
+				reinforcements.set("technical", false)
 			nodes.append(reinforcements)
 		"arrival":
 			# Pick-up seul, sans annonce, appelé par une zone de déclenchement
@@ -380,6 +399,14 @@ static func make(id: String, at: Vector3, facing: float, to: Vector3, scene_root
 			nodes.append(road)
 			nodes.append(tank)
 			return nodes
+		"boat_patrol", "hovercraft_patrol":
+			var lane := _patrol_path(scene_root, route)
+			var boat := _scripted("Node3D", "res://scripts/enemies/%s.gd" % id, "BoatPatrol" if id == "boat_patrol" else "HovercraftPatrol")
+			boat.transform = Transform3D(Basis(Vector3.UP, _yaw(at, ahead)), at)
+			boat.set("patrol_path", lane)
+			nodes.append(lane)
+			nodes.append(boat)
+			return nodes
 		"guest":
 			var guest := _scripted("StaticBody3D", "res://scripts/props/guest.gd", "Guest")
 			guest.set("look_seed", randi() % 100003)
@@ -458,6 +485,21 @@ static func make(id: String, at: Vector3, facing: float, to: Vector3, scene_root
 			nodes.append(_scripted("StaticBody3D", "res://scripts/props/patrol_boat.gd", "Boat"))
 		"hovercraft":
 			nodes.append(_scripted("StaticBody3D", "res://scripts/props/hovercraft.gd", "Hovercraft"))
+		"shuttle_boat":
+			# Amarrée à la première escale, cap vers la deuxième.
+			var shuttle := _scripted("StaticBody3D", "res://scripts/props/shuttle_boat.gd", "Shuttle")
+			shuttle.set("stops", route)
+			shuttle.transform = Transform3D(Basis(Vector3.UP, _yaw(at, ahead)), at)
+			nodes.append(shuttle)
+			return nodes
+		"lifeboat":
+			nodes.append(_scripted("Node3D", "res://scripts/props/lifeboat.gd", "Lifeboat"))
+		"tanker":
+			nodes.append(_scripted("Node3D", "res://scripts/props/tanker.gd", "Tanker"))
+		"requin":
+			nodes.append(_scripted("Node3D", "res://scripts/props/requin_ship.gd", "Requin"))
+		"supply_helicopter":
+			nodes.append(_scripted("Node3D", "res://scripts/props/supply_helicopter.gd", "SupplyHelicopter"))
 		"sabre":
 			nodes.append(_scripted("StaticBody3D", "res://scripts/props/sabre.gd", "Sabre"))
 		"hexapod":
