@@ -4433,20 +4433,22 @@ static func _nose_mesh(female: bool, shape: StringName = &"straight", jaw_shape:
 	var hump: float = form["hump"]
 	var droop: float = form["droop"]
 	# Points : x, y, avancée devant la surface du visage (négatif : enfoncé).
-	# La racine part nettement sous la peau : le nez en sort sous un angle
-	# franc, sans lamelles là où ses faces croisent celles du visage.
+	# L'arête entre les yeux est dans la tête même (`LowPolyHead`) : le nez
+	# ne commence qu'en dessous, sa racine nettement sous la peau, et en sort
+	# sous un angle franc. Posé à fleur de peau, il la croisait en lamelles
+	# que l'ombre faisait scintiller.
 	var spec := {
-		"root": Vector3(0.0, 0.192, -0.004),
-		"bridge_l": Vector3(-0.0115, 0.18, 0.003), "bridge_r": Vector3(0.0115, 0.18, 0.003),
-		"ridge": Vector3(0.0, 0.168, 0.016),
+		"root": Vector3(0.0, 0.176, -0.004),
+		"bridge_l": Vector3(-0.0105, 0.166, 0.002), "bridge_r": Vector3(0.0105, 0.166, 0.002),
+		"ridge": Vector3(0.0, 0.162, 0.008),
 		"tip": Vector3(0.0, 0.148, 0.028),
 		"tip_l": Vector3(-0.01, 0.147, 0.021), "tip_r": Vector3(0.01, 0.147, 0.021),
 		"wing_l": Vector3(-0.017, 0.141, 0.008), "wing_r": Vector3(0.017, 0.141, 0.008),
 		"base": Vector3(0.0, 0.137, 0.011),
 		"nostril_l": Vector3(-0.009, 0.138, 0.009), "nostril_r": Vector3(0.009, 0.138, 0.009),
 		# Ancrages sous la peau.
-		"in_root": Vector3(0.0, 0.2, -0.008),
-		"in_l": Vector3(-0.013, 0.174, -0.012), "in_r": Vector3(0.013, 0.174, -0.012),
+		"in_root": Vector3(0.0, 0.182, -0.009),
+		"in_l": Vector3(-0.013, 0.164, -0.01), "in_r": Vector3(0.013, 0.164, -0.01),
 		"in_wing_l": Vector3(-0.022, 0.139, -0.004), "in_wing_r": Vector3(0.022, 0.139, -0.004),
 		"in_base": Vector3(0.0, 0.132, -0.004),
 	}

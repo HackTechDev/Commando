@@ -4107,3 +4107,4 @@
 - Faces du cou remises à l'endroit : on voyait sa paroi intérieure (cou trop clair, effet de face cachée).
 - Racine du nez enfoncée sous la peau et haut du nez élargi : plus de lamelles entre les yeux.
 - Col de la veste élargi et ovale : il entoure le cou épaissi, plus de dents de scie à sa base.
+- Arête du nez entre les yeux intégrée à la tête : plus de lignes claires qui scintillaient à la racine du nez en jeu.
