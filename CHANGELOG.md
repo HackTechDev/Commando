@@ -4122,3 +4122,8 @@
 - Sourcils à facettes : ils suivent l'arcade, épais côté nez, arqués, effilés en pointe vers la tempe ; plus fins et plus arqués chez une femme.
 - Cheveux longs refaits : un rideau qui épouse l'arrière du crâne puis tombe droit jusqu'aux épaules, plus long au milieu du dos, terminé par des pointes de mèches ; deux mèches encadrent le visage, frange de côté tête nue.
 - Coupes Afro, Crête et Undercut retirées. Un profil enregistré avec l'une d'elles reprend la coupe par défaut de l'opérateur ; Foxtrot passe en cheveux courts.
+
+## Frange des cheveux longs
+
+- Frange refaite : sept mèches pointues qui partent du dessus de la chevelure et balaient le front vers un côté, plus longues de ce côté, sans cacher les sourcils.
+- Portraits de visage : plus d'avertissement « Sub-surface scattering is not supported in viewports with a transparent background ».

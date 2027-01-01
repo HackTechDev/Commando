@@ -951,6 +951,10 @@ var _shout_left: float = 0.0
 var _curl := Vector2(0.4, 0.4)
 var _time: float = 0.0
 
+## Diffusion sous la peau. Coupée dans les portraits (`FacePortrait`) :
+## Godot la refuse dans une vue à fond transparent.
+var subsurface: bool = true
+
 var _m_uniform: StandardMaterial3D
 var _m_gear: StandardMaterial3D
 var _m_boot: StandardMaterial3D
@@ -4279,10 +4283,86 @@ func _build_long_hair(covered: bool) -> void:
 		var frame := _facet_ellipsoid(root, 0.03, Vector3(0.62, 3.1, 0.9), Vector3(0.09 * side, 0.125, -0.012), _m_hair, 6, 5)
 		frame.rotation = Vector3(0.05, 0.0, 0.05 * side)
 	if not covered:
-		# Frange de côté, plaquée sur le haut du front.
-		var fringe := _facet_ellipsoid(root, 0.05, Vector3(1.05, 0.4, 0.26), Vector3(0.014, 0.252, face_depth(0.014, 0.252, _female, _jaw) + 0.007), _m_hair, 7, 4)
-		fringe.name = "Fringe"
-		fringe.rotation = Vector3(-0.6, 0.0, 0.2)
+		_mesh(root, _fringe_mesh(_female, _jaw), Vector3.ZERO, _m_hair).name = "Fringe"
+
+
+static var _fringe_cache: Dictionary = {}
+
+
+## Frange de côté : mèches en lames qui partent du dessus de la chevelure,
+## passent la ligne d'implantation et retombent sur le front en balayant
+## vers la gauche du personnage (+x), plus longues de ce côté, pointues.
+## Chaque mèche est une coque fermée mince, arête au milieu.
+static func _fringe_mesh(female: bool, jaw_shape: StringName) -> ArrayMesh:
+	var key := "%s/%s" % [female, jaw_shape]
+	if _fringe_cache.has(key):
+		return _fringe_cache[key]
+	var jaw := jaw_squeeze(female, jaw_shape)
+	const LOCKS := 7
+	const THICK := 0.0028
+	var steps: Array[float] = [0.0, 0.3, 0.6, 0.85, 1.0]
+	var tool := SurfaceTool.new()
+	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+	tool.set_smooth_group(0xFFFFFFFF)
+	var add_tri := func(a: Vector3, b: Vector3, c: Vector3, facing: Vector3) -> void:
+		if (b - a).cross(c - a).length_squared() < 1e-14:
+			return
+		# Faces avant dans le sens horaire, vues du dehors.
+		if (b - a).cross(c - a).dot(facing) > 0.0:
+			var swap := b
+			b = c
+			c = swap
+		tool.add_vertex(a)
+		tool.add_vertex(b)
+		tool.add_vertex(c)
+	for k in LOCKS:
+		var u := float(k) / (LOCKS - 1)
+		var phi_top := lerpf(-0.62, 0.42, u)
+		var sweep := lerpf(0.34, 0.46, u)
+		var half := 0.12 + 0.025 * sin(u * PI)
+		# Pointe : plus basse du côté balayé, sans cacher les sourcils.
+		var tip := lerpf(0.5, 0.29, u) + 0.035 * float(k % 2)
+		var outer: Array = []
+		var inner: Array = []
+		var normals: Array = []
+		for s in steps:
+			var width := 1.0 - pow(s, 1.6)
+			var lift := lerpf(0.0165, 0.0035, s) + 0.002 * sin(s * PI)
+			var row_out: Array[Vector3] = []
+			var row_in: Array[Vector3] = []
+			var row_n: Array[Vector3] = []
+			for c: float in [-1.0, 0.0, 1.0]:
+				var phi := phi_top + sweep * pow(s, 1.2) + c * half * width
+				var theta := acos(lerpf(0.8, tip, s))
+				var d := Vector3(sin(theta) * sin(phi), cos(theta), -sin(theta) * cos(phi))
+				var normal := Vector3(d.x / HEAD_RADII.x, d.y / HEAD_RADII.y, d.z / HEAD_RADII.w).normalized()
+				var p := _head_point(d, female, jaw)
+				var ridge := 0.0012 if c == 0.0 else 0.0
+				row_out.append(p + normal * (lift + ridge))
+				row_in.append(p + normal * (lift - THICK))
+				row_n.append(normal)
+			outer.append(row_out)
+			inner.append(row_in)
+			normals.append(row_n)
+		for i in steps.size() - 1:
+			for c in 2:
+				var n: Vector3 = normals[i][c] + normals[i][c + 1] + normals[i + 1][c] + normals[i + 1][c + 1]
+				for surface: Array in [[outer, n], [inner, -n]]:
+					var g: Array = surface[0]
+					add_tri.call(g[i][c], g[i + 1][c], g[i + 1][c + 1], surface[1])
+					add_tri.call(g[i][c], g[i + 1][c + 1], g[i][c + 1], surface[1])
+			# Tranches des deux bords.
+			for c: int in [0, 2]:
+				var side := (outer[i][c] as Vector3) - (outer[i][1] as Vector3)
+				add_tri.call(outer[i][c], outer[i + 1][c], inner[i + 1][c], side)
+				add_tri.call(outer[i][c], inner[i + 1][c], inner[i][c], side)
+		# Haut de la mèche.
+		for c in 2:
+			add_tri.call(outer[0][c], outer[0][c + 1], inner[0][c + 1], Vector3.UP)
+			add_tri.call(outer[0][c], inner[0][c + 1], inner[0][c], Vector3.UP)
+	tool.generate_normals()
+	_fringe_cache[key] = tool.commit()
+	return _fringe_cache[key]
 
 
 static var _long_hair_cache: Dictionary = {}
@@ -6132,7 +6212,7 @@ func _muddy(material: StandardMaterial3D) -> StandardMaterial3D:
 func _skin_mat(color: Color) -> StandardMaterial3D:
 	var material := _mat(color, 0.62)
 	material.metallic_specular = 0.35
-	material.subsurf_scatter_enabled = true
+	material.subsurf_scatter_enabled = subsurface
 	material.subsurf_scatter_strength = 0.35
 	material.subsurf_scatter_skin_mode = true
 	return material

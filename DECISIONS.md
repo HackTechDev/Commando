@@ -813,3 +813,8 @@ Voie intermédiaire entre les pièces rigides et un modèle animé dans Blender 
 - Sourcil (`_brow_mesh`) : bande 6 × 2 facettes posée sur `face_depth`, pivot en son milieu pour garder les animations (froncement, haussement) ; bombée de 2 mm au centre.
 - Cheveux longs (`_long_hair_mesh`) : coque fermée de 18 colonnes, de la tempe à l'autre par l'arrière. Sous la partie la plus large du crâne, la coque ne rentre plus vers la nuque : elle tombe à la verticale (c'est ce qui donnait des mèches collées au cou). Sous un casque, elle part sous le bord.
 - Coupes Afro, Crête et Undercut retirées du catalogue (jugées peu réussies) ; `from_dict` ignore déjà les valeurs inconnues, aucune migration n'est nécessaire.
+
+## Frange des cheveux longs
+
+- `_fringe_mesh` : 7 mèches, chacune une coque fermée de 2,8 mm (5 rangées × 3 colonnes, arête au milieu), posée au-dessus de la chevelure en haut puis descendant vers la peau ; balayage vers +x croissant avec la longueur.
+- `SoldierModel.subsurface` : coupée par `FacePortrait`, dont la vue est à fond transparent (Godot y désactive la diffusion sous la peau avec un avertissement à chaque rendu).

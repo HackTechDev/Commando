@@ -35,6 +35,7 @@ static func build(parent: Node, size: int, outfit: OperatorProfile = null, node_
 		viewport.add_child(front)
 	var face := SoldierModel.new()
 	face.silent = true
+	face.subsurface = false
 	face.rotation.y = PI + 0.35
 	if outfit:
 		face.outfit = outfit
