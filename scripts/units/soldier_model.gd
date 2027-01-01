@@ -2862,10 +2862,17 @@ func _build_torso() -> void:
 		_build_recon_pack(back)
 		back += 0.05
 	elif _wears(&"backpack"):
-		# Sac d'assaut.
+		# Sac d'assaut : corps rembourré resserré en haut, rabat, poche
+		# avant gonflée, poches latérales, sangles de compression, poignée.
 		var pack := _pivot(_torso, Vector3.ZERO, "Backpack")
-		_box(pack, Vector3(0.30, 0.36, 0.14), Vector3(0.0, 0.34, back + 0.06), _m_gear)
-		_box(pack, Vector3(0.22, 0.14, 0.05), Vector3(0.0, 0.28, back + 0.145), _m_gear)
+		var edge := _mat(_gear_tone().darkened(0.35), 0.9)
+		_padded(pack, Vector3(0.30, 0.36, 0.14), Vector3(0.0, 0.34, back + 0.06), _m_gear, 0.1).name = "PackBody"
+		_padded(pack, Vector3(0.27, 0.06, 0.15), Vector3(0.0, 0.52, back + 0.065), _m_gear)
+		_padded(pack, Vector3(0.22, 0.15, 0.05), Vector3(0.0, 0.27, back + 0.15), _m_gear, 0.12).name = "FrontPocket"
+		for side: float in [-1.0, 1.0]:
+			_padded(pack, Vector3(0.045, 0.15, 0.09), Vector3(0.165 * side, 0.26, back + 0.06), _m_gear, 0.1)
+			_box(pack, Vector3(0.018, 0.3, 0.004), Vector3(0.085 * side, 0.34, back + 0.178), edge)
+		_box(pack, Vector3(0.08, 0.02, 0.025), Vector3(0.0, 0.56, back + 0.02), edge).name = "PackHandle"
 		back += 0.03
 	if _wears(&"radio"):
 		# Radio et antenne, sur le sac ou à l'épaule.
@@ -2962,40 +2969,40 @@ func _build_plate_carrier() -> float:
 		var z := outer_front + x * x * PLATE_CURVE
 		var pouch := _pivot(vest, Vector3(x, 0.32, z), "MagPouch")
 		pouch.rotation.y = -atan(2.0 * PLATE_CURVE * x)
-		_box(pouch, Vector3(0.078, 0.14, 0.042), Vector3(0.0, 0.0, -0.021), _m_gear)
+		_padded(pouch, Vector3(0.078, 0.14, 0.042), Vector3(0.0, 0.0, -0.021), _m_gear)
 		if _multicam:
 			# Poche ouverte : chargeur coyote qui dépasse, cordon élastique et
 			# sa tirette.
 			var polymer := _mat(Color(0.44, 0.37, 0.26), 0.6)
-			_box(pouch, Vector3(0.058, 0.05, 0.026), Vector3(0.0, 0.088, -0.02), polymer).name = "Magazine"
-			_box(pouch, Vector3(0.062, 0.01, 0.03), Vector3(0.0, 0.116, -0.02), polymer)
+			_padded(pouch, Vector3(0.058, 0.05, 0.026), Vector3(0.0, 0.088, -0.02), polymer).name = "Magazine"
+			_padded(pouch, Vector3(0.062, 0.01, 0.03), Vector3(0.0, 0.116, -0.02), polymer)
 			for k in 2:
-				_box(pouch, Vector3(0.06, 0.003, 0.028), Vector3(0.0, 0.094 + 0.01 * k, -0.02), _m_dark)
-			_box(pouch, Vector3(0.07, 0.006, 0.006), Vector3(0.0, 0.074, -0.044), edge)
-			_box(pouch, Vector3(0.012, 0.03, 0.006), Vector3(0.0, 0.094, -0.044), edge)
+				_padded(pouch, Vector3(0.06, 0.003, 0.028), Vector3(0.0, 0.094 + 0.01 * k, -0.02), _m_dark)
+			_padded(pouch, Vector3(0.07, 0.006, 0.006), Vector3(0.0, 0.074, -0.044), edge)
+			_padded(pouch, Vector3(0.012, 0.03, 0.006), Vector3(0.0, 0.094, -0.044), edge)
 			continue
-		_box(pouch, Vector3(0.056, 0.03, 0.03), Vector3(0.0, 0.08, -0.018), _m_weapon)
-		_box(pouch, Vector3(0.082, 0.04, 0.046), Vector3(0.0, 0.07, -0.023), _m_gear).rotation.x = -0.12
-		_box(pouch, Vector3(0.02, 0.022, 0.004), Vector3(0.0, 0.055, -0.047), edge)
+		_padded(pouch, Vector3(0.056, 0.03, 0.03), Vector3(0.0, 0.08, -0.018), _m_weapon)
+		_padded(pouch, Vector3(0.082, 0.04, 0.046), Vector3(0.0, 0.07, -0.023), _m_gear).rotation.x = -0.12
+		_padded(pouch, Vector3(0.02, 0.022, 0.004), Vector3(0.0, 0.055, -0.047), edge)
 	# Poche utilitaire au-dessus, écusson.
 	if _multicam:
 		# Pas de poche au-dessus des chargeurs : écussons cousus sur le haut de
 		# la plaque (casque spartiate rouge, bandeau jaune et noir), écusson
 		# d'équipe au-dessus.
-		_box(vest, Vector3(0.075, 0.03, 0.008), Vector3(0.0, 0.515, outer_front - 0.003), _m_team)
-		_box(vest, Vector3(0.042, 0.05, 0.006), Vector3(-0.04, 0.455, outer_front - 0.003), _mat(Color(0.28, 0.25, 0.2), 0.8))
-		_box(vest, Vector3(0.024, 0.034, 0.004), Vector3(-0.04, 0.457, outer_front - 0.007), _m_red)
-		_box(vest, Vector3(0.06, 0.03, 0.006), Vector3(0.04, 0.455, outer_front - 0.003), _mat(Color(0.86, 0.66, 0.1), 0.7))
-		_box(vest, Vector3(0.05, 0.008, 0.004), Vector3(0.04, 0.455, outer_front - 0.007), _m_dark)
+		_padded(vest, Vector3(0.075, 0.03, 0.008), Vector3(0.0, 0.515, outer_front - 0.003), _m_team)
+		_padded(vest, Vector3(0.042, 0.05, 0.006), Vector3(-0.04, 0.455, outer_front - 0.003), _mat(Color(0.28, 0.25, 0.2), 0.8))
+		_padded(vest, Vector3(0.024, 0.034, 0.004), Vector3(-0.04, 0.457, outer_front - 0.007), _m_red)
+		_padded(vest, Vector3(0.06, 0.03, 0.006), Vector3(0.04, 0.455, outer_front - 0.003), _mat(Color(0.86, 0.66, 0.1), 0.7))
+		_padded(vest, Vector3(0.05, 0.008, 0.004), Vector3(0.04, 0.455, outer_front - 0.007), _m_dark)
 	else:
-		var admin := _box(vest, Vector3(0.15, 0.065, 0.026), Vector3(0.0, 0.43, outer_front - 0.013), _m_gear)
+		var admin := _padded(vest, Vector3(0.15, 0.065, 0.026), Vector3(0.0, 0.43, outer_front - 0.013), _m_gear)
 		admin.name = "AdminPouch"
-		_box(vest, Vector3(0.075, 0.032, 0.008), Vector3(0.0, 0.49, outer_front - 0.003), _m_team)
+		_padded(vest, Vector3(0.075, 0.032, 0.008), Vector3(0.0, 0.49, outer_front - 0.003), _m_team)
 	# Dos : rangées de sangles et poignée de traction en haut.
 	for k in 4:
 		var y := 0.28 + 0.06 * k
 		_mesh(vest, _plate_mesh(back_half - 0.012, y - 0.009, y + 0.009, 0.004, Vector2.ZERO, outer_back, 1.0), Vector3.ZERO, edge)
-	var handle := _box(vest, Vector3(0.1, 0.022, 0.03), Vector3(0.0, PLATE_BACK[2] - 0.015, outer_back + 0.012), edge)
+	var handle := _padded(vest, Vector3(0.1, 0.022, 0.03), Vector3(0.0, PLATE_BACK[2] - 0.015, outer_back + 0.012), edge)
 	handle.name = "DragHandle"
 	return outer_front
 
@@ -3005,7 +3012,8 @@ func _build_plate_carrier() -> float:
 ## `inner` (z) sur l'axe, reculant vers les bords (`PLATE_CURVE`) ;
 ## `thickness` vers `facing` (-1 : devant, 1 : dans le dos).
 func _plate_mesh(half: float, bottom: float, top: float, thickness: float, cut: Vector2, inner: float, facing: float) -> ArrayMesh:
-	const COLUMNS := 12
+	# Peu de colonnes : le galbe se lit en facettes (style low poly).
+	const COLUMNS := 6
 	var tool := SurfaceTool.new()
 	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var depth := func(x: float, out: bool) -> float:
@@ -3027,7 +3035,7 @@ func _plate_mesh(half: float, bottom: float, top: float, thickness: float, cut: 
 		for x: float in [-(half - cut.x), half - cut.x]:
 			xs.append(x)
 		xs.sort()
-	tool.set_smooth_group(0)
+	tool.set_smooth_group(0xFFFFFFFF)
 	for i in xs.size() - 1:
 		var x0 := xs[i]
 		var x1 := xs[i + 1]
@@ -3036,7 +3044,6 @@ func _plate_mesh(half: float, bottom: float, top: float, thickness: float, cut: 
 			var z1: float = depth.call(x1, out)
 			var normal := Vector3(0.0, 0.0, facing if out else -facing)
 			quad.call(Vector3(x0, bottom, z0), Vector3(x1, bottom, z1), Vector3(x1, height.call(x1), z1), Vector3(x0, height.call(x0), z0), normal)
-	tool.set_smooth_group(0xFFFFFFFF)
 	for i in xs.size() - 1:
 		var x0 := xs[i]
 		var x1 := xs[i + 1]
@@ -3397,23 +3404,23 @@ func _build_recon_rig() -> float:
 	var rig := _pivot(_torso, Vector3.ZERO, "Vest")
 	var panel := minf(_chest_front(0.34, 0.0), _chest_front(0.26, 0.0)) - 0.018
 	var edge := _mat(_gear_tone().darkened(0.35), 0.9)
-	_box(rig, Vector3(0.32, 0.13, 0.034), Vector3(0.0, 0.31, panel), _m_gear).name = "RigPanel"
+	_padded(rig, Vector3(0.32, 0.13, 0.034), Vector3(0.0, 0.31, panel), _m_gear).name = "RigPanel"
 	var mag := _mat(Color(0.06, 0.06, 0.065), 0.5)
 	for i in 4:
 		var x := (float(i) - 1.5) * 0.068
-		var pouch := _box(rig, Vector3(0.058, 0.1, 0.04), Vector3(x, 0.3, panel - 0.034), _m_gear)
+		var pouch := _padded(rig, Vector3(0.058, 0.1, 0.04), Vector3(x, 0.3, panel - 0.034), _m_gear)
 		pouch.name = "MagPouch"
-		_box(rig, Vector3(0.046, 0.05, 0.026), Vector3(x, 0.37, panel - 0.036), mag).name = "Magazine"
-		_box(rig, Vector3(0.06, 0.006, 0.042), Vector3(x, 0.345, panel - 0.034), edge)
+		_padded(rig, Vector3(0.046, 0.05, 0.026), Vector3(x, 0.37, panel - 0.036), mag).name = "Magazine"
+		_padded(rig, Vector3(0.06, 0.006, 0.042), Vector3(x, 0.345, panel - 0.034), edge)
 	# Poche administrative suspendue (« hanger ») : rabat, drapeau basse
 	# visibilité.
 	var hanger := _pivot(rig, Vector3(0.0, 0.2, _chest_front(0.2, 0.0) - 0.026), "HangerPouch")
-	_box(hanger, Vector3(0.24, 0.1, 0.045), Vector3.ZERO, _m_gear)
-	_box(hanger, Vector3(0.245, 0.03, 0.05), Vector3(0.0, 0.04, 0.0), edge)
+	_padded(hanger, Vector3(0.24, 0.1, 0.045), Vector3.ZERO, _m_gear)
+	_padded(hanger, Vector3(0.245, 0.03, 0.05), Vector3(0.0, 0.04, 0.0), edge)
 	var flag := _mat(Color(0.32, 0.37, 0.27), 0.85)
-	_box(hanger, Vector3(0.07, 0.042, 0.006), Vector3(-0.045, -0.01, -0.025), flag).name = "FlagPatch"
+	_padded(hanger, Vector3(0.07, 0.042, 0.006), Vector3(-0.045, -0.01, -0.025), flag).name = "FlagPatch"
 	for k in 3:
-		_box(hanger, Vector3(0.04, 0.005, 0.004), Vector3(-0.03, -0.022 + 0.012 * k, -0.029), _mat(Color(0.22, 0.26, 0.19), 0.85))
+		_padded(hanger, Vector3(0.04, 0.005, 0.004), Vector3(-0.03, -0.022 + 0.012 * k, -0.029), _mat(Color(0.22, 0.26, 0.19), 0.85))
 	# Bretelles en H : du panneau, par-dessus les épaules, croisées dans le
 	# dos jusqu'à la ceinture du harnais.
 	_limb(rig, BodyMesh.band(_female, 0.255, 0.29, 0.012, _bulk), edge)
@@ -3434,11 +3441,11 @@ func _build_recon_kit(kit: Node3D, edge: StandardMaterial3D) -> void:
 	_limb(kit, BodyMesh.band(_female, 0.04, 0.115, 0.022, _bulk), _m_gear).name = "BattleBelt"
 	_limb(kit, BodyMesh.band(_female, 0.07, 0.09, 0.028, _bulk), edge)
 	var belt_front := _chest_front(0.08, 0.0) - 0.03
-	_box(kit, Vector3(0.065, 0.045, 0.014), Vector3(0.0, 0.08, belt_front - 0.004), _m_dark).name = "Buckle"
+	_padded(kit, Vector3(0.065, 0.045, 0.014), Vector3(0.0, 0.08, belt_front - 0.004), _m_dark).name = "Buckle"
 	var pistol_mag := _pivot(kit, Vector3(-0.11, 0.07, _chest_front(0.08, -0.11) - 0.028), "PistolMagPouch")
 	pistol_mag.rotation.y = 0.4
-	_box(pistol_mag, Vector3(0.036, 0.085, 0.03), Vector3.ZERO, _m_gear)
-	_box(pistol_mag, Vector3(0.028, 0.022, 0.02), Vector3(0.0, 0.05, 0.002), _m_coyote)
+	_padded(pistol_mag, Vector3(0.036, 0.085, 0.03), Vector3.ZERO, _m_gear)
+	_padded(pistol_mag, Vector3(0.028, 0.022, 0.02), Vector3(0.0, 0.05, 0.002), _m_coyote)
 	# Poche de vidage : sac de toile ouvert, qui pend sur la fesse gauche.
 	var dump := _pivot(kit, Vector3(-0.18, 0.02, BodyMesh.torso_back(0.08, -0.14, _female, _bulk) - 0.02), "DumpPouch")
 	dump.rotation.y = 0.9
@@ -3447,8 +3454,8 @@ func _build_recon_kit(kit: Node3D, edge: StandardMaterial3D) -> void:
 	_mesh(dump, rim, Vector3(0.0, 0.03, 0.0), edge).scale = Vector3(1.1, 1.0, 0.75)
 	var medic := _pivot(kit, Vector3(0.17, 0.06, BodyMesh.torso_back(0.08, 0.14, _female, _bulk) - 0.01), "MedicPouch")
 	medic.rotation.y = -0.8
-	_box(medic, Vector3(0.09, 0.1, 0.05), Vector3.ZERO, _m_gear)
-	_box(medic, Vector3(0.03, 0.03, 0.004), Vector3(0.0, 0.01, 0.027), _m_red)
+	_padded(medic, Vector3(0.09, 0.1, 0.05), Vector3.ZERO, _m_gear)
+	_padded(medic, Vector3(0.03, 0.03, 0.004), Vector3(0.0, 0.01, 0.027), _m_red)
 
 
 ## Texte de la bande nominative (épaule droite, tenue de reconnaissance)
@@ -3492,15 +3499,15 @@ func _build_recon_sleeve(shoulder: Node3D, side: float, arm: float) -> void:
 func _build_recon_pack(back: float) -> void:
 	var pack := _pivot(_torso, Vector3.ZERO, "Backpack")
 	var edge := _mat(_gear_tone().darkened(0.35), 0.9)
-	_box(pack, Vector3(0.3, 0.4, 0.15), Vector3(0.0, 0.35, back + 0.07), _m_gear).name = "PackBody"
+	_padded(pack, Vector3(0.3, 0.4, 0.15), Vector3(0.0, 0.35, back + 0.07), _m_gear).name = "PackBody"
 	_ellipsoid(pack, 0.15, Vector3(1.0, 0.35, 0.5), Vector3(0.0, 0.55, back + 0.07), _m_gear)
-	_box(pack, Vector3(0.24, 0.2, 0.05), Vector3(0.0, 0.3, back + 0.17), _m_gear).name = "FrontPocket"
-	_box(pack, Vector3(0.11, 0.07, 0.006), Vector3(0.0, 0.47, back + 0.148), _recon_olive()).name = "VelcroPatch"
+	_padded(pack, Vector3(0.24, 0.2, 0.05), Vector3(0.0, 0.3, back + 0.17), _m_gear).name = "FrontPocket"
+	_padded(pack, Vector3(0.11, 0.07, 0.006), Vector3(0.0, 0.47, back + 0.148), _recon_olive()).name = "VelcroPatch"
 	for side: float in [-1.0, 1.0]:
-		_box(pack, Vector3(0.045, 0.16, 0.09), Vector3(0.17 * side, 0.27, back + 0.07), _m_gear)
+		_padded(pack, Vector3(0.045, 0.16, 0.09), Vector3(0.17 * side, 0.27, back + 0.07), _m_gear)
 	for k in 3:
-		_box(pack, Vector3(0.25, 0.008, 0.004), Vector3(0.0, 0.22 + 0.04 * k, back + 0.197), edge)
-	_box(pack, Vector3(0.08, 0.02, 0.025), Vector3(0.0, 0.58, back + 0.03), edge).name = "PackHandle"
+		_padded(pack, Vector3(0.25, 0.008, 0.004), Vector3(0.0, 0.22 + 0.04 * k, back + 0.197), edge)
+	_padded(pack, Vector3(0.08, 0.02, 0.025), Vector3(0.0, 0.58, back + 0.03), edge).name = "PackHandle"
 
 
 ## Protège-bras de la tenue Multicam : coque rembourrée sur le deltoïde et
@@ -3696,15 +3703,15 @@ func _build_chest_rig() -> void:
 	var rig := _pivot(_torso, Vector3.ZERO, "Vest")
 	# Panneau calé sur le ventre, quelle que soit la corpulence.
 	var panel := minf(_chest_front(0.3, 0.0), _chest_front(0.24, 0.0)) - 0.016
-	_box(rig, Vector3(0.3, 0.17, 0.03), Vector3(0.0, 0.3, panel), _m_gear)
+	_padded(rig, Vector3(0.3, 0.17, 0.03), Vector3(0.0, 0.3, panel), _m_gear)
 	for i in 4:
 		var x := (float(i) - 1.5) * 0.072
-		_box(rig, Vector3(0.062, 0.12, 0.045), Vector3(x, 0.29, panel - 0.03), _m_gear)
-		_box(rig, Vector3(0.04, 0.05, 0.03), Vector3(x, 0.36, panel - 0.028), _m_weapon)
+		_padded(rig, Vector3(0.062, 0.12, 0.045), Vector3(x, 0.29, panel - 0.03), _m_gear)
+		_padded(rig, Vector3(0.04, 0.05, 0.03), Vector3(x, 0.36, panel - 0.028), _m_weapon)
 	_limb(rig, BodyMesh.band(_female, 0.215, 0.265, 0.012, _bulk), _m_gear)
 	var back := BodyMesh.torso_back(0.4, 0.0, _female, _bulk) + 0.006
 	for side: float in [-1.0, 1.0]:
-		_box(rig, Vector3(0.05, 0.02, 0.28), Vector3(0.1 * side, 0.556, 0.0), _m_gear)
+		_padded(rig, Vector3(0.05, 0.02, 0.28), Vector3(0.1 * side, 0.556, 0.0), _m_gear)
 		_strap(Vector3(0.12 * side, 0.54, back), Vector3(-0.12 * side, 0.26, back - 0.01), 0.045, 0.012, _m_gear, rig)
 		_strap(Vector3(0.1 * side, 0.54, _chest_front(0.54, 0.1) - 0.006), Vector3(0.11 * side, 0.36, panel - 0.015), 0.045, 0.012, _m_gear, rig)
 
@@ -6457,6 +6464,16 @@ func _box(parent: Node3D, size: Vector3, at: Vector3, material: Material) -> Mes
 	var mesh := BoxMesh.new()
 	mesh.size = size
 	return _mesh(parent, mesh, at, material)
+
+
+## Pièce rembourrée (poche, sac, panneau de gilet) : bloc aux arêtes
+## chanfreinées, haut resserré de `taper` ; trop mince pour un biseau
+## (écusson, sangle), une simple boîte.
+func _padded(parent: Node3D, size: Vector3, at: Vector3, material: Material, taper: float = 0.0) -> MeshInstance3D:
+	var thinnest := minf(size.x, minf(size.y, size.z))
+	if thinnest < 0.012:
+		return _box(parent, size, at, material)
+	return _mesh(parent, LowPoly.block(size, clampf(thinnest * 0.22, 0.002, 0.014), taper), at, material)
 
 
 ## Sphère à facettes (style low poly des vêtements et de l'équipement).

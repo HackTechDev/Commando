@@ -134,6 +134,63 @@ static func capsule(radius: float, height: float, sides: int = 8, cap_rings: int
 	return _cache[key]
 
 
+## Bloc aux arêtes chanfreinées (toile rembourrée, poches, sacs) de taille
+## `size`, centré sur l'origine : six faces, un biseau de `bevel` sur chaque
+## arête, un triangle à chaque coin. `taper` : part dont le haut se
+## resserre en largeur et en profondeur (sacs, poches gonflées en bas).
+static func block(size: Vector3, bevel: float, taper: float = 0.0) -> ArrayMesh:
+	var key := "block/%s/%s/%s" % [size, bevel, taper]
+	if _cache.has(key):
+		return _cache[key]
+	var half := size * 0.5
+	var b := minf(bevel, minf(half.x, minf(half.y, half.z)) * 0.9)
+	# Point du coin de signes `s`, sur la face perpendiculaire à l'axe `axis`.
+	var corner := func(s: Vector3, axis: int) -> Vector3:
+		var p := Vector3()
+		for k in 3:
+			p[k] = s[k] * (half[k] if k == axis else half[k] - b)
+		if s.y > 0.0:
+			p.x *= 1.0 - taper
+			p.z *= 1.0 - taper
+		return p
+	var tool := _begin()
+	var signs: Array[float] = [-1.0, 1.0]
+	for axis in 3:
+		var u := (axis + 1) % 3
+		var v := (axis + 2) % 3
+		for sa in signs:
+			# Face principale.
+			var quad: Array[Vector3] = []
+			for pair: Vector2 in [Vector2(-1, -1), Vector2(1, -1), Vector2(1, 1), Vector2(-1, 1)]:
+				var s := Vector3()
+				s[axis] = sa
+				s[u] = pair.x
+				s[v] = pair.y
+				quad.append(corner.call(s, axis))
+			_quad(tool, quad[0], quad[1], quad[2], quad[3], Vector3.ZERO)
+		# Biseaux des quatre arêtes parallèles à l'axe.
+		for su in signs:
+			for sv in signs:
+				var s0 := Vector3()
+				s0[u] = su
+				s0[v] = sv
+				s0[axis] = -1.0
+				var s1 := s0
+				s1[axis] = 1.0
+				_quad(tool, corner.call(s0, u), corner.call(s1, u), corner.call(s1, v), corner.call(s0, v), Vector3.ZERO)
+	# Coins.
+	for sx in signs:
+		for sy in signs:
+			for sz in signs:
+				var s := Vector3(sx, sy, sz)
+				var a: Vector3 = corner.call(s, 0)
+				var c: Vector3 = corner.call(s, 1)
+				var d: Vector3 = corner.call(s, 2)
+				_tri(tool, a, c, d, (a + c + d) / 3.0)
+	_cache[key] = _commit(tool)
+	return _cache[key]
+
+
 static func _begin() -> SurfaceTool:
 	var tool := SurfaceTool.new()
 	tool.begin(Mesh.PRIMITIVE_TRIANGLES)

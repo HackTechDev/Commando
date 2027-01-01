@@ -4173,3 +4173,8 @@
 - Toutes les formes arrondies de l'équipement sont à facettes, en ombrage plat : genouillères, casques, casquettes, chapeaux de brousse, bonnets, casques antibruit, poches, corde du grappin, protège-cou, canons et lunettes des armes, lance-roquettes.
 - Casque balistique à facettes (20 × 6 au lieu de 56 × 14, ombrage plat).
 - Vêtements : facettes plus grandes (5 cm au lieu de 3,6 cm), plus lisibles en low poly.
+
+## Gilets et sacs en low poly
+
+- Porte-chargeurs, poches, panneaux de harnais et sacs aux arêtes chanfreinées (toile rembourrée) au lieu de boîtes à angles vifs ; plaques du gilet à facettes franches.
+- Sac d'assaut redessiné : corps resserré en haut, rabat, poche avant gonflée, poches latérales, sangles de compression, poignée.

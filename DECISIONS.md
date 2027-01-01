@@ -868,3 +868,8 @@ Voie intermédiaire entre les pièces rigides et un modèle animé dans Blender 
 - `_sphere` (donc `_ellipsoid`) : 10 × 6 ; `_tapered` : 10 côtés ; `_cylinder` : 8 côtés ; `_capsule` : 8 côtés ; anneaux 12 à 14 × 5 à 6 ; dômes 14 × 4. Les boîtes (près de 300 pièces, surtout les armes) étaient déjà à facettes.
 - Casque balistique : `_add_quad` pose la normale de chaque triangle (ombrage plat) ; les accessoires posés par `_shell_frame` sur l'ellipsoïde exact ne s'écartent pas de plus de 2 mm des facettes.
 - `BodyMesh.FACET_SIZE` 0,036 → 0,05 m : vérifié debout, accroupi et couché.
+
+## Gilets et sacs en low poly
+
+- `LowPoly.block(size, bevel, taper)` : bloc chanfreiné (6 faces, 12 biseaux, 8 coins), haut resserré de `taper`. `_padded` l'utilise avec un biseau de 22 % de la plus petite dimension (2 à 14 mm) ; sous 12 mm d'épaisseur (écussons, sangles, rabats fins), simple boîte.
+- Gilet porte-plaques, harnais de reconnaissance, harnais des ennemis, sacs et ceinturon de reconnaissance passent par `_padded`. Plaques : 6 colonnes au lieu de 12, ombrage plat partout (les tranches étaient lissées).
