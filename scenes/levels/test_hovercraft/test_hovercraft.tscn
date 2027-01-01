@@ -13,6 +13,7 @@
 [ext_resource type="Script" path="res://scripts/props/cliff.gd" id="cliff"]
 [ext_resource type="Script" path="res://scripts/props/reef.gd" id="reef"]
 [ext_resource type="Script" path="res://scripts/props/beach_obstacle.gd" id="hedgehogs"]
+[ext_resource type="Script" path="res://scripts/enemies/hovercraft_patrol.gd" id="hover_patrol"]
 
 [sub_resource type="Environment" id="env"]
 background_mode = 1
@@ -45,6 +46,13 @@ metadata/albedo_source = "tex_nature/dirt002.png"
 [sub_resource type="BoxMesh" id="ground_mesh"]
 material = SubResource("ground_mat")
 size = Vector3(320, 1, 320)
+
+[sub_resource type="Curve3D" id="patrol_curve"]
+_data = {
+"points": PackedVector3Array(0, 0, 0, 0, 0, 0, -95, 0, 105, 0, 0, 0, 0, 0, 0, 0, 0, 125, 0, 0, 0, 0, 0, 0, 95, 0, 105),
+"tilts": PackedFloat32Array(0, 0, 0)
+}
+point_count = 3
 
 [node name="TestHovercraft" type="Node3D"]
 script = ExtResource("root")
@@ -125,6 +133,14 @@ script = ExtResource("reef")
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 115, 0, 60)
 script = ExtResource("hedgehogs")
 length = 48.0
+
+[node name="PatrolRoute" type="Path3D" parent="."]
+curve = SubResource("patrol_curve")
+
+[node name="HovercraftPatrol" type="Node3D" parent="." node_paths=PackedStringArray("patrol_path")]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, -40, 0, 112)
+script = ExtResource("hover_patrol")
+patrol_path = NodePath("../PatrolRoute")
 
 [node name="Units" type="Node3D" parent="."]
 

@@ -902,3 +902,9 @@ Voie intermédiaire entre les pièces rigides et un modèle animé dans Blender 
 - Écarté : `display/window/subwindows/embed_subwindows=false` (vraies fenêtres du système) fait planter le binaire final au lancement ; l'export de débogage est plus lourd et plus lent.
 - Les reports d'application des choix (`call_deferred` pendant la fermeture d'une liste) ne servaient qu'à ce défaut ; celui de l'écran « Opérateurs » est retiré, ceux qui refont une rangée restent (la liste émet encore son signal).
 - Le greffon « Éditeur de mission » garde ses `OptionButton` : il ne tourne que dans l'éditeur.
+
+## Aéroglisseur ennemi en patrouille (12.11)
+
+- Classe à part (`HovercraftPatrol`), pas une variante d'`EnemyLandingCraft` : l'engin de renfort suit un trajet minuté (tween repris par la sauvegarde), la patrouille avance pas à pas et réagit (route, veille, combat). Pas non plus un `Hovercraft` piloté par une IA : l'engin du joueur porte l'embarquement, la cargaison et les piétons sur le pont, inutiles ici.
+- Ronde par points du tracé plutôt que le long de la courbe (comme `BoatPatrol`) : un engin de 74 m ne suit pas une courbe serrée ; il va d'un point à l'autre par `CraftRoute`, ce qui contourne les îlots et les autres engins.
+- Le nœud se place hors de la région de navigation : sa coque (couche 2) entrerait sinon dans le maillage refait quand un véhicule s'arrête.

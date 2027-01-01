@@ -4208,3 +4208,9 @@
 
 - Scripts d'export, de tests (`run_tests.sh`), de vérification de l'éditeur (`tools/editor_check`), de la bande-annonce et documentation pointent vers `Godot_v4.8-stable_linux.x86_64` ; `project.godot` déclare la version 4.8.
 - Les modèles d'export 4.8 doivent être installés (Éditeur > Gérer les modèles d'export) avant `./export_linux.sh`, `export_windows.sh` et `export_web.sh`.
+
+## Aéroglisseur ennemi en patrouille : ronde en mer (12.11 a)
+
+- `HovercraftPatrol` : aéroglisseur ennemi (livrée sable, numéro de coque `hull_number`) qui rejoint l'un après l'autre les points de son tracé `patrol_path`, en boucle (tracé fermé) ou en va-et-vient, avec une halte de `halt_time` s à chacun. Il reste sur l'eau et contourne ce qui barre la ligne droite (`CraftRoute`, rayon 19 m) ; un engin qui surgit devant lui : autre route, ou il attend. Inertie : il accélère et freine lentement, freine de loin avant une halte, pivote sur place avant un virage serré. Jupe gonflée, embruns, rampe relevée. Sa position est dans la sauvegarde rapide.
+- Carte d'essai de l'aéroglisseur : une patrouille en va-et-vient au large.
+- `EnemyLandingCraft.hull_box` et `make_spray` partagés avec la patrouille.

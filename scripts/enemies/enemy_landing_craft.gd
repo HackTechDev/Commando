@@ -139,18 +139,25 @@ func _build_hull() -> void:
 	_hull.collision_layer = Tiltrotor.LAYER_OCCLUDERS
 	_hull.collision_mask = 0
 	add_child(_hull)
-	_hull.add_box(_hull_box())
+	_hull.add_box(hull_box())
 
 
-func _hull_box() -> AABB:
+## Coque (repère de l'engin) : ce que les balles et les souffles touchent.
+static func hull_box() -> AABB:
 	return Hovercraft.plan_box(-HovercraftModel.HALF_LENGTH, HovercraftModel.HALF_LENGTH, -HovercraftModel.HALF_BEAM, HovercraftModel.HALF_BEAM, 0.0, HovercraftModel.DECK + 1.0)
 
 
 func _build_spray() -> void:
-	_spray = CPUParticles3D.new()
-	_spray.amount = 300
-	_spray.lifetime = 1.3
-	_spray.local_coords = false
+	_spray = make_spray()
+	add_child(_spray)
+
+
+## Embruns soufflés tout autour de la jupe (aussi `HovercraftPatrol`).
+static func make_spray() -> CPUParticles3D:
+	var spray := CPUParticles3D.new()
+	spray.amount = 300
+	spray.lifetime = 1.3
+	spray.local_coords = false
 	var rim := HovercraftModel.outline(-0.4, 96)
 	var out := HovercraftModel.normals(rim)
 	var points := PackedVector3Array()
@@ -158,13 +165,13 @@ func _build_spray() -> void:
 	for i in rim.size():
 		points.append(HovercraftModel.at(rim[i].x, rim[i].y, 0.5))
 		directions.append((HovercraftModel.at(out[i].x, out[i].y, 0.0) + Vector3.UP * 0.35).normalized())
-	_spray.emission_shape = CPUParticles3D.EMISSION_SHAPE_DIRECTED_POINTS
-	_spray.emission_points = points
-	_spray.emission_normals = directions
-	_spray.spread = 12.0
-	_spray.initial_velocity_min = 3.0
-	_spray.initial_velocity_max = 7.0
-	_spray.gravity = Vector3(0, -3.0, 0)
+	spray.emission_shape = CPUParticles3D.EMISSION_SHAPE_DIRECTED_POINTS
+	spray.emission_points = points
+	spray.emission_normals = directions
+	spray.spread = 12.0
+	spray.initial_velocity_min = 3.0
+	spray.initial_velocity_max = 7.0
+	spray.gravity = Vector3(0, -3.0, 0)
 	var ball := SphereMesh.new()
 	ball.radius = 0.4
 	ball.height = 0.8
@@ -175,13 +182,13 @@ func _build_spray() -> void:
 	material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	material.render_priority = 1
 	ball.material = material
-	_spray.mesh = ball
-	_spray.color = Hovercraft.SPRAY_COLOR
+	spray.mesh = ball
+	spray.color = Hovercraft.SPRAY_COLOR
 	var fade := Gradient.new()
 	fade.set_color(0, Color(1, 1, 1, 0.75))
 	fade.set_color(1, Color(1, 1, 1, 0.0))
-	_spray.color_ramp = fade
-	add_child(_spray)
+	spray.color_ramp = fade
+	return spray
 
 
 func take_shot(damage: float, _at: Vector3, _from: Vector3) -> void:
@@ -197,7 +204,7 @@ func blast(at: Vector3, radius: float) -> void:
 	if destroyed:
 		return
 	var local := to_local(at)
-	var box := _hull_box()
+	var box := hull_box()
 	if local.distance_to(local.clamp(box.position, box.end)) <= radius * BLAST_SHARE:
 		destroy()
 
