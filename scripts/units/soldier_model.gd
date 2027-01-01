@@ -4179,12 +4179,7 @@ func _build_face() -> void:
 		hair.name = "Hair"
 	match style:
 		&"ponytail":
-			# Queue effilée à facettes, en deux mèches, tenue par un élastique.
-			var tail := _pivot(_head, Vector3(0.0, 0.195, 0.12), "Ponytail")
-			tail.rotation.x = 0.45
-			_facet_ellipsoid(tail, 1.0, Vector3(0.026, 0.07, 0.024), Vector3(0.0, -0.055, 0.004), _m_hair, 7, 4)
-			_facet_ellipsoid(tail, 1.0, Vector3(0.018, 0.06, 0.017), Vector3(0.002, -0.12, 0.008), _m_hair, 6, 4).rotation.z = 0.08
-			_facet_ellipsoid(tail, 1.0, Vector3(0.019, 0.013, 0.019), Vector3.ZERO, _m_gear, 8, 3)
+			_build_ponytail(covered)
 		&"bun":
 			_build_bun(covered)
 		&"long":
@@ -4250,25 +4245,113 @@ func _face_mark(at: Vector3, size: Vector3, roll: float, material: Material) -> 
 	mark.rotation = Vector3(0.0, -atan2(at.x, absf(depth - HEAD_CENTER.z)) , roll)
 
 
-## Chignon : boule
-## enroulée sur elle-même et tenue par un élastique. Plus bas sous un
-## couvre-chef, pour dépasser sous le bord.
+## Queue de cheval : attache haute à l'arrière du crâne (plus basse sous un
+## couvre-chef, pour sortir sous le bord), élastique, puis une queue à
+## facettes qui s'écarte de la nuque, s'épaissit, retombe dans le dos et
+## s'effile en pointe ; une arête sur deux en relief (mèches).
+func _build_ponytail(covered: bool) -> void:
+	var tail := _pivot(_head, Vector3.ZERO, "Ponytail")
+	var top := 0.16 if covered else 0.205
+	var tie := _head_point(Vector3(0.0, (top - HEAD_CENTER.y) / HEAD_RADII.y, 1.0).normalized(), _female, jaw_squeeze(_female, _jaw))
+	# Au-dessus de l'épaisseur de la chevelure.
+	tie.z += 0.014
+	var key := "tail/%s/%s" % [snappedf(tie.y, 0.001), snappedf(tie.z, 0.001)]
+	var path: Array[Vector3] = []
+	var radii: Array[float] = []
+	# Chemin (y, z) relatif à l'attache, rayon de la section.
+	var stops: Array = [[0.0, -0.012, 0.0], [0.0, -0.007, 0.018], [0.0, 0.002, 0.018], [-0.012, 0.02, 0.025], [-0.045, 0.036, 0.028], [-0.09, 0.043, 0.025], [-0.14, 0.04, 0.019], [-0.185, 0.03, 0.011], [-0.215, 0.022, 0.0]]
+	for stop: Array in stops:
+		path.append(tie + Vector3(0.0, stop[0], stop[1]))
+		radii.append(stop[2])
+	_mesh(tail, _tube_mesh(key, path, radii, 8, 0.25), Vector3.ZERO, _m_hair).name = "Tail"
+	var band_path: Array[Vector3] = [tie + Vector3(0.0, 0.0, -0.007), tie + Vector3(0.0, 0.0, 0.002)]
+	var band := _mesh(tail, _tube_mesh(key + "/band", band_path, [0.0215, 0.0215] as Array[float], 8, 0.0), Vector3.ZERO, _m_gear)
+	band.name = "Elastic"
+
+
+## Chignon : mèche enroulée en spirale sur elle-même, en dôme, sur une
+## base tenue par un élastique. Plus bas sous un couvre-chef, pour dépasser
+## sous le bord.
 func _build_bun(covered: bool) -> void:
-	var bun := _pivot(_head, Vector3(0.0, 0.165, 0.112) if covered else Vector3(0.0, 0.232, 0.108), "Bun")
-	bun.rotation.x = 0.35 if covered else -0.55
-	_facet_ellipsoid(bun, 0.04, Vector3(1.0, 0.9, 0.85), Vector3(0.0, 0.0, 0.03), _m_hair, 9, 5)
-	# Torsade : mèches enroulées autour du cœur, à facettes.
-	for k in 6:
-		var a := TAU * k / 6.0
-		var coil := _facet_ellipsoid(bun, 0.022, Vector3(1.0, 0.75, 1.5), Vector3(cos(a) * 0.03, sin(a) * 0.026, 0.022), _m_hair, 6, 4)
-		coil.rotation.z = a + PI / 2.0
-	var band := TorusMesh.new()
-	band.inner_radius = 0.026
-	band.outer_radius = 0.034
-	band.rings = 16
-	band.ring_segments = 6
-	var elastic := _mesh(bun, band, Vector3(0.0, 0.0, -0.004), _m_gear)
-	elastic.rotation.x = PI / 2.0
+	var bun := _pivot(_head, Vector3(0.0, 0.15, 0.118) if covered else Vector3(0.0, 0.232, 0.108), "Bun")
+	bun.rotation.x = 0.45 if covered else -0.55
+	bun.scale = Vector3.ONE * 1.18
+	# Base : disque à facettes contre le crâne.
+	_facet_ellipsoid(bun, 0.036, Vector3(1.0, 0.95, 0.6), Vector3(0.0, 0.0, 0.014), _m_hair, 9, 4)
+	# Torsade : spirale de l'extérieur vers le sommet du dôme.
+	var path: Array[Vector3] = []
+	var radii: Array[float] = []
+	const STEPS := 30
+	for k in STEPS + 1:
+		var f := float(k) / STEPS
+		var a := f * TAU * 2.2
+		var r := lerpf(0.03, 0.004, f)
+		path.append(Vector3(cos(a) * r, sin(a) * r * 0.92, 0.02 + 0.03 * sin(f * PI * 0.5)))
+		radii.append(lerpf(0.0115, 0.0085, f) * (1.0 if k < STEPS else 0.6))
+	_mesh(bun, _tube_mesh("bun", path, radii, 6, 0.15), Vector3.ZERO, _m_hair).name = "Coil"
+	var band_path: Array[Vector3] = [Vector3(0.0, 0.0, -0.002), Vector3(0.0, 0.0, 0.01)]
+	_mesh(bun, _tube_mesh("bun/band", band_path, [0.031, 0.031] as Array[float], 10, 0.0), Vector3.ZERO, _m_gear).name = "Elastic"
+
+
+static var _tube_cache: Dictionary = {}
+
+
+## Tube à facettes le long de `path` (rayon `radii` à chaque point, `sides`
+## côtés), fermé aux deux bouts (rayon nul : pointe). `ridges` : une arête
+## sur deux écartée de cette part du rayon (mèches). Repère transporté le
+## long du chemin (pas de torsion). Mis en cache sous `key`.
+static func _tube_mesh(key: String, path: Array[Vector3], radii: Array[float], sides: int, ridges: float) -> ArrayMesh:
+	if _tube_cache.has(key):
+		return _tube_cache[key]
+	var count := path.size()
+	var tangents: Array[Vector3] = []
+	for i in count:
+		var t := path[mini(i + 1, count - 1)] - path[maxi(i - 1, 0)]
+		tangents.append(t.normalized())
+	var side := tangents[0].cross(Vector3.UP if absf(tangents[0].y) < 0.9 else Vector3.RIGHT).normalized()
+	var rings: Array = []
+	for i in count:
+		if i > 0:
+			# Transport parallèle : on retire la composante le long de la tangente.
+			side = (side - tangents[i] * side.dot(tangents[i])).normalized()
+		var up := tangents[i].cross(side)
+		var ring: Array[Vector3] = []
+		for k in sides:
+			var a := TAU * k / sides
+			var r := radii[i] * (1.0 + (ridges if k % 2 == 0 else 0.0))
+			ring.append(path[i] + (side * cos(a) + up * sin(a)) * r)
+		rings.append(ring)
+	var tool := SurfaceTool.new()
+	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+	tool.set_smooth_group(0xFFFFFFFF)
+	var add_tri := func(a: Vector3, b: Vector3, c: Vector3, facing: Vector3) -> void:
+		if (b - a).cross(c - a).length_squared() < 1e-14:
+			return
+		# Faces avant dans le sens horaire, vues du dehors.
+		if (b - a).cross(c - a).dot(facing) > 0.0:
+			var swap := b
+			b = c
+			c = swap
+		tool.add_vertex(a)
+		tool.add_vertex(b)
+		tool.add_vertex(c)
+	for i in count - 1:
+		var a_ring: Array = rings[i]
+		var b_ring: Array = rings[i + 1]
+		var center := (path[i] + path[i + 1]) * 0.5
+		for k in sides:
+			var n := (k + 1) % sides
+			var mid: Vector3 = (a_ring[k] + a_ring[n] + b_ring[k] + b_ring[n]) / 4.0
+			add_tri.call(a_ring[k], b_ring[k], b_ring[n], mid - center)
+			add_tri.call(a_ring[k], b_ring[n], a_ring[n], mid - center)
+	for end: int in [0, count - 1]:
+		var ring: Array = rings[end]
+		var facing := -tangents[0] if end == 0 else tangents[end]
+		for k in sides:
+			add_tri.call(path[end], ring[k], ring[(k + 1) % sides], facing)
+	tool.generate_normals()
+	_tube_cache[key] = tool.commit()
+	return _tube_cache[key]
 
 
 ## Cheveux longs : rideau à facettes qui épouse l'arrière du crâne puis

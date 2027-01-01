@@ -4131,3 +4131,8 @@
 ## Écran « Opérateurs » : erreur « disconnect » à l'ouverture
 
 - Plus d'infobulle sur « Retirer de l'équipe » : ce bouton tombe sous la souris quand on ouvre l'écran depuis le menu, et son infobulle provoquait les erreurs « Attempt to disconnect a nonexistent connection… focus_entered / tree_exited ».
+
+## Chignon et queue de cheval
+
+- Queue de cheval refaite : attache haute à l'arrière du crâne avec un élastique visible, puis une queue à facettes qui s'écarte de la nuque, s'épaissit, retombe dans le dos et s'effile en pointe. Sous un couvre-chef, elle part plus bas, sous le bord.
+- Chignon refait : une mèche enroulée en spirale sur elle-même, en dôme, sur une base tenue par un élastique ; plus gros, il dépasse maintenant aussi sous le casque balistique.

@@ -822,3 +822,8 @@ Voie intermédiaire entre les pièces rigides et un modèle animé dans Blender 
 ## Pas d'infobulle sur « Retirer de l'équipe »
 
 - Le bouton ouvre une confirmation (fenêtre exclusive) et se trouve, en 1920 × 1080, à la place du bouton « Opérateurs » du menu : son infobulle s'affichait dès l'ouverture de l'écran et Godot débranchait deux fois ses signaux de la fenêtre. Le bouton reste grisé pour les trois premiers opérateurs, sans explication au survol.
+
+## Chignon et queue de cheval
+
+- `_tube_mesh` : tube à facettes le long d'un chemin, rayon variable, bouts fermés (pointe si rayon nul), repère transporté (pas de torsion) ; une arête sur deux peut être écartée (mèches). Sert à la queue de cheval (8 côtés), à la spirale du chignon (6 côtés, 2,2 tours) et aux élastiques.
+- L'attache de la queue est posée 14 mm au-dessus du crâne, au-delà de l'épaisseur de la chevelure : plus près, l'élastique disparaissait dedans.
