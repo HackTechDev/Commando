@@ -995,6 +995,8 @@ var _m_eye: StandardMaterial3D
 var _m_iris: StandardMaterial3D
 var _m_lip: StandardMaterial3D
 var _m_stubble: StandardMaterial3D
+## Cheveux tondus (coupe militaire) : mi-peau, mi-cheveux.
+var _m_buzz: StandardMaterial3D
 
 
 func _ready() -> void:
@@ -1085,7 +1087,12 @@ func _build() -> void:
 	_m_eye = _mat(Color(0.9, 0.9, 0.86), 0.3)
 	_m_iris = _mat(Color(0.12, 0.08, 0.05), 0.2)
 	_m_lip = _mat((_m_skin.albedo_color as Color).darkened(0.25).lerp(Color(0.6, 0.25, 0.22), 0.45 if _female else 0.25), 0.6)
-	_m_stubble = _mat((_m_skin.albedo_color as Color).lerp(_m_hair.albedo_color, 0.55), 0.95)
+	# Duvet : grain (couleur de sommet par facette) et bords fondus dans la
+	# peau (alpha de sommet).
+	_m_stubble = _mat((_m_skin.albedo_color as Color).lerp(_m_hair.albedo_color, 0.7), 0.95)
+	_m_stubble.vertex_color_use_as_albedo = true
+	_m_stubble.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	_m_buzz = _mat((_m_skin.albedo_color as Color).lerp(_m_hair.albedo_color, 0.5), 0.95)
 	_m_red = _mat(Color(0.75, 0.1, 0.08), 0.6)
 	_m_white = _mat(Color(0.88, 0.88, 0.85), 0.8)
 	# Toile de camouflage du tireur d'élite (filet, écharpe).
@@ -4171,7 +4178,14 @@ func _build_face() -> void:
 	# Chevelure : couche qui épouse le crâne au-dessus de la ligne
 	# d'implantation (front, tempes, oreilles, nuque).
 	# Sous un couvre-chef, elle reste plaquée (elle ne le traverse pas).
-	if style != &"shaved":
+	if style == &"military":
+		# Coupe militaire : tondu ras partout (duvet couleur cheveux sur la
+		# peau), dessus un peu plus long, à plat.
+		var buzz := _mesh(_head, _hair_mesh(_female, _jaw, 0.0038), Vector3.ZERO, _m_buzz)
+		buzz.name = "Hair"
+		if not covered:
+			_mesh(_head, _hair_mesh(_female, _jaw, 0.0068, 0.74), Vector3.ZERO, _m_hair).name = "HairTop"
+	elif style != &"shaved":
 		var thickness: float = HAIR_THICKNESS.get(style, 0.007)
 		if covered:
 			thickness = minf(thickness, 0.003)
@@ -4675,24 +4689,60 @@ static func _beard_mesh(full: bool, jaw_shape: StringName = &"normal") -> ArrayM
 	if full:
 		_beard_cache[variant] = _full_beard_mesh(jaw)
 		return _beard_cache[variant]
-	# Grille fine : elle suit les facettes de la tête sans laisser passer la
-	# peau entre ses sommets.
+	# Barbe de trois jours : grille fine qui suit les facettes de la tête
+	# (ombrage plat, comme elle) sans laisser passer la peau entre ses
+	# sommets. Grain : teinte tirée au hasard par facette ; densité (alpha)
+	# fondue le long de la ligne des joues, aux favoris et sous la mâchoire,
+	# plus faible sur le haut des joues qu'autour de la bouche et au menton.
 	var rows := 28
 	var columns := 48
 	var bottom := HEAD_CENTER.y - HEAD_RADII.z
-	var tool := SurfaceTool.new()
-	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var points: Array = []
+	var alphas: Array = []
 	for i in rows + 1:
+		var row: Array[Vector3] = []
+		var row_alpha: Array[float] = []
 		for j in columns + 1:
 			var phi := lerpf(-BEARD_SPREAD, BEARD_SPREAD, float(j) / columns)
 			var top := BEARD_TOP + BEARD_SIDEBURN * absf(sin(phi))
-			tool.add_vertex(_beard_point(lerpf(top, bottom, float(i) / rows), phi, full, jaw))
+			var y := lerpf(top, bottom, float(i) / rows)
+			row.append(_beard_point(y, phi, false, jaw))
+			var alpha := smoothstep(top, top - 0.014, y)
+			alpha *= smoothstep(bottom - 0.001, bottom + 0.012, y) * 0.6 + 0.4
+			alpha *= 1.0 - smoothstep(BEARD_SPREAD - 0.35, BEARD_SPREAD, absf(phi))
+			# Haut des joues plus clairsemé ; bouche et menton plus denses.
+			var cheek := smoothstep(0.35, 1.1, absf(phi)) * smoothstep(0.1, 0.135, y)
+			alpha *= 1.0 - 0.35 * cheek
+			row_alpha.append(alpha * 0.9)
+		points.append(row)
+		alphas.append(row_alpha)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 41
+	var tool := SurfaceTool.new()
+	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+	tool.set_smooth_group(0xFFFFFFFF)
 	for i in rows:
 		for j in columns:
-			var a := i * (columns + 1) + j
-			var b := a + columns + 1
-			for index: int in [a, b, a + 1, a + 1, b, b + 1]:
-				tool.add_index(index)
+			var corners: Array = [[i, j], [i + 1, j], [i + 1, j + 1], [i, j + 1]]
+			var center: Vector3 = (points[i][j] + points[i + 1][j + 1]) * 0.5
+			var outward := center - Vector3(HEAD_CENTER.x, center.y + 0.03, HEAD_CENTER.z)
+			for t: Array in [[corners[0], corners[1], corners[2]], [corners[0], corners[2], corners[3]]]:
+				var tone := rng.randf_range(0.78, 1.0)
+				var v: Array = []
+				for c: Array in t:
+					v.append([points[c[0]][c[1]], alphas[c[0]][c[1]]])
+				var p0: Vector3 = v[0][0]
+				var p1: Vector3 = v[1][0]
+				var p2: Vector3 = v[2][0]
+				if (p1 - p0).cross(p2 - p0).length_squared() < 1e-16:
+					continue
+				if (p1 - p0).cross(p2 - p0).dot(outward) > 0.0:
+					var swap: Array = v[1]
+					v[1] = v[2]
+					v[2] = swap
+				for entry: Array in v:
+					tool.set_color(Color(tone, tone, tone, entry[1]))
+					tool.add_vertex(entry[0])
 	tool.generate_normals()
 	_beard_cache[variant] = tool.commit()
 	return _beard_cache[variant]
@@ -4847,7 +4897,7 @@ static func _nose_mesh(female: bool, shape: StringName = &"straight", jaw_shape:
 
 
 ## Épaisseur (m) de la chevelure selon la coiffure.
-const HAIR_THICKNESS := {&"short": 0.007, &"ponytail": 0.008, &"bun": 0.008, &"long": 0.009}
+const HAIR_THICKNESS := {&"military": 0.0038, &"short": 0.007, &"ponytail": 0.008, &"bun": 0.008, &"long": 0.009}
 
 
 ## Point de la surface de la tête dans la direction `d` (sphère unité,
@@ -4877,8 +4927,10 @@ static var _hair_cache: Dictionary = {}
 ## centimètres.
 ## Ligne d'implantation : front, tempes dégarnies, pattes devant les
 ## oreilles chez un homme, nuque.
-static func _hair_mesh(female: bool, jaw_shape: StringName, thickness: float) -> ArrayMesh:
-	var variant := "%s/%s/%s/facets" % [female, jaw_shape, thickness]
+## `crown` (cosinus, 0 : aucun) : chevelure limitée au dessus du crâne (coupe
+## militaire), sans descendre sous la ligne d'implantation au front.
+static func _hair_mesh(female: bool, jaw_shape: StringName, thickness: float, crown: float = 0.0) -> ArrayMesh:
+	var variant := "%s/%s/%s/%s/facets" % [female, jaw_shape, thickness, crown]
 	if _hair_cache.has(variant):
 		return _hair_cache[variant]
 	var jaw := jaw_squeeze(female, jaw_shape)
@@ -4890,7 +4942,10 @@ static func _hair_mesh(female: bool, jaw_shape: StringName, thickness: float) ->
 		var phi := TAU * j / COLUMNS
 		var ridge := j % 2 == 0
 		# Pointe de mèche : les colonnes en relief descendent un peu plus bas.
-		var edge := acos(clampf(_hairline(absf(wrapf(phi, -PI, PI)), female), -0.98, 0.98)) + (0.07 if ridge else -0.02)
+		var line := acos(clampf(_hairline(absf(wrapf(phi, -PI, PI)), female), -0.98, 0.98))
+		if crown > 0.0:
+			line = minf(line, acos(crown))
+		var edge := line + (0.07 if ridge else -0.02)
 		var column: Array[Vector3] = []
 		var column_normals: Array[Vector3] = []
 		for i in ROWS + 1:

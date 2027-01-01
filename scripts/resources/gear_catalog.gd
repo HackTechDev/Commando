@@ -143,6 +143,7 @@ const SKINS: Array[Color] = [
 const HAIR_STYLES: Dictionary = {
 	&"shaved": "Rasé",
 	&"short": "Court",
+	&"military": "Militaire (tondu, dessus court)",
 	&"ponytail": "Queue de cheval",
 	&"bun": "Chignon",
 	&"long": "Cheveux longs",

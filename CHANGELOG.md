@@ -4150,3 +4150,8 @@
 ## Infobulles dessinées par le jeu
 
 - Les infobulles sont dessinées dans un calque de l'interface (autoload `Tooltips`) ; les infobulles natives de Godot sont désactivées. Fin des erreurs « Attempt to disconnect a nonexistent connection… focus_entered / tree_exited » et « Signal … is already connected ».
+
+## Barbe de trois jours, coupe militaire
+
+- Barbe de trois jours refaite : à facettes comme la tête, grain (teinte variable d'une facette à l'autre), bords fondus dans la peau le long des joues, aux favoris et sous la mâchoire ; plus clairsemée en haut des joues, plus dense autour de la bouche et au menton.
+- Nouvelle coupe « Militaire » : tondu ras partout, dessus un peu plus long ; sous un couvre-chef, seul le tondu reste.

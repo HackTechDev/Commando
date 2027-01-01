@@ -843,3 +843,8 @@ Voie intermédiaire entre les pièces rigides et un modèle animé dans Blender 
 - Une infobulle native est une fenêtre surgissante embarquée : ouverte au moment où une autre fenêtre prend le focus, se ferme ou que la scène change, Godot débranche ou rebranche deux fois ses signaux sur la fenêtre principale. Retirer les infobulles une à une ne suffisait pas.
 - `gui/timers/tooltip_delay_sec` = 100 000 s (natives jamais affichées) ; l'autoload `Tooltips` (calque 128, actif en pause) lit `Control.get_tooltip` du contrôle survolé, l'affiche après 0,5 s avec les styles `TooltipPanel`/`TooltipLabel` du thème, la cache au clic ou à la frappe, et la garde dans l'écran. Les `tooltip_text` existants restent inchangés.
 - Limite : seuls les contrôles de la fenêtre principale ont une infobulle (pas ceux d'une fenêtre de dialogue).
+
+## Barbe de trois jours, coupe militaire
+
+- Duvet : même grille fine que l'ancienne coque (28 × 48, elle ne laisse pas passer la peau), en ombrage plat ; couleur de sommet par facette (grain, 0,78 à 1) et alpha de sommet (fondu de 14 mm sous la ligne des joues, favoris, sous la mâchoire), matériau en transparence alpha, sans ombre portée.
+- Coupe militaire : `_hair_mesh` en 3,8 mm avec le matériau `_m_buzz` (mi-peau, mi-cheveux) pour le tondu ; dessus en 6,8 mm limité par `crown` (cosinus 0,74, jamais sous la ligne du front). Plus mince, le tondu laissait passer les arêtes du crâne par plaques.

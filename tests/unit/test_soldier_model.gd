@@ -167,6 +167,22 @@ func test_civilian_wears_a_suit_without_military_gear() -> void:
 	assert_false(civilian._rifle.visible, "sans arme")
 
 
+## Coupe militaire : tondu partout, dessus plus long ; sous un couvre-chef,
+## seul le tondu reste.
+func test_military_haircut() -> void:
+	var outfit := OperatorProfile.defaults(0)
+	outfit.balaclava = false
+	outfit.headwear = &"none"
+	outfit.hair_style = &"military"
+	model.outfit = outfit
+	assert_not_null(model.find_child("Hair", true, false), "tondu")
+	assert_not_null(model.find_child("HairTop", true, false), "dessus")
+	outfit.headwear = &"cap"
+	model.outfit = outfit
+	assert_not_null(model.find_child("Hair", true, false), "tondu sous la casquette")
+	assert_null(model.find_child("HairTop", true, false), "dessus caché")
+
+
 func test_female_body_is_slimmer_and_beardless() -> void:
 	var outfit := OperatorProfile.defaults(0)
 	outfit.balaclava = false
