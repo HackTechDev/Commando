@@ -14,6 +14,18 @@ Voir `CAHIER_DES_CHARGES.md` pour la vision, l'architecture et les jalons.
 
 ## Lancement
 
+Le script `play.sh` lance le jeu avec Godot 4.8 (variable `GODOT` pour un autre exécutable) :
+
+```sh
+./play.sh                 # générique, puis menu
+./play.sh --menu          # le menu directement
+./play.sh sandbox         # une carte par son nom (./play.sh --list pour la liste)
+./play.sh --export        # le dernier binaire exporté (build/linux)
+./play.sh sandbox -- --fullscreen   # options après « -- » transmises à Godot
+```
+
+Avec Godot directement :
+
 ```sh
 godot --path .            # générique (l'Osprey à l'aube), puis le menu de démarrage devant le hangar de l'équipe : choix de la carte (onglet « Mission » : les cartes à scénario ; onglet « Test » : terrains et essais de véhicules, cartes UFO:AI sans scénario ; onglet « Campagnes » : campagnes en branches, trois emplacements de sauvegarde) ; « Court-métrage » (le trailer du jeu, vidéo externe `../CommandoAsset/videos/trailer.ogv`, voir `tools/trailer/README.md` ; Échap, Entrée ou un clic l'arrête); « Configuration » (son activé ou coupé, dézoom maximal de la carte)
 godot --path . scenes/ui/main_menu.tscn   # le menu directement, sans générique

@@ -4237,3 +4237,7 @@
 - L'hélicoptère de ravitaillement est montré dans l'éditeur (DAP ennemi posé, rampe fermée, non enregistré).
 - Repères de l'éditeur : le trajet de la vedette et de l'aéroglisseur ennemis s'affiche (demi-tour au bout) ; la vérification signale s'ils n'ont pas de trajet.
 - Scénario `tools/editor_check/vehicles.gd` : 29 véhicules posés et construits, aucun échec.
+
+## Script de lancement
+
+- `play.sh` : lance le jeu depuis les sources (générique, `--menu`, une carte par son nom, `--list`) ou le dernier binaire exporté (`--export`) ; options après `--` transmises à Godot.
