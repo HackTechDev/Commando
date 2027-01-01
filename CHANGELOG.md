@@ -4109,3 +4109,5 @@
 - Col de la veste élargi et ovale : il entoure le cou épaissi, plus de dents de scie à sa base.
 - Arête du nez entre les yeux intégrée à la tête : plus de lignes claires qui scintillaient à la racine du nez en jeu.
 - Scintillement sous les yeux : globe de l'œil plus profond, dont les bords plongent sous la peau ; les petits détails du visage (yeux, paupières, cils, sourcils, nez, oreilles, lèvres, barbe) ne projettent plus d'ombre.
+- Nez refait : arête régulière, pointe, ailes évasées avec leur sillon, columelle et dessous des narines ; bosse de l'aquilin sur le haut de l'arête.
+- Matériau de peau aux noms de Godot 4 : spéculaire et diffusion sous la peau enfin appliqués, plus d'avertissements.

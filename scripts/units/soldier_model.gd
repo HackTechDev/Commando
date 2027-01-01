@@ -4454,78 +4454,76 @@ static func _nose_mesh(female: bool, shape: StringName = &"straight", jaw_shape:
 	var out: float = form["projection"]
 	var hump: float = form["hump"]
 	var droop: float = form["droop"]
-	# Points : x, y, avancée devant la surface du visage (négatif : enfoncé).
-	# L'arête entre les yeux est dans la tête même (`LowPolyHead`) : le nez
-	# ne commence qu'en dessous, sa racine nettement sous la peau, et en sort
-	# sous un angle franc. Posé à fleur de peau, il la croisait en lamelles
-	# que l'ombre faisait scintiller.
+	# Points (côté gauche, x ≥ 0 ; le droit en miroir) : x, y, avancée devant
+	# la peau de l'axe du visage (m). L'arête entre les yeux est dans la tête
+	# même (`LowPolyHead`) ; le nez en sort sous la racine.
+	# Arête (axe) : racine sous la peau, dos, pointe, columelle, sous-nasal.
+	# Flancs : bord du dos, lobule de la pointe, aile et son sillon, dessous
+	# de la narine. Contour (« e* ») : sur la peau, enfoncé de 1,5 mm ; les
+	# flancs en sortent sous un angle franc (posés à fleur, ils la croisaient
+	# en lamelles qui scintillaient).
 	var spec := {
-		"root": Vector3(0.0, 0.176, -0.004),
-		"bridge_l": Vector3(-0.0105, 0.166, 0.002), "bridge_r": Vector3(0.0105, 0.166, 0.002),
-		"ridge": Vector3(0.0, 0.162, 0.008),
-		"tip": Vector3(0.0, 0.148, 0.028),
-		"tip_l": Vector3(-0.01, 0.147, 0.021), "tip_r": Vector3(0.01, 0.147, 0.021),
-		"wing_l": Vector3(-0.017, 0.141, 0.008), "wing_r": Vector3(0.017, 0.141, 0.008),
-		"base": Vector3(0.0, 0.137, 0.011),
-		"nostril_l": Vector3(-0.009, 0.138, 0.009), "nostril_r": Vector3(0.009, 0.138, 0.009),
-		# Ancrages sous la peau.
-		"in_root": Vector3(0.0, 0.182, -0.009),
-		"in_l": Vector3(-0.013, 0.164, -0.01), "in_r": Vector3(0.013, 0.164, -0.01),
-		"in_wing_l": Vector3(-0.022, 0.139, -0.004), "in_wing_r": Vector3(0.022, 0.139, -0.004),
-		"in_base": Vector3(0.0, 0.132, -0.004),
+		"d0": Vector3(0.0, 0.183, -0.003), "d1": Vector3(0.0, 0.168, 0.008),
+		"d2": Vector3(0.0, 0.154, 0.021), "tip": Vector3(0.0, 0.146, 0.0275),
+		"col": Vector3(0.0, 0.1385, 0.0195), "sub": Vector3(0.0, 0.1345, -0.002),
+		"b1": Vector3(0.0085, 0.166, 0.006), "b2": Vector3(0.01, 0.153, 0.0145),
+		"lob": Vector3(0.0085, 0.1455, 0.0215), "ala_top": Vector3(0.0135, 0.1495, 0.008),
+		"ala": Vector3(0.0175, 0.1415, 0.0065), "nb": Vector3(0.0065, 0.1385, 0.016),
+		"nos": Vector3(0.009, 0.137, 0.0075),
+		"e0": Vector3(0.0105, 0.177, -0.0015), "e1": Vector3(0.0155, 0.161, -0.0015),
+		"e2": Vector3(0.021, 0.145, -0.0015), "e3": Vector3(0.0165, 0.1355, -0.0015),
+		"e4": Vector3(0.0065, 0.1335, -0.0015),
 	}
-	var points := {}
-	for key: String in spec:
-		var p: Vector3 = spec[key]
-		if not key.begins_with("in_"):
-			p = Vector3(p.x * wide, p.y, p.z * out)
-			if key == "ridge":
-				p.z += hump
-			if key.begins_with("tip"):
-				p.y -= droop
-		var x := p.x * k
-		var y := 0.142 + (p.y - 0.142) * k
-		points[key] = Vector3(x, y, face_depth(x, y, female, jaw_shape) - p.z * k)
-	var triangles := [
-		["in_root", "root", "bridge_l"], ["in_root", "bridge_r", "root"],
-		["root", "ridge", "bridge_l"], ["root", "bridge_r", "ridge"],
-		["in_root", "bridge_l", "in_l"], ["in_root", "in_r", "bridge_r"],
-		["bridge_l", "ridge", "tip_l"], ["ridge", "bridge_r", "tip_r"],
-		["ridge", "tip", "tip_l"], ["ridge", "tip_r", "tip"],
-		["in_l", "bridge_l", "wing_l"], ["bridge_l", "tip_l", "wing_l"],
-		["in_r", "wing_r", "bridge_r"], ["bridge_r", "wing_r", "tip_r"],
-		["in_l", "wing_l", "in_wing_l"], ["in_r", "in_wing_r", "wing_r"],
-		["tip_l", "tip", "nostril_l"], ["tip", "tip_r", "nostril_r"],
-		["tip", "base", "nostril_l"], ["tip", "nostril_r", "base"],
-		["tip_l", "nostril_l", "wing_l"], ["tip_r", "wing_r", "nostril_r"],
-		["wing_l", "nostril_l", "in_wing_l"], ["wing_r", "in_wing_r", "nostril_r"],
-		["nostril_l", "base", "in_base"], ["base", "nostril_r", "in_base"],
-		["nostril_l", "in_base", "in_wing_l"], ["nostril_r", "in_wing_r", "in_base"],
+	# Faces du côté gauche (reflétées à droite) : dos, flanc, pointe, aile,
+	# dessous (columelle, narine).
+	var left := [
+		["d0", "d1", "b1"], ["d0", "b1", "e0"], ["e0", "b1", "e1"],
+		["d1", "d2", "b2"], ["d1", "b2", "b1"], ["b1", "b2", "ala_top"], ["b1", "ala_top", "e1"], ["e1", "ala_top", "e2"],
+		["d2", "tip", "lob"], ["d2", "lob", "b2"], ["b2", "lob", "ala"], ["b2", "ala", "ala_top"], ["ala_top", "ala", "e2"],
+		["tip", "col", "nb"], ["tip", "nb", "lob"], ["lob", "nb", "nos"], ["lob", "nos", "ala"], ["ala", "nos", "e3"], ["ala", "e3", "e2"],
+		["col", "sub", "e4"], ["col", "e4", "nb"], ["nb", "e4", "nos"], ["nos", "e4", "e3"],
 	]
-	# Orientation de chaque face : vers l'extérieur du volume du nez.
-	var inside: Vector3 = (points["in_root"] + points["in_base"]) * 0.5 + Vector3(0.0, 0.0, -0.004)
-	var keys := spec.keys()
+	var axis_depth := func(y: float) -> float: return face_depth(0.0, y, female, jaw_shape)
+	var place := func(key: String, p: Vector3, mirror: float) -> Vector3:
+		var x := p.x * wide * mirror
+		var y := p.y
+		var rise := p.z
+		if not key.begins_with("e"):
+			rise *= out
+			# Bosse de l'arête (aquilin) : sur le haut du dos, à peine sur ses
+			# bords.
+			if key == "d1":
+				rise += hump * 0.8
+			elif key == "b1":
+				rise += hump * 0.4
+			if key in ["tip", "lob", "col", "nb"]:
+				y -= droop
+		x *= k
+		y = 0.142 + (y - 0.142) * k
+		rise *= k
+		# Contour : sur la peau à son propre endroit ; le reste : devant la
+		# peau de l'axe, pour un dos droit quelle que soit la facette dessous.
+		var skin: float = face_depth(x, y, female, jaw_shape) if key.begins_with("e") else axis_depth.call(y)
+		return Vector3(x, y, skin - rise)
 	var tool := SurfaceTool.new()
 	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
 	tool.set_smooth_group(0xFFFFFFFF)
-	for key: String in keys:
-		tool.add_vertex(points[key])
-	for tri: Array in triangles:
-		var a: Vector3 = points[tri[0]]
-		var b: Vector3 = points[tri[1]]
-		var c: Vector3 = points[tri[2]]
-		var ia := keys.find(tri[0])
-		var ib := keys.find(tri[1])
-		var ic := keys.find(tri[2])
-		# Sens horaire vu de l'extérieur (faces avant de Godot).
-		if (b - a).cross(c - a).dot((a + b + c) / 3.0 - inside) > 0.0:
-			var swap := ib
-			ib = ic
-			ic = swap
-		for index: int in [ia, ib, ic]:
-			tool.add_index(index)
+	for mirror: float in [1.0, -1.0]:
+		for tri: Array in left:
+			var a: Vector3 = place.call(tri[0], spec[tri[0]], mirror)
+			var b: Vector3 = place.call(tri[1], spec[tri[1]], mirror)
+			var c: Vector3 = place.call(tri[2], spec[tri[2]], mirror)
+			# Vers l'extérieur : à l'opposé de l'axe du nez, derrière la peau.
+			var centroid := (a + b + c) / 3.0
+			var core := Vector3(0.0, centroid.y, axis_depth.call(centroid.y) + 0.01)
+			if (b - a).cross(c - a).dot(centroid - core) > 0.0:
+				var swap := b
+				b = c
+				c = swap
+			tool.add_vertex(a)
+			tool.add_vertex(b)
+			tool.add_vertex(c)
 	# Facettes, comme la tête low poly : une normale par face.
-	tool.deindex()
 	tool.generate_normals()
 	_nose_cache[variant] = tool.commit()
 	return _nose_cache[variant]
