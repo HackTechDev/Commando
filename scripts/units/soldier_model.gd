@@ -557,7 +557,6 @@ var _lid_open: float = LID_OPEN
 var _jaw: StringName = &"normal"
 var _m_face: StandardMaterial3D
 const BLINK_DURATION := 0.16
-const MOUTH_REST := Vector3(1.5, 0.32, 0.5)
 ## Durée du geste de ramassage (voir `play_pickup`).
 const PICKUP_DURATION := 0.7
 ## Main au sol pendant le ramassage (repère du modèle, côté droit).
@@ -923,7 +922,11 @@ var _squint: float = 0.0
 ## Hasard purement visuel (clignements, regard), séparé du générateur global
 ## pour ne pas changer les tirages du jeu (parade, précision…).
 var _cosmetic := RandomNumberGenerator.new()
-var _mouth: MeshInstance3D
+## Bouche : pivot des lèvres, posé sur la peau (ou la barbe) à l'axe.
+var _mouth: Node3D
+var _upper_lip: Node3D
+var _lower_lip: Node3D
+var _teeth: Node3D
 var _mouth_inner: MeshInstance3D
 ## Hauteur de la bouche au repos (elle descend quand il crie).
 var _mouth_rest_y: float = 0.0
@@ -3978,23 +3981,29 @@ func _build_face() -> void:
 	var beard: StringName = _guard_look.get("beard", &"none") if outfit == null else outfit.beard
 	if _female:
 		beard = &"none"
-	# Lèvres posées sur la peau, ou sur la barbe qui la recouvre ; à moitié
-	# enfoncées pour rester collées au visage malgré sa courbure.
-	var lips_depth := face_depth(0.0, MOUTH_HEIGHT, _female, _jaw)
+	# Lèvres posées sur la peau, ou sur la barbe qui la recouvre (même écart
+	# sur toute leur largeur) ; elles épousent la courbure du visage.
+	var skin_depth := face_depth(0.0, MOUTH_HEIGHT, _female, _jaw)
+	var lips_depth := skin_depth
 	match beard:
 		&"stubble", &"full":
 			lips_depth = _beard_point(MOUTH_HEIGHT, 0.0, beard == &"full", jaw_squeeze(false, _jaw)).z
-	lips_depth += 0.003
-	_mouth = _mesh(_head, _lips_mesh(_female), Vector3(0.0, MOUTH_HEIGHT, lips_depth), _m_lip)
-	_mouth.scale = MOUTH_REST
+	_mouth = _pivot(_head, Vector3(0.0, MOUTH_HEIGHT, lips_depth), "Mouth")
 	_mouth_rest_y = MOUTH_HEIGHT
-	_mouth.name = "Mouth"
-	# Intérieur de la bouche, visible quand elle s'ouvre (douleur).
-	# Disque sombre entre les lèvres, en retrait de leur bombé : il apparaît
-	# quand elles s'écartent.
-	_mouth_inner = _ellipsoid(_head, 0.016, Vector3(1.2, 0.01, 0.15), Vector3(0.0, MOUTH_HEIGHT - 0.001, lips_depth - 0.0022), _m_dark)
-	_mouth_inner_z = _mouth_inner.position.z
+	var rise := lips_depth - skin_depth
+	# Intérieur sombre et dents du haut : cachés derrière les lèvres, ils
+	# apparaissent quand la lèvre inférieure descend (douleur, cri).
+	_mouth_inner = _mesh(_mouth, _mouth_inside_mesh(_female, _jaw, rise), Vector3.ZERO, _m_dark)
+	_mouth_inner.name = "MouthInner"
 	_mouth_inner.visible = false
+	_mouth_inner_z = 0.0
+	_teeth = _box(_mouth, Vector3(0.026 if _female else 0.028, 0.004, 0.0008), Vector3(0.0, -0.0022, -0.0012), _mat(Color(0.86, 0.83, 0.75), 0.4))
+	_teeth.name = "Teeth"
+	_teeth.visible = false
+	_upper_lip = _mesh(_mouth, _lip_mesh(_female, _jaw, rise, true), Vector3.ZERO, _m_lip)
+	_upper_lip.name = "UpperLip"
+	_lower_lip = _mesh(_mouth, _lip_mesh(_female, _jaw, rise, false), Vector3.ZERO, _m_lip)
+	_lower_lip.name = "LowerLip"
 	var style: StringName = _guard_look.get("hair_style", &"short") if outfit == null else outfit.hair_style
 	# Sous un couvre-chef, seuls l'arrière du crâne et la queue de cheval
 	# dépassent.
@@ -4443,53 +4452,87 @@ static func _hairline(angle: float, female: bool, cut: StringName) -> float:
 	return height
 
 
-## Lèvres : supérieure plus fine, à l'arc de Cupidon, inférieure plus
-## charnue, qui suivent la courbure du visage. Sommets divisés par
-## `MOUTH_REST` : le nœud est mis à cette échelle (et l'animation la fait
-## varier).
+## Lèvres à facettes, dans le repère de la bouche (origine : la peau à
+## l'axe, à `MOUTH_HEIGHT`) : elles suivent la courbure du visage
+## (`face_depth`, relevée de `rise` sur une barbe), coins rentrés vers les
+## joues. Supérieure plus fine, à l'arc de Cupidon ; inférieure plus charnue.
 static var _lips_cache: Dictionary = {}
+## Colonnes des lèvres (part de la demi-largeur).
+const LIP_COLUMNS: Array[float] = [-1.0, -0.78, -0.5, -0.22, 0.0, 0.22, 0.5, 0.78, 1.0]
 
 
-static func _lips_mesh(female: bool) -> ArrayMesh:
-	if _lips_cache.has(female):
-		return _lips_cache[female]
-	var half_width := 0.025 if female else 0.026
-	var upper := 0.0075 if female else 0.006
-	var lower := 0.0095 if female else 0.008
-	var forward := 0.0095 if female else 0.008
-	var columns := 18
-	var rows := 12
+static func _lip_mesh(female: bool, jaw_shape: StringName, rise: float, upper: bool) -> ArrayMesh:
+	var key := "%s/%s/%s/%s" % [female, jaw_shape, snappedf(rise, 0.0001), upper]
+	if _lips_cache.has(key):
+		return _lips_cache[key]
+	var half_width := 0.024 if female else 0.025
+	# Hauteur et avancée de la lèvre (m).
+	var height := (0.0068 if female else 0.0055) if upper else (0.0085 if female else 0.0072)
+	var forward := (0.0055 if female else 0.0045) if upper else (0.0068 if female else 0.0058)
+	var center := face_depth(0.0, MOUTH_HEIGHT, female, jaw_shape)
+	var side := 1.0 if upper else -1.0
+	# Rangées : bord de la lèvre, bombé, commissure (y = 0).
+	var rows: Array = []
+	for f: float in [1.0, 0.55, 0.0]:
+		var row: Array[Vector3] = []
+		for u in LIP_COLUMNS:
+			var spread := maxf(1.0 - u * u, 0.0)
+			var edge := height * pow(spread, 0.65)
+			if upper:
+				# Arc de Cupidon : creux au milieu, pointes de part et d'autre.
+				edge *= 1.0 - 0.28 * exp(-pow(u / 0.12, 2.0)) + 0.14 * exp(-pow((absf(u) - 0.24) / 0.12, 2.0))
+			var y := side * edge * f
+			var x := u * half_width
+			var skin := face_depth(x, MOUTH_HEIGHT + y, female, jaw_shape) - center
+			# Bombé : nul au bord de la lèvre et à la commissure, plein entre.
+			var bulge := forward * sqrt(spread) * (0.55 if f == 0.0 else (1.0 if f == 0.55 else 0.1))
+			# Coins enfoncés d'un millimètre dans la joue.
+			var tuck := 0.001 * smoothstep(0.7, 1.0, absf(u))
+			row.append(Vector3(x, y, skin - bulge + tuck))
+		rows.append(row)
 	var tool := SurfaceTool.new()
 	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
-	for k in rows + 1:
-		var s := float(k) / rows
-		for c in columns + 1:
-			var u := lerpf(-1.0, 1.0, float(c) / columns)
-			var taper := sqrt(maxf(1.0 - u * u, 0.0))
-			var top := upper * pow(maxf(1.0 - u * u, 0.0), 0.7) * (1.0 - 0.3 * exp(-pow(u / 0.1, 2.0)) + 0.12 * exp(-pow((absf(u) - 0.28) / 0.14, 2.0)))
-			var bottom := -lower * pow(maxf(1.0 - u * u, 0.0), 0.6)
-			var y: float
-			var bulge: float
-			if s <= 0.5:
-				var f := s * 2.0
-				y = lerpf(top, 0.0, f)
-				bulge = 0.85 * sin(PI * (0.08 + 0.84 * f))
-			else:
-				var f := (s - 0.5) * 2.0
-				y = lerpf(0.0, bottom, f)
-				bulge = sin(PI * (0.08 + 0.84 * f))
-			var x := u * half_width
-			var z := -forward * taper * bulge + x * x * 5.0
-			tool.add_vertex(Vector3(x, y, z) / MOUTH_REST)
-	for k in rows:
-		for c in columns:
-			var a := k * (columns + 1) + c
-			var b := a + columns + 1
-			for index: int in [a, b, a + 1, a + 1, b, b + 1]:
-				tool.add_index(index)
+	tool.set_smooth_group(0xFFFFFFFF)
+	for r in rows.size() - 1:
+		for c in LIP_COLUMNS.size() - 1:
+			var a: Vector3 = rows[r][c]
+			var b: Vector3 = rows[r][c + 1]
+			var d: Vector3 = rows[r + 1][c]
+			var e: Vector3 = rows[r + 1][c + 1]
+			# Faces avant vues de devant (-Z), sens horaire : l'ordre dépend
+			# de la lèvre (rangées vers le bas ou vers le haut).
+			var tris: Array = [a, d, b, b, d, e] if upper else [a, b, d, b, e, d]
+			for vertex: Vector3 in tris:
+				tool.add_vertex(vertex)
 	tool.generate_normals()
-	_lips_cache[female] = tool.commit()
-	return _lips_cache[female]
+	_lips_cache[key] = tool.commit()
+	return _lips_cache[key]
+
+
+## Intérieur de la bouche : voile sombre posé sur la peau, sous les lèvres, d'un
+## centimètre de haut (l'animation l'étire à l'ouverture).
+static func _mouth_inside_mesh(female: bool, jaw_shape: StringName, rise: float) -> ArrayMesh:
+	var key := "inside/%s/%s/%s" % [female, jaw_shape, snappedf(rise, 0.0001)]
+	if _lips_cache.has(key):
+		return _lips_cache[key]
+	var half_width := 0.022 if female else 0.023
+	var center := face_depth(0.0, MOUTH_HEIGHT, female, jaw_shape)
+	var tool := SurfaceTool.new()
+	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var points: Array[Vector3] = []
+	for k in 9:
+		var angle := TAU * k / 8.0
+		var x := cos(angle) * half_width
+		var y := sin(angle) * 0.005
+		# Juste devant la peau (le visage n'a pas de trou), derrière les lèvres.
+		points.append(Vector3(x, y, face_depth(x, MOUTH_HEIGHT, female, jaw_shape) - center - 0.0006))
+	var middle := Vector3(0.0, 0.0, -0.0006)
+	for k in 8:
+		for vertex: Vector3 in [middle, points[k], points[k + 1]]:
+			tool.add_vertex(vertex)
+	tool.generate_normals()
+	_lips_cache[key] = tool.commit()
+	return _lips_cache[key]
 
 
 ## Volume de la tête ; `female` : un peu plus petite, mâchoire plus fine et
@@ -4581,16 +4624,20 @@ func _animate_expression() -> void:
 		_brows[i].position.y = 0.211 - 0.004 * strain + 0.003 * _pain - 0.003 * _aim_face + 0.005 * _shout
 		_brows[i].rotation.z = side * (-0.12 + 0.42 * strain - 0.35 * _pain + 0.25 * _aim_face - 0.15 * _shout)
 	if _mouth:
-		# Au cri, la mâchoire tombe : bouche haute et ouverte, en ovale.
-		var open := maxf(0.4 * _pain, 1.1 * _shout)
-		_mouth.scale = MOUTH_REST + Vector3(0.25 * strain + 0.15 * _strain - 0.2 * _pain + 0.05 * _shout, -0.12 * strain + open, 0.05 * _pain + 0.15 * _shout)
-		_mouth.position.y = _mouth_rest_y - 0.006 * _shout
-		_mouth_inner.visible = maxf(_pain, _shout) > 0.1
-		# Au cri, l'ouverture passe devant le bombé des lèvres : un ovale
-		# sombre bordé par elles.
-		_mouth_inner.position.y = _mouth.position.y - 0.001
-		_mouth_inner.position.z = _mouth_inner_z - 0.0045 * _shout
-		_mouth_inner.scale = Vector3(1.2 - 0.1 * _shout, maxf(maxf(0.75 * _pain, 1.6 * _shout), 0.01), 0.15)
+		# Lèvres étirées et serrées à l'effort, pincées de douleur ; la
+		# lèvre inférieure descend pour ouvrir (entrouverte de douleur, grande
+		# ouverte au cri, mâchoire tombée).
+		var gap := 0.006 * _pain + 0.02 * _shout
+		_mouth.scale = Vector3(1.0 + 0.17 * strain + 0.1 * _strain - 0.12 * _pain - 0.06 * _shout, 1.0 - 0.35 * strain, 1.0 + 0.1 * _pain + 0.2 * _shout)
+		_mouth.position.y = _mouth_rest_y - 0.003 * _shout
+		_upper_lip.position.y = 0.15 * gap
+		_lower_lip.position.y = -gap
+		_lower_lip.position.z = 0.25 * gap
+		var open := gap > 0.0008
+		_mouth_inner.visible = open
+		_teeth.visible = open
+		_mouth_inner.scale = Vector3(1.0, maxf(gap / 0.01, 0.05), 1.0)
+		_mouth_inner.position.y = -0.4 * gap
 
 
 ## Crie (alerte donnée) : bouche grande ouverte pendant `duration` s.

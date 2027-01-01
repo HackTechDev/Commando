@@ -4080,3 +4080,7 @@
 ## Visages low poly
 
 - Tête à facettes (`LowPolyHead`) : front, arête de l'arcade, orbites en retrait, pommettes, angle de la mâchoire, menton ; nez à facettes. Cheveux, barbe, lèvres, sourcils, marques, lunettes et cagoule suivent la nouvelle surface.
+
+## Bouche refaite
+
+- Lèvres à facettes, séparées, qui épousent la courbure du visage (coins rentrés vers les joues) ; la lèvre inférieure descend pour ouvrir, sur les dents du haut et l'intérieur sombre (dents serrées de douleur, bouche ouverte au cri).

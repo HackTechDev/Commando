@@ -64,7 +64,9 @@ func test_face_shows_effort_and_pain() -> void:
 	model.strike_progress = -1.0
 	model.grabbed = true
 	_run(0.5)
-	assert_gt(mouth.scale.y, rest * 1.5, "bouche ouverte de douleur")
+	var lower := mouth.get_node("LowerLip") as Node3D
+	assert_lt(lower.position.y, -0.003, "bouche ouverte de douleur : la lèvre inférieure descend")
+	assert_true((mouth.get_node("MouthInner") as Node3D).visible, "intérieur de la bouche visible")
 
 
 func test_clothes_have_folds_and_seams() -> void:

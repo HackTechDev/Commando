@@ -768,3 +768,8 @@ Voie intermédiaire entre les pièces rigides et un modèle animé dans Blender 
 - Variantes homme/femme et formes de mâchoire : resserrement relatif appliqué aux rangées sous les yeux, arcade plus discrète chez une femme.
 - Barbe sur une grille plus fine (28 × 48) et barbe courte un peu plus épaisse : sinon la peau passe entre ses sommets sur les arêtes des facettes.
 
+## Bouche
+
+- Deux lèvres à facettes (`_lip_mesh`) sous un pivot « Mouth » posé sur la peau (ou la barbe) à l'axe ; chaque sommet suit la surface du visage (`face_depth`), coins enfoncés d'un millimètre dans les joues. Supérieure à l'arc de Cupidon, inférieure plus charnue ; plus pleines chez une femme.
+- Ouvrir, c'est faire descendre la lèvre inférieure (6 mm de douleur, 2 cm au cri) : le pivot ne s'étire plus en hauteur. Un voile sombre posé juste devant la peau (le visage n'a pas de trou) et une rangée de dents du haut n'apparaissent qu'à l'ouverture. L'effort étire et serre les lèvres par l'échelle du pivot.
+
