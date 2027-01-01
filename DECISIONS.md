@@ -894,3 +894,11 @@ Voie intermédiaire entre les pièces rigides et un modèle animé dans Blender 
 ## Rangers en low poly
 
 - `_boot_mesh` : loft de sections (`BOOT_SECTIONS` : z, demi-largeur, hauteur du dessus) ; profil octogonal pour le pied, six points chanfreinés pour la semelle (5 mm plus large, 6 mm plus longue aux bouts), pare-pierres sur les sections devant z = -8,5 cm. Pièces fermées (dessous compris) : genou plié ou couché, on voit le pied sous tous les angles. Tige et col inchangés (troncs de cône à facettes).
+
+## Pas de fenêtre surgissante dans l'interface du jeu
+
+- Godot 4.7.2, modèle d'export **release** : chaque Popup intégrée (liste d'`OptionButton`, sélecteur de `ColorPickerButton`, infobulle native, menu contextuel) écrit à l'ouverture et à la fermeture des erreurs « disconnect … focus_entered / tree_exited » / « already connected ». L'éditeur et l'export de débogage n'en écrivent aucune ; le jeu fonctionne quand même. Reproduit avec une copie du projet, un pilote en autoload (vrais clics) et `--export-release`.
+- Parade : contrôles faits maison dont le panneau est un calque (`OverlayPanel`) : `Dropdown`, `ColorButton`, autoload `Tooltips`. Ils gardent l'interface d'origine (`add_item`, `select`, `selected`, `item_selected`, `color_changed`), les tests n'ont changé que de type.
+- Écarté : `display/window/subwindows/embed_subwindows=false` (vraies fenêtres du système) fait planter le binaire final au lancement ; l'export de débogage est plus lourd et plus lent.
+- Les reports d'application des choix (`call_deferred` pendant la fermeture d'une liste) ne servaient qu'à ce défaut ; celui de l'écran « Opérateurs » est retiré, ceux qui refont une rangée restent (la liste émet encore son signal).
+- Le greffon « Éditeur de mission » garde ses `OptionButton` : il ne tourne que dans l'éditeur.

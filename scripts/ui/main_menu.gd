@@ -29,7 +29,7 @@ var _briefing_rows: VBoxContainer
 var _briefing_camo: Label
 ## Heure de départ d'une carte d'essai (`LevelRoot.trial_hour`).
 var _trial_hour_row: HBoxContainer
-var _trial_hour: OptionButton
+var _trial_hour: Dropdown
 var _suggest_all: Button
 var _briefing_preview: Control
 var _briefing_objectives: VBoxContainer
@@ -577,7 +577,7 @@ func _build_briefing() -> void:
 	var hour_label := Label.new()
 	hour_label.text = "Heure de l'essai"
 	_trial_hour_row.add_child(hour_label)
-	_trial_hour = OptionButton.new()
+	_trial_hour = Dropdown.new()
 	_trial_hour.name = "TrialHour"
 	_trial_hour.custom_minimum_size = Vector2(240, 0)
 	for choice: Array in TRIAL_HOURS:
@@ -626,7 +626,7 @@ func _refresh_briefing() -> void:
 			label.tooltip_text = "Camouflage différent de celui conseillé."
 		label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		row.add_child(label)
-		var outfits := OptionButton.new()
+		var outfits := Dropdown.new()
 		outfits.name = "Outfit%d" % (i + 1)
 		outfits.custom_minimum_size = Vector2(200, 0)
 		outfits.add_item("Tenue actuelle")
@@ -634,9 +634,7 @@ func _refresh_briefing() -> void:
 			outfits.add_item(entry["name"])
 		outfits.disabled = operator.saved_outfits.is_empty()
 		outfits.tooltip_text = "Tenues enregistrées dans l'écran « Opérateurs »."
-		# Liste refaite à l'image suivante : la liste déroulante se referme
-		# d'abord (la libérer pendant sa fermeture fait débrancher deux fois
-		# ses signaux de la fenêtre).
+		# Liste refaite à l'image suivante (elle émet encore son signal).
 		outfits.item_selected.connect(func(item: int) -> void:
 			if item > 0:
 				operator.wear_outfit(operator.saved_outfits[item - 1]["outfit"])

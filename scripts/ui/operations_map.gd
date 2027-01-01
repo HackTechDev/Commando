@@ -367,14 +367,13 @@ func _refresh_team() -> void:
 			empty.modulate = Color(1, 1, 1, 0.6)
 			row.add_child(empty)
 		else:
-			var pick := OptionButton.new()
+			var pick := Dropdown.new()
 			pick.name = "Replacement"
 			pick.add_item("— choisir un remplaçant —", -1)
 			for free in team.reserve():
 				var profile := team.profile(free)
 				pick.add_item("%s — %s" % [profile.callsign, profile.name], free)
-			# Différé : la liste déroulante se referme avant que la rangée
-			# ne soit refaite (sinon Godot débranche deux fois ses signaux).
+			# Différé : la rangée est refaite après le signal de la liste.
 			pick.item_selected.connect(func(index: int) -> void:
 				replace.call_deferred(place, pick.get_item_id(index)))
 			row.add_child(pick)
@@ -388,7 +387,7 @@ func _refresh_team() -> void:
 		slot_name.custom_minimum_size = Vector2(70, 0)
 		slot_name.modulate = Color(1, 1, 1, 0.6)
 		row.add_child(slot_name)
-		var pick := OptionButton.new()
+		var pick := Dropdown.new()
 		pick.name = "AddMember"
 		pick.add_item("— ajouter un opérateur de la réserve (%d au plus) —" % CampaignRoster.MAX_PLACES, -1)
 		for free in team.reserve():

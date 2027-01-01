@@ -116,7 +116,7 @@ func test_screen_edits_and_saves() -> void:
 	assert_eq(screen.current, 2, "Charlie sélectionné")
 	var callsign := screen.find_child("Indicatif", true, false) as LineEdit
 	assert_eq(callsign.text, "Charlie")
-	var body := screen.find_child("body", true, false) as OptionButton
+	var body := screen.find_child("body", true, false) as Dropdown
 	var female := GearCatalog.BODIES.keys().find(&"female")
 	body.select(female)
 	body.item_selected.emit(female)
@@ -127,11 +127,11 @@ func test_screen_edits_and_saves() -> void:
 	assert_eq(roster.operators[2].callsign, "Renard")
 	assert_true(FileAccess.file_exists(SAVE), "sauvegardé aussitôt")
 	assert_eq(OperatorRoster.load_file(SAVE).operators[2].callsign, "Renard")
-	var primary := screen.find_child("primary", true, false) as OptionButton
+	var primary := screen.find_child("primary", true, false) as Dropdown
 	primary.select(1)
 	primary.item_selected.emit(1)
 	assert_eq(roster.operators[2].primary, &"smg")
-	var headwear := screen.find_child("headwear", true, false) as OptionButton
+	var headwear := screen.find_child("headwear", true, false) as Dropdown
 	var none := GearCatalog.HEADWEAR.keys().find(&"none")
 	headwear.select(none)
 	headwear.item_selected.emit(none)
@@ -187,7 +187,7 @@ func _open_screen() -> OperatorScreen:
 
 
 func _choose(screen: OperatorScreen, key: String, id: StringName, choices: Dictionary) -> void:
-	var option := screen.find_child(key, true, false) as OptionButton
+	var option := screen.find_child(key, true, false) as Dropdown
 	var index := choices.keys().find(id)
 	option.select(index)
 	option.item_selected.emit(index)
@@ -333,7 +333,7 @@ func test_copy_look_and_weight_limit() -> void:
 	_choose(screen, "secondary", &"machine_pistol", GearCatalog.SECONDARY)
 	assert_eq(roster.operators[0].secondary, &"pistol", "trop lourd : refusé")
 	assert_string_contains(screen._status.text, "Trop lourd")
-	assert_eq((screen.find_child("secondary", true, false) as OptionButton).selected, GearCatalog.SECONDARY.keys().find(&"pistol"), "liste remise")
+	assert_eq((screen.find_child("secondary", true, false) as Dropdown).selected, GearCatalog.SECONDARY.keys().find(&"pistol"), "liste remise")
 	assert_string_contains((screen.find_child("Load", true, false) as Label).text, "Lourde")
 
 
@@ -409,7 +409,7 @@ func test_briefing_suggests_the_map_camo() -> void:
 	play.pressed.emit()
 	assert_true(menu.briefing.visible, "préparation ouverte")
 	assert_string_contains((menu.briefing.find_child("SuggestAll", true, false) as Button).text, "Woodland", "terrain d'essai : woodland conseillé")
-	var outfits := menu.briefing.find_child("Outfit2", true, false) as OptionButton
+	var outfits := menu.briefing.find_child("Outfit2", true, false) as Dropdown
 	assert_eq(outfits.item_count, 2, "tenue actuelle et tenue enregistrée")
 	outfits.select(1)
 	outfits.item_selected.emit(1)

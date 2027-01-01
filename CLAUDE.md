@@ -56,6 +56,6 @@ Rendus et sondes hors écran : scripts `build/shots/zz_*.gd` et `.tscn` (dossier
 - Aucune touche en dur : tout passe par l'InputMap (`project.godot`), par position physique (AZERTY par défaut).
 - Modèles 3D procéduraux (`SoldierModel`) : vérifier visuellement par un rendu hors écran quand on touche à la géométrie (avant/après).
 - Style low poly à facettes pour les opérateurs : formes de `LowPoly` (boule, tronc de cône, dôme, tore, gélule, bloc chanfreiné), `_padded` pour l'équipement, `_part` et `_tube` pour les armes, coques en nappe (genouillères, rangers) ; facettes à plat (`set_smooth_group(0xFFFFFFFF)`) ; petits détails par la couleur plutôt que par la géométrie.
-- Infobulles : autoload `Tooltips` (celles de Godot sont désactivées, elles provoquaient des erreurs « disconnect »).
+- Pas de fenêtre surgissante de Godot dans le jeu (le jeu exporté en version finale écrit des erreurs « disconnect … focus_entered ») : infobulles par l'autoload `Tooltips`, listes par `Dropdown`, couleurs par `ColorButton`, panneaux par `OverlayPanel`, champs de texte sans menu contextuel.
 - Les textures, les cartes UFO:AI et le modèle du Serenity sont hors du dépôt (`../CommandoAsset`), voir `assets/TEXTURES.md`.
 - Un commit par étape logique. La suite GUT est lancée par l'utilisateur ; si elle ne l'a pas été, l'indiquer dans le message de commit (« Suite GUT non lancée. »).

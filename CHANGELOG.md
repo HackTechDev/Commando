@@ -4197,3 +4197,9 @@
 ## Rangers en low poly
 
 - Rangers refaites : pied d'une pièce à facettes (section octogonale du talon à la pointe, cou-de-pied incliné), semelle chanfreinée qui en suit le contour, pare-pierres en caoutchouc sur le bout, barrettes de laçage posées sur le dessus, crochets de la tige en petits blocs. Chaussures civiles sur le même pied, sans pare-pierres.
+
+## Listes déroulantes sans fenêtre surgissante
+
+- `Dropdown` remplace `OptionButton` et `ColorButton` remplace `ColorPickerButton` dans le jeu (écran « Opérateurs », menu principal, carte des opérations). Leur liste ou leur sélecteur s'ouvre dans un `OverlayPanel` : un calque de l'interface, placé sous le contrôle (au-dessus si la place manque), fermé au clic à côté, à Échap ou quand le contrôle disparaît.
+- Corrige les erreurs « Attempt to disconnect a nonexistent connection … focus_entered / tree_exited » et « Signal … is already connected » écrites à chaque choix dans une liste (changement de sexe d'un opérateur, etc.) par le jeu exporté en version finale.
+- Menus contextuels (clic droit) des champs de texte de l'écran « Opérateurs » désactivés, pour la même raison.

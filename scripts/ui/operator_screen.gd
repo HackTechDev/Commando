@@ -785,6 +785,8 @@ func _build_armament() -> Control:
 		spin.name = String(key)
 		spin.min_value = 0
 		spin.max_value = entry["max"]
+		# Pas de menu contextuel : c'est une fenêtre surgissante (`OverlayPanel`).
+		spin.get_line_edit().context_menu_enabled = false
 		spin.value_changed.connect(func(value: float) -> void:
 			if _refreshing:
 				return
@@ -873,6 +875,7 @@ func _build_saved_outfits() -> Control:
 	_outfit_name.name = "OutfitName"
 	_outfit_name.placeholder_text = "Nom de la tenue (ex. : Nuit, Désert…)"
 	_outfit_name.max_length = 24
+	_outfit_name.context_menu_enabled = false
 	_outfit_name.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	row.add_child(_outfit_name)
 	var save := Button.new()
@@ -986,6 +989,7 @@ func _line_edit(box: Container, title: String, length: int, on_change: Callable)
 	var edit := LineEdit.new()
 	edit.name = title
 	edit.max_length = length
+	edit.context_menu_enabled = false
 	edit.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	edit.text_changed.connect(func(text: String) -> void:
 		if not _refreshing:
@@ -1003,26 +1007,16 @@ func _option(box: Container, title: String, key: StringName, choices: Dictionary
 	label.text = title
 	label.custom_minimum_size = Vector2(150, 0)
 	row.add_child(label)
-	var option := OptionButton.new()
+	var option := Dropdown.new()
 	option.name = String(key)
 	option.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	var ids: Array = choices.keys()
 	for id: StringName in ids:
 		option.add_item(choices[id])
-	# Image où la liste déroulante s'est refermée (choix à la souris).
-	var closed_at: Array[int] = [-1]
-	option.get_popup().popup_hide.connect(func() -> void: closed_at[0] = Engine.get_process_frames())
 	option.item_selected.connect(func(index: int) -> void:
 		if _refreshing:
 			return
-		# Choix à la souris : appliqué une fois la liste refermée. La
-		# reconstruction de l'aperçu pendant sa fermeture faisait débrancher
-		# deux fois ses signaux de la fenêtre (« Attempt to disconnect a
-		# nonexistent connection … focus_entered / tree_exited »).
-		if closed_at[0] == Engine.get_process_frames():
-			_apply_option.call_deferred(key, ids[index], part)
-		else:
-			_apply_option(key, ids[index], part))
+		_apply_option(key, ids[index], part))
 	row.add_child(option)
 	box.add_child(row)
 	_option_buttons[key] = [option, ids]
@@ -1036,7 +1030,7 @@ func _apply_option(key: StringName, value: StringName, part: StringName) -> void
 
 ## Rangée de pastilles de couleur ; `on_pick` reçoit l'indice choisi.
 ## `on_free` (facultatif) : couleur libre choisie au sélecteur placé en fin
-## de rangée (`ColorPickerButton`), en plus de la palette.
+## de rangée (`ColorButton`), en plus de la palette.
 func _swatch_row(box: Container, key: StringName, colors: Array[Color], on_pick: Callable, part: StringName, on_free: Callable = Callable()) -> void:
 	var row := HFlowContainer.new()
 	row.name = String(key)
@@ -1060,9 +1054,9 @@ func _swatch_row(box: Container, key: StringName, colors: Array[Color], on_pick:
 			_changed(true, "", part))
 		row.add_child(button)
 		buttons.append(button)
-	var picker: ColorPickerButton = null
+	var picker: ColorButton = null
 	if on_free.is_valid():
-		picker = ColorPickerButton.new()
+		picker = ColorButton.new()
 		picker.name = "Free"
 		picker.custom_minimum_size = Vector2(44, 28)
 		picker.text = "…"
@@ -1186,7 +1180,7 @@ func _refresh_controls() -> void:
 	_wound_info.visible = operator.wound > 0.0
 	_wound_info.text = "Blessé à la dernière mission : %d PV de moins au départ, il boite. Une trousse le soigne en mission." % roundi(operator.wound)
 	for key: StringName in _option_buttons:
-		var option: OptionButton = _option_buttons[key][0]
+		var option: Dropdown = _option_buttons[key][0]
 		option.select((_option_buttons[key][1] as Array).find(operator.get(key)))
 	for key: StringName in _checks:
 		var check: CheckBox = _checks[key]
@@ -1206,7 +1200,7 @@ func _refresh_controls() -> void:
 			in_palette = in_palette or chosen
 			buttons[i].modulate = Color.WHITE if chosen else Color(1, 1, 1, 0.75)
 			buttons[i].text = "✓" if chosen else ""
-		var picker: ColorPickerButton = _swatches[key][2]
+		var picker: ColorButton = _swatches[key][2]
 		if picker and value is Color:
 			picker.color = value
 			picker.text = "" if not in_palette else "…"
