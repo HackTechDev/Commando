@@ -760,3 +760,11 @@ Voie intermédiaire entre les pièces rigides et un modèle animé dans Blender 
 - Ombre des creux et salissure calculées dans le maillage du corps (`BodyMesh._shade`), en couleurs de sommet multipliées à l'étoffe : aisselles, entrejambe, sous le col, arrière du genou, pli du coude, haut de l'intérieur de la cuisse et du bras ; terre aux genoux, à la pointe des coudes et en bas du pantalon. Seules les étoffes des membres, du bassin et de la poitrine lisent ces couleurs (copies `_shaded`) ; les poches et l'équipement gardent le matériau d'origine. Le bourrelet du pantalon sur la botte prend la teinte de boue la plus forte (`_muddy`, convertie en sRGB).
 - Rugosité variable laissée de côté : il faudrait un shader pour l'étoffe du corps.
 
+## Tête low poly
+
+- Tête à facettes (`LowPolyHead`, environ 400 triangles, ombrage plat) au lieu de la sphère déformée lisse : grille de 12 rangées posées sur les repères du visage (front, arête de l'arcade, yeux, pommettes, nez, bouche, lèvre, menton, dessous du menton) et de 16 colonnes sur ses traits (axe, coins de l'œil, pommette, tempe, angle de la mâchoire, crâne). Les grands plans se lisent à la distance du jeu ; choisie contre la version lissée sur rendus.
+- Le nez reste une pièce à part, à facettes elle aussi, pour garder ses variantes ; la tête n'a pas de nez propre.
+- Ce qui épouse la tête lit sa surface : `face_depth` par une grille de profondeur (facettes avant tracées en x, y, pas de 2 mm), `_head_point` par une grille de rayons (64 × 96 directions) dans la même répartition des directions que l'ancienne tête ellipsoïdale (cheveux, crête, barbe). Calcul une fois par variante (environ 60 ms), en cache.
+- Variantes homme/femme et formes de mâchoire : resserrement relatif appliqué aux rangées sous les yeux, arcade plus discrète chez une femme.
+- Barbe sur une grille plus fine (28 × 48) et barbe courte un peu plus épaisse : sinon la peau passe entre ses sommets sur les arêtes des facettes.
+

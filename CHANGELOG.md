@@ -4076,3 +4076,7 @@
 
 - Peau diffusante (diffusion sous la surface, reflet plus doux).
 - Ombre dans les creux du corps (aisselles, entrejambe, sous le col, arrière du genou, pli du coude) et salissure terreuse aux genoux, aux coudes et en bas du pantalon, calculées dans le maillage (point 1.4 de `MODEL_OPERATOR.md`).
+
+## Visages low poly
+
+- Tête à facettes (`LowPolyHead`) : front, arête de l'arcade, orbites en retrait, pommettes, angle de la mâchoire, menton ; nez à facettes. Cheveux, barbe, lèvres, sourcils, marques, lunettes et cagoule suivent la nouvelle surface.

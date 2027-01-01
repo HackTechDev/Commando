@@ -4165,7 +4165,7 @@ const MOUTH_HEIGHT := 0.119
 const BEARD_TOP := 0.136
 const BEARD_SIDEBURN := 0.04
 const BEARD_SPREAD := 1.75
-const STUBBLE_THICKNESS := Vector2(0.0025, 0.004)
+const STUBBLE_THICKNESS := Vector2(0.0035, 0.005)
 const FULL_BEARD_THICKNESS := Vector2(0.007, 0.024)
 
 static var _beard_cache: Dictionary = {}
@@ -4183,7 +4183,8 @@ static func _beard_point(y: float, phi: float, full: bool, jaw: float = 0.2) -> 
 		-ring * cos(phi) * HEAD_RADII.w * (1.0 - 0.12 * t * t))
 	if skin.z < 0.0:
 		skin.z *= 1.0 + 0.08 * t
-		skin.z -= face_relief(skin.x, HEAD_CENTER.y + skin.y, false) * ring * maxf(cos(phi), 0.0)
+	# Peau de la tête low poly dans la même direction.
+	skin = LowPolyHead.point(HEAD_CENTER + skin - LowPolyHead.ORIGIN, false, jaw) - HEAD_CENTER
 	var thickness := STUBBLE_THICKNESS if not full else FULL_BEARD_THICKNESS
 	var depth := lerpf(thickness.x, thickness.y, smoothstep(0.5, 1.0, t))
 	return HEAD_CENTER + skin * (1.0 + depth / maxf(skin.length(), 0.001))
@@ -4194,8 +4195,10 @@ static func _beard_mesh(full: bool, jaw_shape: StringName = &"normal") -> ArrayM
 	if _beard_cache.has(variant):
 		return _beard_cache[variant]
 	var jaw := jaw_squeeze(false, jaw_shape)
-	var rows := 12
-	var columns := 20
+	# Grille fine : elle suit les facettes de la tête sans laisser passer la
+	# peau entre ses sommets.
+	var rows := 28
+	var columns := 48
 	var bottom := HEAD_CENTER.y - HEAD_RADII.z
 	var tool := SurfaceTool.new()
 	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
@@ -4228,6 +4231,11 @@ static func jaw_squeeze(female: bool, shape: StringName = &"normal") -> float:
 
 
 static func face_depth(x: float, y: float, female: bool = false, jaw_shape: StringName = &"normal") -> float:
+	# Visage low poly (`LowPolyHead`) ; hors de sa surface, l'ancienne forme
+	# ellipsoïdale.
+	var low := LowPolyHead.depth(x, y, female, jaw_squeeze(female, jaw_shape))
+	if not is_nan(low):
+		return low
 	var size := 0.96 if female else 1.0
 	var jaw := jaw_squeeze(female, jaw_shape)
 	var chin := 0.04 if female else 0.08
@@ -4332,7 +4340,7 @@ static func _nose_mesh(female: bool, shape: StringName = &"straight", jaw_shape:
 	var keys := spec.keys()
 	var tool := SurfaceTool.new()
 	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
-	tool.set_smooth_group(0)
+	tool.set_smooth_group(0xFFFFFFFF)
 	for key: String in keys:
 		tool.add_vertex(points[key])
 	for tri: Array in triangles:
@@ -4349,13 +4357,11 @@ static func _nose_mesh(female: bool, shape: StringName = &"straight", jaw_shape:
 			ic = swap
 		for index: int in [ia, ib, ic]:
 			tool.add_index(index)
+	# Facettes, comme la tête low poly : une normale par face.
+	tool.deindex()
 	tool.generate_normals()
 	_nose_cache[variant] = tool.commit()
 	return _nose_cache[variant]
-
-
-## Têtes générées : [masculine, féminine].
-static var _head_cache: Dictionary = {}
 
 
 ## Épaisseur (m) de la chevelure selon la coiffure.
@@ -4373,9 +4379,10 @@ static func _head_point(d: Vector3, female: bool, jaw: float) -> Vector3:
 	var z := d.z * HEAD_RADII.w * (1.0 - 0.12 * t * t)
 	if d.z < 0.0:
 		z *= 1.0 + chin * t
+	# Même répartition des directions que l'ancienne tête ellipsoïdale,
+	# surface de la tête low poly (`LowPolyHead`).
 	var point := HEAD_CENTER + Vector3(x, y, z) * size
-	point.z -= face_relief(point.x, point.y, female) * maxf(-d.z, 0.0)
-	return point
+	return LowPolyHead.point(point - LowPolyHead.ORIGIN, female, jaw)
 
 
 static var _hair_cache: Dictionary = {}
@@ -4488,34 +4495,9 @@ static func _lips_mesh(female: bool) -> ArrayMesh:
 ## Volume de la tête ; `female` : un peu plus petite, mâchoire plus fine et
 ## menton moins avancé.
 static func _head_mesh(female: bool = false, jaw_shape: StringName = &"normal") -> ArrayMesh:
-	var variant := "%s/%s" % [female, jaw_shape]
-	if _head_cache.has(variant):
-		return _head_cache[variant]
-	var jaw := jaw_squeeze(female, jaw_shape)
-	var rings := 34
-	var segments := 44
-	var tool := SurfaceTool.new()
-	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
-	for i in rings + 1:
-		var theta := PI * i / rings
-		for j in segments + 1:
-			var phi := TAU * j / segments
-			var d := Vector3(sin(theta) * sin(phi), cos(theta), -sin(theta) * cos(phi))
-			# Sous le centre, la tête se resserre (mâchoire) et le menton avance.
-			var t := maxf(-d.y, 0.0)
-			var point := _head_point(d, female, jaw)
-			tool.set_uv(Vector2(float(j) / segments, float(i) / rings))
-			tool.add_vertex(point)
-	for i in rings:
-		for j in segments:
-			var a := i * (segments + 1) + j
-			var b := a + segments + 1
-			# Faces avant dans le sens horaire, vues de l'extérieur.
-			for index: int in [a, b, a + 1, a + 1, b, b + 1]:
-				tool.add_index(index)
-	tool.generate_normals()
-	_head_cache[variant] = tool.commit()
-	return _head_cache[variant]
+	# Tête low poly à facettes : arcade, orbites, pommettes, angle de la
+	# mâchoire.
+	return LowPolyHead.mesh(female, jaw_squeeze(female, jaw_shape))
 
 
 ## Yeux (blanc et iris) et sourcils.

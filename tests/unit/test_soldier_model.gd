@@ -381,3 +381,15 @@ func test_body_cloth_carries_crease_shade_and_skin_scatters_light() -> void:
 	var skin := model.get("_m_skin") as StandardMaterial3D
 	assert_true(skin.subsurface_scatter_enabled and skin.subsurface_scatter_skin_mode, "peau diffusante")
 
+
+func test_low_poly_head_drives_the_face_surface() -> void:
+	# Le visage est la tête à facettes ; ce qui l'épouse lit sa surface.
+	var jaw := SoldierModel.jaw_squeeze(false)
+	var face := model.find_child("Face", true, false) as MeshInstance3D
+	if face:
+		assert_eq(face.mesh, LowPolyHead.mesh(model.get("_female"), SoldierModel.jaw_squeeze(model.get("_female"), model.get("_jaw"))), "tête low poly")
+	assert_almost_eq(SoldierModel.face_depth(0.036, 0.19), LowPolyHead.depth(0.036, 0.19, false, jaw), 0.0001, "profondeur lue sur les facettes")
+	assert_gt(SoldierModel.face_depth(0.036, 0.19), SoldierModel.face_depth(0.036, 0.21) + 0.01, "orbite en retrait sous l'arcade")
+	var top := LowPolyHead.point(Vector3.UP, false, jaw)
+	assert_almost_eq(top.y, LowPolyHead.TOP.y, 0.003, "sommet du crâne")
+
